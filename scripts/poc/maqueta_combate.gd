@@ -1,0 +1,566 @@
+extends Node2D
+# The combat screen mock-up, second pass (docs/INTERFAZ.md): the real layout with enemy slots, header, rune
+# strip and the effects catalogue. The fight is faked (P1 brings the rules and the real board): gems line up
+# on their own, motes fly to where each action happens, Ulf strikes on his impact frame, enemies act when
+# their initiative ring closes. Everything that looks like a rule here is a placeholder.
+#
+#   godot --path . -- [--enemigos=1..4] [--captura=<png> --segundos=<s>] [--semilla=<n>]
+
+const W := 720.0
+const HEADER := 96.0
+const CELL := 80.0
+const BOARD_Y := 112.0
+const BOARD_X := 40.0
+const RUNES_Y := 770.0
+const ARENA_Y := 862.0
+const ROUND := 6.0
+const KINDS := ["espada", "escudo", "pocion", "mana", "oro", "estrella"]
+const COLOURS := {"espada": Color(0.92, 0.3, 0.25), "escudo": Color(0.3, 0.55, 0.95), "pocion": Color(0.3, 0.82, 0.42),
+		"mana": Color(0.62, 0.4, 0.95), "oro": Color(1.0, 0.78, 0.2), "estrella": Color(0.95, 0.95, 1.0)}
+const WEIGHTS := {"espada": 5, "escudo": 2, "pocion": 2, "mana": 2, "oro": 1, "estrella": 1}
+# Enemy slots by count: (x fraction of the width, row: 0 front, 1 back). docs/INTERFAZ.md §3.2.
+const SLOTS := {1: [[0.70, 0]], 2: [[0.62, 0], [0.86, 1]], 3: [[0.58, 0], [0.84, 0], [0.72, 1]],
+		4: [[0.57, 0], [0.83, 0], [0.68, 1], [0.93, 1]]}
+# Provisional strings: they move to textos/ with P1.
+const TXT := {"impacto": "Espada: d20 (%d) + 5 = %d contra CA 15 → impacto", "fallo": "Espada: d20 (%d) + 5 = %d contra CA 15 → falla",
+		"critico": "Espada: d20 (20) → ¡crítico natural!", "enemigo": "Goblin: d20 (%d) + 4 = %d contra CA 13 → impacto",
+		"cura": "Poción: 1d12 (%d) + 2 = %d PG", "guardia": "Escudo: guardia (%d cargas)", "falla_txt": "falla",
+		"exclamaciones": ["¡Bien!", "¡Brutal!", "¡Imparable!"], "furia": "Furia", "temerario": "Temerario",
+		"vacia": "·", "pie": "Rune & Roll · maqueta del combate"}
+
+var rng := RandomNumberGenerator.new()
+var H := 1280.0
+var fx: Fx
+var arena: Node2D
+var hero: Combatant
+var enemies: Array[Combatant] = []
+var target := 0
+var dice: Die3D
+var gems := {}
+var gem_tex := {}
+var log_label: Label
+var hp := 14
+var hp_max := 14
+var mana := 1
+var gold := 37
+var guard := 0
+var hp_bar: ColorRect
+var hp_ghost: ColorRect
+var hp_text: Label
+var mana_pips: Array[ColorRect] = []
+var gold_label: Label
+var rune_panels: Array[Panel] = []
+var guard_bubble: Sprite2D
+var busy := false
+var next_move := 1.6
+var clock := 0.0
+var capture_path := ""
+var capture_at := 0.0
+var n_enemies := 3
+
+
+func _ready() -> void:
+	var seed := 5
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--captura="):
+			capture_path = a.get_slice("=", 1)
+		elif a.begins_with("--segundos="):
+			capture_at = float(a.get_slice("=", 1))
+		elif a.begins_with("--enemigos="):
+			n_enemies = clampi(int(a.get_slice("=", 1)), 1, 4)
+		elif a.begins_with("--semilla="):
+			seed = int(a.get_slice("=", 1))
+	rng.seed = seed
+	seed(seed)
+	H = get_viewport_rect().size.y
+	for k in KINDS:
+		var real := "res://assets/gemas/%s.png" % k
+		gem_tex[k] = load(real) if ResourceLoader.exists(real) else load("res://assets/gemas_provisionales/%s.svg" % k)
+	_build_backdrop()
+	arena = Node2D.new()
+	add_child(arena)
+	_build_arena()
+	_build_board()
+	_build_runes()
+	_build_header()
+	fx = Fx.new()
+	add_child(fx)
+
+
+# --- Building -----------------------------------------------------------------------------------------------
+
+func _label(parent: Node, text: String, pos: Vector2, size: int, colour: Color, outline := 0) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.position = pos
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", colour)
+	if outline > 0:
+		l.add_theme_constant_override("outline_size", outline)
+		l.add_theme_color_override("font_outline_color", Color(0.06, 0.04, 0.07))
+	parent.add_child(l)
+	return l
+
+
+func _panel(parent: Node, pos: Vector2, size: Vector2, bg: Color, border: Color, radius := 14, width := 3) -> Panel:
+	var p := Panel.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(width)
+	sb.set_corner_radius_all(radius)
+	p.add_theme_stylebox_override("panel", sb)
+	p.position = pos
+	p.size = size
+	parent.add_child(p)
+	return p
+
+
+func _build_backdrop() -> void:
+	# Top half: a deep plum, with the location's colour bleeding in from the arena.
+	var g := Gradient.new()
+	g.set_color(0, Color(0.13, 0.1, 0.18))
+	g.set_color(1, Color(0.2, 0.17, 0.2))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill_to = Vector2(0, 1)
+	var r := TextureRect.new()
+	r.texture = t
+	r.size = Vector2(W, ARENA_Y)
+	r.stretch_mode = TextureRect.STRETCH_SCALE
+	add_child(r)
+
+
+func _build_arena() -> void:
+	var bg_path := "res://assets/fondos/musgoviejo.png"
+	if ResourceLoader.exists(bg_path):
+		var bg := TextureRect.new()
+		bg.texture = load(bg_path)
+		bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		bg.position = Vector2(-20, ARENA_Y - 10)
+		bg.size = Vector2(W + 40, H - ARENA_Y + 20)
+		arena.add_child(bg)
+	else:
+		var g := Gradient.new()
+		g.set_color(0, Color(0.78, 0.89, 0.93))
+		g.set_color(1, Color(0.5, 0.7, 0.42))
+		g.add_point(0.5, Color(0.82, 0.9, 0.76))
+		var t := GradientTexture2D.new()
+		t.gradient = g
+		t.fill_to = Vector2(0, 1)
+		var r := TextureRect.new()
+		r.texture = t
+		r.position = Vector2(0, ARENA_Y)
+		r.size = Vector2(W, H - ARENA_Y)
+		r.stretch_mode = TextureRect.STRETCH_SCALE
+		arena.add_child(r)
+	var A := H - ARENA_Y
+	var ground := H - 56.0
+	var hero_h := A * 0.62
+	_shadow(Vector2(205, ground), hero_h * 0.42)
+	hero = Combatant.new()
+	arena.add_child(hero)
+	hero.position = Vector2(205, ground)
+	hero.setup("res://assets/personajes/ulf", {"reposo": true, "reposo_parpadeo": false, "ataque": false, "golpe": false}, hero_h, false)
+	hero.sprite.animation_looped.connect(_on_hero_looped)
+	var gob := "res://assets/personajes/goblin"
+	var have_goblin := ResourceLoader.exists(gob + "/reposo/01.png")
+	var slots: Array = SLOTS[n_enemies]
+	var order := range(slots.size())
+	order.sort_custom(func(a, b): return slots[a][1] > slots[b][1])     # back row first: drawn behind
+	enemies.resize(slots.size())
+	for i in order:
+		var row: int = slots[i][1]
+		var k := 0.88 if row == 1 else 1.0
+		var e := Combatant.new()
+		var pos := Vector2(W * slots[i][0], ground - 64.0 * row)
+		_shadow(pos, hero_h * 0.3 * k)
+		arena.add_child(e)
+		e.position = pos
+		var h := hero_h * 0.62 * k
+		if have_goblin:
+			e.setup(gob, {"reposo": true, "ataque": false, "golpe": false}, h, true)
+		else:
+			# Until the goblin comes out of the pipeline: Ulf, turned and tinted, holds the slot.
+			e.setup("res://assets/personajes/ulf", {"reposo": true, "ataque": false, "golpe": false}, h, true, true)
+			e.sprite.self_modulate = Color(0.55, 0.85, 0.45)
+		e.initiative = rng.randf_range(0.0, 0.6)
+		# Back-row plates go higher, so they never sit on the front row's.
+		e.plate_lift = 46.0 * row
+		enemies[i] = e
+	enemies[0].set_targeted(true)
+	dice = Die3D.new()
+	arena.add_child(dice)
+	dice.position = Vector2(318, ARENA_Y + A * 0.36)
+	# The log ribbon at the top edge of the arena.
+	var rib := _panel(arena, Vector2(14, ARENA_Y + 10), Vector2(W - 28, 40), Color(0.98, 0.94, 0.84, 0.88), Color(0.45, 0.33, 0.22), 10, 2)
+	log_label = _label(rib, "", Vector2(14, 7), 19, Color(0.22, 0.15, 0.12))
+	_label(arena, TXT["pie"], Vector2(W - 290, H - 28), 15, Color(1, 1, 1, 0.55))
+	guard_bubble = Sprite2D.new()
+	var bg2 := Gradient.new()
+	bg2.set_color(0, Color(0.45, 0.7, 1.0, 0.0))
+	bg2.set_color(1, Color(0.6, 0.85, 1.0, 0.0))
+	bg2.add_point(0.82, Color(0.55, 0.8, 1.0, 0.12))
+	bg2.add_point(0.94, Color(0.8, 0.93, 1.0, 0.75))
+	var bt := GradientTexture2D.new()
+	bt.gradient = bg2
+	bt.fill = GradientTexture2D.FILL_RADIAL
+	bt.fill_from = Vector2(0.5, 0.5)
+	bt.fill_to = Vector2(1.0, 0.5)
+	bt.width = 256
+	bt.height = 256
+	guard_bubble.texture = bt
+	guard_bubble.scale = Vector2.ONE * hero_h / 230.0
+	guard_bubble.position = Vector2(205, ground - hero_h * 0.5)
+	guard_bubble.visible = false
+	arena.add_child(guard_bubble)
+
+
+func _shadow(at: Vector2, rx: float) -> void:
+	var s := Polygon2D.new()
+	var pts := PackedVector2Array()
+	for i in 28:
+		var a := TAU * i / 28.0
+		pts.append(Vector2(cos(a) * rx, sin(a) * rx * 0.18))
+	s.polygon = pts
+	s.color = Color(0.1, 0.14, 0.06, 0.35)
+	s.position = at + Vector2(0, -4)
+	arena.add_child(s)
+
+
+func _build_board() -> void:
+	_panel(self, Vector2(BOARD_X - 12, BOARD_Y - 12), Vector2(CELL * 8 + 24, CELL * 8 + 24), Color(0.17, 0.13, 0.21), Color(0.8, 0.66, 0.42), 18, 4)
+	for r in 8:
+		for c in 8:
+			var cell := ColorRect.new()
+			cell.position = Vector2(BOARD_X + c * CELL, BOARD_Y + r * CELL)
+			cell.size = Vector2(CELL, CELL)
+			cell.color = Color(1, 1, 1, 0.07 if (r + c) % 2 == 0 else 0.12)
+			add_child(cell)
+	for r in 8:
+		for c in 8:
+			_new_gem(Vector2i(c, r), _random_kind(), false)
+
+
+func _random_kind() -> String:
+	var total := 0
+	for k in WEIGHTS:
+		total += WEIGHTS[k]
+	var pick := rng.randi() % total
+	for k in WEIGHTS:
+		pick -= WEIGHTS[k]
+		if pick < 0:
+			return k
+	return "espada"
+
+
+func _cell_centre(c: Vector2i) -> Vector2:
+	return Vector2(BOARD_X, BOARD_Y) + (Vector2(c) + Vector2(0.5, 0.5)) * CELL
+
+
+func _new_gem(c: Vector2i, kind: String, falling: bool) -> Sprite2D:
+	var s := Sprite2D.new()
+	s.texture = gem_tex[kind]
+	var base := (CELL - 10) / float(s.texture.get_width())
+	s.set_meta("base", base)
+	s.set_meta("kind", kind)
+	s.scale = Vector2.ONE * base
+	s.position = _cell_centre(c)
+	add_child(s)
+	gems[c] = s
+	if falling:
+		var land := s.position
+		s.position = land - Vector2(0, CELL * (c.y + 1.5))
+		s.modulate.a = 0.0
+		var tw := create_tween()
+		tw.tween_interval(0.03 * c.x)
+		tw.tween_property(s, "modulate:a", 1.0, 0.08)
+		tw.parallel().tween_property(s, "position", land, 0.28 + 0.03 * c.y).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		# Squash on landing, then settle: the stretch-and-squash of Dulce Voltaje.
+		tw.tween_property(s, "scale", Vector2(base * 1.18, base * 0.82), 0.05)
+		tw.tween_property(s, "scale", Vector2.ONE * base, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	return s
+
+
+func _build_runes() -> void:
+	var names := [TXT["furia"], TXT["temerario"], TXT["vacia"], TXT["vacia"]]
+	for i in 4:
+		var x := BOARD_X + i * 164.0
+		var p := _panel(self, Vector2(x, RUNES_Y), Vector2(152, 72), Color(0.24, 0.21, 0.27), Color(0.45, 0.4, 0.48), 16, 3)
+		_label(p, names[i], Vector2(16, 12), 22, Color(0.95, 0.92, 0.86))
+		if i == 0:
+			_label(p, "◆◆◆◆", Vector2(16, 40), 15, Color(0.75, 0.62, 1.0))
+		rune_panels.append(p)
+
+
+func _build_header() -> void:
+	_panel(self, Vector2(10, 8), Vector2(W - 20, 84), Color(0.1, 0.08, 0.13, 0.9), Color(0.8, 0.66, 0.42), 20, 3)
+	var ring := _panel(self, Vector2(22, 12), Vector2(76, 76), Color(0.9, 0.45, 0.2), Color(0.06, 0.04, 0.07), 38, 3)
+	var portrait := TextureRect.new()
+	portrait.texture = load("res://assets/ui/retrato_ulf.png")
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	portrait.position = Vector2(4, 4)
+	portrait.size = Vector2(68, 68)
+	ring.add_child(portrait)
+	_label(self, "♥", Vector2(112, 18), 26, Color(0.95, 0.3, 0.32), 6)
+	var bar_back := ColorRect.new()
+	bar_back.position = Vector2(146, 26)
+	bar_back.size = Vector2(250, 20)
+	bar_back.color = Color(0.25, 0.08, 0.1)
+	add_child(bar_back)
+	hp_ghost = ColorRect.new()
+	hp_ghost.position = bar_back.position
+	hp_ghost.size = bar_back.size
+	hp_ghost.color = Color(1, 0.9, 0.7)
+	add_child(hp_ghost)
+	hp_bar = ColorRect.new()
+	hp_bar.position = bar_back.position
+	hp_bar.size = bar_back.size
+	hp_bar.color = Color(0.86, 0.24, 0.26)
+	add_child(hp_bar)
+	hp_text = _label(self, "", Vector2(404, 20), 22, Color(1, 0.94, 0.9), 6)
+	for i in 10:
+		var pip := ColorRect.new()
+		pip.position = Vector2(148 + i * 25, 58)
+		pip.size = Vector2(16, 16)
+		pip.rotation = PI / 4
+		pip.pivot_offset = Vector2(8, 8)
+		add_child(pip)
+		mana_pips.append(pip)
+	_label(self, "●", Vector2(560, 18), 30, Color(1, 0.78, 0.2), 6)
+	gold_label = _label(self, "", Vector2(596, 22), 26, Color(1, 0.88, 0.5), 6)
+	_label(self, "Ⅱ", Vector2(668, 22), 28, Color(0.9, 0.86, 0.8), 6)
+	_refresh_header()
+
+
+func _refresh_header(animate := false) -> void:
+	var w := 250.0 * hp / hp_max
+	hp_bar.size.x = w
+	hp_text.text = "%d/%d" % [hp, hp_max]
+	if animate:
+		var tw := create_tween()
+		tw.tween_interval(0.35)
+		tw.tween_property(hp_ghost, "size:x", w, 0.45)
+	else:
+		hp_ghost.size.x = w
+	for i in mana_pips.size():
+		mana_pips[i].color = Color(0.68, 0.45, 1.0) if i < mana else Color(0.3, 0.24, 0.36)
+	gold_label.text = str(gold)
+	var lit := mana >= 4
+	var sb: StyleBoxFlat = rune_panels[0].get_theme_stylebox("panel")
+	sb.bg_color = Color(0.48, 0.3, 0.78) if lit else Color(0.24, 0.21, 0.27)
+	sb.border_color = Color(1, 0.86, 0.5) if lit else Color(0.45, 0.4, 0.48)
+
+
+# --- The faked fight ------------------------------------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	clock += delta
+	if capture_path != "" and clock >= capture_at:
+		get_viewport().get_texture().get_image().save_png(capture_path)
+		capture_path = ""
+		get_tree().quit()
+	_idle_board()
+	if busy:
+		return
+	for e in enemies:
+		if e.hp > 0:
+			e.initiative += delta / ROUND
+	next_move -= delta
+	if next_move <= 0.0:
+		_player_move()
+		return
+	for e in enemies:
+		if e.hp > 0 and e.initiative >= 1.0:
+			_enemy_act(e)
+			return
+
+
+func _idle_board() -> void:
+	# Every gem breathes a little, out of step with its neighbours.
+	var t := Time.get_ticks_msec() * 0.001
+	for c in gems:
+		var g: Sprite2D = gems[c]
+		if not g.has_meta("busy"):
+			g.self_modulate = Color.WHITE * (1.0 + 0.07 * sin(t * 2.2 + c.x * 0.9 + c.y * 1.3))
+
+
+func _player_move() -> void:
+	busy = true
+	var kind := _random_kind()
+	var row := rng.randi_range(0, 7)
+	var col := rng.randi_range(0, 5)
+	var cells: Array[Vector2i] = [Vector2i(col, row), Vector2i(col + 1, row), Vector2i(col + 2, row)]
+	# Make it a real line of that kind before it goes: the faked board has no gravity rules yet.
+	for c in cells:
+		var g: Sprite2D = gems[c]
+		g.texture = gem_tex[kind]
+		g.set_meta("kind", kind)
+	var bump := create_tween()
+	for c in cells:
+		var g: Sprite2D = gems[c]
+		g.set_meta("busy", true)
+		bump.parallel().tween_property(g, "scale", Vector2.ONE * g.get_meta("base") * 1.3, 0.12).set_trans(Tween.TRANS_BACK)
+	bump.tween_interval(0.05)
+	await bump.finished
+	var centre := _cell_centre(cells[1])
+	for c in cells:
+		var g: Sprite2D = gems[c]
+		fx.burst(g.position, COLOURS[kind], 8, 220.0, 0.4)
+		var tw := create_tween()
+		tw.tween_property(g, "self_modulate", Color(4, 4, 4), 0.05)
+		tw.tween_property(g, "scale", Vector2.ZERO, 0.12)
+		tw.tween_callback(g.queue_free)
+	if rng.randf() < 0.25:
+		fx.exclaim(TXT["exclamaciones"][rng.randi() % 3], Vector2(W / 2, BOARD_Y + CELL * 4), COLOURS.values())
+	await get_tree().create_timer(0.12).timeout
+	for c in cells:
+		_new_gem(c, _random_kind(), true)
+	await _resolve(kind, centre)
+	next_move = rng.randf_range(1.6, 2.6)
+	busy = false
+
+
+func _resolve(kind: String, from: Vector2) -> void:
+	match kind:
+		"espada":
+			await _hero_attack(from)
+		"pocion":
+			var arrive := func() -> void:
+				var heal := rng.randi_range(3, 14)
+				hp = min(hp_max, hp + heal)
+				_refresh_header()
+				fx.number("+%d" % heal, hero.head_point() + Vector2(0, -20), Color(0.45, 1.0, 0.5))
+				fx.burst(hero.chest_point(), COLOURS["pocion"], 16, 160.0)
+				log_label.text = TXT["cura"] % [heal - 2, heal]
+			fx.motes(from, hero.chest_point(), COLOURS["pocion"], 9, arrive)
+			await get_tree().create_timer(0.7).timeout
+		"escudo":
+			var arrive := func() -> void:
+				guard = min(3, guard + 1)
+				guard_bubble.visible = true
+				guard_bubble.modulate.a = 0.0
+				var tw := create_tween()
+				tw.tween_property(guard_bubble, "modulate:a", 1.0, 0.15)
+				log_label.text = TXT["guardia"] % guard
+			fx.motes(from, hero.chest_point(), COLOURS["escudo"], 9, arrive)
+			await get_tree().create_timer(0.7).timeout
+		"mana":
+			var arrive := func() -> void:
+				mana = min(10, mana + 3)
+				_refresh_header()
+			fx.motes(from, Vector2(148 + mana * 25, 66), COLOURS["mana"], 9, arrive)
+			await get_tree().create_timer(0.7).timeout
+		"oro":
+			var arrive := func() -> void:
+				gold += rng.randi_range(3, 9)
+				_refresh_header()
+			fx.motes(from, Vector2(575, 36), COLOURS["oro"], 9, arrive)
+			await get_tree().create_timer(0.7).timeout
+		"estrella":
+			fx.motes(from, Vector2(60, 50), COLOURS["estrella"], 9)
+			await get_tree().create_timer(0.7).timeout
+
+
+func _alive_target() -> Combatant:
+	for i in enemies.size():
+		var e: Combatant = enemies[(target + i) % enemies.size()]
+		if e.hp > 0:
+			return e
+	return null
+
+
+func _hero_attack(from: Vector2) -> void:
+	var foe := _alive_target()
+	if foe == null:
+		return
+	fx.motes(from, hero.chest_point() + Vector2(60, -40), COLOURS["espada"], 9)
+	await get_tree().create_timer(0.35).timeout
+	var roll := 20 if rng.randf() < 0.18 else rng.randi_range(5, 19)
+	var hit := roll + 5 >= 15
+	dice.position = Vector2((hero.position.x + foe.position.x) * 0.5 - Die3D.SIZE * 0.5, ARENA_Y + (H - ARENA_Y) * 0.3)
+	await dice.roll(roll, Color(0.96, 0.78, 0.24), fx)
+	log_label.text = TXT["critico"] if roll == 20 else (TXT["impacto"] % [roll, roll + 5] if hit else TXT["fallo"] % [roll, roll + 5])
+	dice.fade(0.9)
+	hero.play("ataque")
+	await hero.impact
+	var at := foe.chest_point()
+	if not hit:
+		fx.number(TXT["falla_txt"], foe.head_point(), Color(0.85, 0.85, 0.88))
+		var dodge := create_tween()
+		dodge.tween_property(foe.sprite, "position:x", foe.sprite.position.x + 30, 0.1)
+		dodge.tween_property(foe.sprite, "position:x", foe.sprite.position.x, 0.2)
+		return
+	var crit := roll == 20
+	var dmg := rng.randi_range(4, 15) * (2 if crit else 1)
+	fx.hit_stop([hero.sprite, foe.sprite], 0.1 if crit else 0.06)
+	fx.slash(at, Color(1, 0.95, 0.75), crit)
+	fx.burst(at, Color(1, 0.85, 0.5), 18 if crit else 12, 320.0)
+	fx.shake(arena, 9.0 if crit else 4.0)
+	foe.flash()
+	foe.knockback(18)
+	foe.play("golpe")
+	foe.damage(dmg)
+	fx.number(str(dmg), foe.head_point(), Color(1, 0.86, 0.3) if crit else Color(1, 0.97, 0.9), crit, "¡Crítico!" if crit else "")
+	if crit:
+		fx.exclaim("¡Crítico!", Vector2(W / 2, ARENA_Y + 120), [Color(1, 0.85, 0.3), Color(1, 0.6, 0.2), Color(1, 1, 0.7)])
+	if foe.hp == 0:
+		await get_tree().create_timer(0.4).timeout
+		_defeat(foe)
+
+
+func _defeat(foe: Combatant) -> void:
+	fx.burst(foe.chest_point(), Color(1, 0.95, 0.8), 30, 300.0, 0.6)
+	fx.motes(foe.chest_point(), Vector2(575, 36), COLOURS["oro"], 8, func() -> void:
+		gold += 6
+		_refresh_header())
+	var tw := create_tween()
+	tw.tween_property(foe, "modulate:a", 0.0, 0.35)
+	tw.tween_interval(2.0)
+	# The mock-up brings it back so the loop never runs out of goblins.
+	tw.tween_callback(func() -> void:
+		foe.hp = foe.hp_max
+		foe.damage(0)
+		foe.initiative = 0.0)
+	tw.tween_property(foe, "modulate:a", 1.0, 0.4)
+
+
+func _enemy_act(e: Combatant) -> void:
+	busy = true
+	var roll := rng.randi_range(6, 18)
+	# Between the two, at mid-height of the arena: the roll belongs to the exchange, not to either.
+	dice.position = Vector2((hero.position.x + e.position.x) * 0.5 - Die3D.SIZE * 0.5, ARENA_Y + (H - ARENA_Y) * 0.3)
+	e.play("ataque")
+	var lunge := create_tween()
+	lunge.tween_property(e.sprite, "position:x", e.sprite.position.x - 60, 0.18).set_ease(Tween.EASE_OUT)
+	lunge.tween_property(e.sprite, "position:x", e.sprite.position.x, 0.3)
+	await dice.roll(roll, Color(0.9, 0.42, 0.36), fx)
+	dice.fade(0.7)
+	if guard > 0:
+		guard -= 1
+		var second := rng.randi_range(1, roll)
+		log_label.text = "Goblin: desventaja d20 (%d, %d) + 4 = %d → falla" % [roll, second, second + 4]
+		fx.burst(hero.chest_point(), COLOURS["escudo"], 22, 280.0, 0.55)
+		if guard == 0:
+			var tw := create_tween()
+			tw.tween_property(guard_bubble, "modulate:a", 0.0, 0.2)
+			tw.tween_callback(func(): guard_bubble.visible = false)
+		fx.number(TXT["falla_txt"], hero.head_point(), Color(0.7, 0.85, 1.0))
+	else:
+		log_label.text = TXT["enemigo"] % [roll, roll + 4]
+		var dmg := rng.randi_range(2, 5)
+		hero.play("golpe")
+		hero.flash(Color(2.2, 0.8, 0.8))
+		fx.shake(arena, 5.0)
+		hp = max(1, hp - dmg)
+		_refresh_header(true)
+		fx.number("-%d" % dmg, hero.head_point(), Color(1, 0.42, 0.38))
+	e.initiative = 0.0
+	await get_tree().create_timer(0.5).timeout
+	busy = false
+
+
+func _on_hero_looped() -> void:
+	if hero.sprite.animation == "reposo" and rng.randf() < 0.35:
+		hero.play("reposo_parpadeo")

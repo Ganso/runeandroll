@@ -1,0 +1,207 @@
+class_name Combatant
+extends Node2D
+# One fighter on the arena (docs/INTERFAZ.md §3): the animated sprite from the Blender frames, the silhouette
+# outline (gold when targeted), and for enemies the plate over the head: HP bar with its lagging ghost, the
+# initiative ring around the intent icon. The node's position is the point between the feet on the ground.
+
+signal impact     # the frame where the attack lands (the game times its number and spark on it)
+
+const OUTLINE := preload("res://shaders/contorno_silueta.gdshader")
+const INK := Color(0.05, 0.035, 0.065)
+const GOLD := Color(1.0, 0.78, 0.2)
+
+var sprite: AnimatedSprite2D
+var feet := Vector2.ZERO        # feet point inside the frame (texels), from the idle frame's used rect
+var body_height := 1.0          # idle figure height in texels
+var hp := 7
+var hp_max := 7
+var initiative := 0.0
+var intent := "⚔"
+var is_enemy := false
+var targeted := false
+var impact_frame := {"ataque": 9}
+var plate_lift := 0.0
+
+var _plate: Control
+var _hp_bar: ColorRect
+var _hp_ghost: ColorRect
+var _hp_text: Label
+var _ring: Control
+var _intent_label: Label
+var _chevron: Label
+var _mat: ShaderMaterial
+
+
+func setup(folder: String, anims: Dictionary, height_px: float, enemy: bool, flip := false) -> void:
+	is_enemy = enemy
+	var frames := SpriteFrames.new()
+	frames.remove_animation("default")
+	for anim in anims:
+		frames.add_animation(anim)
+		frames.set_animation_speed(anim, 12.0)
+		frames.set_animation_loop(anim, anims[anim])
+		var i := 1
+		while ResourceLoader.exists("%s/%s/%02d.png" % [folder, anim, i]):
+			frames.add_frame(anim, load("%s/%s/%02d.png" % [folder, anim, i]))
+			i += 1
+	sprite = AnimatedSprite2D.new()
+	sprite.sprite_frames = frames
+	sprite.centered = false
+	sprite.flip_h = flip
+	var first: Texture2D = frames.get_frame_texture("reposo", 0)
+	var used := first.get_image().get_used_rect()
+	body_height = used.size.y
+	feet = Vector2(used.position.x + used.size.x * 0.5, used.end.y)
+	if flip:
+		feet.x = first.get_width() - feet.x
+	var k := height_px / body_height
+	sprite.scale = Vector2.ONE * k
+	sprite.position = -feet * k
+	_mat = ShaderMaterial.new()
+	_mat.shader = OUTLINE
+	_mat.set_shader_parameter("width", clamp(4.5 / k, 6.0, 22.0))
+	_mat.set_shader_parameter("outline_color", INK)
+	sprite.material = _mat
+	add_child(sprite)
+	sprite.frame_changed.connect(_on_frame)
+	sprite.animation_finished.connect(func(): sprite.play("reposo"))
+	sprite.play("reposo")
+	sprite.frame = randi() % sprite.sprite_frames.get_frame_count("reposo")
+	if enemy:
+		_build_plate(height_px)
+
+
+func head_point() -> Vector2:
+	return global_position + Vector2(0, -body_height * sprite.scale.y)
+
+
+func chest_point() -> Vector2:
+	return global_position + Vector2(0, -body_height * sprite.scale.y * 0.62)
+
+
+func play(anim: String) -> void:
+	sprite.play(anim)
+
+
+func _on_frame() -> void:
+	if impact_frame.get(sprite.animation, -1) == sprite.frame:
+		impact.emit()
+
+
+func flash(colour := Color(3, 3, 3)) -> void:
+	var tw := create_tween()
+	tw.tween_property(sprite, "modulate", colour, 0.04)
+	tw.tween_property(sprite, "modulate", Color.WHITE, 0.16)
+
+
+func knockback(px: float) -> void:
+	var base := sprite.position
+	var tw := create_tween()
+	tw.tween_property(sprite, "position", base + Vector2(px, 0), 0.06).set_ease(Tween.EASE_OUT)
+	tw.tween_property(sprite, "position", base, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func set_targeted(on: bool) -> void:
+	targeted = on
+	_mat.set_shader_parameter("outline_color", GOLD if on else INK)
+	if _chevron:
+		_chevron.visible = on
+
+
+func damage(amount: int) -> void:
+	hp = max(0, hp - amount)
+	_update_hp(true)
+
+
+# --- Plate ------------------------------------------------------------------------------------------------
+
+func _build_plate(height_px: float) -> void:
+	_plate = Control.new()
+	_plate.position = Vector2(-78, -height_px - 74)
+	add_child(_plate)
+	var back := Panel.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.13, 0.1, 0.17, 0.88)
+	sb.set_corner_radius_all(12)
+	sb.border_color = Color(0.95, 0.86, 0.66, 0.9)
+	sb.set_border_width_all(2)
+	back.add_theme_stylebox_override("panel", sb)
+	back.position = Vector2(0, 8)
+	back.size = Vector2(116, 34)
+	_plate.add_child(back)
+	_hp_ghost = ColorRect.new()
+	_hp_ghost.color = Color(1, 0.92, 0.75)
+	_hp_ghost.position = Vector2(10, 16)
+	_hp_ghost.size = Vector2(96, 12)
+	_plate.add_child(_hp_ghost)
+	_hp_bar = ColorRect.new()
+	_hp_bar.color = Color(0.82, 0.2, 0.22)
+	_hp_bar.position = Vector2(10, 16)
+	_hp_bar.size = Vector2(96, 12)
+	_plate.add_child(_hp_bar)
+	_hp_text = Label.new()
+	_hp_text.add_theme_font_size_override("font_size", 13)
+	_hp_text.add_theme_color_override("font_color", Color(1, 1, 1))
+	_hp_text.add_theme_constant_override("outline_size", 4)
+	_hp_text.add_theme_color_override("font_outline_color", Color(0.2, 0.05, 0.06))
+	_hp_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hp_text.size = Vector2(96, 16)
+	_hp_text.position = Vector2(10, 13)
+	_plate.add_child(_hp_text)
+	_ring = Control.new()
+	_ring.position = Vector2(138, 25)
+	_ring.draw.connect(_draw_ring)
+	_plate.add_child(_ring)
+	_intent_label = Label.new()
+	_intent_label.text = intent
+	_intent_label.add_theme_font_size_override("font_size", 24)
+	_intent_label.add_theme_color_override("font_color", Color(1, 0.96, 0.88))
+	_intent_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_intent_label.size = Vector2(40, 34)
+	_intent_label.position = Vector2(118, 8)
+	_intent_label.pivot_offset = Vector2(20, 17)
+	_plate.add_child(_intent_label)
+	_chevron = Label.new()
+	_chevron.text = "▼"
+	_chevron.add_theme_font_size_override("font_size", 30)
+	_chevron.add_theme_color_override("font_color", GOLD)
+	_chevron.add_theme_constant_override("outline_size", 8)
+	_chevron.add_theme_color_override("font_outline_color", INK)
+	_chevron.position = Vector2(46, -34)
+	_chevron.visible = false
+	_plate.add_child(_chevron)
+	_update_hp(false)
+
+
+func _draw_ring() -> void:
+	var r := 22.0
+	_ring.draw_circle(Vector2.ZERO, r + 3, Color(0.13, 0.1, 0.17, 0.95))
+	_ring.draw_arc(Vector2.ZERO, r, 0, TAU, 40, Color(1, 1, 1, 0.18), 5.0, true)
+	var hot := initiative >= 0.75
+	var c := Color(0.96, 0.3, 0.25) if hot else Color(0.98, 0.78, 0.25)
+	_ring.draw_arc(Vector2.ZERO, r, -PI / 2, -PI / 2 + TAU * clamp(initiative, 0.0, 1.0), 40, c, 5.0, true)
+
+
+func _update_hp(animate: bool) -> void:
+	var w := 96.0 * float(hp) / hp_max
+	_hp_text.text = "%d/%d" % [hp, hp_max]
+	_hp_bar.size.x = w
+	if animate:
+		var tw := create_tween()
+		tw.tween_interval(0.35)
+		tw.tween_property(_hp_ghost, "size:x", w, 0.4).set_ease(Tween.EASE_OUT)
+	else:
+		_hp_ghost.size.x = w
+
+
+func _process(_delta: float) -> void:
+	if not is_enemy:
+		return
+	_ring.queue_redraw()
+	# Over three quarters the intent icon throbs: it is about to act.
+	var s := 1.0 + (0.12 * sin(Time.get_ticks_msec() * 0.018) if initiative >= 0.75 else 0.0)
+	_intent_label.scale = Vector2.ONE * s
+	if _chevron.visible:
+		_chevron.position.y = -34 + 5 * sin(Time.get_ticks_msec() * 0.008)
+	# The plate follows the head through the idle sway.
+	_plate.position.y = -body_height * sprite.scale.y - 74 - plate_lift

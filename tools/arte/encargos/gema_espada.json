@@ -1,0 +1,22 @@
+[
+ {
+  "name": "gema_espada_c",
+  "refs": [
+   "tools/arte/generado/ulf_frente_3d_lobo_b.png"
+  ],
+  "seed": 33,
+  "w": 1024,
+  "h": 1024,
+  "prompt": "A cartoon toy-like sword standing vertical with its point up, very short and very wide: a fat leaf-shaped ruby red crystal blade almost as wide as the guard, glowing inside, a big chunky golden crossguard and a round golden pommel. Stubby, cute proportions that fill a square. A single chunky game piece for a cheerful fantasy match-three game, front view, centered, filling most of the frame, rendered as a glossy stylized 3D prop from a modern animated feature film, the same rendering style as image 1, soft studio lighting from the upper left, rich saturated colors, a bright rim light. Plain solid medium grey background, no floor, no shadow, no text, nothing else."
+ },
+ {
+  "name": "gema_espada_d",
+  "refs": [
+   "tools/arte/generado/ulf_frente_3d_lobo_b.png"
+  ],
+  "seed": 44,
+  "w": 1024,
+  "h": 1024,
+  "prompt": "A cartoon toy-like sword standing vertical with its point up, very short and very wide: a fat leaf-shaped ruby red crystal blade almost as wide as the guard, glowing inside, a big chunky golden crossguard and a round golden pommel. Stubby, cute proportions that fill a square. A single chunky game piece for a cheerful fantasy match-three game, front view, centered, filling most of the frame, rendered as a glossy stylized 3D prop from a modern animated feature film, the same rendering style as image 1, soft studio lighting from the upper left, rich saturated colors, a bright rim light. Plain solid medium grey background, no floor, no shadow, no text, nothing else."
+ }
+]

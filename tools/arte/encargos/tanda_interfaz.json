@@ -1,0 +1,162 @@
+[
+ {
+  "name": "gema_espada_a",
+  "refs": [
+   "tools/arte/generado/ulf_frente_3d_lobo_b.png"
+  ],
+  "seed": 11,
+  "w": 1024,
+  "h": 1024,
+  "prompt": "A short broad sword standing vertical with its point up: a ruby red crystal blade with a bright inner glow and a chunky golden crossguard and pommel. A single chunky game piece for a cheerful fantasy match-three game, front view, centered, filling most of the frame, rendered as a glossy stylized 3D prop from a modern animated feature film, the same rendering style as image 1, soft studio lighting from the upper left, rich saturated colors, a bright rim light. Plain solid medium grey background, no floor, no shadow, no text, nothing else."
+ },
+ {
+  "name": "gema_espada_b",
+  "refs": [
+   "tools/arte/generado/ulf_frente_3d_lobo_b.png"
+  ],
+  "seed": 22,
+  "w": 1024,
+  "h": 1024,
+  "prompt": "A short broad sword standing vertical with its point up: a ruby red crystal blade with a bright inner glow and a chunky golden crossguard and pommel. A single chunky game piece for a cheerful fantasy match-three game, front view, centered, filling most of the frame, rendered as a glossy stylized 3D prop from a modern animated feature film, the same rendering style as image 1, soft studio lighting from the upper left, rich saturated colors, a bright rim light. Plain solid medium grey background, no floor, no shadow, no text, nothing else."
+ },
+ {
+  "name": "gema_escudo_a",
+  "refs": [
+   "tools/arte/generado/ulf_frente_3d_lobo_b.png"
+  ],
+  "seed": 11,
+  "w": 1024,
+  "h": 1024,
+  "prompt": "A round-topped heraldic kite shield: deep sapphire blue face with a silver rim and a small silver star boss in the middle. A single chunky game piece for a cheerful fantasy match-three game, front view, centered, filling most of the frame, rendered as a glossy stylized 3D prop from a modern animated feature film, the same rendering style as image 1, soft studio lighting from the upper left, rich saturated colors, a bright rim light. Plain solid medium grey background, no floor, no shadow, no text, nothing else."
+ },
+ {
+  "name": "gema_escudo_b",
+  "refs": [
+   "tools/arte/generado/ulf_frente_3d_lobo_b.png"
+  ],
+  "seed": 22,
+  "w": 1024,
+  "h": 1024,
+  "prompt": "A round-topped heraldic kite shield: deep sapphire blue face with a silver rim and a small silver star boss in the middle. A single chunky game piece for a cheerful fantasy match-three game, front view, centered, filling most of the frame, rendered as a glossy stylized 3D prop from a modern animated feature film, the same rendering style as image 1, soft studio lighting from the upper left, rich saturated colors, a bright rim light. Plain solid medium grey background, no floor, no shadow, no text, nothing else."
+ },
+ {
+  "name": "gema_pocion_a",
+  "refs": [
+   "tools/arte/generado/ulf_frente_3d_lobo_b.png"
+  ],
+  "seed": 11,
+  "w": 1024,
+  "h": 1024,
+  "prompt": "A round-bellied potion flask with a cork: glass full of bright emerald green bubbling liquid, a little golden label band on the neck. A single chunky game piece for a cheerful fantasy match-three game, front view, centered, filling most of the frame, rendered as a glossy stylized 3D prop from a modern animated feature film, the same rendering style as image 1, soft studio lighting from the upper left, rich saturated colors, a bright rim light. Plain solid medium grey background, no floor, no shadow, no text, nothing else."
+ },
+ {
+  "name": "gema_pocion_b",
+  "refs": [
+   "tools/arte/generado/ulf_frente_3d_lobo_b.png"
+  ],
+  "seed": 22,
+  "w": 1024,
+  "h": 1024,
+  "prompt": "A round-bellied potion flask with a cork: glass full of bright emerald green bubbling liquid, a little golden label band on the neck. A single chunky game piece for a cheerful fantasy match-three game, front view, centered, filling most of the frame, rendered as a glossy stylized 3D prop from a modern animated feature film, the same rendering style as image 1, soft studio lighting from the upper left, rich saturated colors, a bright rim light. Plain solid medium grey background, no floor, no shadow, no text, nothing else."
+ },
+ {
+  "name": "gema_mana_a",
+  "refs": [
+   "tools/arte/generado/ulf_frente_3d_lobo_b.png"
+  ],
+  "seed": 11,
+  "w": 1024,
+  "h": 1024,
+  "prompt": "A tall faceted mana crystal, a hexagonal gem pointed at both ends, glowing amethyst violet with light inside. A single chunky game piece for a cheerful fantasy match-three game, front view, centered, filling most of the frame, rendered as a glossy stylized 3D prop from a modern animated feature film, the same rendering style as image 1, soft studio lighting from the upper left, rich saturated colors, a bright rim light. Plain solid medium grey background, no floor, no shadow, no text, nothing else."
+ },
+ {
+  "name": "gema_mana_b",
+  "refs": [
+   "tools/arte/generado/ulf_frente_3d_lobo_b.png"
+  ],
+  "seed": 22,
+  "w": 1024,
+  "h": 1024,
+  "prompt": "A tall faceted mana crystal, a hexagonal gem pointed at both ends, glowing amethyst violet with light inside. A single chunky game piece for a cheerful fantasy match-three game, front view, centered, filling most of the frame, rendered as a glossy stylized 3D prop from a modern animated feature film, the same rendering style as image 1, soft studio lighting from the upper left, rich saturated colors, a bright rim light. Plain solid medium grey background, no floor, no shadow, no text, nothing else."
+ },
+ {
+  "name": "gema_oro_a",
+  "refs": [
+   "tools/arte/generado/ulf_frente_3d_lobo_b.png"
+  ],
+  "seed": 11,
+  "w": 1024,
+  "h": 1024,
+  "prompt": "A thick shiny gold coin seen from the front, with an embossed four-leaf clover in the middle and a raised rim. A single chunky game piece for a cheerful fantasy match-three game, front view, centered, filling most of the frame, rendered as a glossy stylized 3D prop from a modern animated feature film, the same rendering style as image 1, soft studio lighting from the upper left, rich saturated colors, a bright rim light. Plain solid medium grey background, no floor, no shadow, no text, nothing else."
+ },
+ {
+  "name": "gema_oro_b",
+  "refs": [
+   "tools/arte/generado/ulf_frente_3d_lobo_b.png"
+  ],
+  "seed": 22,
+  "w": 1024,
+  "h": 1024,
+  "prompt": "A thick shiny gold coin seen from the front, with an embossed four-leaf clover in the middle and a raised rim. A single chunky game piece for a cheerful fantasy match-three game, front view, centered, filling most of the frame, rendered as a glossy stylized 3D prop from a modern animated feature film, the same rendering style as image 1, soft studio lighting from the upper left, rich saturated colors, a bright rim light. Plain solid medium grey background, no floor, no shadow, no text, nothing else."
+ },
+ {
+  "name": "gema_estrella_a",
+  "refs": [
+   "tools/arte/generado/ulf_frente_3d_lobo_b.png"
+  ],
+  "seed": 11,
+  "w": 1024,
+  "h": 1024,
+  "prompt": "A plump four-pointed star with soft rounded points, pearly white with a warm golden glow at its centre and a pale cyan rim. A single chunky game piece for a cheerful fantasy match-three game, front view, centered, filling most of the frame, rendered as a glossy stylized 3D prop from a modern animated feature film, the same rendering style as image 1, soft studio lighting from the upper left, rich saturated colors, a bright rim light. Plain solid medium grey background, no floor, no shadow, no text, nothing else."
+ },
+ {
+  "name": "gema_estrella_b",
+  "refs": [
+   "tools/arte/generado/ulf_frente_3d_lobo_b.png"
+  ],
+  "seed": 22,
+  "w": 1024,
+  "h": 1024,
+  "prompt": "A plump four-pointed star with soft rounded points, pearly white with a warm golden glow at its centre and a pale cyan rim. A single chunky game piece for a cheerful fantasy match-three game, front view, centered, filling most of the frame, rendered as a glossy stylized 3D prop from a modern animated feature film, the same rendering style as image 1, soft studio lighting from the upper left, rich saturated colors, a bright rim light. Plain solid medium grey background, no floor, no shadow, no text, nothing else."
+ },
+ {
+  "name": "fondo_musgoviejo_a",
+  "refs": [
+   "tools/arte/generado/ulf_frente_3d_lobo_b.png"
+  ],
+  "seed": 31,
+  "w": 1024,
+  "h": 1024,
+  "prompt": "A background for a 2D side-view battle scene, with no characters at all: a sunny mossy forest clearing called Musgoviejo, seen from the side and slightly above, the flat grassy ground filling the lower half, a dirt path, ferns, little mushrooms and mossy stones at the edges, big old trees with twisted roots framing the left and right, warm god rays through the canopy, soft depth haze in the distance. Same rendering style as image 1: stylized 3D from a modern animated feature film, cheerful saturated colors. No people, no animals, no text."
+ },
+ {
+  "name": "fondo_musgoviejo_b",
+  "refs": [
+   "tools/arte/generado/ulf_frente_3d_lobo_b.png"
+  ],
+  "seed": 47,
+  "w": 1024,
+  "h": 1024,
+  "prompt": "A background for a 2D side-view battle scene, with no characters at all: a sunny mossy forest clearing called Musgoviejo, seen from the side and slightly above, the flat grassy ground filling the lower half, a dirt path, ferns, little mushrooms and mossy stones at the edges, big old trees with twisted roots framing the left and right, warm god rays through the canopy, soft depth haze in the distance. Same rendering style as image 1: stylized 3D from a modern animated feature film, cheerful saturated colors. No people, no animals, no text."
+ },
+ {
+  "name": "goblin_frente_a",
+  "refs": [
+   "tools/arte/generado/ulf_frente_3d_lobo_b.png"
+  ],
+  "seed": 61,
+  "w": 768,
+  "h": 1344,
+  "prompt": "A new character, a small comic goblin warrior enemy, seen from the front, looking straight at the camera, standing straight in a relaxed A-pose, arms slightly away from the body, empty open hands, feet apart, whole body visible from head to feet, centered. Green skin, huge pointy ears, big crooked nose, small sharp teeth in a sneaky grin, yellow eyes, a few tufts of black hair, ragged brown leather armor with a rope belt, patched shorts, bare big feet. Same rendering style as image 1: a 3D character from a modern animated feature film, smooth matte materials, soft even studio lighting, no outlines. Plain pure white background, no floor shadow, no text."
+ },
+ {
+  "name": "goblin_frente_b",
+  "refs": [
+   "tools/arte/generado/ulf_frente_3d_lobo_b.png"
+  ],
+  "seed": 62,
+  "w": 768,
+  "h": 1344,
+  "prompt": "A new character, a small comic goblin warrior enemy, seen from the front, looking straight at the camera, standing straight in a relaxed A-pose, arms slightly away from the body, empty open hands, feet apart, whole body visible from head to feet, centered. Green skin, huge pointy ears, big crooked nose, small sharp teeth in a sneaky grin, yellow eyes, a few tufts of black hair, ragged brown leather armor with a rope belt, patched shorts, bare big feet. Same rendering style as image 1: a 3D character from a modern animated feature film, smooth matte materials, soft even studio lighting, no outlines. Plain pure white background, no floor shadow, no text."
+ }
+]
