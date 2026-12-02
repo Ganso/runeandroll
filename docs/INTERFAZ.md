@@ -1,0 +1,167 @@
+# Rune & Roll — Interfaz, efectos y colocación del combate
+
+> Estudio del 02-12-2026, tras la prueba de concepto P0. Encargo del usuario: «Habrá que ver cómo hacer
+> un interfaz muy atractivo con muchas animaciones y efectos como en Dulce Voltaje, y estudiar cómo ubicar
+> los elementos del combate para que encajen cuando haya enemigos».
+>
+> Referencia: Dulce Voltaje (`~/codigo/notrunner/docs/versiones/DULCE_VOLTAJE.md` §8–9), traducido de pixel
+> art a alta resolución.
+
+---
+
+## 1. Principios
+
+1. **Lo que pasa arriba se ve llegar abajo.** Cada grupo de gemas que se limpia suelta **motas** de su color
+   que vuelan al sitio de la arena donde actúan: las Espadas al arma del héroe, las Pociones a su barra de
+   vida, los Escudos a su escudo, el Maná a la franja de runas, el Oro al contador y las Estrellas a la
+   experiencia. Es la costura entre las dos mitades: sin ella parecen dos juegos pegados.
+2. **Una acción, una tirada, un golpe.** Cada acción enseña su dado y su fórmula y acaba en un efecto sobre
+   alguien: número que salta, destello, retroceso. Nunca queda una tirada sin consecuencia visible.
+3. **El tablero nunca espera a la arena.** Las animaciones de la arena corren a la vez que el tablero se
+   asienta. Solo el reloj de iniciativa se para mientras el tablero se mueve (GDD §5.2).
+4. **Vida en reposo en todo**: gemas con brillo, personajes con su ciclo de reposo y parpadeo, barras que
+   laten al acercarse a su fin, un fondo con algo que se mueve (hojas, luz).
+5. **Legible a un vistazo**: Lo que va a pasar (intenciones), lo que acaba de pasar (registro y números) y
+   lo que puedo hacer (runas que brillan) se leen sin pararse.
+6. **Interruptor de destellos** en la pausa, como en Dulce Voltaje: sin sacudidas, sin destellos de pantalla y
+   con el brillo al mínimo.
+
+## 2. La pantalla, de arriba abajo
+
+Base lógica de 720 px de ancho. El alto va de 1280 (16:9) a unos 1600 (20:9): **todo lo que sobra se lo
+queda la arena**, que es la que necesita sitio cuando hay grupos.
+
+| Franja | Alto | Contenido |
+|---|---|---|
+| **Cabecera del héroe** | 96 | Retrato redondo (80 px) con el borde de su color. Barra de PG con corazón y cifra, y una «barra fantasma» que baja con retraso al recibir daño. Cristales de maná (10, o 12 en Theobald). Oro. Botón de pausa |
+| **Tablero** | 656 | 8×8 casillas de 80 px dentro de un marco tallado de 8 px. Fondo de casillas en ajedrez, translúcido sobre el fondo del lugar |
+| **Franja de runas** | 84 | Hasta 4 runas de 150×68. Apagadas en gris piedra; al poder pagarse, se encienden con su color y un brillo que recorre su borde. Coste en cristales debajo |
+| **Arena** | el resto (444 a ~764) | El fondo del lugar en dos capas (lejana y suelo) con un leve paralaje al sacudirse. Héroe a la izquierda y enemigos a la derecha. Dados y fórmula en el centro |
+
+La **cinta del registro** (la última tirada en una línea) va pegada al borde superior de la arena, sobre el
+fondo, con la letra pequeña y un fondo de pergamino al 85 %.
+
+## 3. La arena con enemigos
+
+### 3.1 Escala y suelo
+
+- La **línea de suelo** está a `arena_bottom - 48`. Todo combatiente apoya los pies en ella o en su fila.
+- La **escala de los personajes** depende del alto de la arena: el héroe mide el 62 % del alto (≈ 275 px en
+  16:9, ≈ 470 px en 20:9). Los sprites se renderizan a 900 px, así que solo se reducen.
+- Los enemigos comunes miden entre el 45 % y el 60 % del alto del héroe (un goblin ≈ 55 %); un ogro, el
+  90 %; un jefe, del 110 al 130 %, y puede salirse por arriba de la arena (la cabeza tapa la franja de
+  runas: es un jefe).
+
+### 3.2 Huecos fijos
+
+Los enemigos ocupan **huecos fijos** según cuántos hay. Así nada se solapa y cada barra tiene su sitio. Las
+coordenadas son en fracciones del ancho (x) y de profundidad (y: 0 es la fila delantera, sobre la línea de
+suelo; 1 la de atrás, 70 px más arriba y al 88 % de escala, dibujada detrás).
+
+| Enemigos | Huecos (x, fila) |
+|---|---|
+| 1 | (0,70, 0) |
+| 2 | (0,62, 0) · (0,86, 1) |
+| 3 | (0,58, 0) · (0,84, 0) · (0,72, 1) |
+| 4 | (0,57, 0) · (0,83, 0) · (0,68, 1) · (0,93, 1) |
+| Jefe | (0,74, 0) a escala de jefe; sus esbirros, en (0,55, 1) y (0,93, 1) |
+
+```
+ 16:9 (arena de 444 px) con 3 goblins                 20:9 (arena de 764 px) con jefe y 2 esbirros
+┌──────────────────────────────────────┐            ┌──────────────────────────────────────┐
+│ «Espada: d20 (14) + 5 = 19 → impacto»│            │ «Morduk: d20 (17) + 6 = 23 → impacto» │
+│                 [♥▓▓░ ⏳▓▓▓░] (atrás) │            │      [esbirro]            [esbirro]  │
+│  ULF          ┌──┐ goblin C           │            │         ▲            ████████████    │
+│  ║            │20│                    │            │  ULF     ▲          ███ MORDUK ███   │
+│  ║   ⚔        └──┘ [♥▓▓▓ ⏳▓░]  [♥▓▓ ⏳▓▓▓]│        │  ║                 ██████████████   │
+│  ║╲                goblin A    goblin B│           │  ║       ┌──┐      ██████████████   │
+│ ═╩═════════════════════════════════════│           │ ═╩═══════│20│═════════════════════  │
+└──────────────────────────────────────┘            └──────────────────────────────────────┘
+```
+
+### 3.3 Lo que lleva cada enemigo
+
+Encima de la cabeza, en una **plaquita** de 150×44 que sigue al sprite (con su balanceo de reposo):
+
+- **Barra de PG** (rojo vino, con barra fantasma) y la cifra pequeña.
+- **Anillo de iniciativa** alrededor del icono de intención (40 px): se llena en un asalto. Al 75 % empieza
+  a latir; al 100 %, el icono salta y el enemigo actúa. El anillo es mejor que una barra porque ocupa poco
+  y se lee como un reloj.
+- **Icono de intención**: espada (ataque), copo (Escarcha), telaraña, bomba, calavera (podredumbre)… Al
+  tocarlo, un globo con la frase.
+- El **objetivo** fijado lleva un chevrón dorado que sube y baja sobre la plaquita, y un contorno dorado en
+  vez de negro (el mismo shader con otro color).
+
+### 3.4 Dados
+
+- Los dados ruedan **entre el héroe y su objetivo**, a media altura de la arena. Si hay varias tiradas a la
+  vez, en fila, con 12 px entre ellos.
+- **La cifra va en la cara de arriba** (textura de números en el d20 3D, la cara que queda hacia la cámara).
+  Mientras no esté, una cifra grande con contorno sobre el dado.
+- La **fórmula** sale en la cinta del registro y, abreviada, bajo el dado («+5 = 19»).
+- **Ventaja**: dos dados; el que no cuenta se apaga y se tacha. **20 natural**: el dado se vuelve dorado,
+  rayos y un acorde. **1 natural**: se agrieta y suelta una nubecilla.
+
+## 4. Catálogo de efectos
+
+### 4.1 Tablero (de Dulce Voltaje, a 80 px)
+
+| Momento | Efecto | Tiempo |
+|---|---|---|
+| Reposo | Cada gema late (halo aditivo al 30–50 %, desfasado); cada 4–7 s una al azar hace un barrido de brillo | — |
+| Selección | La gema sube 6 px y rebota; halo blanco | 0,1 s |
+| Cambio | Interpolación con salida suave; si no vale, ida y vuelta con un «tic» | 0,14 / 0,24 s |
+| Limpiar | Destello blanco, la gema se rompe en 4 fragmentos que caen con gravedad, y suelta **motas** de su color | 0,18 s |
+| Motas | De 6 a 10 por gema, vuelan en curva (Bézier con un punto de control al azar) hacia su destino de la arena; al llegar, un chispazo y el efecto de la acción | 0,35–0,55 s |
+| Caer | Gravedad, con estirar y aplastar (escala 0,9×1,1 al caer, 1,15×0,85 al tocar) | física |
+| Potenciador | Las piezas del grupo resbalan al origen y nace con un anillo de luz | 0,12 s |
+| Filo | Haz aditivo que barre la fila o la columna | 0,3 s |
+| Estallido | Onda circular y sacudida de 6 px | 0,25 s |
+| Halcón | Un halcón de luz vuela en arco a su objetivo, dejando plumas | 0,55 s |
+| Dado del Destino | Rueda como un d20 dorado, sale un 20, rayos a todas las gemas de su tipo | 0,6 s |
+| Cascada | Exclamación por oleada: 3 «¡Bien!», 5 «¡Brutal!», 7 «¡Imparable!», 10 «¡Legendario!» | 0,9 s |
+
+### 4.2 Arena
+
+| Momento | Efecto |
+|---|---|
+| Ataque del héroe | Animación de ataque. En el fotograma del impacto: **pausa de impacto** de 60 ms (100 ms si es crítico), arco de tajo aditivo sobre el objetivo, chispas, el objetivo en blanco 2 fotogramas, retrocede 12 px y vuelve; número de daño que salta en arco |
+| Crítico | Número dorado y más grande con «¡Crítico!», sacudida de 8 px, destello de pantalla al 20 %, la cámara se acerca un 4 % durante 0,2 s |
+| Fallo | El objetivo se aparta (esquiva de 20 px) y sale «falla» en gris |
+| Guardia | Burbuja de escudo azul alrededor del héroe con sus cargas (pepitas); al parar un golpe, se agrieta y suena a cristal |
+| Cura | Motas verdes que suben por el héroe; la barra de PG se llena con brillo; número verde |
+| Daño recibido | Animación de golpe, viñeta roja breve en los bordes, sacudida de 5 px, barra de PG con su fantasma |
+| Enemigo actúa | Su anillo salta, el enemigo hace su ataque (o lanza su trampa, con un proyectil que vuela al tablero) y la tirada sale junto a él |
+| Trampa en el tablero | Proyectil del enemigo al tablero; las gemas afectadas se congelan, se enredan o se pudren con su efecto |
+| Enemigo cae | Destello, cae hacia atrás en 3 fotogramas, se disuelve en motas que dan PX y oro a sus contadores; la plaquita se apaga |
+| A 0 PG | La arena se desatura, viñeta oscura, tres pepitas de salvación contra muerte bajo el héroe que se llenan de verde o de rojo |
+| Victoria | Confeti, el héroe celebra, el botín vuela a los contadores |
+
+### 4.3 Pantalla entera
+
+- **Brillo propio** (como `brillo.gdshader` de Dulce Voltaje, pero suave): umbral 0,75, suma ×0,35. Solo
+  realza gemas, magia y destellos, no la ropa del héroe.
+- **Viñeta** suave siempre; roja al recibir daño; oscura a 0 PG.
+- **Sacudida** de la arena, no del tablero (el dedo no puede perder la gema): 3–8 px según el golpe. El fondo
+  se mueve la mitad (paralaje).
+- **Gradación por lugar**: Musgoviejo, verdes cálidos; Pedernal, ocres; Ciénaga, verde agua; Cripta,
+  violetas; Peñasco, rojos.
+
+## 5. Rendimiento
+
+- Las gemas, los efectos y los iconos, en **un atlas**; los personajes, en un atlas por personaje y animación
+  (fotogramas recortados a su caja común: `tools/arte/empaquetar_sprites.py`).
+- **Reserva fija** de 300 partículas reutilizadas; las motas son partículas.
+- Objetivo: 60 FPS en cualquier móvil. La arena con 4 enemigos y el tablero en cascada, a menos de 6 ms
+  por fotograma de script.
+
+## 6. Estado
+
+| Pieza | Estado |
+|---|---|
+| Héroe animado con contorno por shader | Hecho (P0) |
+| d20 3D | Hecho, sin números en las caras |
+| Gemas | Provisionales (formas vectoriales); siguiente: gemas del pipeline |
+| Fondo de la arena | Provisional; siguiente: Musgoviejo |
+| Enemigos | Siguiente: goblin por el pipeline, para probar los huecos |
+| Motas, impactos, números, sacudida, brillo | Por hacer en la maqueta |
