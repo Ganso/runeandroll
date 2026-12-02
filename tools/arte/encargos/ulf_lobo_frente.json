@@ -1,0 +1,22 @@
+[
+ {
+  "name": "ulf_frente_3d_lobo_a",
+  "refs": [
+   "tools/arte/generado/ulf_frente_3d_b.png"
+  ],
+  "seed": 505,
+  "w": 768,
+  "h": 1344,
+  "prompt": "Exactly the same image 1: the same barbarian, same pose, same proportions, same position and size in the frame, same colors and the same 3D animated film rendering style, plain pure white background. Only one change: the grey wolf head resting on his left shoulder now looks straight ahead at the viewer, perfectly front-facing and symmetric like the man's face, with a clear long wolf muzzle pointing towards the camera, both eyes visible, both ears up. A wolf, not a cat."
+ },
+ {
+  "name": "ulf_frente_3d_lobo_b",
+  "refs": [
+   "tools/arte/generado/ulf_frente_3d_b.png"
+  ],
+  "seed": 606,
+  "w": 768,
+  "h": 1344,
+  "prompt": "Exactly the same image 1: the same barbarian, same pose, same proportions, same position and size in the frame, same colors and the same 3D animated film rendering style, plain pure white background. Only one change: the grey wolf head resting on his left shoulder now looks straight ahead at the viewer, perfectly front-facing and symmetric like the man's face, with a clear long wolf muzzle pointing towards the camera, both eyes visible, both ears up. A wolf, not a cat."
+ }
+]

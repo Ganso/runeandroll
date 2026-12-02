@@ -1,0 +1,81 @@
+# AGENTS.md — Rune & Roll
+
+**Rune & Roll**, de **GeeseBumps**: un *match-3* en el que cada línea es una tirada de dados. Arriba se
+juega con gemas y abajo el héroe lucha con reglas de rol de quinta edición (adaptación ligera propia),
+con los dados a la vista. Android en vertical, web y escritorio. Gratis, sin anuncios, se progresa solo
+jugando (la ética de Notrunner).
+
+> [!IMPORTANT]
+> **Autonomía creativa total, como en Notrunner** (usuario, 02-12-2026). Las indicaciones del usuario son
+> dirección e intención; la IA diseña, decide y sorprende. **Excepción: los nombres de personajes se
+> consultan siempre**, con opciones.
+>
+> **Sin dioses ni capas por encima de la historia** (usuario, 02-12-2026): «No me gusta meter dioses en el
+> juego. Nos centramos en la historia que se juega, no en el jugador real».
+
+---
+
+## 1. Documentación
+
+| Tema | Documento |
+|---|---|
+| **Diseño del juego** (fuente de verdad) | [docs/GDD.md](docs/GDD.md): decisiones del usuario (§0), combate, reglas, mundo, arte (§9, con lo aprendido en la P0), técnica y plan por prototipos (§12) |
+| **Interfaz, efectos y colocación del combate** | [docs/INTERFAZ.md](docs/INTERFAZ.md) |
+| **Presentación del concepto** | `docs/presentacion/` (PDF generado por `tools/presentacion/construir.py`) |
+| **Motor match-3 de origen** | `~/codigo/notrunner/scripts/sim/m3/` y `~/codigo/notrunner/docs/versiones/DULCE_VOLTAJE.md` |
+
+## 2. Entorno
+
+- **Godot 4.7.2 oficial**: `~/bin/godot-4-fp`, con `gl_compatibility` en todas las plataformas. Base lógica de
+  720×1280 en vertical, `canvas_items` y `expand`.
+- **Importar** tras añadir recursos: `~/bin/godot-4-fp --headless --path . --import`. `tools/` y `docs/`
+  llevan `.gdignore`: sin él, Godot intentaba importar los `.blend` y las mallas de `tools/arte/generado/`
+  y no importaba nada.
+- **Capturas y vídeo**, en pantalla virtual, para no abrir ventanas en el escritorio del usuario:
+  `xvfb-run -a -s "-screen 0 1280x1400x24" ~/bin/godot-4-fp --path . --audio-driver Dummy --resolution 720x1280 -- --captura=<png> --segundos=<s>`
+  y, para vídeo, `--write-movie <avi> --fixed-fps 30 --quit-after <fotogramas>` (después ffmpeg a mp4).
+- **ComfyUI** (`~/docker/ComfyUI/start.sh`): FLUX.2 klein para diseño e imagen y Hunyuan3D 2.1 nativo para
+  mallas. Mientras dure una tanda de arte, no se para ni se descarga de la VRAM.
+- **Blender 4.3** sin ventana (`blender -b -P …`), con EEVEE.
+
+## 3. Pipeline de arte (detalle en GDD §9.2 y §9.2b)
+
+```
+tools/arte/comfy.py <encargo.json>        diseño (klein) o malla (tipo "hy3d"); respalda en el NAS
+tools/arte/mascara.py <png>               silueta con rembg, para proyectar
+tools/blender/preparar.py                 limpieza, color proyectado (frente y espalda), material toon
+tools/blender/esqueleto.py                esqueleto desde tools/blender/personajes/<x>.json, pesos,
+                                          IK de pies, arma, parpadeo, animaciones y fotogramas
+tools/blender/toon.py                     el aspecto: color plano + una banda de sombra lila suave
+tools/arte/contorno.py                    contorno de silueta sobre PNG (en Godot lo hace un shader)
+tools/blender/dados.py                    los dados (sólidos geométricos)
+```
+
+Reglas que salieron de fallos (no repetirlos):
+
+1. El diseño de entrada es un **render 3D sin contorno** («como personaje 3D de película de animación»),
+   nunca un dibujo con trazos.
+2. **Todo lo que tenga cara mira de frente** en el diseño: el color se proyecta desde delante.
+3. Antes de Hunyuan3D, la silueta **centrada en un cuadrado** (lo hace `comfy.py`).
+4. **Contorno solo de silueta**, sin casco invertido.
+5. Pesos automáticos: a **×10 de escala** (si no, el calor de Blender falla sin avisar).
+6. Restricciones de huesos en **espacio del esqueleto** (`POSE`): el esqueleto está reflejado (escala X −1).
+7. Los originales a resolución completa (`tools/arte/generado/`, fuera de git) se respaldan **siempre** en
+   `~/GusDatos/Codigo/GeeseBumps/RuneAndRoll/originales/` (`tools/arte/respaldar.sh`).
+
+## 4. Invariantes
+
+- **Cero monetización y cero red**: El APK no pide ningún permiso.
+- **Nunca se pierde progreso.** Tiradas siempre visibles; simulación pura y determinista (GDD §11).
+- **Textos fuera del código** (`textos/es`, `textos/en`), con mayúscula tras punto y tras dos puntos, y sin
+  saturar de iconos ni emojis.
+- **Sin marcas ajenas** en el juego, las fichas o los vídeos (GDD §13).
+
+## 5. Forma de trabajar
+
+- **Commit y push con cada progreso** (usuario, 02-12-2026: «Sube el proyecto a un repo privado antes de
+  nada, y haz commit y push con cada progreso»). Repositorio privado `Ganso/runeandroll`, rama `main`.
+- **Evidencias por Telegram** de cada paso visible, incluidos los intermedios (`~/bin/send_telegram_photo`).
+- Código e identificadores en inglés, con comentarios en inglés que explican el porqué. Documentos, textos
+  y commits en español. Commits con prefijo: `feat(…)`, `fix(…)`, `arte: …`, `docs: …`, `build: …`.
+- Ningún cambio está terminado hasta que la documentación lo refleja.

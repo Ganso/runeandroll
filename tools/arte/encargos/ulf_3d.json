@@ -1,0 +1,29 @@
+[
+ {
+  "name": "ulf_malla",
+  "tipo": "hy3d",
+  "imagen": "tools/arte/generado/ulf_frente_c.png",
+  "seed": 7,
+  "steps": 30,
+  "cfg": 5.0,
+  "octree": 256
+ },
+ {
+  "name": "ulf_malla_v2",
+  "tipo": "hy3d",
+  "imagen": "tools/arte/generado/ulf_frente_3d_b.png",
+  "seed": 7,
+  "steps": 30,
+  "cfg": 5.0,
+  "octree": 256
+ },
+ {
+  "name": "ulf_malla_v3",
+  "tipo": "hy3d",
+  "imagen": "tools/arte/generado/ulf_frente_3d_lobo_b.png",
+  "seed": 7,
+  "steps": 30,
+  "cfg": 5.0,
+  "octree": 256
+ }
+]

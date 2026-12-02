@@ -1,0 +1,170 @@
+{
+ "_nota": "Articulaciones en píxeles de la imagen de entrada frontal (ulf_malla_v3_entrada.png, 1024×1024), medidas sobre su máscara el 02-12-2026. '.R' es la derecha del personaje (izquierda de la imagen, -X).",
+ "imagen": "tools/arte/generado/ulf_malla_v3_entrada.png",
+ "pelvis": [
+  512,
+  595
+ ],
+ "espina": [
+  512,
+  485
+ ],
+ "pecho": [
+  512,
+  385
+ ],
+ "cuello": [
+  512,
+  285
+ ],
+ "cabeza": [
+  510,
+  200
+ ],
+ "coronilla": [
+  510,
+  100
+ ],
+ "hombro.R": [
+  402,
+  340
+ ],
+ "codo.R": [
+  343,
+  470
+ ],
+ "muneca.R": [
+  328,
+  575
+ ],
+ "mano.R": [
+  336,
+  640
+ ],
+ "hombro.L": [
+  622,
+  340
+ ],
+ "codo.L": [
+  680,
+  470
+ ],
+ "muneca.L": [
+  695,
+  575
+ ],
+ "mano.L": [
+  688,
+  645
+ ],
+ "cadera.R": [
+  455,
+  612
+ ],
+ "rodilla.R": [
+  440,
+  755
+ ],
+ "tobillo.R": [
+  435,
+  865
+ ],
+ "cadera.L": [
+  572,
+  612
+ ],
+ "rodilla.L": [
+  592,
+  755
+ ],
+ "tobillo.L": [
+  598,
+  865
+ ],
+ "arma": {
+  "malla": "tools/arte/generado/hacha_prep.blend",
+  "largo": 1.15,
+  "agarre": 0.3
+ },
+ "ojos": [
+  {
+   "centro": [
+    492,
+    192
+   ],
+   "radio": [
+    13,
+    10
+   ],
+   "parpado": [
+    492,
+    214
+   ],
+   "pestana": [
+    92,
+    56,
+    40
+   ]
+  },
+  {
+   "centro": [
+    533,
+    191
+   ],
+   "radio": [
+    13,
+    10
+   ],
+   "parpado": [
+    533,
+    214
+   ],
+   "pestana": [
+    92,
+    56,
+    40
+   ]
+  },
+  {
+   "centro": [
+    600,
+    200
+   ],
+   "radio": [
+    9,
+    7
+   ],
+   "parpado": [
+    600,
+    186
+   ],
+   "pestana": [
+    60,
+    58,
+    64
+   ],
+   "grupo": "lobo"
+  },
+  {
+   "centro": [
+    639,
+    203
+   ],
+   "radio": [
+    9,
+    7
+   ],
+   "parpado": [
+    639,
+    189
+   ],
+   "pestana": [
+    60,
+    58,
+    64
+   ],
+   "grupo": "lobo"
+  }
+ ],
+ "_ojos": "Centro y radios (px de la imagen de entrada) de cada ojo; 'parpado' es el píxel cuyo color toma el párpado cerrado; 'pestana', el color de la línea. Los del grupo 'lobo' parpadean por su cuenta."
+}

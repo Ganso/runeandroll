@@ -1,0 +1,22 @@
+[
+ {
+  "name": "ulf_espalda",
+  "refs": [
+   "tools/arte/generado/ulf_frente_c.png"
+  ],
+  "seed": 5,
+  "w": 768,
+  "h": 1344,
+  "prompt": "The same character of image 1, exactly the same body, clothes and colors, now seen from behind: back view, standing in the same relaxed A-pose, arms slightly away from the body, whole body visible from head to feet, centered. We see the back of his head with the ginger topknot, the grey wolf pelt covering his upper back with the wolf head on top, the leather straps crossing his back, the back of the brown trousers and fur boots. Same art style as image 1: stylized cartoon, cel shading with flat tone bands, thick clean black outline, bright saturated colors. Plain pure white background, no floor shadow, no text."
+ },
+ {
+  "name": "hacha",
+  "refs": [
+   "tools/arte/generado/ulf_frente_c.png"
+  ],
+  "seed": 9,
+  "w": 768,
+  "h": 1344,
+  "prompt": "A single huge two-handed battle axe for the barbarian of image 1, shown alone, standing perfectly vertical, blade at the top, front view, whole axe visible: a long thick wooden haft wrapped with brown leather straps near the bottom, one big crescent steel blade with a few cartoon nicks, a rounded iron cap at the top, a small iron pommel at the bottom. No character, no hands. Same art style as image 1: stylized cartoon, cel shading with flat tone bands, thick clean black outline, bright saturated colors. Plain pure white background, no floor shadow, no text."
+ }
+]

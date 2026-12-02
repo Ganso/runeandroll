@@ -1,0 +1,3 @@
+[
+ {"name": "hacha_malla", "tipo": "hy3d", "imagen": "tools/arte/generado/hacha.png", "seed": 3, "steps": 30, "cfg": 5.0, "octree": 256}
+]

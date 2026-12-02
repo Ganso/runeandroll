@@ -1,0 +1,42 @@
+[
+ {
+  "name": "ulf_frente_sinlinea_a",
+  "refs": [
+   "tools/arte/generado/ulf_frente_c.png"
+  ],
+  "seed": 101,
+  "w": 768,
+  "h": 1344,
+  "prompt": "Image 1 shows a cartoon character drawn with thick black outlines. Redraw exactly the same character of image 1 seen from the front, with the same pose, the same proportions, the same position and size in the frame and the same colors, but as a clean flat-color illustration WITHOUT any black outline and WITHOUT any line art: every shape is defined only by areas of flat color, no dark contour lines around the body, the beard, the braids, the straps, the pelt or the clothes, no ink lines inside the shapes. Soft even front lighting, very subtle shading, no cast shadows. Plain pure white background."
+ },
+ {
+  "name": "ulf_espalda_sinlinea_a",
+  "refs": [
+   "tools/arte/generado/ulf_espalda.png"
+  ],
+  "seed": 101,
+  "w": 768,
+  "h": 1344,
+  "prompt": "Image 1 shows a cartoon character drawn with thick black outlines. Redraw exactly the same character of image 1 seen from behind, with the same pose, the same proportions, the same position and size in the frame and the same colors, but as a clean flat-color illustration WITHOUT any black outline and WITHOUT any line art: every shape is defined only by areas of flat color, no dark contour lines around the body, the beard, the braids, the straps, the pelt or the clothes, no ink lines inside the shapes. Soft even front lighting, very subtle shading, no cast shadows. Plain pure white background."
+ },
+ {
+  "name": "ulf_frente_sinlinea_b",
+  "refs": [
+   "tools/arte/generado/ulf_frente_c.png"
+  ],
+  "seed": 202,
+  "w": 768,
+  "h": 1344,
+  "prompt": "Image 1 shows a cartoon character drawn with thick black outlines. Redraw exactly the same character of image 1 seen from the front, with the same pose, the same proportions, the same position and size in the frame and the same colors, but as a clean flat-color illustration WITHOUT any black outline and WITHOUT any line art: every shape is defined only by areas of flat color, no dark contour lines around the body, the beard, the braids, the straps, the pelt or the clothes, no ink lines inside the shapes. Soft even front lighting, very subtle shading, no cast shadows. Plain pure white background."
+ },
+ {
+  "name": "ulf_espalda_sinlinea_b",
+  "refs": [
+   "tools/arte/generado/ulf_espalda.png"
+  ],
+  "seed": 202,
+  "w": 768,
+  "h": 1344,
+  "prompt": "Image 1 shows a cartoon character drawn with thick black outlines. Redraw exactly the same character of image 1 seen from behind, with the same pose, the same proportions, the same position and size in the frame and the same colors, but as a clean flat-color illustration WITHOUT any black outline and WITHOUT any line art: every shape is defined only by areas of flat color, no dark contour lines around the body, the beard, the braids, the straps, the pelt or the clothes, no ink lines inside the shapes. Soft even front lighting, very subtle shading, no cast shadows. Plain pure white background."
+ }
+]

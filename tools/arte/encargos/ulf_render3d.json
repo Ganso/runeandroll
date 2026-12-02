@@ -1,0 +1,32 @@
+[
+ {
+  "name": "ulf_frente_3d_a",
+  "refs": [
+   "tools/arte/generado/ulf_frente_c.png"
+  ],
+  "seed": 303,
+  "w": 768,
+  "h": 1344,
+  "prompt": "The same character of image 1 seen from the front, with exactly the same pose, proportions, position and size in the frame, the same design and the same colors (bright ginger beard and braids, grey wolf pelt with the wolf head on his left shoulder, brown leather straps and bracers, brown trousers, fur boots), but rendered as a 3D character model from a modern animated feature film: smooth matte materials, soft even studio lighting from the front, gentle shading, no outlines, no ink lines, no line art, no comic style. Plain pure white background, no floor shadow."
+ },
+ {
+  "name": "ulf_frente_3d_b",
+  "refs": [
+   "tools/arte/generado/ulf_frente_c.png"
+  ],
+  "seed": 404,
+  "w": 768,
+  "h": 1344,
+  "prompt": "The same character of image 1 seen from the front, with exactly the same pose, proportions, position and size in the frame, the same design and the same colors (bright ginger beard and braids, grey wolf pelt with the wolf head on his left shoulder, brown leather straps and bracers, brown trousers, fur boots), but rendered as a 3D character model from a modern animated feature film: smooth matte materials, soft even studio lighting from the front, gentle shading, no outlines, no ink lines, no line art, no comic style. Plain pure white background, no floor shadow."
+ },
+ {
+  "name": "ulf_espalda_3d_a",
+  "refs": [
+   "tools/arte/generado/ulf_espalda.png"
+  ],
+  "seed": 303,
+  "w": 768,
+  "h": 1344,
+  "prompt": "The same character of image 1 seen from behind, with exactly the same pose, proportions, position and size in the frame, the same design and the same colors (bright ginger beard and braids, grey wolf pelt with the wolf head on his left shoulder, brown leather straps and bracers, brown trousers, fur boots), but rendered as a 3D character model from a modern animated feature film: smooth matte materials, soft even studio lighting from the front, gentle shading, no outlines, no ink lines, no line art, no comic style. Plain pure white background, no floor shadow."
+ }
+]

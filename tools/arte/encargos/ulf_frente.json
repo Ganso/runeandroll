@@ -1,0 +1,30 @@
+[
+ {
+  "name": "ulf_frente_a",
+  "prompt": "Full body character design sheet for a video game, single character, front view, standing straight in a relaxed A-pose facing the camera, arms slightly away from the body, empty open hands, feet apart, whole body visible from head to feet, centered. Ulf, a big jolly Norse barbarian: huge round belly and very broad shoulders, short sturdy legs, enormous hands, long braided ginger beard with two braids, shaved sides with a ginger topknot, small kind eyes and a big grin, a grey wolf pelt over his shoulders with the wolf head resting on his back like a hood, leather straps across the chest, brown wool trousers, fur boots, leather bracers. Stylized 3D cartoon render like a modern animated feature film, cel shading with two or three flat tone bands and no gradients, thick clean black outline around the silhouette and main shapes, chunky exaggerated proportions, bright saturated colors, appealing and friendly. Plain pure white background, no floor shadow, no text, no props.",
+  "seed": 11,
+  "w": 768,
+  "h": 1344
+ },
+ {
+  "name": "ulf_frente_b",
+  "prompt": "Full body character design sheet for a video game, single character, front view, standing straight in a relaxed A-pose facing the camera, arms slightly away from the body, empty open hands, feet apart, whole body visible from head to feet, centered. Ulf, a big jolly Norse barbarian: huge round belly and very broad shoulders, short sturdy legs, enormous hands, long braided ginger beard with two braids, shaved sides with a ginger topknot, small kind eyes and a big grin, a grey wolf pelt over his shoulders with the wolf head resting on his back like a hood, leather straps across the chest, brown wool trousers, fur boots, leather bracers. Stylized 3D cartoon render like a modern animated feature film, cel shading with two or three flat tone bands and no gradients, thick clean black outline around the silhouette and main shapes, chunky exaggerated proportions, bright saturated colors, appealing and friendly. Plain pure white background, no floor shadow, no text, no props.",
+  "seed": 23,
+  "w": 768,
+  "h": 1344
+ },
+ {
+  "name": "ulf_frente_c",
+  "prompt": "Full body character design sheet for a video game, single character, front view, standing straight in a relaxed A-pose facing the camera, arms slightly away from the body, empty open hands, feet apart, whole body visible from head to feet, centered. Ulf, a big jolly Norse barbarian: huge round belly and very broad shoulders, short sturdy legs, enormous hands, long braided ginger beard with two braids, shaved sides with a ginger topknot, small kind eyes and a big grin, a grey wolf pelt over his shoulders with the wolf head resting on his back like a hood, leather straps across the chest, brown wool trousers, fur boots, leather bracers. Stylized 3D cartoon render like a modern animated feature film, cel shading with two or three flat tone bands and no gradients, thick clean black outline around the silhouette and main shapes, chunky exaggerated proportions, bright saturated colors, appealing and friendly. Plain pure white background, no floor shadow, no text, no props.",
+  "seed": 37,
+  "w": 768,
+  "h": 1344
+ },
+ {
+  "name": "ulf_frente_d",
+  "prompt": "Full body character design sheet for a video game, single character, front view, standing straight in a relaxed A-pose facing the camera, arms slightly away from the body, empty open hands, feet apart, whole body visible from head to feet, centered. Ulf, a big jolly Norse barbarian: huge round belly and very broad shoulders, short sturdy legs, enormous hands, long braided ginger beard with two braids, shaved sides with a ginger topknot, small kind eyes and a big grin, a grey wolf pelt over his shoulders with the wolf head resting on his back like a hood, leather straps across the chest, brown wool trousers, fur boots, leather bracers. Stylized 3D cartoon render like a modern animated feature film, cel shading with two or three flat tone bands and no gradients, thick clean black outline around the silhouette and main shapes, chunky exaggerated proportions, bright saturated colors, appealing and friendly. Plain pure white background, no floor shadow, no text, no props.",
+  "seed": 51,
+  "w": 768,
+  "h": 1344
+ }
+]

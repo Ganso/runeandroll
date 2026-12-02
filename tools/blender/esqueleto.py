@@ -1,0 +1,446 @@
+# Stage 2 of a character (docs/GDD.md §9.2): skeleton from the joints marked on the front design, automatic
+# weights, the weapon in the hand, the animations and their sprite frames.
+#
+#   blender -b -P tools/blender/esqueleto.py -- <prep.blend> <personaje.json> <salida.blend> <carpeta_fotogramas> [escala]
+#
+# The joints are pixels of the front design (the square picture Hunyuan3D got), so they map straight onto
+# the mesh: x and height through the bounding boxes, depth from a ray through the body (the middle of what
+# it crosses). Animations are poses keyed at 12 fps, rendered from the arena's 3/4 camera.
+import sys, os, json, math
+import bpy, mathutils
+import numpy as np
+from mathutils import Vector, Quaternion, Matrix
+from mathutils.bvhtree import BVHTree
+
+sys.path.insert(0, os.path.dirname(__file__))
+import toon
+
+args = sys.argv[sys.argv.index("--") + 1:]
+PREP, SPEC, OUT_BLEND, FRAMES = args[:4]
+K = float(args[4]) if len(args) > 4 else 1.0
+spec = json.load(open(SPEC, encoding="utf-8"))
+ROOTDIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+
+bpy.ops.wm.open_mainfile(filepath=os.path.abspath(PREP))
+body = bpy.data.objects["personaje"]
+body.rotation_mode = "XYZ"
+body.rotation_euler = (0, 0, 0)
+bpy.context.view_layer.update()
+
+# --- Joints -------------------------------------------------------------------------------------------
+def mask_box(path):
+    img = bpy.data.images.load(os.path.join(ROOTDIR, path[:-4] + "_mascara.png"))
+    w, h = img.size
+    a = np.array(img.pixels[:], dtype=np.float32).reshape(h, w, 4)[::-1, :, 0] > 0.5
+    bpy.data.images.remove(img)
+    ys, xs = np.nonzero(a)
+    return xs.min(), ys.min(), xs.max(), ys.max()
+
+
+x0, y0, x1, y1 = mask_box(spec["imagen"])
+co = np.array([v.co[:] for v in body.data.vertices])
+mn, mx = co.min(0), co.max(0)
+bvh = BVHTree.FromObject(body, bpy.context.evaluated_depsgraph_get())
+
+
+def joint(name):
+    px, py = spec[name]
+    x = mn[0] + (px - x0) / (x1 - x0) * (mx[0] - mn[0])
+    z = mx[2] - (py - y0) / (y1 - y0) * (mx[2] - mn[2])
+    # Depth: from the front, the first surface; from behind, the last; the joint sits between them.
+    front = bvh.ray_cast(Vector((x, mn[1] - 1, z)), Vector((0, 1, 0)), 10)
+    back = bvh.ray_cast(Vector((x, mx[1] + 1, z)), Vector((0, -1, 0)), 10)
+    if front[0] is not None and back[0] is not None:
+        y = (front[0].y + back[0].y) / 2
+    else:
+        y = (mn[1] + mx[1]) / 2
+    return Vector((x, y, z))
+
+
+J = {k: joint(k) for k, v in spec.items() if isinstance(v, list) and len(v) == 2 and all(isinstance(n, (int, float)) for n in v)}
+for side in ("R", "L"):
+    J["rodilla." + side] = J["rodilla." + side] + Vector((0, -0.035, 0))
+    a = J["tobillo." + side]
+    J["punta." + side] = Vector((a.x, mn[1] + 0.05, 0.03))
+    J["clavicula." + side] = Vector(((J["pecho"].x + J["hombro." + side].x) / 2, J["pecho"].y, J["hombro." + side].z + 0.02))
+
+# --- Armature -----------------------------------------------------------------------------------------
+arm_data = bpy.data.armatures.new("esqueleto")
+arm = bpy.data.objects.new("esqueleto", arm_data)
+bpy.context.scene.collection.objects.link(arm)
+bpy.context.view_layer.objects.active = arm
+bpy.ops.object.mode_set(mode="EDIT")
+eb = arm_data.edit_bones
+
+
+def bone(name, head, tail, parent=None, connect=False):
+    b = eb.new(name)
+    b.head, b.tail = J[head], J[tail]
+    if parent:
+        b.parent = eb[parent]
+        b.use_connect = connect
+    return b
+
+
+bone("pelvis", "pelvis", "espina")
+bone("espina", "espina", "pecho", "pelvis", True)
+bone("pecho", "pecho", "cuello", "espina", True)
+bone("cuello", "cuello", "cabeza", "pecho", True)
+bone("cabeza", "cabeza", "coronilla", "cuello", True)
+for s in ("R", "L"):
+    bone("clavicula." + s, "clavicula." + s, "hombro." + s, "pecho")
+    bone("brazo." + s, "hombro." + s, "codo." + s, "clavicula." + s, True)
+    bone("antebrazo." + s, "codo." + s, "muneca." + s, "brazo." + s, True)
+    bone("mano." + s, "muneca." + s, "mano." + s, "antebrazo." + s, True)
+    bone("muslo." + s, "cadera." + s, "rodilla." + s, "pelvis")
+    bone("pierna." + s, "rodilla." + s, "tobillo." + s, "muslo." + s, True)
+    bone("pie." + s, "tobillo." + s, "punta." + s, "pierna." + s, True)
+# Feet planted: an IK target per foot (no parent: it stays where it is put) and a pole in front of each
+# knee. Without them the idle's bounce slid the feet and looked like dancing (usuario, 02-12-2026).
+for s in ("R", "L"):
+    t = eb.new("ik_pie." + s)
+    t.head, t.tail = J["tobillo." + s], J["punta." + s]
+    t.use_deform = False
+    pole = eb.new("polo." + s)
+    pole.head = J["rodilla." + s] + Vector((0, -0.6, 0))
+    pole.tail = pole.head + Vector((0, 0, 0.1))
+    pole.use_deform = False
+bpy.ops.object.mode_set(mode="OBJECT")
+
+# Bone heat weighting fails on a 2-unit, 90k-vertex body («failed to find solution», no vertex weighted);
+# at ten times the size it works. Weigh big, then the armature goes back to its size: the child's parent
+# inverse keeps the body where it was.
+bpy.ops.object.select_all(action="DESELECT")
+for o in (body, arm):
+    o.scale = (10, 10, 10)
+bpy.context.view_layer.update()
+body.select_set(True)
+arm.select_set(True)
+bpy.context.view_layer.objects.active = arm
+bpy.ops.object.parent_set(type="ARMATURE_AUTO")
+arm.scale = (1, 1, 1)
+bpy.context.view_layer.update()
+groups = [g for g in body.vertex_groups]
+weighted = sum(1 for v in body.data.vertices if v.groups)
+print("PESOS grupos", len(groups), "vertices con peso", weighted, "de", len(body.data.vertices))
+
+# --- Weapon -------------------------------------------------------------------------------------------
+weapon = None
+if "arma" in spec:
+    w = spec["arma"]
+    with bpy.data.libraries.load(os.path.join(ROOTDIR, w["malla"])) as (src, dst):
+        dst.objects = ["personaje"]
+    weapon = dst.objects[0]
+    weapon.name = "arma"
+    bpy.context.scene.collection.objects.link(weapon)
+    # Loose specks the mesher left around the blade: keep only the big pieces.
+    bpy.context.view_layer.objects.active = weapon
+    bpy.ops.object.select_all(action="DESELECT")
+    weapon.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.separate(type="LOOSE")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    parts = [o for o in bpy.context.selected_objects]
+    biggest = max(len(o.data.vertices) for o in parts)
+    keep = [o for o in parts if len(o.data.vertices) > biggest * 0.02]
+    for o in parts:
+        if o not in keep:
+            bpy.data.objects.remove(o)
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in keep:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = keep[0]
+    if len(keep) > 1:
+        bpy.ops.object.join()
+    weapon = bpy.context.view_layer.objects.active
+    weapon.name = "arma"
+    weapon.rotation_mode = "XYZ"
+    scale = w["largo"] / 2.0                     # preparar.py makes everything 2 units tall
+    grip = (J["muneca.R"] + J["mano.R"]) / 2
+    # Handle (the mesh's Z) forward, blade (its X) up and down: in the swing plane, edge leading.
+    # Columns: the mesh's X (the big crescent, the edge) → down at rest, which in the guard and the swing
+    # is the front; Y → +X; Z (the handle) → the front. With X up the edge faced backwards (usuario,
+    # 02-12-2026: «El filo del hacha está al revés, mirando hacia atrás»).
+    rot = Matrix(((0, 1, 0), (0, 0, -1), (-1, 0, 0))).to_4x4()
+    m = Matrix.Translation(grip) @ rot @ Matrix.Translation((0, 0, -w["agarre"] * w["largo"])) @ Matrix.Scale(scale, 4)
+    bpy.context.view_layer.update()
+    weapon.parent = arm
+    weapon.parent_type = "BONE"
+    weapon.parent_bone = "mano.R"
+    bpy.context.view_layer.update()
+    weapon.matrix_world = m
+
+# --- Blink -------------------------------------------------------------------------------------------
+# The eyes are painted in the vertex colour, so a closed eye is a second colour layer: the lid's colour
+# over each eye and a dark lash line across its lower half. The material mixes the two; blinking is
+# keying the mix (usuario, 02-12-2026: «Tendría también que parpadear»).
+def blink_layers():
+    me = body.data
+    n = len(me.vertices)
+    col = np.empty(n * 4, dtype=np.float32)
+    me.color_attributes["Col"].data.foreach_get("color", col)
+    col = col.reshape(n, 4)
+    co_r = np.array([v.co[:] for v in me.vertices])
+    nor = np.array([v.normal[:] for v in me.vertices])
+    u = x0 + (co_r[:, 0] - mn[0]) / (mx[0] - mn[0]) * (x1 - x0)
+    v = y0 + (mx[2] - co_r[:, 2]) / (mx[2] - mn[2]) * (y1 - y0)
+    img = bpy.data.images.load(os.path.join(ROOTDIR, spec["imagen"]))
+    w, h = img.size
+    px = np.array(img.pixels[:], dtype=np.float32).reshape(h, w, 4)[::-1]
+    bpy.data.images.remove(img)
+    lin = lambda c: np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    layers = {}
+    for eye in spec.get("ojos", []):
+        group = eye.get("grupo", "ojos")
+        closed = layers.setdefault(group, col.copy())
+        cx, cy = eye["centro"]
+        rx, ry = eye["radio"]
+        d = ((u - cx) / rx) ** 2 + ((v - cy) / ry) ** 2
+        front = nor[:, 1] < -0.15
+        sel = (d <= 1.0) & front
+        lid = lin(px[eye["parpado"][1], eye["parpado"][0], :3])
+        closed[sel, :3] = lid * 0.92
+        dy = (v - cy) / ry
+        lash = sel & (dy > 0.05) & (dy < 0.55) & (np.abs((u - cx) / rx) < 0.95)
+        closed[lash, :3] = lin(np.array(eye["pestana"], dtype=np.float32) / 255.0)
+        print("PARPADO", group, int(sel.sum()), "vertices")
+    mat = bpy.data.materials["toon"]
+    nt = mat.node_tree
+    base = next(nd for nd in nt.nodes if nd.type == "ATTRIBUTE" and nd.attribute_name == "Col")
+    mixer = next(nd for nd in nt.nodes if nd.type == "MIX" and nd.blend_type == "MULTIPLY")
+    feed = base.outputs["Color"]
+    for group, closed in layers.items():
+        name = "Col_" + group
+        attr = me.color_attributes.get(name) or me.color_attributes.new(name, "FLOAT_COLOR", "POINT")
+        attr.data.foreach_set("color", closed.ravel())
+        an = nt.nodes.new("ShaderNodeAttribute")
+        an.attribute_name = name
+        mx_node = nt.nodes.new("ShaderNodeMix")
+        mx_node.name = "parpado_" + group
+        mx_node.data_type = "RGBA"
+        mx_node.blend_type = "MIX"
+        mx_node.inputs["Factor"].default_value = 0.0
+        nt.links.new(feed, mx_node.inputs[6])
+        nt.links.new(an.outputs["Color"], mx_node.inputs[7])
+        feed = mx_node.outputs[2]
+    nt.links.new(feed, mixer.inputs[6])
+    return list(layers)
+
+
+blink_groups = blink_layers()
+
+# --- Animation ----------------------------------------------------------------------------------------
+pb = arm.pose.bones
+for p in pb:
+    p.rotation_mode = "QUATERNION"
+X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
+FRONT = Vector((0, -1, 0))
+
+
+def turn(name, *rots):
+    """Rotations given in the armature's axes (X: the character's left; -Y: his front; Z: up), turned
+    into the bone's own frame. +X leans forward; -X raises an arm or a thigh to the front."""
+    q = Quaternion()
+    for axis, deg in rots:
+        q = Quaternion(axis, math.radians(deg)) @ q
+    m3 = pb[name].bone.matrix_local.to_3x3()
+    pb[name].rotation_quaternion = (m3.inverted() @ q.to_matrix() @ m3).to_quaternion()
+
+
+def move(forward=0.0, up=0.0):
+    """Moves the whole body (the pelvis, root of everything) forward and up, in armature units."""
+    world = FRONT * forward + Z * up
+    pb["pelvis"].location = pb["pelvis"].bone.matrix_local.to_3x3().inverted() @ world
+
+
+def rest():
+    for p in pb:
+        p.rotation_quaternion = Quaternion()
+        p.location = Vector()
+
+
+def place(name, offset=Vector(), yaw=0.0):
+    """Moves an unparented bone (the IK targets) by a world offset and turns it about Z."""
+    pb[name].location = pb[name].bone.matrix_local.to_3x3().inverted() @ offset
+    if yaw:
+        turn(name, (Z, yaw))
+
+
+for s in ("R", "L"):
+    ik = pb["pierna." + s].constraints.new("IK")
+    ik.name = "IK"
+    ik.target, ik.subtarget = arm, "ik_pie." + s
+    ik.pole_target, ik.pole_subtarget = arm, "polo." + s
+    ik.chain_count = 2
+    flat = pb["pie." + s].constraints.new("COPY_ROTATION")
+    flat.name = "suelo"
+    flat.target, flat.subtarget = arm, "ik_pie." + s
+    # In the armature's space: the armature is mirrored (scale −1 in X) and a world-space copy decomposed
+    # the mirrored matrix wrongly, folding the boots.
+    flat.owner_space = flat.target_space = "POSE"
+
+
+def set_ik(value):
+    for s in ("R", "L"):
+        pb["pierna." + s].constraints["IK"].influence = value
+        pb["pie." + s].constraints["suelo"].influence = value
+
+
+def knee_score(angle):
+    for s in ("R", "L"):
+        pb["pierna." + s].constraints["IK"].pole_angle = math.radians(angle)
+    rest()
+    move(up=-0.08)
+    bpy.context.view_layer.update()
+    score = 0.0
+    for s in ("R", "L"):
+        knee = pb["pierna." + s].head
+        rest_knee = pb["pierna." + s].bone.head_local
+        score += knee.y + 2.0 * abs(knee.x - rest_knee.x)    # forward (−Y) and not splayed sideways
+    return score
+
+
+set_ik(1.0)
+pole_angle = min(range(-180, 180, 15), key=knee_score)
+for s in ("R", "L"):
+    pb["pierna." + s].constraints["IK"].pole_angle = math.radians(pole_angle)
+rest()
+print("POLO angulo", pole_angle)
+
+
+def ready(bounce=0.0, breath=0.0, sway=0.0):
+    """The fighting stance: axe up, feet planted wide apart (the IK keeps them on the ground), the lead
+    foot a little forward. bounce (0–1) sinks the body into the knees, breath (−1–1) lifts the chest,
+    sway (−1–1) shifts the weight a little. Calm: no head turns (usuario, 02-12-2026: «El idle parece que
+    está bailando. ¿Y si flexiona las rodillas dejando los pies en el suelo, o separa las piernas?»)."""
+    # A small flex: with more, the shins tipped forward and the boots crushed against the knees.
+    move(up=-0.012 - 0.028 * bounce)
+    place("ik_pie.R", Vector((-0.1, 0.04, 0)), -12)
+    place("ik_pie.L", Vector((0.1, -0.05, 0)), 10)
+    turn("pelvis", (Y, 1.2 * sway))
+    turn("espina", (X, 5 + 2 * bounce), (Y, -0.8 * sway))
+    turn("pecho", (X, -3 * breath))
+    turn("cuello", (X, 1.5 * bounce))
+    turn("cabeza", (X, -2 * breath + 2.5 * bounce))
+    for s, sign in (("R", -1), ("L", 1)):
+        turn("clavicula." + s, (Y, sign * 2.5 * breath))
+    turn("brazo.R", (X, -28 - 4 * bounce), (Y, -10))
+    turn("antebrazo.R", (X, -62 + 8 * bounce - 3 * breath))
+    turn("brazo.L", (X, -30 - 4 * bounce), (Y, 14))
+    turn("antebrazo.L", (X, -58 + 8 * bounce))
+
+
+def key(frame, blink=None, ik=1.0):
+    set_ik(ik)
+    for p in pb:
+        p.keyframe_insert("rotation_quaternion", frame=frame)
+        p.keyframe_insert("location", frame=frame)
+    for s in ("R", "L"):
+        pb["pierna." + s].constraints["IK"].keyframe_insert("influence", frame=frame)
+        pb["pie." + s].constraints["suelo"].keyframe_insert("influence", frame=frame)
+    nt = bpy.data.materials["toon"].node_tree
+    for g in blink_groups:
+        node = nt.nodes["parpado_" + g]
+        node.inputs["Factor"].default_value = (blink or {}).get(g, 0.0)
+        node.inputs["Factor"].keyframe_insert("default_value", frame=frame)
+
+
+def idle(blinks=None):
+    """One slow sink into the knees per loop (16 frames), breathing with it: grounded, ready."""
+    out = []
+    for f in range(1, 18, 2):
+        t = (f - 1) / 16.0
+        bounce = 0.5 - 0.5 * math.cos(2 * math.pi * t)
+        breath = math.cos(2 * math.pi * t)
+        sway = math.sin(2 * math.pi * t)
+        out.append((f, (lambda b=bounce, br=breath, sw=sway: ready(b, br, sw)), (blinks or {}).get(f)))
+    return out
+
+
+def lunge(fwd, up, lead, back, arms, fore, wrist, spine, chest, head):
+    move(forward=fwd, up=up)
+    turn("espina", (X, spine))
+    turn("pecho", (X, chest))
+    turn("cabeza", (X, head))
+    turn("muslo.L", (X, -lead), (Y, 7))
+    turn("pierna.L", (X, lead * 0.9))
+    turn("pie.L", (X, -lead * 0.2))
+    turn("muslo.R", (X, back), (Y, -7))
+    turn("pierna.R", (X, 12 + back * 0.4))
+    turn("pie.R", (X, -back * 0.5))
+    turn("brazo.R", (X, arms), (Y, -12))
+    turn("antebrazo.R", (X, fore))
+    turn("mano.R", (X, wrist))
+    turn("brazo.L", (X, arms), (Y, -4))
+    turn("antebrazo.L", (X, fore))
+    turn("mano.L", (X, wrist * 0.75))
+
+
+POSES = {
+    "reposo": idle(),
+    # Same loop, blinking: the game plays it every few seconds at random, Ulf and the wolf apart.
+    "reposo_parpadeo": idle({7: {"ojos": 1.0}, 9: {"ojos": 0.5, "lobo": 1.0}, 11: {"lobo": 0.0}}),
+    # A step and a chop: crouch back, axe behind the head, a hop forward and the blow on landing, back
+    # to the guard (usuario, 02-12-2026: «que avance el cuerpo hacia adelante al atacar»).
+    "ataque": [
+        (1, lambda: ready(), None, 1.0),
+        (3, lambda: lunge(-0.08, -0.05, 8, 4, -120, -40, 0, -9, -6, -5), None, 0.0),
+        (5, lambda: lunge(-0.12, -0.06, 10, 2, -168, -45, -10, -14, -10, -8), None, 0.0),
+        (7, lambda: lunge(0.22, 0.07, 32, 18, -150, -40, 10, -4, -2, -2), None, 0.0),
+        (8, lambda: lunge(0.40, 0.0, 40, 26, -95, -20, 50, 14, 8, 4), None, 0.0),
+        (9, lambda: lunge(0.46, -0.07, 42, 30, -55, -15, 80, 24, 12, 8), None, 0.0),
+        (11, lambda: lunge(0.46, -0.08, 42, 30, -38, -10, 90, 28, 14, 10), None, 0.0),
+        (14, lambda: lunge(0.25, -0.02, 20, 12, -45, -40, 40, 12, 4, 2), None, 0.0),
+        (18, lambda: ready(), None, 1.0),
+    ],
+    "golpe": [
+        (1, lambda: ready(), None),
+        (3, lambda: (ready(), move(forward=-0.1, up=0.01), turn("espina", (X, -14)), turn("pecho", (X, -8)),
+                     turn("cabeza", (X, -16), (Z, -10)), turn("brazo.L", (X, -12), (Y, 34)), turn("antebrazo.L", (X, -30))),
+         {"ojos": 1.0, "lobo": 1.0}),
+        (5, lambda: (ready(0.4), move(forward=-0.06), turn("espina", (X, -6)), turn("cabeza", (X, -6))),
+         {"ojos": 0.0, "lobo": 0.0}),
+        (8, lambda: ready(), None),
+    ],
+}
+
+scn = bpy.context.scene
+scn.render.fps = 12
+cam = toon.stage(width=int(900 * K), height=int(900 * K), ortho=2.9, target_z=1.15, cam_x=0.3)
+# 3/4 facing the enemies on the right. Turned the other way the wolf on his left shoulder hid behind
+# his head, so the character is mirrored and turned: the mirror is the design's business, the key light
+# still comes from the left.
+arm.rotation_mode = "XYZ"
+arm.scale = (-1, 1, 1)
+arm.rotation_euler = (0, 0, math.radians(40))
+os.makedirs(FRAMES, exist_ok=True)
+ONLY = [a for a in os.environ.get("RR_SOLO", "").split(",") if a]
+for name, poses in POSES.items():
+    if ONLY and name not in ONLY:
+        continue
+    action = bpy.data.actions.new(name)
+    arm.animation_data_create()
+    arm.animation_data.action = action
+    mat_nt = bpy.data.materials["toon"].node_tree
+    if mat_nt.animation_data:
+        mat_nt.animation_data.action = None
+    for entry in poses:
+        frame, pose, blink = entry[:3]
+        rest()
+        pose()
+        key(frame, blink, entry[3] if len(entry) > 3 else 1.0)
+    last = poses[-1][0]
+    loop = name.startswith("reposo")
+    end = last - 1 if loop else last        # a loop does not repeat its first frame
+    os.makedirs(os.path.join(FRAMES, name), exist_ok=True)
+    for f in range(1, end + 1):
+        scn.frame_set(f)
+        toon.render(os.path.join(FRAMES, name, "%02d.png" % f))
+    print("ANIM", name, end, "fotogramas")
+
+rest()
+arm.animation_data.action = bpy.data.actions.get("reposo") or arm.animation_data.action
+scn.frame_set(1)
+bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(OUT_BLEND))
+print("GUARDADO", OUT_BLEND)

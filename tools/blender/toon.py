@@ -1,0 +1,112 @@
+# The look of Rune & Roll in Blender (docs/GDD.md §9.1): colour per vertex lit in flat bands (shadow is a
+# bluish violet, never black), an inverted-hull black outline, and an orthographic 3/4 camera.
+import math
+import bpy
+
+SHADOW = (0.84, 0.78, 0.94, 1.0)  # multiplies the colour in the lit-away band: soft lilac, hard edge
+# One soft band over the design's colour (usuario, 02-12-2026, option «B2» of three): the design comes as
+# a soft 3D render with its shading painted in, so a dark band doubled it into blotches and flattening the
+# colours by material (classic cel) lost the face. A light band with a hard edge keeps the cel touch and
+# lights every character from the same side (the left, the arena's key light). Outline: on the sprite.
+BANDS = True
+OUTLINE = 0.02                     # units, for a character 2 units tall: ~6 px at sprite render size
+
+
+def toon_material(name="toon", attribute="Col"):
+    mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    diff = nt.nodes.new("ShaderNodeBsdfDiffuse")
+    to_rgb = nt.nodes.new("ShaderNodeShaderToRGB")
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.interpolation = "CONSTANT"
+    ramp.color_ramp.elements[0].position = 0.0
+    ramp.color_ramp.elements[0].color = SHADOW if BANDS else (1, 1, 1, 1)
+    ramp.color_ramp.elements[1].position = 0.42
+    ramp.color_ramp.elements[1].color = (1, 1, 1, 1)
+    col = nt.nodes.new("ShaderNodeAttribute")
+    col.attribute_name = attribute
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    mix.blend_type = "MULTIPLY"
+    mix.inputs["Factor"].default_value = 1.0
+    emit = nt.nodes.new("ShaderNodeEmission")
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    nt.links.new(diff.outputs[0], to_rgb.inputs[0])
+    nt.links.new(to_rgb.outputs["Color"], ramp.inputs["Fac"])
+    nt.links.new(col.outputs["Color"], mix.inputs[6])
+    nt.links.new(ramp.outputs["Color"], mix.inputs[7])
+    nt.links.new(mix.outputs[2], emit.inputs["Color"])
+    nt.links.new(emit.outputs[0], out.inputs["Surface"])
+    return mat
+
+
+def outline_material():
+    mat = bpy.data.materials.get("contorno") or bpy.data.materials.new("contorno")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    emit = nt.nodes.new("ShaderNodeEmission")
+    emit.inputs["Color"].default_value = (0.02, 0.015, 0.03, 1)
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    nt.links.new(emit.outputs[0], out.inputs["Surface"])
+    mat.use_backface_culling = True
+    return mat
+
+
+def dress(obj, thickness=OUTLINE, hull=False):
+    """Toon material. The inverted hull is off by default: it showed through every hollow (arm against the
+    belly, under the beard) as stray lines (usuario, 02-12-2026: «tienen líneas que sobran»). The outline
+    is now drawn around the whole silhouette on the sprite (tools/arte/contorno.py, and a shader in Godot)."""
+    obj.data.materials.clear()
+    obj.data.materials.append(toon_material())
+    obj.data.materials.append(outline_material())
+    if not hull:
+        if obj.modifiers.get("contorno"):
+            obj.modifiers.remove(obj.modifiers["contorno"])
+        return obj
+    sol = obj.modifiers.get("contorno") or obj.modifiers.new("contorno", "SOLIDIFY")
+    sol.thickness = thickness
+    sol.offset = 1.0
+    sol.use_flip_normals = True
+    sol.use_rim = False
+    sol.material_offset = 1
+    return obj
+
+
+def stage(width=600, height=900, ortho=2.5, elevation=8.0, target_z=1.0, cam_x=0.0):
+    scn = bpy.context.scene
+    scn.render.engine = "BLENDER_EEVEE_NEXT"
+    scn.eevee.taa_render_samples = 16
+    scn.render.resolution_x, scn.render.resolution_y = width, height
+    scn.render.film_transparent = True
+    scn.view_settings.view_transform = "Standard"
+    scn.view_settings.look = "None"
+    if not scn.world:
+        scn.world = bpy.data.worlds.new("mundo")
+    scn.world.color = (0.0, 0.0, 0.0)
+    sun = bpy.data.objects.get("sol")
+    if not sun:
+        sun = bpy.data.objects.new("sol", bpy.data.lights.new("sol", "SUN"))
+        scn.collection.objects.link(sun)
+    sun.data.energy = 4.0
+    # Key light from the upper left, a little in front: the lit side faces the enemies on the right.
+    sun.rotation_euler = (math.radians(55), 0, math.radians(-35))
+    cam = bpy.data.objects.get("camara")
+    if not cam:
+        cam = bpy.data.objects.new("camara", bpy.data.cameras.new("camara"))
+        scn.collection.objects.link(cam)
+    scn.camera = cam
+    cam.data.type = "ORTHO"
+    cam.data.ortho_scale = ortho
+    e = math.radians(elevation)
+    d = 10.0
+    cam.location = (cam_x, -d * math.cos(e), target_z + d * math.sin(e))
+    cam.rotation_euler = (math.radians(90) - e, 0, 0)
+    return cam
+
+
+def render(path, obj=None):
+    bpy.context.scene.render.filepath = path
+    bpy.ops.render.render(write_still=True)
