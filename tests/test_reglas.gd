@@ -1,0 +1,101 @@
+extends SceneTree
+## Headless unit tests for pure combat rules (Rules).
+## Run: ~/bin/godot-4-fp --headless --path . --script tests/test_reglas.gd
+
+var failures := 0
+
+
+func _check(cond: bool, msg: String) -> void:
+	if not cond:
+		push_error("FAIL: " + msg)
+		failures += 1
+
+
+func _init() -> void:
+	_test_determinism()
+	_test_hero_sheets()
+	_test_hero_attack_variants()
+	_test_enemy_attack_and_arcane_shield()
+	_test_heal_and_death_save()
+	if failures > 0:
+		print("TESTS FAILED: %d" % failures)
+		quit(1)
+		return
+	print("ALL RULES TESTS PASSED")
+	quit(0)
+
+
+func _test_determinism() -> void:
+	var r1 := RandomNumberGenerator.new()
+	var r2 := RandomNumberGenerator.new()
+	r1.seed = 12345
+	r2.seed = 12345
+	for i in 10:
+		var a := Rules.resolve_hero_attack(r1, "ulf", 13, 1, {"furia": true})
+		var b := Rules.resolve_hero_attack(r2, "ulf", 13, 1, {"furia": true})
+		_check(a["d20"] == b["d20"] and a["damage"] == b["damage"] and a["formula"] == b["formula"], "determinism mismatch")
+
+
+func _test_hero_sheets() -> void:
+	for id in ["ulf", "hildur", "theobald", "elowen"]:
+		var h := Rules.get_hero(id)
+		_check(h["hp"] > 0 and h["ac"] >= 12 and h["runes"].size() == 2, "valid hero sheet for " + id)
+	_check(Rules.get_hero("theobald")["max_mana"] == 12, "theobald has 12 max mana")
+
+
+func _test_hero_attack_variants() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var crit_res := Rules.resolve_hero_attack(rng, "hildur", 25, 0, {"forced_crit": true, "castigo": true})
+	_check(crit_res["hit"] and crit_res["crit"], "forced crit always hits")
+	_check(crit_res["damage"] >= 2 + 3 + 4, "crit smite rolls 2d8 + 4d8 + 3")
+
+	var adv_rng := RandomNumberGenerator.new()
+	adv_rng.seed = 99
+	var adv := Rules.roll_d20(adv_rng, true, false)
+	_check(adv["rolls"].size() == 2 and adv["result"] == maxi(adv["rolls"][0], adv["rolls"][1]), "advantage picks higher d20")
+
+	var dis_rng := RandomNumberGenerator.new()
+	dis_rng.seed = 99
+	var dis := Rules.roll_d20(dis_rng, false, true)
+	_check(dis["rolls"].size() == 2 and dis["result"] == mini(dis["rolls"][0], dis["rolls"][1]), "disadvantage picks lower d20")
+
+
+func _test_enemy_attack_and_arcane_shield() -> void:
+	# Find a seed where d20 + 4 >= 12 and < 17 so Arcane Shield (+5 AC) blocks it.
+	var triggered := false
+	for s in 100:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = s
+		var res := Rules.resolve_enemy_attack(rng, "Goblin", 4, 6, 2, 12, {"arcane_shield_ready": true})
+		if res["shielded"]:
+			_check(not res["hit"] and res["damage"] == 0, "arcane shield turns hit into miss")
+			triggered = true
+			break
+	_check(triggered, "arcane shield triggers on rolls 8..12 vs AC 12")
+
+	var r_res := RandomNumberGenerator.new()
+	r_res.seed = 1
+	var normal := Rules.resolve_enemy_attack(r_res, "Goblin", 20, 6, 2, 10, {"resistance": false})
+	r_res.seed = 1
+	var half := Rules.resolve_enemy_attack(r_res, "Goblin", 20, 6, 2, 10, {"resistance": true})
+	_check(half["damage"] == maxi(1, normal["damage"] / 2), "resistance halves damage")
+
+
+func _test_heal_and_death_save() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 42
+	var heal := Rules.resolve_heal(rng, "ulf", 2, true, false)
+	_check(heal["heal"] >= 5, "ulf heal >= 1 + 2(con) + 2(gems)")
+
+	var saw_revive := false
+	var saw_fumble := false
+	for s in 300:
+		var r := RandomNumberGenerator.new()
+		r.seed = s
+		var ds := Rules.resolve_death_save(r)
+		if ds["revived"]:
+			saw_revive = true
+		if ds["failures"] == 2:
+			saw_fumble = true
+	_check(saw_revive and saw_fumble, "death saves handle nat 20 and nat 1")

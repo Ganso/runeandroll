@@ -1,0 +1,287 @@
+class_name Rules
+extends RefCounted
+## Pure, deterministic 5e-inspired combat rules for Rune & Roll (no SceneTree/Node dependencies).
+## All randomness comes from the caller's RandomNumberGenerator so runs are 100% reproducible.
+
+const HEROES := {
+	"ulf": {
+		"name": "Ulf",
+		"class_name": "Bárbaro",
+		"hp": 14,
+		"ac": 13,
+		"attack_bonus": 5,
+		"dmg_count": 1,
+		"dmg_sides": 12,
+		"dmg_bonus": 3,
+		"hit_die": 12,
+		"con_mod": 2,
+		"max_mana": 10,
+		"runes": [
+			{"id": "furia", "name": "Furia", "cost": 4, "type": "active", "desc": "2 ataques con +2 daño y mitad de daño físico recibido"},
+			{"id": "temerario", "name": "Temerario", "cost": 0, "type": "toggle", "desc": "Tus Espadas y enemigos atacan con ventaja"},
+		],
+	},
+	"hildur": {
+		"name": "Hildur",
+		"class_name": "Paladina",
+		"hp": 12,
+		"ac": 18,
+		"attack_bonus": 5,
+		"dmg_count": 1,
+		"dmg_sides": 8,
+		"dmg_bonus": 3,
+		"hit_die": 10,
+		"con_mod": 2,
+		"max_mana": 10,
+		"runes": [
+			{"id": "manos", "name": "Manos", "cost": 3, "type": "active", "desc": "Imposición de manos: cura 5 PG al instante"},
+			{"id": "castigo", "name": "Castigo", "cost": 2, "type": "charge", "desc": "El siguiente impacto suma 2d8 (4d8 en crítico)"},
+		],
+	},
+	"theobald": {
+		"name": "Theobald",
+		"class_name": "Mago",
+		"hp": 8,
+		"ac": 12,
+		"attack_bonus": 5,
+		"dmg_count": 1,
+		"dmg_sides": 10,
+		"dmg_bonus": 0,
+		"hit_die": 6,
+		"con_mod": 2,
+		"max_mana": 12,
+		"runes": [
+			{"id": "proyectil", "name": "Proyectil", "cost": 2, "type": "active", "desc": "3 dardos mágicos de 1d4+1 que nunca fallan"},
+			{"id": "escudo_arcano", "name": "Escudo", "cost": 1, "type": "reaction", "desc": "Reacción automática (+5 CA) ante un golpe que iba a acertar"},
+		],
+	},
+	"elowen": {
+		"name": "Elowen",
+		"class_name": "Exploradora",
+		"hp": 11,
+		"ac": 15,
+		"attack_bonus": 5,
+		"dmg_count": 1,
+		"dmg_sides": 8,
+		"dmg_bonus": 3,
+		"hit_die": 10,
+		"con_mod": 1,
+		"max_mana": 10,
+		"runes": [
+			{"id": "presa", "name": "Presa", "cost": 2, "type": "active", "desc": "Marca al objetivo: +1d6 de daño durante 3 golpes"},
+			{"id": "espinas", "name": "Espinas", "cost": 3, "type": "active", "desc": "Lluvia de espinas: 1d6+2 a todos los enemigos"},
+		],
+	},
+}
+
+
+static func get_hero(hero_id: String) -> Dictionary:
+	return HEROES.get(hero_id, HEROES["ulf"])
+
+
+static func roll_d20(rng: RandomNumberGenerator, advantage: bool = false, disadvantage: bool = false) -> Dictionary:
+	var a := rng.randi_range(1, 20)
+	if advantage == disadvantage:
+		return {"result": a, "rolls": [a], "natural_20": a == 20, "natural_1": a == 1}
+	var b := rng.randi_range(1, 20)
+	var chosen := maxi(a, b) if advantage else mini(a, b)
+	return {"result": chosen, "rolls": [a, b], "natural_20": chosen == 20, "natural_1": chosen == 1}
+
+
+static func roll_dice(rng: RandomNumberGenerator, count: int, sides: int) -> Dictionary:
+	var total := 0
+	var rolls: Array[int] = []
+	for i in count:
+		var r := rng.randi_range(1, sides)
+		total += r
+		rolls.append(r)
+	return {"total": total, "rolls": rolls}
+
+
+static func resolve_hero_attack(
+	rng: RandomNumberGenerator,
+	hero_id: String,
+	target_ac: int,
+	extra_gems: int = 0,
+	opts: Dictionary = {}
+) -> Dictionary:
+	var h := get_hero(hero_id)
+	var forced_crit: bool = opts.get("forced_crit", false)
+	var advantage: bool = opts.get("advantage", false)
+	var disadvantage: bool = opts.get("disadvantage", false)
+	var furia: bool = opts.get("furia", false)
+	var castigo: bool = opts.get("castigo", false)
+	var presa: bool = opts.get("presa", false)
+
+	var atk_bonus: int = h["attack_bonus"]
+	var d20 := {"result": 20, "rolls": [20], "natural_20": true, "natural_1": false}
+	var hit := true
+	var crit := forced_crit
+	var fumble := false
+	if not forced_crit:
+		d20 = roll_d20(rng, advantage, disadvantage)
+		fumble = d20["natural_1"]
+		crit = d20["natural_20"]
+		hit = crit or (not fumble and d20["result"] + atk_bonus >= target_ac)
+
+	var dmg := 0
+	var dmg_parts: Array[String] = []
+	if hit:
+		var dice_mult := 2 if crit else 1
+		var base_roll := roll_dice(rng, h["dmg_count"] * dice_mult, h["dmg_sides"])
+		dmg = base_roll["total"] + h["dmg_bonus"] + extra_gems
+		dmg_parts.append("%dd%d (%d) + %d" % [h["dmg_count"] * dice_mult, h["dmg_sides"], base_roll["total"], h["dmg_bonus"]])
+		if extra_gems > 0:
+			dmg_parts.append("+%d gemas" % extra_gems)
+		if furia:
+			dmg += 2
+			dmg_parts.append("+2 Furia")
+		if castigo:
+			var smite_roll := roll_dice(rng, 2 * dice_mult, 8)
+			dmg += smite_roll["total"]
+			dmg_parts.append("+%dd8 (%d) Castigo" % [2 * dice_mult, smite_roll["total"]])
+		if presa:
+			var mark_roll := roll_dice(rng, 1 * dice_mult, 6)
+			dmg += mark_roll["total"]
+			dmg_parts.append("+%dd6 (%d) Presa" % [1 * dice_mult, mark_roll["total"]])
+
+	var roll_txt := ""
+	if forced_crit:
+		roll_txt = "Crítico automático"
+	elif d20["rolls"].size() == 2:
+		var tag := "ventaja" if advantage else "desventaja"
+		roll_txt = "%s d20 (%d, %d) + %d = %d contra CA %d" % [tag, d20["rolls"][0], d20["rolls"][1], atk_bonus, d20["result"] + atk_bonus, target_ac]
+	else:
+		roll_txt = "d20 (%d) + %d = %d contra CA %d" % [d20["result"], atk_bonus, d20["result"] + atk_bonus, target_ac]
+
+	var outcome := "falla"
+	if fumble:
+		outcome = "pifia"
+	elif crit:
+		outcome = "crítico · %d daño (%s)" % [dmg, " ".join(dmg_parts)]
+	elif hit:
+		outcome = "impacto · %d daño (%s)" % [dmg, " ".join(dmg_parts)]
+
+	return {
+		"hit": hit,
+		"crit": crit,
+		"fumble": fumble,
+		"d20": d20["result"],
+		"rolls": d20["rolls"],
+		"damage": dmg,
+		"formula": "%s: %s → %s" % [h["name"], roll_txt, outcome],
+	}
+
+
+static func resolve_enemy_attack(
+	rng: RandomNumberGenerator,
+	enemy_name: String,
+	enemy_atk: int,
+	enemy_dmg_sides: int,
+	enemy_dmg_bonus: int,
+	hero_ac: int,
+	opts: Dictionary = {}
+) -> Dictionary:
+	var advantage: bool = opts.get("advantage", false)
+	var disadvantage: bool = opts.get("disadvantage", false)
+	var resistance: bool = opts.get("resistance", false)
+	var arcane_shield_ready: bool = opts.get("arcane_shield_ready", false)
+
+	var d20 := roll_d20(rng, advantage, disadvantage)
+	var total: int = int(d20["result"]) + enemy_atk
+	var crit: bool = d20["natural_20"]
+	var fumble: bool = d20["natural_1"]
+	var hit: bool = crit or (not fumble and total >= hero_ac)
+	var shielded := false
+
+	# Theobald's automatic reaction: spend 1 mana for +5 AC only when it actually turns a hit into a miss.
+	if hit and not crit and arcane_shield_ready and total < hero_ac + 5:
+		hit = false
+		shielded = true
+
+	var dmg := 0
+	if hit:
+		var dr := roll_dice(rng, 2 if crit else 1, enemy_dmg_sides)
+		dmg = dr["total"] + enemy_dmg_bonus
+		if resistance:
+			dmg = maxi(1, dmg / 2)
+
+	var roll_txt := ""
+	if d20["rolls"].size() == 2:
+		var tag := "ventaja" if advantage else "desventaja"
+		roll_txt = "%s d20 (%d, %d) + %d = %d contra CA %d" % [tag, d20["rolls"][0], d20["rolls"][1], enemy_atk, total, hero_ac]
+	else:
+		roll_txt = "d20 (%d) + %d = %d contra CA %d" % [d20["result"], enemy_atk, total, hero_ac]
+
+	var outcome := "falla"
+	if shielded:
+		outcome = "Escudo arcano (+5 CA) → falla"
+	elif crit:
+		outcome = "crítico · %d daño" % dmg
+	elif hit:
+		outcome = "impacto · %d daño%s" % [dmg, " (resistido)" if resistance else ""]
+
+	return {
+		"hit": hit,
+		"crit": crit,
+		"fumble": fumble,
+		"shielded": shielded,
+		"d20": d20["result"],
+		"rolls": d20["rolls"],
+		"damage": dmg,
+		"formula": "%s: %s → %s" % [enemy_name, roll_txt, outcome],
+	}
+
+
+static func resolve_heal(
+	rng: RandomNumberGenerator,
+	hero_id: String,
+	extra_gems: int = 0,
+	advantage: bool = false,
+	crit: bool = false
+) -> Dictionary:
+	var h := get_hero(hero_id)
+	var sides: int = h["hit_die"]
+	var count := 2 if crit else 1
+	var r1 := roll_dice(rng, count, sides)
+	var best: Dictionary = r1
+	if advantage and not crit:
+		var r2 := roll_dice(rng, count, sides)
+		if r2["total"] > r1["total"]:
+			best = r2
+	var heal := maxi(1, best["total"] + h["con_mod"] + extra_gems)
+	return {
+		"heal": heal,
+		"rolls": best["rolls"],
+		"formula": "Poción: %dd%d (%d) + %d%s = %d PG" % [
+			count, sides, best["total"], h["con_mod"],
+			(" +%d" % extra_gems if extra_gems > 0 else ""), heal
+		],
+	}
+
+
+static func resolve_death_save(rng: RandomNumberGenerator) -> Dictionary:
+	var r := rng.randi_range(1, 20)
+	var success := r >= 10
+	var successes := 0
+	var failures := 0
+	var revived := false
+	if r == 20:
+		revived = true
+		successes = 1
+	elif r == 1:
+		failures = 2
+	elif success:
+		successes = 1
+	else:
+		failures = 1
+	return {
+		"roll": r,
+		"success": success,
+		"revived": revived,
+		"successes": successes,
+		"failures": failures,
+		"formula": "Salvación contra muerte: d20 (%d) → %s" % [
+			r, "¡20 natural! Se levanta con 1 PG" if revived else ("éxito" if success else ("pifia (2 fallos)" if r == 1 else "fallo"))
+		],
+	}
