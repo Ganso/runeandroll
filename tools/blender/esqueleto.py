@@ -64,7 +64,8 @@ def joint(name):
 
 J = {k: joint(k) for k, v in spec.items() if isinstance(v, list) and len(v) == 2 and all(isinstance(n, (int, float)) for n in v)}
 for side in ("R", "L"):
-    J["rodilla." + side] = J["rodilla." + side] + Vector((0, -0.035, 0))
+    # Keep the knee slightly in front of the hip-ankle line so robes/capes behind the leg never flip IK.
+    J["rodilla." + side].y = min(J["cadera." + side].y, J["tobillo." + side].y) - 0.04
     a = J["tobillo." + side]
     J["punta." + side] = Vector((a.x, mn[1] + 0.05, 0.03))
     J["clavicula." + side] = Vector(((J["pecho"].x + J["hombro." + side].x) / 2, J["pecho"].y, J["hombro." + side].z + 0.02))
@@ -163,14 +164,14 @@ def attach(w, side, name):
     prop.rotation_mode = "XYZ"
     scale = w["largo"] / 2.0                     # preparar.py makes everything 2 units tall
     kind = w.get("agarre_tipo", "perpendicular")
-    bone_name = ("antebrazo." if kind == "escudo" else "mano.") + side
+    bone_name = "mano." + side
+    grip = (J["muneca." + side] + J["mano." + side]) / 2
     if kind == "escudo":
-        # On the forearm, a little out from it and towards the front; its face (the mesh's -Y) forward.
-        centre = (J["codo." + side] + J["muneca." + side]) / 2
-        out = Vector((1 if side == "L" else -1, -0.6, 0)).normalized() * w.get("separacion", 0.12)
-        m = Matrix.Translation(centre + out) @ Matrix.Translation((0, 0, -w["agarre"] * w["largo"])) @ Matrix.Scale(scale, 4)
+        # Perpendicular to the hand: its face (mesh -Y) points along the hand (-Z at rest), held from behind.
+        sep = Vector((0, 0, -w.get("separacion", 0.08)))
+        rot = Matrix.Rotation(math.radians(90), 4, "X")
+        m = Matrix.Translation(grip + sep) @ rot @ Matrix.Translation((0, 0, -w["agarre"] * w["largo"])) @ Matrix.Scale(scale, 4)
     else:
-        grip = (J["muneca." + side] + J["mano." + side]) / 2
         # Handle (the mesh's Z) forward, blade (its X) down at rest, which in the guard and the swing is the
         # front. With X up the axe's edge faced backwards (usuario, 02-12-2026: «El filo del hacha está al
         # revés, mirando hacia atrás»).
@@ -178,9 +179,6 @@ def attach(w, side, name):
         if kind == "a_lo_largo":
             # A knife: along the hand, point down at rest, so a straight arm thrusts it forward.
             rot = Matrix(((0, -1, 0), (-1, 0, 0), (0, 0, -1))).to_4x4()
-        elif kind == "arco":
-            # A bow: 180° around the grip axis so the curved limbs face forward and the string faces back.
-            rot = Matrix(((0, -1, 0), (0, 0, -1), (1, 0, 0))).to_4x4()
         m = Matrix.Translation(grip) @ rot @ Matrix.Translation((0, 0, -w["agarre"] * w["largo"])) @ Matrix.Scale(scale, 4)
     bpy.context.view_layer.update()
     prop.parent = arm
@@ -310,26 +308,23 @@ def set_ik(value):
         pb["pie." + s].constraints["suelo"].influence = value
 
 
-def knee_score(angle):
-    for s in ("R", "L"):
-        pb["pierna." + s].constraints["IK"].pole_angle = math.radians(angle)
+def knee_score(side, angle):
+    pb["pierna." + side].constraints["IK"].pole_angle = math.radians(angle)
     rest()
     move(up=-0.08)
     bpy.context.view_layer.update()
-    score = 0.0
-    for s in ("R", "L"):
-        knee = pb["pierna." + s].head
-        rest_knee = pb["pierna." + s].bone.head_local
-        score += knee.y + 2.0 * abs(knee.x - rest_knee.x)    # forward (−Y) and not splayed sideways
-    return score
+    knee = pb["pierna." + side].head
+    rest_knee = pb["pierna." + side].bone.head_local
+    return knee.y + 2.0 * abs(knee.x - rest_knee.x)    # forward (−Y) and not splayed sideways
 
 
 set_ik(1.0)
-pole_angle = min(range(-180, 180, 15), key=knee_score)
+pole_angles = {}
 for s in ("R", "L"):
-    pb["pierna." + s].constraints["IK"].pole_angle = math.radians(pole_angle)
+    pole_angles[s] = min(range(-180, 180, 15), key=lambda a, s=s: knee_score(s, a))
+    pb["pierna." + s].constraints["IK"].pole_angle = math.radians(pole_angles[s])
 rest()
-print("POLO angulo", pole_angle)
+print("POLO angulo", pole_angles)
 
 
 def ready(bounce=0.0, breath=0.0, sway=0.0):
@@ -595,16 +590,17 @@ POSES_PALADINA = {
     ],
     "golpe": [
         (1, lambda: ready_paladina(), None),
-        (3, lambda: (ready_paladina(), move(forward=-0.1, up=-0.02), turn("espina", (X, -10)), turn("cabeza", (X, -12)),
-                     arms(None, (-78, 8, -80, 0))), {"ojos": 1.0}),
-        (5, lambda: (ready_paladina(0.5), move(forward=-0.05)), {"ojos": 0.0}),
+        (3, lambda: (ready_paladina(), move(forward=-0.08, up=-0.11), turn("espina", (X, 12)), turn("pecho", (X, 6)),
+                     turn("cabeza", (X, 10)), arms((-18, 18, -50, 10), (-88, -12, -45, 35))), {"ojos": 1.0}),
+        (5, lambda: (ready_paladina(0.8), move(forward=-0.04, up=-0.06), turn("espina", (X, 6)),
+                     arms(None, (-72, -4, -55, 20))), {"ojos": 0.0}),
         (8, lambda: ready_paladina(), None),
     ],
     "victoria": [
         (1, lambda: ready_paladina(), None, 1.0),
         (4, lambda: (ready_paladina(0.8), arms((-60, 14, -60, 10), (-50, 20, -60, 0))), None, 1.0),
-        (8, lambda: (ready_paladina(), move(up=0.02), turn("cabeza", (X, -12)), arms((-172, 14, -10, 0), (-30, 35, -40, 0))), None, 1.0),
-        (16, lambda: (ready_paladina(), turn("cabeza", (X, -10)), arms((-170, 14, -12, 0), (-28, 35, -40, 0))), None, 1.0),
+        (8, lambda: (ready_paladina(), move(up=0.02), turn("cabeza", (X, -12)), arms((-172, 14, -10, 75), (-30, 35, -40, 0))), None, 1.0),
+        (16, lambda: (ready_paladina(), turn("cabeza", (X, -10)), arms((-170, 14, -12, 75), (-28, 35, -40, 0))), None, 1.0),
     ],
 }
 
@@ -615,7 +611,7 @@ POSES_MAGO = {
     "ataque": [
         (1, lambda: ready_mago(), None, 1.0),
         (4, lambda: (ready_mago(0.6), move(up=0.03), turn("espina", (X, -8)), turn("cabeza", (X, -10)),
-                     arms((-150, 14, -40, 0), (-125, 26, -30, 0))), None, 1.0),
+                     arms((-150, 14, -40, 50), (-125, 26, -30, 0))), None, 1.0),
         (7, lambda: (ready_mago(0.9), move(forward=0.08), turn("espina", (X, 14)), turn("pecho", (X, 6)),
                      arms((-88, 6, -8, 20), (-86, 6, -6, -20))), None, 1.0),
         (10, lambda: (ready_mago(0.8), move(forward=0.08), turn("espina", (X, 12)), arms((-84, 6, -10, 20), (-82, 8, -8, -20))), None, 1.0),
@@ -631,8 +627,8 @@ POSES_MAGO = {
     "victoria": [
         (1, lambda: ready_mago(), None, 1.0),
         (4, lambda: (ready_mago(0.9), arms((-60, 12, -60, 0), (-40, 24, -40, 0))), None, 1.0),
-        (8, lambda: (ready_mago(), move(up=0.03), turn("cabeza", (X, -12)), arms((-170, 12, -15, 0), (-150, 30, -20, 0))), None, 1.0),
-        (16, lambda: (ready_mago(), turn("cabeza", (X, -10)), arms((-168, 12, -15, 0), (-148, 30, -20, 0))), None, 1.0),
+        (8, lambda: (ready_mago(), move(up=0.03), turn("cabeza", (X, -12)), arms((-170, 12, -15, 75), (-150, 30, -20, 0))), None, 1.0),
+        (16, lambda: (ready_mago(), turn("cabeza", (X, -10)), arms((-168, 12, -15, 75), (-148, 30, -20, 0))), None, 1.0),
     ],
 }
 

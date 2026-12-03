@@ -28,7 +28,7 @@
   "malla": "tools/arte/generado/arco_elowen_prep.blend",
   "largo": 1.15,
   "agarre": 0.5,
-  "agarre_tipo": "arco"
+  "agarre_tipo": "perpendicular"
  },
  "ojos": [
   {
