@@ -8,6 +8,7 @@ extends Node2D
 
 const W := 720.0
 const SHINE := preload("res://shaders/brillo_gema.gdshader")
+const POWER := preload("res://shaders/potenciador.gdshader")
 const RUNES := {"furia": "res://assets/ui/runa_furia.png", "temerario": "res://assets/ui/runa_temerario.png", "vacia": "res://assets/ui/runa_vacia.png"}
 const HEADER := 96.0
 const CELL := 80.0
@@ -29,7 +30,7 @@ const TXT := {"impacto": "Espada: d20 (%d) + 5 = %d contra CA 15 → impacto", "
 		"critico": "Espada: d20 (20) → ¡crítico natural!", "enemigo": "Goblin: d20 (%d) + 4 = %d contra CA 13 → impacto",
 		"cura": "Poción: 1d12 (%d) + 2 = %d PG", "guardia": "Escudo: guardia (%d cargas)", "falla_txt": "falla",
 		"exclamaciones": ["¡Bien!", "¡Brutal!", "¡Imparable!"], "furia": "Furia", "temerario": "Temerario",
-		"vacia": "·", "pie": "Rune & Roll · maqueta del combate", "victoria": "¡Victoria!", "furia_grito": "¡Furia!"}
+		"vacia": "·", "pie": "Rune & Roll · maqueta del combate", "victoria": "¡Victoria!", "furia_grito": "¡Furia!", "filo": "Filo: crítico automático, 2d12 (%d) + 3 + %d espadas = %d"}
 
 var rng := RandomNumberGenerator.new()
 var H := 1280.0
@@ -66,6 +67,7 @@ var rune_icons: Array[TextureRect] = []
 var furia_left := 0             # attacks left with Furia's +2
 var aura: Sprite2D
 var celebrating := false
+var filo := Vector2i(-1, -1)     # the board cell holding a Filo, waiting to be fired
 
 
 func _ready() -> void:
@@ -482,21 +484,36 @@ func _idle_board() -> void:
 	if next_shine <= 0.0 and not gems.is_empty():
 		next_shine = rng.randf_range(0.5, 1.4)
 		var keys := gems.keys()
-		var g: Sprite2D = gems[keys[rng.randi() % keys.size()]]
-		if is_instance_valid(g) and g.material:
+		var pick = gems[keys[rng.randi() % keys.size()]]
+		# Between a gem going and its replacement landing, the dictionary still holds the freed one.
+		if is_instance_valid(pick) and pick.material and pick.material.shader == SHINE:
+			var g: Sprite2D = pick
 			var mat: ShaderMaterial = g.material
 			var tw := create_tween()
 			tw.tween_method(func(v: float): mat.set_shader_parameter("phase", v), -0.3, 1.3, 0.45)
 	# Every gem breathes a little, out of step with its neighbours.
 	var t := Time.get_ticks_msec() * 0.001
 	for c in gems:
-		var g: Sprite2D = gems[c]
+		var any = gems[c]
+		if not is_instance_valid(any):
+			continue
+		var g: Sprite2D = any
 		if not g.has_meta("busy"):
 			g.self_modulate = Color.WHITE * (1.0 + 0.07 * sin(t * 2.2 + c.x * 0.9 + c.y * 1.3))
 
 
 func _player_move() -> void:
 	busy = true
+	if filo.x >= 0:
+		await _fire_filo()
+		next_move = rng.randf_range(1.6, 2.4)
+		busy = false
+		return
+	if gems.has(Vector2i(0, 0)) and rng.randf() < 0.22:
+		await _make_filo()
+		next_move = rng.randf_range(1.0, 1.6)
+		busy = false
+		return
 	var kind := _random_kind()
 	var row := rng.randi_range(0, 7)
 	var col := rng.randi_range(0, 5)
@@ -659,6 +676,130 @@ func _defeat(foe: Combatant) -> void:
 	tw.tween_callback(func() -> void:
 		if enemies.all(func(e: Combatant): return e.hp == 0):
 			_victory())
+
+
+func _make_filo() -> void:
+	# Four swords in a row melt into the second one, which becomes a Filo (docs/GDD.md §5.4).
+	var row := rng.randi_range(1, 6)
+	var col := rng.randi_range(0, 4)
+	var cells: Array[Vector2i] = []
+	for i in 4:
+		cells.append(Vector2i(col + i, row))
+	for c in cells:
+		var g: Sprite2D = gems[c]
+		g.texture = gem_tex["espada"]
+		g.set_meta("kind", "espada")
+		g.set_meta("busy", true)
+	await get_tree().create_timer(0.15).timeout
+	var target_cell := cells[1]
+	var centre := _cell_centre(target_cell)
+	var slide := create_tween()
+	for c in cells:
+		if c != target_cell:
+			var g: Sprite2D = gems[c]
+			slide.parallel().tween_property(g, "position", centre, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			slide.parallel().tween_property(g, "modulate:a", 0.0, 0.14)
+	await slide.finished
+	for c in cells:
+		if c != target_cell:
+			gems[c].queue_free()
+	fx.burst(centre, Color(1, 0.85, 0.5), 20, 260.0, 0.55)
+	fx.exclaim("¡Filo!", Vector2(W / 2, BOARD_Y + CELL * 4), [Color(1, 0.85, 0.4), Color(1, 0.5, 0.3), Color(1, 1, 0.8)])
+	var hero_gem: Sprite2D = gems[target_cell]
+	var mat := ShaderMaterial.new()
+	mat.shader = POWER
+	hero_gem.material = mat
+	var b: float = hero_gem.get_meta("base")
+	var pop := create_tween()
+	pop.tween_property(hero_gem, "scale", Vector2.ONE * b * 1.45, 0.1).set_trans(Tween.TRANS_BACK)
+	pop.tween_property(hero_gem, "scale", Vector2.ONE * b * 1.08, 0.2)
+	for c in cells:
+		if c != target_cell:
+			_new_gem(c, _random_kind(), true)
+	filo = target_cell
+
+
+func _fire_filo() -> void:
+	# The Filo goes off: a beam sweeps its row, every gem in it lets out its motes, and Ulf lands an
+	# automatic critical: no roll (docs/GDD.md §5.4, «impacto automático con los dados de daño doblados»).
+	var row := filo.y
+	var origin := _cell_centre(filo)
+	var beam := Sprite2D.new()
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 0.9, 1))
+	g.set_color(1, Color(1, 0.7, 0.3, 0))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(0.5, 0.0)
+	t.width = 16
+	t.height = 64
+	beam.texture = t
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	beam.material = add
+	beam.position = origin
+	beam.scale = Vector2(0.1, 1.4)
+	add_child(beam)
+	var sweep := create_tween()
+	sweep.tween_property(beam, "scale:x", CELL * 8 / 16.0 * 1.1, 0.18).set_ease(Tween.EASE_OUT)
+	sweep.parallel().tween_property(beam, "position:x", BOARD_X + CELL * 4, 0.18)
+	sweep.tween_property(beam, "modulate:a", 0.0, 0.3)
+	sweep.tween_callback(beam.queue_free)
+	fx.shake(self, 4.0, 0.2)
+	var swords := 0
+	for c in 8:
+		var cell := Vector2i(c, row)
+		var gem: Sprite2D = gems[cell]
+		var kind: String = gem.get_meta("kind")
+		if kind == "espada":
+			swords += 1
+		var delay := absf(c - filo.x) * 0.025
+		var tw := create_tween()
+		tw.tween_interval(delay)
+		tw.tween_property(gem, "self_modulate", Color(4, 4, 4), 0.04)
+		tw.tween_property(gem, "scale", Vector2.ZERO, 0.1)
+		tw.tween_callback(gem.queue_free)
+		fx.burst(_cell_centre(cell), COLOURS[kind], 6, 200.0, 0.35)
+		if kind != "espada":
+			fx.motes(_cell_centre(cell), _destination(kind), COLOURS[kind], 3)
+	filo = Vector2i(-1, -1)
+	await get_tree().create_timer(0.3).timeout
+	for c in 8:
+		_new_gem(Vector2i(c, row), _random_kind(), true)
+	var foe := _alive_target()
+	if foe == null:
+		return
+	fx.motes(origin, hero.chest_point() + Vector2(60, -40), Color(1, 0.85, 0.4), 14)
+	await get_tree().create_timer(0.45).timeout
+	hero.play("ataque")
+	await hero.impact
+	var dmg := (rng.randi_range(1, 12) + rng.randi_range(1, 12)) + 3 + swords
+	log_label.text = TXT["filo"] % [dmg - 3 - swords, swords, dmg]
+	var at := foe.chest_point()
+	fx.hit_stop([hero.sprite, foe.sprite], 0.12)
+	fx.slash(at, Color(1, 0.85, 0.4), true)
+	fx.burst(at, Color(1, 0.85, 0.4), 26, 380.0, 0.6)
+	fx.shake(arena, 10.0)
+	foe.flash()
+	foe.knockback(24)
+	foe.play("golpe")
+	foe.damage(dmg)
+	fx.number(str(dmg), foe.head_point(), Color(1, 0.86, 0.3), true, "¡Crítico!")
+	if foe.hp == 0:
+		await get_tree().create_timer(0.4).timeout
+		_defeat(foe)
+
+
+func _destination(kind: String) -> Vector2:
+	match kind:
+		"pocion", "escudo":
+			return hero.chest_point()
+		"mana":
+			return Vector2(148 + mana * 25, 66)
+		"oro":
+			return Vector2(575, 36)
+	return Vector2(60, 50)
 
 
 func _cast_furia() -> void:
