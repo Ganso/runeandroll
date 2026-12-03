@@ -30,7 +30,7 @@ var _hp_ghost: ColorRect
 var _hp_text: Label
 var _ring: Control
 var _intent_label: TextureRect
-var _chevron: Label
+var _chevron: Control
 var _mat: ShaderMaterial
 
 
@@ -196,16 +196,19 @@ func _build_plate(height_px: float) -> void:
 	_intent_label.position = Vector2(118, 5)
 	_intent_label.pivot_offset = Vector2(20, 20)
 	_plate.add_child(_intent_label)
-	_chevron = Label.new()
-	_chevron.text = "▼"
-	_chevron.add_theme_font_size_override("font_size", 30)
-	_chevron.add_theme_color_override("font_color", GOLD)
-	_chevron.add_theme_constant_override("outline_size", 8)
-	_chevron.add_theme_color_override("font_outline_color", INK)
-	_chevron.position = Vector2(46, -34)
+	_chevron = Control.new()
+	_chevron.position = Vector2(58, -10)
 	_chevron.visible = false
+	_chevron.draw.connect(_draw_chevron)
 	_plate.add_child(_chevron)
 	_update_hp(false)
+
+
+func _draw_chevron() -> void:
+	var pts := PackedVector2Array([Vector2(-12, -10), Vector2(12, -10), Vector2(0, 8)])
+	_chevron.draw_colored_polygon(pts, GOLD)
+	var closed := PackedVector2Array([pts[0], pts[1], pts[2], pts[0]])
+	_chevron.draw_polyline(closed, INK, 3.0, true)
 
 
 func _draw_ring() -> void:
@@ -237,6 +240,6 @@ func _process(_delta: float) -> void:
 	var s := 1.0 + (0.12 * sin(Time.get_ticks_msec() * 0.018) if initiative >= 0.75 else 0.0)
 	_intent_label.scale = Vector2.ONE * s
 	if _chevron.visible:
-		_chevron.position.y = -34 + 5 * sin(Time.get_ticks_msec() * 0.008)
+		_chevron.position.y = -10 + 4 * sin(Time.get_ticks_msec() * 0.008)
 	# The plate stays where the layout put it (place_plate): still plates read calmer than plates that
 	# bob with every breath, and the layout keeps them apart.

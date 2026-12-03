@@ -460,7 +460,7 @@ func _build_arena() -> void:
 	rib.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	log_label = _label(rib, "Pulsa para ver registro · Mantén apretado para ayuda", Vector2(14, 7), 17, Color(0.14, 0.09, 0.06))
 	wave_label = _label(hud_layer, "Nv. 1 · Ol. 1 · PX 0", Vector2(16, H - 30), 16, Color(1, 1, 1, 0.9), 4)
-	_label(hud_layer, "Rune & Roll · 0.5.2", Vector2(W - 160, H - 30), 15, Color(1, 1, 1, 0.75), 3)
+	_label(hud_layer, "Rune & Roll · 0.5.3", Vector2(W - 160, H - 30), 15, Color(1, 1, 1, 0.75), 3)
 
 	guard_bubble = Sprite2D.new()
 	var bg2 := Gradient.new()
@@ -1714,7 +1714,7 @@ func _attach_special_badge(c: Vector2i, stype: String) -> void:
 	if special_badges.has(c) and is_instance_valid(special_badges[c]):
 		special_badges[c].queue_free()
 	var g: Sprite2D = gems[c]
-	var txt := "↔" if stype == "filo_h" else ("↕" if stype == "filo_v" else ("✦" if stype == "estallido" else "20"))
+	var txt := "<>" if stype == "filo_h" else ("^v" if stype == "filo_v" else ("*" if stype == "estallido" else "20"))
 	var lbl := Label.new()
 	lbl.text = txt
 	lbl.add_theme_font_size_override("font_size", 42 if stype == "destino" else 48)
