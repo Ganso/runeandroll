@@ -58,7 +58,7 @@
 | **Sin dioses** | «No me gusta meter dioses en el juego. Nos centramos en la historia que se juega, no en el jugador real» | Sin capa por encima de la historia; el narrador es un personaje (§3.1) |
 | **Título** | «Rune & Roll», el mismo en los dos idiomas | Descartados «Triple Crítico» y «Tirada Triple» (cabecera del documento) |
 | **Nombres** | Ulf (bárbaro), Hildur (valquiria), Theobald (mago, **calvo**), Elowen (elfa); Morduk el Bizco (villano), Brunilda (posadera), Cosme (bardo narrador) | Todos iguales en los dos idiomas. «Theobald» sustituye a «Teobaldo» (usuario, 02-12-2026: «Pasamos a Theobald, y que sea calvo»). El resto de PNJ, propuestos por la IA (§3.3) |
-| **Modo automático** | «Hacer un modo automático en que se juegue solo y tú mires, si quieres una experiencia relajante y vistosa. No hace falta que la IA juegue muy bien, porque no hay penalizaciones por fallar y se puede reintentar todo lo que quieras» (03-12-2026) | El juego se juega solo, con el bot del tablero; §8.7 |
+| **Modo automático** | «Hacer un modo automático en que se juegue solo y tú mires, si quieres una experiencia relajante y vistosa. No hace falta que la IA juegue muy bien, porque no hay penalizaciones por fallar y se puede reintentar todo lo que quieras» (03-12-2026) | El juego se juega solo, con el bot del tablero; §8.6 |
 | **Autonomía** | Total, como Notrunner | La IA toma las indicaciones como dirección, decide, diseña y sorprende. Avisa por Telegram de todo lo visible |
 
 ### 0.3 Decisiones que toma la IA (vetables)
@@ -626,7 +626,7 @@ Brunilda excavó demasiado al ampliar la bodega. Debajo hay pisos y pisos.
   hierro de Morduk). Solo cambian el aspecto; nunca la suerte.
 - **Trofeos en la posada**: La cabeza de lobo disecada, el dado roto de Rasca… Decoran la ilustración de la base.
 
-### 8.7 Modo automático: mirar cómo se juega solo
+### 8.6 Modo automático: mirar cómo se juega solo
 
 > **Usuario, 03-12-2026**: «Hacer un modo automático en que se juegue solo y tú mires, si quieres una
 > experiencia relajante y vistosa. No hace falta que la IA juegue muy bien, porque no hay penalizaciones por
@@ -644,7 +644,7 @@ Brunilda excavó demasiado al ampliar la bodega. Debajo hay pisos y pisos.
 - Es el «acuario» de Notrunner trasladado a este juego, y la maqueta de la P0 ya lo es: se juega sola para
   enseñar los efectos.
 
-### 8.6 Guardado
+### 8.7 Guardado
 
 - Guardado automático **tras cada jugada** (tablero y combate, como Dulce Voltaje) y tras cada escena.
   Al volver a abrir el juego, se continúa en la misma jugada.

@@ -86,7 +86,7 @@
  ],
  "arma": {
   "malla": "tools/arte/generado/cuchillo_prep.blend",
-  "largo": 0.62,
+  "largo": 0.85,
   "agarre": 0.18,
   "agarre_tipo": "a_lo_largo"
  },

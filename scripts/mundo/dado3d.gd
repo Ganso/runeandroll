@@ -35,6 +35,8 @@ func _ready() -> void:
 	_mesh.material_override = _mat
 	_rect = TextureRect.new()
 	_rect.texture = _view.get_texture()
+	# Without this the rect keeps the viewport's 256 px and the die came out twice its size.
+	_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_rect.size = size
 	_rect.stretch_mode = TextureRect.STRETCH_SCALE
 	var outline := ShaderMaterial.new()

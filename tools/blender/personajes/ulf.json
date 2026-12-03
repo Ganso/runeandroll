@@ -82,7 +82,7 @@
   865
  ],
  "arma": {
-  "malla": "tools/arte/generado/hacha_prep.blend",
+  "malla": "tools/arte/generado/hacha3d_prep.blend",
   "largo": 1.15,
   "agarre": 0.3
  },

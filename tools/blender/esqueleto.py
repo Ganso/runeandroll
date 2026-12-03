@@ -501,7 +501,9 @@ if spec.get("mirar", "derecha") == "derecha":
     arm.rotation_euler = (0, 0, math.radians(40))
 else:
     # Enemies face the hero, on the left: as modelled, turned the other way, framed so the lunge fits.
-    cam = toon.stage(width=int(900 * K), height=int(900 * K), ortho=2.9, target_z=1.15, cam_x=-0.3)
+    # Wider and shifted the other way: the lunge goes left, but the death falls back to the right and the
+    # body lying down is longer than it is tall (the first renders cut it at the frame's edge).
+    cam = toon.stage(width=int(900 * K), height=int(900 * K), ortho=3.5, target_z=1.2, cam_x=0.3)
     arm.rotation_mode = "XYZ"
     arm.rotation_euler = (0, 0, math.radians(-40))
 os.makedirs(FRAMES, exist_ok=True)
