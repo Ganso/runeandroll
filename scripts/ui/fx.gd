@@ -14,6 +14,7 @@ var _shake_left := 0.0
 var _shake_power := 0.0
 var _shake_base := Vector2.ZERO
 var flashes := true          # the «Destellos» switch: off, no shake and no screen flash
+var font: Font               # numbers and shouts (set by the screen; the default font if null)
 
 
 func _ready() -> void:
@@ -127,6 +128,8 @@ func slash(at: Vector2, colour := Color(1, 0.95, 0.75), crit := false) -> void:
 func number(text: String, at: Vector2, colour: Color, big := false, label := "") -> void:
 	var l := Label.new()
 	l.text = text
+	if font:
+		l.add_theme_font_override("font", font)
 	l.add_theme_font_size_override("font_size", 78 if big else 54)
 	l.add_theme_color_override("font_color", colour)
 	l.add_theme_constant_override("outline_size", 16)
@@ -163,6 +166,8 @@ func number(text: String, at: Vector2, colour: Color, big := false, label := "")
 func exclaim(text: String, at: Vector2, colours: Array) -> void:
 	var l := Label.new()
 	l.text = text
+	if font:
+		l.add_theme_font_override("font", font)
 	l.add_theme_font_size_override("font_size", 64)
 	l.add_theme_constant_override("outline_size", 18)
 	l.add_theme_color_override("font_outline_color", Color(0.06, 0.04, 0.07))

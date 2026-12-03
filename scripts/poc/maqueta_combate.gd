@@ -8,6 +8,7 @@ extends Node2D
 
 const W := 720.0
 const SHINE := preload("res://shaders/brillo_gema.gdshader")
+const RUNES := {"furia": "res://assets/ui/runa_furia.png", "temerario": "res://assets/ui/runa_temerario.png", "vacia": "res://assets/ui/runa_vacia.png"}
 const HEADER := 96.0
 const CELL := 80.0
 const BOARD_Y := 112.0
@@ -60,6 +61,8 @@ var capture_path := ""
 var capture_at := 0.0
 var n_enemies := 3
 var next_shine := 1.0
+var serif: SystemFont           # numbers, shouts and names: a bold serif reads as a storybook
+var rune_icons: Array[TextureRect] = []
 
 
 func _ready() -> void:
@@ -76,6 +79,9 @@ func _ready() -> void:
 	rng.seed = seed
 	seed(seed)
 	H = get_viewport_rect().size.y
+	serif = SystemFont.new()
+	serif.font_names = PackedStringArray(["Noto Serif", "DejaVu Serif"])
+	serif.font_weight = 800
 	for k in KINDS:
 		var real := "res://assets/gemas/%s.png" % k
 		gem_tex[k] = load(real) if ResourceLoader.exists(real) else load("res://assets/gemas_provisionales/%s.svg" % k)
@@ -87,6 +93,7 @@ func _ready() -> void:
 	_build_runes()
 	_build_header()
 	fx = Fx.new()
+	fx.font = serif
 	add_child(fx)
 	# The bloom pass, over everything: a copy of the screen and a full-screen rect that adds the halo.
 	var copy := BackBufferCopy.new()
@@ -192,6 +199,7 @@ func _build_arena() -> void:
 		arena.add_child(e)
 		e.position = pos
 		var h := hero_h * 0.62 * k
+		e.intent = ["ataque", "escarcha", "telarana", "bomba"][i % 4]
 		if have_goblin:
 			e.setup(gob, {"reposo": true, "reposo_parpadeo": false, "ataque": false, "golpe": false, "muerte": false}, h, true)
 			e.impact_frame = {"ataque": 5}
@@ -274,7 +282,7 @@ func _shadow(at: Vector2, rx: float) -> void:
 
 
 func _build_board() -> void:
-	_panel(self, Vector2(BOARD_X - 12, BOARD_Y - 12), Vector2(CELL * 8 + 24, CELL * 8 + 24), Color(0.17, 0.13, 0.21), Color(0.8, 0.66, 0.42), 18, 4)
+	_panel(self, Vector2(BOARD_X - 6, BOARD_Y - 6), Vector2(CELL * 8 + 12, CELL * 8 + 12), Color(0.16, 0.12, 0.2, 0.96), Color(0, 0, 0, 0), 10, 0)
 	for r in 8:
 		for c in 8:
 			var cell := ColorRect.new()
@@ -285,6 +293,19 @@ func _build_board() -> void:
 	for r in 8:
 		for c in 8:
 			_new_gem(Vector2i(c, r), _random_kind(), false)
+	# The carved oak frame over the board's edge (assets/ui/marco_tablero.png, a nine-patch).
+	var frame := NinePatchRect.new()
+	frame.texture = load("res://assets/ui/marco_tablero.png")
+	frame.patch_margin_left = 54
+	frame.patch_margin_right = 54
+	frame.patch_margin_top = 54
+	frame.patch_margin_bottom = 54
+	frame.draw_center = false
+	var k := 0.72
+	frame.scale = Vector2.ONE * k
+	frame.position = Vector2(BOARD_X - 28, BOARD_Y - 28)
+	frame.size = (Vector2(CELL * 8, CELL * 8) + Vector2(56, 56)) / k
+	add_child(frame)
 
 
 func _random_kind() -> String:
@@ -331,18 +352,38 @@ func _new_gem(c: Vector2i, kind: String, falling: bool) -> Sprite2D:
 
 
 func _build_runes() -> void:
-	var names := [TXT["furia"], TXT["temerario"], TXT["vacia"], TXT["vacia"]]
+	var names := [TXT["furia"], TXT["temerario"], "", ""]
+	var kinds := ["furia", "temerario", "vacia", "vacia"]
 	for i in 4:
 		var x := BOARD_X + i * 164.0
-		var p := _panel(self, Vector2(x, RUNES_Y), Vector2(152, 72), Color(0.24, 0.21, 0.27), Color(0.45, 0.4, 0.48), 16, 3)
-		_label(p, names[i], Vector2(16, 12), 22, Color(0.95, 0.92, 0.86))
+		var p := _panel(self, Vector2(x, RUNES_Y), Vector2(152, 72), Color(0.12, 0.09, 0.15, 0.85), Color(0.55, 0.45, 0.3, 0.8), 14, 2)
+		var icon := TextureRect.new()
+		icon.texture = load(RUNES[kinds[i]])
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.position = Vector2(4, 4)
+		icon.size = Vector2(64, 64)
+		icon.pivot_offset = Vector2(32, 32)
+		p.add_child(icon)
+		rune_icons.append(icon)
+		if names[i] != "":
+			var l := _label(p, names[i], Vector2(70, 12), 16, Color(1, 0.95, 0.86), 6)
+			l.add_theme_font_override("font", serif)
 		if i == 0:
-			_label(p, "◆◆◆◆", Vector2(16, 40), 15, Color(0.75, 0.62, 1.0))
+			_label(p, "◆◆◆◆", Vector2(74, 42), 13, Color(0.78, 0.66, 1.0), 4)
 		rune_panels.append(p)
 
 
 func _build_header() -> void:
-	_panel(self, Vector2(10, 8), Vector2(W - 20, 84), Color(0.1, 0.08, 0.13, 0.9), Color(0.8, 0.66, 0.42), 20, 3)
+	var plank := NinePatchRect.new()
+	plank.texture = load("res://assets/ui/tablilla.png")
+	plank.patch_margin_left = 44
+	plank.patch_margin_right = 44
+	plank.patch_margin_top = 26
+	plank.patch_margin_bottom = 26
+	plank.position = Vector2(6, 4)
+	plank.size = Vector2(W - 12, 92)
+	add_child(plank)
 	var ring := _panel(self, Vector2(22, 12), Vector2(76, 76), Color(0.9, 0.45, 0.2), Color(0.06, 0.04, 0.07), 38, 3)
 	var portrait := TextureRect.new()
 	portrait.texture = load("res://assets/ui/retrato_ulf.png")
@@ -367,7 +408,8 @@ func _build_header() -> void:
 	hp_bar.size = bar_back.size
 	hp_bar.color = Color(0.86, 0.24, 0.26)
 	add_child(hp_bar)
-	hp_text = _label(self, "", Vector2(404, 20), 22, Color(1, 0.94, 0.9), 6)
+	hp_text = _label(self, "", Vector2(404, 18), 23, Color(1, 0.96, 0.9), 8)
+	hp_text.add_theme_font_override("font", serif)
 	for i in 10:
 		var pip := ColorRect.new()
 		pip.position = Vector2(148 + i * 25, 58)
@@ -377,7 +419,8 @@ func _build_header() -> void:
 		add_child(pip)
 		mana_pips.append(pip)
 	_label(self, "●", Vector2(560, 18), 30, Color(1, 0.78, 0.2), 6)
-	gold_label = _label(self, "", Vector2(596, 22), 26, Color(1, 0.88, 0.5), 6)
+	gold_label = _label(self, "", Vector2(596, 18), 28, Color(1, 0.88, 0.5), 8)
+	gold_label.add_theme_font_override("font", serif)
 	_label(self, "Ⅱ", Vector2(668, 22), 28, Color(0.9, 0.86, 0.8), 6)
 	_refresh_header()
 
@@ -397,8 +440,12 @@ func _refresh_header(animate := false) -> void:
 	gold_label.text = str(gold)
 	var lit := mana >= 4
 	var sb: StyleBoxFlat = rune_panels[0].get_theme_stylebox("panel")
-	sb.bg_color = Color(0.48, 0.3, 0.78) if lit else Color(0.24, 0.21, 0.27)
-	sb.border_color = Color(1, 0.86, 0.5) if lit else Color(0.45, 0.4, 0.48)
+	sb.border_color = Color(1, 0.8, 0.4) if lit else Color(0.55, 0.45, 0.3, 0.8)
+	sb.set_border_width_all(3 if lit else 2)
+	# Unaffordable runes are grey stone; the second one is a toggle and stays lit in the mock-up.
+	rune_icons[0].modulate = Color(1.25, 1.15, 1.1) if lit else Color(0.55, 0.55, 0.6)
+	rune_icons[2].modulate = Color(0.6, 0.6, 0.65)
+	rune_icons[3].modulate = Color(0.6, 0.6, 0.65)
 
 
 # --- The faked fight ------------------------------------------------------------------------------------------

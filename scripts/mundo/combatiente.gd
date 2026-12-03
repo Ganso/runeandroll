@@ -16,7 +16,7 @@ var body_height := 1.0          # idle figure height in texels
 var hp := 7
 var hp_max := 7
 var initiative := 0.0
-var intent := "⚔"
+var intent := "ataque"         # the icon in assets/ui/intencion_<intent>.png
 var is_enemy := false
 var targeted := false
 var impact_frame := {"ataque": 9}
@@ -28,7 +28,7 @@ var _hp_bar: ColorRect
 var _hp_ghost: ColorRect
 var _hp_text: Label
 var _ring: Control
-var _intent_label: Label
+var _intent_label: TextureRect
 var _chevron: Label
 var _mat: ShaderMaterial
 
@@ -169,14 +169,14 @@ func _build_plate(height_px: float) -> void:
 	_ring.position = Vector2(138, 25)
 	_ring.draw.connect(_draw_ring)
 	_plate.add_child(_ring)
-	_intent_label = Label.new()
-	_intent_label.text = intent
-	_intent_label.add_theme_font_size_override("font_size", 24)
-	_intent_label.add_theme_color_override("font_color", Color(1, 0.96, 0.88))
-	_intent_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_intent_label.size = Vector2(40, 34)
-	_intent_label.position = Vector2(118, 8)
-	_intent_label.pivot_offset = Vector2(20, 17)
+	# The intent icon sits inside the initiative ring (assets/ui/intencion_*.png).
+	_intent_label = TextureRect.new()
+	_intent_label.texture = load("res://assets/ui/intencion_%s.png" % intent)
+	_intent_label.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_intent_label.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_intent_label.size = Vector2(40, 40)
+	_intent_label.position = Vector2(118, 5)
+	_intent_label.pivot_offset = Vector2(20, 20)
 	_plate.add_child(_intent_label)
 	_chevron = Label.new()
 	_chevron.text = "▼"

@@ -1,0 +1,72 @@
+[
+ {
+  "name": "ui_marco_tablero",
+  "seed": 101,
+  "w": 1024,
+  "h": 1024,
+  "prompt": "A square ornate picture frame for a puzzle game board: a thick border of carved warm oak wood with golden metal corner pieces, each corner holding a small round gem, perfectly symmetric. The whole inside of the frame is empty and flat medium grey, the frame border is only a thin band around the edges. Stylized 3D game interface asset for a cheerful fantasy mobile game, like a modern animated film prop, soft studio lighting from the upper left, rich warm colors, front view, centered. Plain flat medium grey background, no text, no letters, no numbers."
+ },
+ {
+  "name": "ui_tablilla",
+  "seed": 102,
+  "w": 1536,
+  "h": 512,
+  "prompt": "A long horizontal rounded wooden plank panel for a game header bar: polished warm oak boards with a thin golden metal trim along the edge and golden caps at both ends with small studs, empty in the middle. Stylized 3D game interface asset for a cheerful fantasy mobile game, like a modern animated film prop, soft studio lighting from the upper left, rich warm colors, front view, centered. Plain flat medium grey background, no text, no letters, no numbers."
+ },
+ {
+  "name": "ui_runa_furia",
+  "seed": 103,
+  "w": 1024,
+  "h": 1024,
+  "prompt": "A square stone tablet button with rounded corners: carved grey stone with a thin golden rim, and carved in its centre a glowing red rune shaped like a clenched fist with small flames, the rune shining with inner light. Stylized 3D game interface asset for a cheerful fantasy mobile game, like a modern animated film prop, soft studio lighting from the upper left, rich warm colors, front view, centered. Plain flat medium grey background, no text, no letters, no numbers."
+ },
+ {
+  "name": "ui_runa_temerario",
+  "seed": 104,
+  "w": 1024,
+  "h": 1024,
+  "prompt": "A square stone tablet button with rounded corners: carved grey stone with a thin golden rim, and carved in its centre a glowing orange rune shaped like two crossed axes, the rune shining with inner light. Stylized 3D game interface asset for a cheerful fantasy mobile game, like a modern animated film prop, soft studio lighting from the upper left, rich warm colors, front view, centered. Plain flat medium grey background, no text, no letters, no numbers."
+ },
+ {
+  "name": "ui_runa_vacia",
+  "seed": 105,
+  "w": 1024,
+  "h": 1024,
+  "prompt": "A square stone tablet button with rounded corners: smooth carved grey stone with a thin golden rim and only a faint empty carved circle in its centre, no symbol, unlit. Stylized 3D game interface asset for a cheerful fantasy mobile game, like a modern animated film prop, soft studio lighting from the upper left, rich warm colors, front view, centered. Plain flat medium grey background, no text, no letters, no numbers."
+ },
+ {
+  "name": "icono_ataque",
+  "seed": 111,
+  "w": 1024,
+  "h": 1024,
+  "prompt": "A round game status icon: a chunky red cartoon sword pointing diagonally up, on a dark round badge with a golden rim. Stylized 3D game interface asset for a cheerful fantasy mobile game, like a modern animated film prop, soft studio lighting from the upper left, rich warm colors, front view, centered. Plain flat medium grey background, no text, no letters, no numbers."
+ },
+ {
+  "name": "icono_escarcha",
+  "seed": 112,
+  "w": 1024,
+  "h": 1024,
+  "prompt": "A round game status icon: a chunky light blue ice crystal snowflake, on a dark round badge with a golden rim. Stylized 3D game interface asset for a cheerful fantasy mobile game, like a modern animated film prop, soft studio lighting from the upper left, rich warm colors, front view, centered. Plain flat medium grey background, no text, no letters, no numbers."
+ },
+ {
+  "name": "icono_telarana",
+  "seed": 113,
+  "w": 1024,
+  "h": 1024,
+  "prompt": "A round game status icon: a white sticky spider web, on a dark round badge with a golden rim. Stylized 3D game interface asset for a cheerful fantasy mobile game, like a modern animated film prop, soft studio lighting from the upper left, rich warm colors, front view, centered. Plain flat medium grey background, no text, no letters, no numbers."
+ },
+ {
+  "name": "icono_bomba",
+  "seed": 114,
+  "w": 1024,
+  "h": 1024,
+  "prompt": "A round game status icon: a round black cartoon bomb with a lit sparkling fuse, on a dark round badge with a golden rim. Stylized 3D game interface asset for a cheerful fantasy mobile game, like a modern animated film prop, soft studio lighting from the upper left, rich warm colors, front view, centered. Plain flat medium grey background, no text, no letters, no numbers."
+ },
+ {
+  "name": "icono_podredumbre",
+  "seed": 115,
+  "w": 1024,
+  "h": 1024,
+  "prompt": "A round game status icon: a little toxic green cartoon skull with dripping slime, on a dark round badge with a golden rim. Stylized 3D game interface asset for a cheerful fantasy mobile game, like a modern animated film prop, soft studio lighting from the upper left, rich warm colors, front view, centered. Plain flat medium grey background, no text, no letters, no numbers."
+ }
+]
