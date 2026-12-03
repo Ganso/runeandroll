@@ -53,6 +53,8 @@ var H := 1280.0
 var fx: Fx
 var sfx: Sfx
 var arena: Node2D
+var arena_bg: TextureRect
+var arena_clip_size := Vector2.ZERO
 var hero: Combatant
 var enemies: Array[Combatant] = []
 var target := 0
@@ -309,14 +311,12 @@ func _build_arena() -> void:
 		clip.position = Vector2(-20, ARENA_Y - 10)
 		clip.size = Vector2(W + 40, H - ARENA_Y + 20)
 		arena.add_child(clip)
-		var tex: Texture2D = load(bg_path)
-		var k := maxf(clip.size.x / tex.get_width(), clip.size.y / tex.get_height())
 		var bg := TextureRect.new()
-		bg.texture = tex
 		bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		bg.size = tex.get_size() * k
-		bg.position = Vector2((clip.size.x - bg.size.x) * 0.5, clip.size.y - bg.size.y)
 		clip.add_child(bg)
+		arena_bg = bg
+		arena_clip_size = clip.size
+		_update_arena_bg()
 	else:
 		var g := Gradient.new()
 		g.set_color(0, Color(0.55, 0.78, 0.42))
@@ -421,6 +421,9 @@ func _configure_enemy(idx: int, eid: String) -> void:
 	var use_tint := true
 	if eid == "artificiero" and ResourceLoader.exists("res://assets/personajes/kobold/reposo/01.png"):
 		art = "res://assets/personajes/kobold"
+		use_tint = false
+	elif eid == "rasca" and ResourceLoader.exists("res://assets/personajes/orco/reposo/01.png"):
+		art = "res://assets/personajes/orco"
 		use_tint = false
 	if ResourceLoader.exists(art + "/reposo/01.png"):
 		e.setup(art, {"reposo": true, "reposo_parpadeo": false, "ataque": false, "golpe": false, "muerte": false}, h, true)
@@ -1922,7 +1925,23 @@ func _victory() -> void:
 	_set_busy(false)
 
 
+func _update_arena_bg() -> void:
+	if not is_instance_valid(arena_bg):
+		return
+	var bg_path := "res://assets/fondos/arena_mazmorra.png" if (wave % 3 == 0 and ResourceLoader.exists("res://assets/fondos/arena_mazmorra.png")) else "res://assets/fondos/arena_musgoviejo.png"
+	if not ResourceLoader.exists(bg_path):
+		bg_path = "res://assets/fondos/musgoviejo.png"
+	if not ResourceLoader.exists(bg_path):
+		return
+	var tex: Texture2D = load(bg_path)
+	var k := maxf(arena_clip_size.x / tex.get_width(), arena_clip_size.y / tex.get_height())
+	arena_bg.texture = tex
+	arena_bg.size = tex.get_size() * k
+	arena_bg.position = Vector2((arena_clip_size.x - arena_bg.size.x) * 0.5, arena_clip_size.y - arena_bg.size.y)
+
+
 func _spawn_wave() -> void:
+	_update_arena_bg()
 	for c in traps.keys():
 		_clear_cell_hazards(c)
 	for c in bombs.keys():

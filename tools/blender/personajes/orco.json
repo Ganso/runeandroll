@@ -1,0 +1,42 @@
+{
+ "_nota": "Coordenadas en píxeles de orco_malla_entrada.png (1024x1024).",
+ "imagen": "tools/arte/generado/orco_malla_entrada.png",
+ "animaciones": "goblin",
+ "mirar": "izquierda",
+ "mano_arma": "L",
+
+ "pelvis": [512, 530],
+ "espina": [512, 430],
+ "pecho": [512, 330],
+ "cuello": [512, 248],
+ "cabeza": [512, 185],
+ "coronilla": [512, 100],
+
+ "hombro.R": [370, 315],
+ "codo.R": [320, 445],
+ "muneca.R": [300, 540],
+ "mano.R": [298, 600],
+ "hombro.L": [645, 315],
+ "codo.L": [690, 445],
+ "muneca.L": [705, 540],
+ "mano.L": [705, 600],
+
+ "cadera.R": [430, 580],
+ "rodilla.R": [420, 730],
+ "tobillo.R": [400, 880],
+ "cadera.L": [585, 580],
+ "rodilla.L": [595, 730],
+ "tobillo.L": [610, 880],
+
+ "arma": {
+  "malla": "tools/arte/generado/garrote_orco.blend",
+  "largo": 1.15,
+  "agarre": 0.16,
+  "agarre_tipo": "perpendicular"
+ },
+
+ "ojos": [
+  {"centro": [482, 180], "radio": [16, 12], "parpado": [482, 198], "pestana": [32, 38, 22]},
+  {"centro": [536, 180], "radio": [16, 12], "parpado": [536, 198], "pestana": [32, 38, 22]}
+ ]
+}

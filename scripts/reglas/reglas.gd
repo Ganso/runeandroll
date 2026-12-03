@@ -144,9 +144,9 @@ const ENEMIES := {
 		"intent": "bomba",
 		"xp": 150,
 		"gold": 40,
-		"scale": 1.22,
+		"scale": 1.32,
 		"tint": Color(1.22, 0.84, 0.7),
-		"desc": "Cabecilla goblin del bosque. Golpea duro (1d8+3) y lanza bombas.",
+		"desc": "Jefe orco de la mazmorra. Lanza bombas y golpea con su garrote.",
 	},
 }
 

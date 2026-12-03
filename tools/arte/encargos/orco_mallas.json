@@ -1,0 +1,30 @@
+[
+ {
+  "name": "orco_espalda",
+  "refs": [
+   "tools/arte/generado/orco_frente_a.png"
+  ],
+  "seed": 211,
+  "w": 768,
+  "h": 1344,
+  "prompt": "The same burly comic orc warboss of image 1, exactly the same body, green skin, dark topknot, iron pauldrons, brown leather harness straps, belt, fur loincloth and boots, now seen from behind: back view, standing in the same wide A-pose, arms slightly away from the body, whole body visible from head to feet, centered. We see his broad muscular green back, crossed leather straps, back of the iron pauldrons, topknot, loincloth and leather boot heels. Same 3D animated film rendering, no outlines. Plain pure white background, no floor shadow, no text."
+ },
+ {
+  "name": "orco_malla",
+  "tipo": "hy3d",
+  "imagen": "tools/arte/generado/orco_frente_a.png",
+  "seed": 21,
+  "steps": 30,
+  "cfg": 5.0,
+  "octree": 256
+ },
+ {
+  "name": "garrote_orco_malla",
+  "tipo": "hy3d",
+  "imagen": "tools/arte/generado/garrote_orco.png",
+  "seed": 22,
+  "steps": 30,
+  "cfg": 5.0,
+  "octree": 256
+ }
+]
