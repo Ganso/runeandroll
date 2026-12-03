@@ -86,7 +86,8 @@ func play(anim: String) -> void:
 
 
 func _on_finished() -> void:
-	if sprite.animation != "muerte":
+	# Dying and celebrating hold their last frame; every other one-shot goes back to the idle.
+	if sprite.animation != "muerte" and sprite.animation != "victoria":
 		sprite.play("reposo")
 
 

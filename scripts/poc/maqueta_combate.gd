@@ -29,7 +29,7 @@ const TXT := {"impacto": "Espada: d20 (%d) + 5 = %d contra CA 15 → impacto", "
 		"critico": "Espada: d20 (20) → ¡crítico natural!", "enemigo": "Goblin: d20 (%d) + 4 = %d contra CA 13 → impacto",
 		"cura": "Poción: 1d12 (%d) + 2 = %d PG", "guardia": "Escudo: guardia (%d cargas)", "falla_txt": "falla",
 		"exclamaciones": ["¡Bien!", "¡Brutal!", "¡Imparable!"], "furia": "Furia", "temerario": "Temerario",
-		"vacia": "·", "pie": "Rune & Roll · maqueta del combate"}
+		"vacia": "·", "pie": "Rune & Roll · maqueta del combate", "victoria": "¡Victoria!", "furia_grito": "¡Furia!"}
 
 var rng := RandomNumberGenerator.new()
 var H := 1280.0
@@ -63,6 +63,9 @@ var n_enemies := 3
 var next_shine := 1.0
 var serif: SystemFont           # numbers, shouts and names: a bold serif reads as a storybook
 var rune_icons: Array[TextureRect] = []
+var furia_left := 0             # attacks left with Furia's +2
+var aura: Sprite2D
+var celebrating := false
 
 
 func _ready() -> void:
@@ -182,7 +185,7 @@ func _build_arena() -> void:
 	hero = Combatant.new()
 	arena.add_child(hero)
 	hero.position = Vector2(205, ground)
-	hero.setup("res://assets/personajes/ulf", {"reposo": true, "reposo_parpadeo": false, "ataque": false, "golpe": false}, hero_h, false)
+	hero.setup("res://assets/personajes/ulf", {"reposo": true, "reposo_parpadeo": false, "ataque": false, "golpe": false, "victoria": false}, hero_h, false)
 	hero.sprite.animation_looped.connect(_on_hero_looped)
 	var gob := "res://assets/personajes/goblin"
 	var have_goblin := ResourceLoader.exists(gob + "/reposo/01.png")
@@ -458,7 +461,7 @@ func _process(delta: float) -> void:
 		capture_path = ""
 		get_tree().quit()
 	_idle_board()
-	if busy:
+	if busy or celebrating:
 		return
 	for e in enemies:
 		if e.hp > 0:
@@ -497,12 +500,32 @@ func _player_move() -> void:
 	var kind := _random_kind()
 	var row := rng.randi_range(0, 7)
 	var col := rng.randi_range(0, 5)
+	if mana >= 4 and furia_left == 0 and rng.randf() < 0.6:
+		await _cast_furia()
 	var cells: Array[Vector2i] = [Vector2i(col, row), Vector2i(col + 1, row), Vector2i(col + 2, row)]
-	# Make it a real line of that kind before it goes: the faked board has no gravity rules yet.
-	for c in cells:
+	# The faked board has no rules yet, so the line is arranged first: the two ends become `kind`, and the
+	# middle one arrives by a visible swap with its neighbour above or below, like a real move.
+	for c in [cells[0], cells[2]]:
 		var g: Sprite2D = gems[c]
 		g.texture = gem_tex[kind]
 		g.set_meta("kind", kind)
+	var mid := cells[1]
+	var nb := mid + (Vector2i(0, -1) if row > 0 else Vector2i(0, 1))
+	var incoming: Sprite2D = gems[nb]
+	var outgoing: Sprite2D = gems[mid]
+	incoming.texture = gem_tex[kind]
+	incoming.set_meta("kind", kind)
+	if outgoing.get_meta("kind") == kind:
+		var other: String = KINDS[(KINDS.find(kind) + 1) % KINDS.size()]
+		outgoing.texture = gem_tex[other]
+		outgoing.set_meta("kind", other)
+	var lift := create_tween()
+	lift.tween_property(incoming, "scale", Vector2.ONE * incoming.get_meta("base") * 1.15, 0.06)
+	lift.parallel().tween_property(incoming, "position", _cell_centre(mid), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	lift.parallel().tween_property(outgoing, "position", _cell_centre(nb), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	await lift.finished
+	gems[mid] = incoming
+	gems[nb] = outgoing
 	var bump := create_tween()
 	for c in cells:
 		var g: Sprite2D = gems[c]
@@ -600,8 +623,15 @@ func _hero_attack(from: Vector2) -> void:
 		return
 	var crit := roll == 20
 	var dmg := rng.randi_range(4, 15) * (2 if crit else 1)
+	var raging := furia_left > 0
+	if raging:
+		dmg += 2
+		furia_left -= 1
+		if furia_left == 0:
+			var off := create_tween()
+			off.tween_property(aura, "modulate:a", 0.0, 0.4)
 	fx.hit_stop([hero.sprite, foe.sprite], 0.1 if crit else 0.06)
-	fx.slash(at, Color(1, 0.95, 0.75), crit)
+	fx.slash(at, Color(1, 0.45, 0.3) if raging else Color(1, 0.95, 0.75), crit)
 	fx.burst(at, Color(1, 0.85, 0.5), 18 if crit else 12, 320.0)
 	fx.shake(arena, 9.0 if crit else 4.0)
 	foe.flash()
@@ -626,14 +656,67 @@ func _defeat(foe: Combatant) -> void:
 		foe.play("muerte")
 		tw.tween_interval(1.4)
 	tw.tween_property(foe, "modulate:a", 0.0, 0.35)
-	tw.tween_interval(2.0)
-	# The mock-up brings it back so the loop never runs out of goblins.
 	tw.tween_callback(func() -> void:
-		foe.hp = foe.hp_max
-		foe.damage(0)
-		foe.initiative = 0.0
-		foe.play("reposo"))
-	tw.tween_property(foe, "modulate:a", 1.0, 0.4)
+		if enemies.all(func(e: Combatant): return e.hp == 0):
+			_victory())
+
+
+func _cast_furia() -> void:
+	# The bot of the automatic mode taps the rune: the rune flares, a shout, a red aura around Ulf.
+	mana -= 4
+	furia_left = 3
+	_refresh_header()
+	var rune := rune_icons[0]
+	var pop := create_tween()
+	pop.tween_property(rune, "scale", Vector2.ONE * 1.45, 0.1).set_trans(Tween.TRANS_BACK)
+	pop.tween_property(rune, "scale", Vector2.ONE, 0.2)
+	fx.burst(rune.get_global_rect().get_center(), Color(1, 0.35, 0.2), 22, 300.0, 0.55)
+	fx.exclaim(TXT["furia_grito"], Vector2(W / 2, ARENA_Y + 110), [Color(1, 0.4, 0.25), Color(1, 0.75, 0.3), Color(1, 0.2, 0.15)])
+	if aura == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 0.3, 0.15, 0.55))
+		g.set_color(1, Color(1, 0.2, 0.1, 0.0))
+		var t := GradientTexture2D.new()
+		t.gradient = g
+		t.fill = GradientTexture2D.FILL_RADIAL
+		t.fill_from = Vector2(0.5, 0.5)
+		t.fill_to = Vector2(1.0, 0.5)
+		t.width = 256
+		t.height = 256
+		aura = Sprite2D.new()
+		aura.texture = t
+		var add := CanvasItemMaterial.new()
+		add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		aura.material = add
+		arena.add_child(aura)
+		arena.move_child(aura, hero.get_index())
+		aura.position = hero.chest_point() - arena.global_position
+		aura.scale = Vector2.ONE * hero.body_height * hero.sprite.scale.y / 150.0
+		var beat := create_tween().set_loops()
+		beat.tween_property(aura, "scale", aura.scale * 1.12, 0.35).set_trans(Tween.TRANS_SINE)
+		beat.tween_property(aura, "scale", aura.scale, 0.35).set_trans(Tween.TRANS_SINE)
+	aura.modulate.a = 1.0
+	hero.flash(Color(2.0, 0.9, 0.8))
+	await get_tree().create_timer(0.45).timeout
+
+
+func _victory() -> void:
+	celebrating = true
+	log_label.text = TXT["victoria"]
+	hero.play("victoria")
+	fx.exclaim(TXT["victoria"], Vector2(W / 2, ARENA_Y + 130), [Color(1, 0.85, 0.3), Color(0.45, 1.0, 0.5), Color(0.6, 0.8, 1.0)])
+	fx.confetti(Rect2(0, ARENA_Y - 40, W, H - ARENA_Y), 90, COLOURS.values())
+	await get_tree().create_timer(3.4).timeout
+	# A new wave: the mock-up never runs out of goblins.
+	for e in enemies:
+		e.hp = e.hp_max
+		e.damage(0)
+		e.initiative = rng.randf_range(0.0, 0.5)
+		e.play("reposo")
+		var tw := create_tween()
+		tw.tween_property(e, "modulate:a", 1.0, 0.4)
+	hero.play("reposo")
+	celebrating = false
 
 
 func _enemy_act(e: Combatant) -> void:

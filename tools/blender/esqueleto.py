@@ -387,6 +387,25 @@ def lunge(fwd, up, lead, back, arms, fore, wrist, spine, chest, head):
     turn("mano.L", (X, wrist * 0.75))
 
 
+def cheer(up, arms, fore, spine, head, ik_legs=True):
+    """Victory: arms up with the axe overhead, looking up, a hop."""
+    if ik_legs:
+        ready(0.6 if up < 0 else 0.0)
+    move(up=up)
+    turn("espina", (X, spine))
+    turn("pecho", (X, spine * 0.5))
+    turn("cabeza", (X, head))
+    turn("brazo.R", (X, arms), (Y, -22))
+    turn("antebrazo.R", (X, fore))
+    turn("brazo.L", (X, arms + 5), (Y, 26))
+    turn("antebrazo.L", (X, fore - 5))
+    if not ik_legs:
+        for s_, sign in (("R", -1), ("L", 1)):
+            turn("muslo." + s_, (X, -18), (Y, sign * 6))
+            turn("pierna." + s_, (X, 30))
+            turn("pie." + s_, (X, -12))
+
+
 POSES_BARBARO = {
     "reposo": idle(),
     # Same loop, blinking: the game plays it every few seconds at random, Ulf and the wolf apart.
@@ -403,6 +422,16 @@ POSES_BARBARO = {
         (11, lambda: lunge(0.46, -0.08, 42, 30, -38, -10, 90, 28, 14, 10), None, 0.0),
         (14, lambda: lunge(0.25, -0.02, 20, 12, -45, -40, 40, 12, 4, 2), None, 0.0),
         (18, lambda: ready(), None, 1.0),
+    ],
+    # A hop with the axe raised, then holding it up (the game keeps the last frame until the next wave).
+    "victoria": [
+        (1, lambda: ready(), None, 1.0),
+        (4, lambda: cheer(-0.05, -60, -60, 8, 4), None, 1.0),
+        (7, lambda: cheer(0.16, -168, -20, -8, -14, False), None, 0.0),
+        (9, lambda: cheer(0.1, -172, -18, -10, -16, False), None, 0.0),
+        (11, lambda: cheer(-0.04, -165, -15, -6, -12), None, 1.0),
+        (14, lambda: cheer(0.0, -170, -20, -8, -14), None, 1.0),
+        (16, lambda: cheer(-0.01, -168, -18, -7, -13), None, 1.0),
     ],
     "golpe": [
         (1, lambda: ready(), None),

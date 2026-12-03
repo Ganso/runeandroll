@@ -187,6 +187,29 @@ func exclaim(text: String, at: Vector2, colours: Array) -> void:
 	tw.tween_callback(l.queue_free)
 
 
+## Confetti over an area: little pieces in the gems' colours that tumble down swaying (Dulce Voltaje §9.3).
+func confetti(area: Rect2, count: int, colours: Array) -> void:
+	for i in count:
+		var s := _take()
+		s.modulate = colours[i % colours.size()] * Color(1.3, 1.3, 1.3, 1)
+		s.scale = Vector2(randf_range(0.12, 0.18), randf_range(0.22, 0.34))
+		var x0 := area.position.x + randf() * area.size.x
+		var y0 := area.position.y - randf_range(0, 120)
+		var fall := area.size.y * randf_range(0.7, 1.0)
+		var phase := randf() * TAU
+		var life := randf_range(2.0, 2.8)
+		s.position = Vector2(x0, y0)
+		var step := func(t: float) -> void:
+			s.position = Vector2(x0 + sin(t * 9.0 + phase) * 26.0, y0 + fall * t)
+			s.rotation = t * 12.0 + phase
+		var tw := create_tween()
+		s.set_meta("tween", tw)
+		tw.tween_interval(randf() * 0.4)
+		tw.tween_method(step, 0.0, 1.0, life)
+		tw.parallel().tween_property(s, "modulate:a", 0.0, 0.4).set_delay(life - 0.4)
+		tw.tween_callback(func(): s.visible = false)
+
+
 func shake(target: Node2D, power: float, time := 0.25) -> void:
 	if not flashes:
 		return
