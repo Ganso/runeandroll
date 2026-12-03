@@ -20,6 +20,7 @@ var intent := "ataque"         # the icon in assets/ui/intencion_<intent>.png
 var is_enemy := false
 var targeted := false
 var impact_frame := {"ataque": 17}
+var _impact_emitted := false
 var plate_lift := 0.0
 const PLATE_SIZE := Vector2(166, 50)     # the plate with its initiative ring, for the layout pass
 
@@ -90,17 +91,25 @@ func chest_point() -> Vector2:
 
 
 func play(anim: String) -> void:
+	_impact_emitted = false
+	sprite.stop()
 	sprite.play(anim)
+	sprite.frame = 0
 
 
 func _on_finished() -> void:
+	if impact_frame.has(sprite.animation) and not _impact_emitted:
+		_impact_emitted = true
+		impact.emit()
 	# Dying and celebrating hold their last frame; every other one-shot goes back to the idle.
 	if sprite.animation != "muerte" and sprite.animation != "victoria":
 		sprite.play("reposo")
 
 
 func _on_frame() -> void:
-	if impact_frame.get(sprite.animation, -1) == sprite.frame:
+	var target_f: int = impact_frame.get(sprite.animation, -1)
+	if target_f >= 0 and not _impact_emitted and sprite.frame >= target_f:
+		_impact_emitted = true
 		impact.emit()
 
 

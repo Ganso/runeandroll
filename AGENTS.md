@@ -79,7 +79,7 @@ registro desplegable de tiradas y botón Manual/Auto. Automática al pasar `--ca
 Pruebas: `~/bin/godot-4-fp --headless --path . --script tests/test_reglas.gd` y `tests/test_expedicion.gd`.
 
 **Itch.io (privado para pruebas)**: `https://geese-bumps.itch.io/runeandroll` (visibilidad `Restricted` con clave
-`match3`, ventana vertical `480 × 854`, canales `html5` y `android`, versión `0.5.0`). Actualizar siempre la descripción de la página de Itch.io con las instrucciones del estado actual en cada publicación.
+`match3`, ventana vertical `480 × 854`, canales `html5` y `android`, versión `0.5.1`). Actualizar siempre la descripción de la página de Itch.io con las instrucciones del estado actual en cada publicación.
 
 Reglas que salieron de fallos (no repetirlos):
 

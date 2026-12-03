@@ -459,7 +459,7 @@ func _build_arena() -> void:
 	rib.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	log_label = _label(rib, "Pulsa para ver registro · Mantén apretado para ayuda", Vector2(14, 7), 17, Color(0.14, 0.09, 0.06))
 	wave_label = _label(hud_layer, "Nv. 1 · Ol. 1 · PX 0", Vector2(16, H - 30), 16, Color(1, 1, 1, 0.9), 4)
-	_label(hud_layer, "Rune & Roll · 0.5.0", Vector2(W - 160, H - 30), 15, Color(1, 1, 1, 0.75), 3)
+	_label(hud_layer, "Rune & Roll · 0.5.1", Vector2(W - 160, H - 30), 15, Color(1, 1, 1, 0.75), 3)
 
 	guard_bubble = Sprite2D.new()
 	var bg2 := Gradient.new()
@@ -1609,6 +1609,9 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 		ga.remove_meta("busy")
 		gb.remove_meta("busy")
 		await _fire_combo(a, b)
+		var post_runs := _find_matches()
+		if not post_runs.is_empty():
+			await _resolve_runs(post_runs, Vector2i(-1, -1))
 		await _after_player_turn()
 		_set_busy(false)
 		return
@@ -1621,6 +1624,9 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 		ga.remove_meta("busy")
 		gb.remove_meta("busy")
 		await _fire_destino(dcell, target_kind)
+		var post_runs := _find_matches()
+		if not post_runs.is_empty():
+			await _resolve_runs(post_runs, Vector2i(-1, -1))
 		await _after_player_turn()
 		_set_busy(false)
 		return
@@ -1712,7 +1718,7 @@ func _attach_special_badge(c: Vector2i, stype: String) -> void:
 
 func _resolve_runs(runs: Array, focus: Vector2i) -> void:
 	var cascade := 0
-	while not runs.is_empty():
+	while not runs.is_empty() and cascade < 25:
 		cascade += 1
 		sfx.play_match(cascade)
 		if cascade == 2:
@@ -1745,11 +1751,12 @@ func _resolve_runs(runs: Array, focus: Vector2i) -> void:
 				if not specials.has(at) and not spawn_specials.has(at):
 					spawn_specials[at] = "filo_h" if r["dir"] == "h" else "filo_v"
 
-		var triggered_specials: Array[Vector2i] = []
+		var triggered_sprites: Array[Sprite2D] = []
 		for c in cleared.keys():
 			_clear_cell_hazards(c)
 			if specials.has(c):
-				triggered_specials.append(c)
+				if gems.has(c):
+					triggered_sprites.append(gems[c])
 				continue
 			if spawn_specials.has(c):
 				continue
@@ -1785,9 +1792,13 @@ func _resolve_runs(runs: Array, focus: Vector2i) -> void:
 		last_cells = primary_cells
 		await _resolve(primary_kind, _cell_centre(primary_cells[1]), extra_gems, cascade >= 2, false)
 
-		for sc in triggered_specials:
-			if specials.has(sc):
-				await _fire_special_cell(sc)
+		for sg in triggered_sprites:
+			if not is_instance_valid(sg):
+				continue
+			for sc in specials.keys():
+				if gems.get(sc) == sg:
+					await _fire_special_cell(sc)
+					break
 
 		runs = _find_matches()
 		focus = Vector2i(-1, -1)
@@ -2446,6 +2457,9 @@ func _player_move() -> void:
 	if not specials.is_empty():
 		var sc: Vector2i = specials.keys()[0]
 		await _fire_special_cell(sc)
+		var post_runs := _find_matches()
+		if not post_runs.is_empty():
+			await _resolve_runs(post_runs, Vector2i(-1, -1))
 		next_move = rng.randf_range(1.6, 2.4)
 		_set_busy(false)
 		return
@@ -2497,6 +2511,9 @@ func _player_move() -> void:
 	_collapse_and_refill()
 	last_cells = cells
 	await _resolve(kind, _cell_centre(cells[1]))
+	var post_runs := _find_matches()
+	if not post_runs.is_empty():
+		await _resolve_runs(post_runs, Vector2i(-1, -1))
 	next_move = rng.randf_range(1.6, 2.6)
 	_set_busy(false)
 
