@@ -19,6 +19,7 @@ func _init() -> void:
 	_test_heal_and_death_save()
 	_test_progression_and_enemies()
 	_test_balance_ttk()
+	_test_060_enemies_and_subclasses()
 	if failures > 0:
 		print("TESTS FAILED: %d" % failures)
 		quit(1)
@@ -137,3 +138,15 @@ func _test_balance_ttk() -> void:
 		var avg_hit := total_dmg / maxf(1.0, float(hits))
 		_check(avg_hit < goblin_hp * 0.55, "%s avg hit %.2f < 55%% goblin HP" % [hid, avg_hit])
 		_check(avg_hit < rasca_hp * 0.20, "%s avg hit %.2f < 20%% rasca HP" % [hid, avg_hit])
+
+
+func _test_060_enemies_and_subclasses() -> void:
+	var sk := Rules.get_enemy("esqueleto")
+	_check(int(sk["hp"]) == 20 and bool(sk.get("revives", false)), "esqueleto configured with revive")
+	var sp := Rules.get_enemy("arana")
+	_check(int(sp["hp"]) == 18 and sp["intent"] == "telarana", "arana configured with telarana")
+	for hid in ["ulf", "hildur", "theobald", "elowen"]:
+		var subs := Rules.get_subclasses(hid)
+		_check(subs.size() == 2, "%s has 2 subclasses" % hid)
+		for s in subs:
+			_check(s.has("rune") and int(s["rune"]["cost"]) >= 3, "%s subclass has valid rune" % hid)

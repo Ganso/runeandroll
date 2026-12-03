@@ -1,6 +1,6 @@
 # Plan de Proyecto — Rune & Roll
 
-**Estado actual:** Versión `0.5.0` publicada en Itch.io privado (`https://geese-bumps.itch.io/runeandroll`, canales `html5` y `android`, 0 permisos, clave `match3`) y respaldada en `main` (`fb3b455`) y en el NAS (`~/GusDatos/Codigo/GeeseBumps/RuneAndRoll/originales/`).
+**Estado actual:** Versión `0.6.0` publicada en Itch.io privado para pruebas (`https://geese-bumps.itch.io/runeandroll`, canales `html5` y `android`, 0 permisos, clave `match3`) y respaldada en `main` y en el NAS (`~/GusDatos/Codigo/GeeseBumps/RuneAndRoll/originales/`).
 **Fecha de revisión:** 03-12-2026.
 
 ---
@@ -35,12 +35,15 @@
 - [ ] **Extracción de textos (`textos/es`, `textos/en`)**: Sacar todas las cadenas de interfaz e historia a ficheros de traducción validados por `tools/textos.py`.
 - [ ] **Optimización de tamaño**: Revisar compresión de texturas y atlas para reducir el peso del APK Android y del paquete Web.
 
-### HITO OBJETIVO: `0.6.0` (P4 — Beta Pública: Primera Versión Pública)
-**Meta:** Apertura de la ficha de Itch.io al público general (`Public`) con Web y Android APK listos para jugar el Capítulo 1 completo y rejugable.
-- [ ] **Subclases y runas 3 y 4 (niveles 3–5)**: Elección de subclase al alcanzar nivel 3 (2 opciones por héroe) que desbloquea la tercera runa, y rasgo maestro o cuarta runa en nivel 5.
-- [ ] **Nuevos enemigos 3D por tubería completa**: **Esqueleto guerrero** (reanimación si no cae con crítico) y **Araña gigante** (aplicación de telarañas en el bosque).
-- [ ] **Jefe Rasca con fases**: Cambio de patrón al bajar del 50 % de PG (furia y acción de guarida en el tablero cada 2 asaltos).
-- [ ] **Música definitiva y pulido de entrada**: Selección final de pistas de batalla, pantalla de título/posada como entrada directa sin depender del menú Trucos y prueba completa de extremo a extremo.
+### Hito `0.6.0` (P4 — Enemigos 3D, subclases, fases de Rasca y optimización) — Completado para pruebas
+- [x] **Subclases y runa 3 (nivel 3)**: Elección de subclase al alcanzar nivel 3 (2 opciones por héroe, 8 subclases totales) que desbloquea la tercera runa activa en la barra inferior.
+- [x] **Nuevos enemigos 3D por tubería completa**: **Esqueleto guerrero** (se reanima una vez con 6 PG si no cae con crítico) y **Araña gigante** (aplica telarañas en el bosque).
+- [x] **Jefe Rasca con fases**: Al bajar del 50 % de PG entra en Fase 2 (`¡Furia de Rasca!`, `+1` ataque y daño, acción de guarida en el tablero cada 2 turnos).
+- [x] **Entrada directa por La Posada, textos `es`/`en` y modo Automático lento**: Botón directo a la expedición desde el selector, diccionarios `textos/es.json` + `textos/en.json` validados por `tools/textos.py`, y estudio de balanceo (`docs/BALANCEO.md`).
+- [x] **Optimización de paquete**: Compresión ETC2/ASTC + límite 512 px en sprites de personajes para aligerar descarga Web y Android APK.
+
+### Próximo paso antes de abrir al público (`0.6.1` — tras testeo a fondo)
+- [ ] **Separación final de simulación (`scripts/sim/tablero.gd`, `scripts/sim/batalla.gd`)**, pulido tras las pruebas de campo de `0.6.0` y apertura de la ficha de Itch.io a visibilidad **Public**.
 
 ---
 

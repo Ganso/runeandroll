@@ -1,0 +1,44 @@
+{
+ "_nota": "Coordenadas en píxeles de esqueleto_malla_entrada.png (1024x1024).",
+ "imagen": "tools/arte/generado/esqueleto_malla_entrada.png",
+ "animaciones": "goblin",
+ "mirar": "izquierda",
+ "mano_arma": "L",
+
+ "pelvis": [512, 515],
+ "espina": [512, 435],
+ "pecho": [512, 355],
+ "cuello": [512, 285],
+ "cabeza": [512, 215],
+ "coronilla": [512, 85],
+
+ "hombro.R": [425, 320],
+ "codo.R": [370, 445],
+ "muneca.R": [335, 555],
+ "mano.R": [320, 610],
+ "hombro.L": [600, 320],
+ "codo.L": [655, 445],
+ "muneca.L": [690, 555],
+ "mano.L": [705, 610],
+
+ "cadera.R": [450, 540],
+ "rodilla.R": [440, 710],
+ "tobillo.R": [430, 865],
+ "cadera.L": [575, 540],
+ "rodilla.L": [585, 710],
+ "tobillo.L": [595, 865],
+
+ "arma": {
+  "malla": "tools/arte/generado/espada_esqueleto.blend",
+  "largo": 0.92,
+  "agarre": 0.15,
+  "agarre_tipo": "mano",
+  "punto_mano": 0.65,
+  "desplazamiento": [0.0, 0.0, 0.0]
+ },
+
+ "ojos": [
+  {"centro": [472, 210], "radio": [22, 18], "parpado": [472, 232], "pestana": [45, 22, 22]},
+  {"centro": [546, 210], "radio": [22, 18], "parpado": [546, 232], "pestana": [45, 22, 22]}
+ ]
+}

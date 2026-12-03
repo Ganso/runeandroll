@@ -74,6 +74,10 @@ var log_label: Label
 var hero_id := "ulf"
 var hero_explicit := false
 var hero_level := 1
+var hero_subclass := ""
+var subclass_rune: Dictionary = {}
+var rasca_phase2 := false
+var rasca_lair_counter := 0
 var bonus_atk := 0
 var bonus_dmg := 0
 var bonus_ac := 0
@@ -173,6 +177,10 @@ var selector_overlay: Control
 var levelup_panel: Panel
 var levelup_dim: ColorRect
 var levelup_title: Label
+var levelup_opt_a_title: Label
+var levelup_opt_a_desc: Label
+var levelup_opt_b_title: Label
+var levelup_opt_b_desc: Label
 var pending_levelup := 0
 var levelup_auto_timer := 0.0
 var cheats_panel: Panel
@@ -374,11 +382,19 @@ func _build_backdrop() -> void:
 
 
 func _wave_roster(w: int) -> Array[String]:
+	if expedition_active:
+		var nd := Expedition.current_node(exp_state)
+		var r: Array = nd.get("roster", [])
+		if not r.is_empty():
+			var out: Array[String] = []
+			for id in r:
+				out.append(str(id))
+			return out
 	if w % 3 == 0:
-		return ["rasca", "chaman", "artificiero"]
+		return ["rasca", "esqueleto", "artificiero"]
 	if w % 3 == 2:
-		return ["goblin", "trampero", "artificiero"]
-	return ["goblin", "goblin", "chaman"]
+		return ["esqueleto", "artificiero", "arana"]
+	return ["goblin", "goblin", "arana"]
 
 
 func _build_arena() -> void:
@@ -460,7 +476,7 @@ func _build_arena() -> void:
 	rib.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	log_label = _label(rib, "Pulsa para ver registro · Mantén apretado para ayuda", Vector2(14, 7), 17, Color(0.14, 0.09, 0.06))
 	wave_label = _label(hud_layer, "Nv. 1 · Ol. 1 · PX 0", Vector2(16, H - 30), 16, Color(1, 1, 1, 0.9), 4)
-	_label(hud_layer, "Rune & Roll · 0.5.3", Vector2(W - 160, H - 30), 15, Color(1, 1, 1, 0.75), 3)
+	_label(hud_layer, "Rune & Roll · 0.6.0", Vector2(W - 160, H - 30), 15, Color(1, 1, 1, 0.75), 3)
 
 	guard_bubble = Sprite2D.new()
 	var bg2 := Gradient.new()
@@ -498,6 +514,10 @@ func _configure_enemy(idx: int, eid: String) -> void:
 	if eid == "rasca":
 		e.plate_lift = 0.0
 	e.set_meta("enemy_id", eid)
+	e.set_meta("revived", false)
+	if eid == "rasca":
+		rasca_phase2 = false
+		rasca_lair_counter = 0
 	e.intent = ed["intent"]
 	e.hp_max = int(ed["hp"]) + maxi(0, (wave - 1) / 3) * 4
 	e.hp = e.hp_max
@@ -512,6 +532,12 @@ func _configure_enemy(idx: int, eid: String) -> void:
 		use_tint = false
 	elif eid == "rasca" and ResourceLoader.exists("res://assets/personajes/orco/reposo/01.png"):
 		art = "res://assets/personajes/orco"
+		use_tint = false
+	elif eid == "esqueleto" and ResourceLoader.exists("res://assets/personajes/esqueleto/reposo/01.png"):
+		art = "res://assets/personajes/esqueleto"
+		use_tint = false
+	elif eid == "arana" and ResourceLoader.exists("res://assets/personajes/arana/reposo/01.png"):
+		art = "res://assets/personajes/arana"
 		use_tint = false
 	if ResourceLoader.exists(art + "/reposo/01.png"):
 		e.setup(art, {"reposo": true, "reposo_parpadeo": false, "ataque": false, "golpe": false, "muerte": false}, h, true)
@@ -693,6 +719,14 @@ func _update_runes_ui() -> void:
 			rune_costs[i].text = "Auto %d" % cost
 		else:
 			rune_costs[i].text = "%d mana" % cost
+	if not subclass_rune.is_empty():
+		rune_names[2].text = str(subclass_rune["name"])
+		rune_costs[2].text = "%d mana" % int(subclass_rune["cost"])
+		rune_icons[2].texture = load(RUNES["furia"])
+	else:
+		rune_names[2].text = ""
+		rune_costs[2].text = ""
+		rune_icons[2].texture = load(RUNES["vacia"])
 	rune_names[3].text = "Trucos"
 	rune_costs[3].text = "Pruebas"
 
@@ -812,13 +846,17 @@ func _build_overlays() -> void:
 	levelup_title.add_theme_font_override("font", serif)
 	_label(levelup_panel, "Elige una mejora permanente para esta partida:", Vector2(28, 62), 17, Color(0.88, 0.86, 0.82))
 	var opt_a := _panel(levelup_panel, Vector2(24, 106), Vector2(W - 120, 106), Color(0.16, 0.14, 0.24), Color(0.45, 0.82, 0.55), 14, 2)
-	var la := _label(opt_a, "Temple", Vector2(20, 14), 22, Color(0.55, 1.0, 0.65), 4)
-	la.add_theme_font_override("font", serif)
-	_label(opt_a, "+4 PG máximos, curación completa y +1 CA.", Vector2(20, 52), 17, Color(0.92, 0.92, 0.95))
+	levelup_opt_a_title = _label(opt_a, "Temple", Vector2(20, 14), 22, Color(0.55, 1.0, 0.65), 4)
+	levelup_opt_a_title.add_theme_font_override("font", serif)
+	levelup_opt_a_desc = _label(opt_a, "+4 PG máximos, curación completa y +1 CA.", Vector2(20, 52), 17, Color(0.92, 0.92, 0.95))
+	levelup_opt_a_desc.size = Vector2(W - 160, 48)
+	levelup_opt_a_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var opt_b := _panel(levelup_panel, Vector2(24, 228), Vector2(W - 120, 106), Color(0.18, 0.12, 0.2), Color(0.95, 0.55, 0.35), 14, 2)
-	var lb := _label(opt_b, "Fuerza", Vector2(20, 14), 22, Color(1.0, 0.72, 0.45), 4)
-	lb.add_theme_font_override("font", serif)
-	_label(opt_b, "+1 al ataque y +1 al daño (en nivel 5: Ataque extra).", Vector2(20, 52), 17, Color(0.92, 0.92, 0.95))
+	levelup_opt_b_title = _label(opt_b, "Fuerza", Vector2(20, 14), 22, Color(1.0, 0.72, 0.45), 4)
+	levelup_opt_b_title.add_theme_font_override("font", serif)
+	levelup_opt_b_desc = _label(opt_b, "+1 al ataque y +1 al daño (en nivel 5: Ataque extra).", Vector2(20, 52), 17, Color(0.92, 0.92, 0.95))
+	levelup_opt_b_desc.size = Vector2(W - 160, 48)
+	levelup_opt_b_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 	# Hero selector overlay.
 	selector_overlay = _panel(overlay_layer, Vector2(18, 104), Vector2(W - 36, H - 128), Color(0.09, 0.07, 0.13, 0.96), Color(0.85, 0.68, 0.34), 20, 3)
@@ -862,6 +900,10 @@ func _build_overlays() -> void:
 	help_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	help_body.custom_minimum_size = Vector2(388, 92)
 	help_body.size = Vector2(388, 92)
+
+	var exp_btn := _panel(selector_overlay, Vector2(22, H - 208), Vector2(W - 80, 56), Color(0.16, 0.22, 0.16), Color(0.52, 0.88, 0.56), 14, 2)
+	var exl := _label(exp_btn, "Expedición: La Posada del Musgoviejo (Cap. 1)", Vector2(44, 14), 21, Color(1, 0.95, 0.84), 4)
+	exl.add_theme_font_override("font", serif)
 
 	# Quick-test cheats panel.
 	cheats_dim = ColorRect.new()
@@ -934,7 +976,19 @@ func _show_selector(show_it: bool) -> void:
 func _open_levelup(lvl: int) -> void:
 	pending_levelup = lvl
 	levelup_auto_timer = 8.0 if auto_play else 0.0
-	levelup_title.text = "¡Subes a nivel %d!" % lvl
+	if lvl == 3 and hero_subclass == "":
+		var subs := Rules.get_subclasses(hero_id)
+		levelup_title.text = "¡Nivel 3! Elige subclase"
+		levelup_opt_a_title.text = subs[0]["name"]
+		levelup_opt_a_desc.text = subs[0]["rune"]["desc"]
+		levelup_opt_b_title.text = subs[1]["name"]
+		levelup_opt_b_desc.text = subs[1]["rune"]["desc"]
+	else:
+		levelup_title.text = "¡Subes a nivel %d!" % lvl
+		levelup_opt_a_title.text = "Temple"
+		levelup_opt_a_desc.text = "+4 PG máximos, curación completa y +1 CA."
+		levelup_opt_b_title.text = "Fuerza"
+		levelup_opt_b_desc.text = "+1 al ataque y +1 al daño (en nivel 5: Ataque extra)."
 	levelup_dim.visible = true
 	levelup_panel.visible = true
 
@@ -945,7 +999,15 @@ func _apply_levelup(choice: int) -> void:
 	levelup_auto_timer = 0.0
 	levelup_dim.visible = false
 	levelup_panel.visible = false
-	if choice == 0:
+	if hero_level == 3 and hero_subclass == "":
+		var subs := Rules.get_subclasses(hero_id)
+		var picked: Dictionary = subs[clampi(choice, 0, 1)]
+		hero_subclass = str(picked["id"])
+		subclass_rune = picked["rune"]
+		hp_max += 2
+		hp = mini(hp_max, hp + 4)
+		_record_roll("Subclase %s: desbloqueas la runa %s (+2 PG máx.)." % [picked["name"], subclass_rune["name"]])
+	elif choice == 0:
 		hp_max += 4
 		hp = hp_max
 		bonus_ac += 1
@@ -996,7 +1058,15 @@ func _refresh_header(animate := false) -> void:
 		sb.border_color = Color(0.45, 1.0, 0.55) if active_now else (Color(1, 0.8, 0.4) if lit else Color(0.55, 0.45, 0.3, 0.8))
 		sb.set_border_width_all(3 if lit else 2)
 		rune_icons[i].modulate = Color(1.25, 1.15, 1.1) if lit else Color(0.55, 0.55, 0.6)
-	rune_icons[2].modulate = Color(0.6, 0.6, 0.65)
+	if not subclass_rune.is_empty():
+		var scost := int(subclass_rune["cost"])
+		var slit := mana >= scost
+		var ssb: StyleBoxFlat = rune_panels[2].get_theme_stylebox("panel")
+		ssb.border_color = Color(1, 0.8, 0.4) if slit else Color(0.55, 0.45, 0.3, 0.8)
+		ssb.set_border_width_all(3 if slit else 2)
+		rune_icons[2].modulate = Color(1.25, 1.15, 1.1) if slit else Color(0.55, 0.55, 0.6)
+	else:
+		rune_icons[2].modulate = Color(0.6, 0.6, 0.65)
 	rune_icons[3].modulate = Color(0.6, 0.6, 0.65)
 	_update_runes_ui()
 
@@ -1241,6 +1311,10 @@ func _input(event: InputEvent) -> void:
 					return
 			return
 		if selector_overlay.visible:
+			if Rect2(18 + 22, 104 + H - 208, W - 80, 56).has_point(pos):
+				_show_selector(false)
+				_open_map(true)
+				return
 			for i in HERO_ORDER.size():
 				var col := i % 2
 				var row := i / 2
@@ -1322,7 +1396,8 @@ func _handle_tap(pos: Vector2) -> void:
 		_open_cheats(true)
 		return
 	if not dying:
-		for i in 2:
+		var active_slots := 3 if not subclass_rune.is_empty() else 2
+		for i in active_slots:
 			if Rect2(BOARD_X + i * 164.0, RUNES_Y, 152, 72).has_point(pos):
 				_activate_rune(i)
 				return
@@ -1387,7 +1462,9 @@ func _select_target(idx: int) -> void:
 # --- Runes --------------------------------------------------------------------------------------------------
 
 func _activate_rune(slot: int, free := false) -> void:
-	var r: Dictionary = Rules.get_hero(hero_id)["runes"][slot]
+	var r: Dictionary = subclass_rune if slot == 2 else Rules.get_hero(hero_id)["runes"][slot]
+	if r.is_empty():
+		return
 	var rid: String = r["id"]
 	var cost: int = 0 if free else r["cost"]
 	if r["type"] == "reaction":
@@ -1476,6 +1553,75 @@ func _activate_rune(slot: int, free := false) -> void:
 			for e in enemies:
 				if e.hp == 0 and e.modulate.a > 0.5:
 					await _defeat(e)
+		"tajo_salvaje", "luz_abrasadora":
+			var foe := _alive_target()
+			if foe != null:
+				hero.play("ataque")
+				await hero.impact
+				var dmg := rng.randi_range(1, 6) + rng.randi_range(1, 6) + (3 if rid == "tajo_salvaje" else 2)
+				foe.flash()
+				foe.play("golpe")
+				foe.damage(dmg)
+				sfx.play_hit(false)
+				fx.burst(foe.chest_point(), Color(1, 0.7, 0.3), 18, 280.0)
+				fx.number(str(dmg), foe.head_point(), Color(1, 0.85, 0.35))
+				_record_roll("%s: 2d6+%d = %d daño" % [r["name"], 3 if rid == "tajo_salvaje" else 2, dmg])
+				if foe.hp == 0:
+					await _defeat(foe)
+		"aullido", "egida", "muro_arcano":
+			var shield_gain := 6 if rid == "aullido" else 8
+			temp_hp += shield_gain
+			if rid == "aullido":
+				guard = maxi(guard, 1)
+			elif rid == "egida":
+				hp = mini(hp_max, hp + 4)
+			elif rid == "muro_arcano":
+				mana = mini(max_mana, mana + 2)
+			_refresh_header()
+			sfx.play_shield()
+			fx.burst(hero.chest_point(), Color(0.65, 0.85, 1.0), 20, 250.0)
+			_record_roll("%s: +%d escudo temporal." % [r["name"], shield_gain])
+		"bola_fuego":
+			hero.play("ataque")
+			await get_tree().create_timer(0.25).timeout
+			var total := 0
+			for e in enemies:
+				if e.hp > 0:
+					var dmg := rng.randi_range(1, 6) + rng.randi_range(1, 6) + 1
+					total += dmg
+					fx.burst(e.chest_point(), Color(1, 0.45, 0.2), 18, 260.0)
+					e.flash()
+					e.play("golpe")
+					e.damage(dmg)
+					fx.number(str(dmg), e.head_point(), Color(1, 0.6, 0.25))
+			sfx.play_hit(true)
+			_record_roll("Bola de fuego: %d daño total en área" % total)
+			await get_tree().create_timer(0.35).timeout
+			for e in enemies:
+				if e.hp == 0 and e.modulate.a > 0.5:
+					await _defeat(e)
+		"flecha_doble":
+			var foe := _alive_target()
+			if foe != null:
+				hero.play("ataque")
+				await hero.impact
+				var dmg := rng.randi_range(1, 6) + 2 + rng.randi_range(1, 6) + 2
+				foe.flash()
+				foe.play("golpe")
+				foe.damage(dmg)
+				sfx.play_hit(false)
+				fx.number(str(dmg), foe.head_point(), Color(0.55, 0.95, 0.55))
+				_record_roll("Flecha doble: %d daño" % dmg)
+				if foe.hp == 0:
+					await _defeat(foe)
+		"balsamo":
+			hp = mini(hp_max, hp + 8)
+			if not traps.is_empty():
+				_clear_cell_hazards(traps.keys()[0])
+			_refresh_header()
+			sfx.play_heal()
+			fx.burst(hero.chest_point(), COLOURS["pocion"], 20, 240.0)
+			_record_roll("Bálsamo del bosque: +8 PG y limpia trampa.")
 	_set_busy(false)
 
 
@@ -2116,7 +2262,16 @@ func _hero_attack(from: Vector2, extra_gems := 0, impulse := false, forced_crit 
 		fx.exclaim("¡Crítico!", Vector2(W / 2, ARENA_Y + 120), [Color(1, 0.85, 0.3), Color(1, 0.6, 0.2), Color(1, 1, 0.7)])
 		_glow_cells(last_cells, Color(1, 0.8, 0.3), 1.4)
 	if foe.hp == 0:
-		await _defeat(foe)
+		if foe.get_meta("enemy_id", "") == "esqueleto" and not crit and not bool(foe.get_meta("revived", false)):
+			foe.set_meta("revived", true)
+			foe.hp = 6
+			foe.damage(0)
+			foe.play("golpe")
+			sfx.play_cast()
+			fx.exclaim("¡Reanimado!", foe.head_point(), [Color(0.85, 0.9, 1.0), Color(0.55, 0.75, 0.95)])
+			_record_roll("¡El Esqueleto se reanima con 6 PG!")
+		else:
+			await _defeat(foe)
 
 
 func _defeat(foe: Combatant) -> void:
@@ -2215,14 +2370,26 @@ func _spawn_wave() -> void:
 func _enemy_act(e: Combatant) -> void:
 	_set_busy(true, "Acción enemiga…")
 	var hd := Rules.get_hero(hero_id)
-	var ed := Rules.get_enemy(e.get_meta("enemy_id", "goblin"))
+	var eid: String = e.get_meta("enemy_id", "goblin")
+	var ed := Rules.get_enemy(eid)
+	if eid == "rasca" and e.hp <= e.hp_max / 2 and not rasca_phase2:
+		rasca_phase2 = true
+		e.sprite.self_modulate = Color(1.35, 0.72, 0.68)
+		fx.exclaim("¡Furia de Rasca!", e.head_point(), [Color(1, 0.35, 0.2), Color(1, 0.85, 0.3)])
+		_record_roll("¡Rasca entra en Fase 2 (+1 ataque y daño)!")
+	var e_atk := int(ed["atk"]) + (1 if (eid == "rasca" and rasca_phase2) else 0)
+	var e_dmg_bonus := int(ed["dmg_bonus"]) + (1 if (eid == "rasca" and rasca_phase2) else 0)
 	var opts := {
 		"advantage": reckless,
 		"disadvantage": guard > 0,
 		"resistance": furia_left > 0,
 		"arcane_shield_ready": hero_id == "theobald" and mana >= 1,
 	}
-	var res := Rules.resolve_enemy_attack(rng, ed["name"], int(ed["atk"]), int(ed["dmg_sides"]), int(ed["dmg_bonus"]), int(hd["ac"]) + bonus_ac, opts)
+	var res := Rules.resolve_enemy_attack(rng, ed["name"], e_atk, int(ed["dmg_sides"]), e_dmg_bonus, int(hd["ac"]) + bonus_ac, opts)
+	if eid == "rasca" and rasca_phase2:
+		rasca_lair_counter += 1
+		if rasca_lair_counter % 2 == 0:
+			_apply_trap("escarcha")
 	dice.position = Vector2((hero.position.x + e.position.x) * 0.5 - Die3D.SIZE * 0.5, ARENA_Y + (H - ARENA_Y) * 0.3)
 	e.play("ataque")
 	sfx.play_dice()

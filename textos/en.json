@@ -1,0 +1,23 @@
+{
+  "titulo": "Rune & Roll",
+  "subtitulo_posada": "The Oldmoss Inn",
+  "capitulo_1": "Chapter 1: The Goblin Trail",
+  "elegir_heroe": "Choose your hero",
+  "entrar_expedicion": "Expedition (Ch. 1)",
+  "nueva_expedicion": "New expedition",
+  "volver_combate": "Back to combat",
+  "estado_completado": "Completed",
+  "estado_entrar": "Enter",
+  "estado_bloqueado": "Locked",
+  "subida_nivel": "Level %d reached!",
+  "elegir_subclase": "Level 3! Choose a subclass",
+  "temple_titulo": "Fortitude",
+  "temple_desc": "+4 max HP, full heal and +1 AC.",
+  "fuerza_titulo": "Might",
+  "fuerza_desc": "+1 attack and +1 damage on your strikes.",
+  "esqueleto_reanimado": "Reanimated!",
+  "rasca_furia": "Rasca's Fury!",
+  "resolviendo_jugada": "Resolving move…",
+  "victoria": "Victory!",
+  "pista_ayuda": "Tap for roll log · Hold for contextual help"
+}

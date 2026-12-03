@@ -1,0 +1,23 @@
+{
+  "titulo": "Rune & Roll",
+  "subtitulo_posada": "La Posada del Musgoviejo",
+  "capitulo_1": "Capítulo 1: El Sendero de los Goblins",
+  "elegir_heroe": "Elige a tu héroe",
+  "entrar_expedicion": "Expedición (Cap. 1)",
+  "nueva_expedicion": "Nueva expedición",
+  "volver_combate": "Volver al combate",
+  "estado_completado": "Completado",
+  "estado_entrar": "Entrar",
+  "estado_bloqueado": "Bloqueado",
+  "subida_nivel": "¡Subes a nivel %d!",
+  "elegir_subclase": "¡Nivel 3! Elige subclase",
+  "temple_titulo": "Temple",
+  "temple_desc": "+4 PG máximos, cura completa y +1 CA.",
+  "fuerza_titulo": "Fuerza",
+  "fuerza_desc": "+1 al ataque y +1 al daño en tus golpes.",
+  "esqueleto_reanimado": "¡Reanimado!",
+  "rasca_furia": "¡Furia de Rasca!",
+  "resolviendo_jugada": "Resolviendo jugada…",
+  "victoria": "¡Victoria!",
+  "pista_ayuda": "Pulsa para ver registro · Mantén apretado para ayuda"
+}

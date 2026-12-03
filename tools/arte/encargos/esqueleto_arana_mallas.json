@@ -1,0 +1,39 @@
+[
+  {
+    "name": "esqueleto_espalda",
+    "refs": [
+      "tools/arte/generado/esqueleto_frente.png"
+    ],
+    "seed": 311,
+    "w": 768,
+    "h": 1344,
+    "prompt": "The same skeleton warrior of image 1, exactly the same rusted iron helmet, ivory skull, ribcage, spine, brown leather belt and tattered loincloth, now seen from behind: back view, standing in the same relaxed A-pose, arms slightly away from the body, whole body visible from head to feet, centered. Plain pure white background, no floor shadow, no text."
+  },
+  {
+    "name": "esqueleto_malla",
+    "tipo": "hy3d",
+    "imagen": "tools/arte/generado/esqueleto_frente.png",
+    "seed": 31,
+    "steps": 30,
+    "cfg": 5.0,
+    "octree": 256
+  },
+  {
+    "name": "espada_esqueleto_malla",
+    "tipo": "hy3d",
+    "imagen": "tools/arte/generado/espada_esqueleto.png",
+    "seed": 32,
+    "steps": 30,
+    "cfg": 5.0,
+    "octree": 256
+  },
+  {
+    "name": "arana_malla",
+    "tipo": "hy3d",
+    "imagen": "tools/arte/generado/arana_frente.png",
+    "seed": 33,
+    "steps": 30,
+    "cfg": 5.0,
+    "octree": 256
+  }
+]

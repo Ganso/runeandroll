@@ -146,8 +146,57 @@ const ENEMIES := {
 		"gold": 40,
 		"scale": 1.32,
 		"tint": Color(1.22, 0.84, 0.7),
-		"desc": "Jefe orco de la mazmorra. Lanza bombas y golpea con su garrote (1d6+2).",
+		"desc": "Jefe orco de la mazmorra. Lanza bombas y entra en furia bajo el 50 % de PG.",
 	},
+	"esqueleto": {
+		"name": "Esqueleto",
+		"hp": 20,
+		"ac": 13,
+		"atk": 4,
+		"dmg_sides": 6,
+		"dmg_bonus": 1,
+		"intent": "ataque",
+		"xp": 65,
+		"gold": 9,
+		"scale": 1.04,
+		"tint": Color(1.0, 1.0, 1.0),
+		"revives": true,
+		"desc": "Guerrero óseo (d20+4, 1d6+1). Se reanima una vez con 6 PG si no cae con crítico.",
+	},
+	"arana": {
+		"name": "Araña gigante",
+		"hp": 18,
+		"ac": 13,
+		"atk": 4,
+		"dmg_sides": 4,
+		"dmg_bonus": 2,
+		"intent": "telarana",
+		"xp": 60,
+		"gold": 8,
+		"scale": 0.96,
+		"tint": Color(1.0, 1.0, 1.0),
+		"desc": "Acechadora del bosque (d20+4, 1d4+2). Lanza telarañas sobre el tablero.",
+	},
+}
+
+
+const SUBCLASSES := {
+	"ulf": [
+		{"id": "berserker", "name": "Berserker", "rune": {"id": "tajo_salvaje", "name": "Tajo", "cost": 3, "type": "active", "desc": "Golpe brutal de 2d6+3 al objetivo"}},
+		{"id": "lobo", "name": "Guerrero Lobo", "rune": {"id": "aullido", "name": "Aullido", "cost": 3, "type": "active", "desc": "+6 escudo temporal y ventaja en el próximo golpe"}},
+	],
+	"hildur": [
+		{"id": "vengadora", "name": "Vengadora", "rune": {"id": "luz_abrasadora", "name": "Luz", "cost": 3, "type": "active", "desc": "Destello sagrado de 2d6+2 al objetivo"}},
+		{"id": "protectora", "name": "Protectora", "rune": {"id": "egida", "name": "Égida", "cost": 3, "type": "active", "desc": "+8 escudo temporal y recupera 4 PG"}},
+	],
+	"theobald": [
+		{"id": "evocador", "name": "Evocador", "rune": {"id": "bola_fuego", "name": "Fuego", "cost": 4, "type": "active", "desc": "Explosión ígnea: 2d6+1 a todos los enemigos"}},
+		{"id": "abjurador", "name": "Abjurador", "rune": {"id": "muro_arcano", "name": "Muro", "cost": 3, "type": "active", "desc": "+8 escudo temporal y recupera +2 maná"}},
+	],
+	"elowen": [
+		{"id": "cazadora", "name": "Cazadora", "rune": {"id": "flecha_doble", "name": "Doble", "cost": 3, "type": "active", "desc": "Dos flechas certeras de 1d6+2 al objetivo"}},
+		{"id": "bosque", "name": "Guardián", "rune": {"id": "balsamo", "name": "Bálsamo", "cost": 3, "type": "active", "desc": "Cura 8 PG y limpia una trampa del tablero"}},
+	],
 }
 
 
@@ -157,6 +206,10 @@ static func get_hero(hero_id: String) -> Dictionary:
 
 static func get_enemy(enemy_id: String) -> Dictionary:
 	return ENEMIES.get(enemy_id, ENEMIES["goblin"])
+
+
+static func get_subclasses(hero_id: String) -> Array:
+	return SUBCLASSES.get(hero_id, SUBCLASSES["ulf"])
 
 
 static func level_for_xp(xp: int) -> int:
