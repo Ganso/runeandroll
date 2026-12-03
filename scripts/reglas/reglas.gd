@@ -259,7 +259,7 @@ static func resolve_hero_attack(
 		"d20": d20["result"],
 		"rolls": d20["rolls"],
 		"damage": dmg,
-		"formula": "%s: %s → %s" % [h["name"], roll_txt, outcome],
+		"formula": "%s: %s -> %s" % [h["name"], roll_txt, outcome],
 	}
 
 
@@ -305,7 +305,7 @@ static func resolve_enemy_attack(
 
 	var outcome := "falla"
 	if shielded:
-		outcome = "Escudo arcano (+5 CA) → falla"
+		outcome = "Escudo arcano (+5 CA) -> falla"
 	elif crit:
 		outcome = "crítico · %d daño" % dmg
 	elif hit:
@@ -319,7 +319,7 @@ static func resolve_enemy_attack(
 		"d20": d20["result"],
 		"rolls": d20["rolls"],
 		"damage": dmg,
-		"formula": "%s: %s → %s" % [enemy_name, roll_txt, outcome],
+		"formula": "%s: %s -> %s" % [enemy_name, roll_txt, outcome],
 	}
 
 
@@ -371,7 +371,7 @@ static func resolve_death_save(rng: RandomNumberGenerator) -> Dictionary:
 		"revived": revived,
 		"successes": successes,
 		"failures": failures,
-		"formula": "Salvación contra muerte: d20 (%d) → %s" % [
+		"formula": "Salvación contra muerte: d20 (%d) -> %s" % [
 			r, "¡20 natural! Se levanta con 1 PG" if revived else ("éxito" if success else ("pifia (2 fallos)" if r == 1 else "fallo"))
 		],
 	}

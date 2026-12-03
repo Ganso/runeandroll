@@ -6,19 +6,75 @@ extends Node
 const RATE := 22050
 const POOL_SIZE := 8
 const PENTATONIC := [392.0, 440.0, 493.88, 587.33, 659.25, 783.99, 880.0, 987.77]
+const MUSIC_TRACKS := [
+	"batalla_taberna_celta.ogg",
+	"batalla_epica_orquestal_v2.ogg",
+	"batalla_epica_orquestal_v3.ogg",
+	"batalla_mazmorra_jefe_v2.ogg",
+	"batalla_mazmorra_jefe_v3.ogg",
+]
 
 var muted := false
+var music_idx := 0
+var _music_started := false
+var _music_player: AudioStreamPlayer
 var _players: Array[AudioStreamPlayer] = []
 var _cursor := 0
 var _cache := {}
 
 
 func _ready() -> void:
+	_music_player = AudioStreamPlayer.new()
+	_music_player.volume_db = -14.0
+	_music_player.finished.connect(_on_music_finished)
+	add_child(_music_player)
 	for i in POOL_SIZE:
 		var p := AudioStreamPlayer.new()
 		p.volume_db = -6.0
 		add_child(p)
 		_players.append(p)
+
+
+func _on_music_finished() -> void:
+	if _music_started and not muted and _music_player.stream != null:
+		_music_player.play()
+
+
+func start_music() -> void:
+	if _music_started:
+		return
+	_music_started = true
+	play_music(music_idx)
+
+
+func play_music(idx: int) -> void:
+	music_idx = posmod(idx, MUSIC_TRACKS.size())
+	var path := "res://assets/audio/musica/%s" % MUSIC_TRACKS[music_idx]
+	if not ResourceLoader.exists(path):
+		return
+	var stream: AudioStream = load(path)
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = true
+	_music_player.stream = stream
+	_music_player.volume_db = -14.0
+	if not muted:
+		_music_player.play()
+
+
+func next_music() -> void:
+	_music_started = true
+	play_music(music_idx + 1)
+
+
+func set_muted(flag: bool) -> void:
+	muted = flag
+	if muted:
+		_music_player.stop()
+	elif _music_started:
+		if _music_player.stream == null:
+			play_music(music_idx)
+		elif not _music_player.playing:
+			_music_player.play()
 
 
 func _load_wav(filename: String) -> AudioStream:
@@ -156,3 +212,47 @@ func play_shuffle() -> void:
 
 func play_bomb() -> void:
 	_play_asset("m3_burbuja.wav", "bomb", func(): return _tone(140.0, 55.0, 0.3, "square", 0.38), -4.0)
+
+
+func _play_voice(filename: String, db := -5.0) -> void:
+	if muted:
+		return
+	var path := "res://assets/audio/voces/%s" % filename
+	if not ResourceLoader.exists(path):
+		return
+	if not _cache.has(path):
+		_cache[path] = load(path)
+	_play_stream(_cache[path], db)
+
+
+func play_hero_attack() -> void:
+	var idx := (Time.get_ticks_msec() % 2) + 1
+	_play_voice("voz_heroe_ataque_%d.wav" % idx, -5.0)
+
+
+func play_hero_crit() -> void:
+	_play_voice("voz_heroe_critico.wav", -4.0)
+
+
+func play_hero_hit() -> void:
+	_play_voice("voz_heroe_golpe.wav", -5.0)
+
+
+func play_hero_victory() -> void:
+	_play_voice("voz_heroe_victoria.wav", -4.0)
+
+
+func play_enemy_taunt(eid: String = "goblin") -> void:
+	if eid == "artificiero":
+		_play_voice("voz_kobold_burla.wav", -6.0)
+	else:
+		var idx := (Time.get_ticks_msec() % 2) + 1
+		_play_voice("voz_goblin_burla_%d.wav" % idx, -6.0)
+
+
+func play_enemy_attack() -> void:
+	_play_voice("voz_goblin_ataque.wav", -6.0)
+
+
+func play_enemy_death() -> void:
+	_play_voice("voz_goblin_muerte.wav", -5.0)

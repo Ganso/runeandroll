@@ -19,7 +19,7 @@ var initiative := 0.0
 var intent := "ataque"         # the icon in assets/ui/intencion_<intent>.png
 var is_enemy := false
 var targeted := false
-var impact_frame := {"ataque": 9}
+var impact_frame := {"ataque": 17}
 var plate_lift := 0.0
 const PLATE_SIZE := Vector2(166, 50)     # the plate with its initiative ring, for the layout pass
 
@@ -47,7 +47,7 @@ func setup(folder: String, anims: Dictionary, height_px: float, enemy: bool, fli
 	frames.remove_animation("default")
 	for anim in anims:
 		frames.add_animation(anim)
-		frames.set_animation_speed(anim, 12.0)
+		frames.set_animation_speed(anim, 24.0 if anim == "ataque" else 12.0)
 		frames.set_animation_loop(anim, anims[anim])
 		var i := 1
 		while ResourceLoader.exists("%s/%s/%02d.png" % [folder, anim, i]):

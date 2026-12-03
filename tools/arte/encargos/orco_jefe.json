@@ -1,0 +1,30 @@
+[
+ {
+  "name": "orco_frente_a",
+  "seed": 201,
+  "w": 768,
+  "h": 1344,
+  "prompt": "A big burly comic fantasy orc warboss, an enemy boss of a cheerful fantasy game, seen from the front, looking straight at the camera, standing wide in a relaxed A-pose, thick muscular arms slightly away from the body, empty open hands, feet apart, whole body visible from head to feet, centered. Olive-green skin, broad jaw with two big ivory tusks sticking up, fierce amber eyes, thick brow, dark braided topknot, scarred brown leather harness with an iron belt buckle, one jagged iron pauldron on his left shoulder, ragged fur-trimmed loincloth and stout leather boots. Nothing on the back, no cape. Rendered as a 3D character from a modern animated feature film: smooth matte materials, soft even studio lighting, appealing stylized proportions, no outlines. Plain pure white background, no floor shadow, no text."
+ },
+ {
+  "name": "orco_frente_b",
+  "seed": 202,
+  "w": 768,
+  "h": 1344,
+  "prompt": "A big burly comic fantasy orc warboss, an enemy boss of a cheerful fantasy game, seen from the front, looking straight at the camera, standing wide in a relaxed A-pose, thick muscular arms slightly away from the body, empty open hands, feet apart, whole body visible from head to feet, centered. Olive-green skin, broad jaw with two big ivory tusks sticking up, fierce amber eyes, thick brow, dark braided topknot, scarred brown leather harness with an iron belt buckle, one jagged iron pauldron on his left shoulder, ragged fur-trimmed loincloth and stout leather boots. Nothing on the back, no cape. Rendered as a 3D character from a modern animated feature film: smooth matte materials, soft even studio lighting, appealing stylized proportions, no outlines. Plain pure white background, no floor shadow, no text."
+ },
+ {
+  "name": "garrote_orco",
+  "seed": 203,
+  "w": 768,
+  "h": 1344,
+  "prompt": "A single chunky fantasy orc war club, standing perfectly vertical with the heavy spiked head at the top, front view, whole weapon visible: thick gnarled dark oak wood reinforced with hammered iron bands and blunt iron studs, leather-wrapped grip at the bottom. Rendered as a 3D prop from a modern animated feature film: smooth matte materials, soft even studio lighting, no outlines, no ink lines. Plain pure white background, no shadow, no text."
+ },
+ {
+  "name": "arena_mazmorra",
+  "seed": 204,
+  "w": 1024,
+  "h": 768,
+  "prompt": "A cheerful stylized 3D animated film background of a stone dungeon hall arena viewed slightly from above in perspective, clear open stone flagstone floor in the lower foreground for characters to stand on, mossy carved stone arches in the background, warm glowing wall torches casting golden light mixed with cool blue ambient dungeon mist, banners and iron sconces. Smooth painterly 3D animated movie lighting, no characters, no text, no UI."
+ }
+]

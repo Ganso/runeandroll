@@ -1,0 +1,34 @@
+[
+  {
+    "name": "batalla_epica_orquestal_v2",
+    "tags": "continuous driving epic fantasy RPG battle music, steady orchestral brass melody, soaring strings ostinato, pounding timpani, steady snare rhythm, high energy, no pauses, no silence, instrumental",
+    "bpm": 132,
+    "key": "D minor",
+    "seed": 411,
+    "seconds": 90
+  },
+  {
+    "name": "batalla_epica_orquestal_v3",
+    "tags": "heroic symphonic fantasy combat soundtrack, continuous sweeping strings, bold horn fanfare, driving percussion and war drums, seamless steady energy, no gaps, no silence, instrumental",
+    "bpm": 136,
+    "key": "G minor",
+    "seed": 421,
+    "seconds": 90
+  },
+  {
+    "name": "batalla_mazmorra_jefe_v2",
+    "tags": "epic dark fantasy boss battle music, heroic brass theme, urgent string ostinato, heavy war drums, dramatic choir stabs, continuous driving tempo, no silence, instrumental",
+    "bpm": 136,
+    "key": "D minor",
+    "seed": 413,
+    "seconds": 90
+  },
+  {
+    "name": "batalla_mazmorra_jefe_v3",
+    "tags": "fierce celtic-orchestral dungeon boss battle, aggressive fiddle and brass fanfare, pounding war drums and timpani, war horns, continuous high energy, no pauses, instrumental",
+    "bpm": 142,
+    "key": "E minor",
+    "seed": 423,
+    "seconds": 90
+  }
+]

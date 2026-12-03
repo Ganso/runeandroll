@@ -1,0 +1,34 @@
+[
+  {
+    "name": "batalla_epica_orquestal",
+    "tags": "epic fantasy RPG battle music, orchestral brass fanfare, soaring heroic strings, pounding timpani, snare drums, energetic adventurous video game soundtrack, instrumental, high energy, seamless loop feel",
+    "bpm": 134,
+    "key": "D minor",
+    "seed": 401,
+    "seconds": 90
+  },
+  {
+    "name": "batalla_taberna_celta",
+    "tags": "energetic celtic fantasy battle music, fast fiddle, war drums, acoustic lute, bodhran, heroic tavern brawl RPG soundtrack, upbeat melodic, instrumental",
+    "bpm": 138,
+    "key": "A minor",
+    "seed": 402,
+    "seconds": 90
+  },
+  {
+    "name": "batalla_mazmorra_jefe",
+    "tags": "dark fantasy dungeon boss battle music, dramatic epic choir, heavy orchestral percussion, aggressive low brass, fast ostinato strings, intense video game boss theme, instrumental",
+    "bpm": 140,
+    "key": "E minor",
+    "seed": 403,
+    "seconds": 90
+  },
+  {
+    "name": "batalla_retro_sinfonica",
+    "tags": "symphonic JRPG video game battle theme, bright brass melody, driving rock bass and drums, crisp chiptune arpeggios, heroic upbeat fantasy combat, instrumental",
+    "bpm": 136,
+    "key": "C minor",
+    "seed": 404,
+    "seconds": 90
+  }
+]

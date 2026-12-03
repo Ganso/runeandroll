@@ -107,6 +107,7 @@ var death_pips_fail: Array[Panel] = []
 var death_box: Control
 var arena_dim: ColorRect
 var cosme_panel: Control
+var cosme_dim: ColorRect
 
 var board_lock_veil: Panel
 var board_lock_label: Label
@@ -118,9 +119,11 @@ var capture_at := 0.0
 var force_selector := false
 var force_levelup := false
 var force_help := false
+var force_traps := false
 var n_enemies := 3
 var next_shine := 1.0
-var serif: SystemFont
+var serif: Font
+var sans: Font
 
 var furia_left := 0
 var reckless := false
@@ -130,7 +133,7 @@ var marked_enemy: Combatant = null
 var aura: Sprite2D
 
 var auto_play := false
-var quiet_mode := false
+var quiet_mode := true
 var selected := Vector2i(-1, -1)
 var sel_box: Panel
 var drag_from := Vector2i(-1, -1)
@@ -148,6 +151,7 @@ var help_body: Label
 var portrait_rect: TextureRect
 var auto_btn: Label
 var pace_btn: Label
+var mus_btn: Label
 var mute_btn: Label
 var hero_h := 320.0
 
@@ -156,8 +160,11 @@ var log_drawer: Control
 var log_drawer_text: Label
 var selector_overlay: Control
 var levelup_panel: Panel
+var levelup_dim: ColorRect
 var levelup_title: Label
 var pending_levelup := 0
+var overlay_layer: CanvasLayer
+var tooltip_layer: CanvasLayer
 
 
 func _ready() -> void:
@@ -184,6 +191,8 @@ func _ready() -> void:
 			force_levelup = a.get_slice("=", 1) == "1"
 		elif a.begins_with("--ayuda="):
 			force_help = a.get_slice("=", 1) == "1"
+		elif a.begins_with("--trampas="):
+			force_traps = a.get_slice("=", 1) == "1"
 
 	var hd := Rules.get_hero(hero_id)
 	hp_max = hd["hp"]
@@ -193,9 +202,8 @@ func _ready() -> void:
 	rng.seed = seed
 	seed(seed)
 	H = get_viewport_rect().size.y
-	serif = SystemFont.new()
-	serif.font_names = PackedStringArray(["Noto Serif", "DejaVu Serif"])
-	serif.font_weight = 800
+	serif = load("res://assets/ui/fuente_serif.ttf")
+	sans = load("res://assets/ui/fuente_sans.ttf")
 	for k in KINDS:
 		var real := "res://assets/gemas/%s.png" % k
 		gem_tex[k] = load(real) if ResourceLoader.exists(real) else load("res://assets/gemas_provisionales/%s.svg" % k)
@@ -227,6 +235,11 @@ func _ready() -> void:
 
 	if force_selector or (capture_path == "" and not hero_explicit):
 		_show_selector(true)
+	if capture_path != "":
+		sfx.start_music()
+	if force_traps:
+		_apply_trap("telarana")
+		_apply_trap("escarcha")
 	if force_levelup:
 		_open_levelup(2)
 	if force_help:
@@ -239,6 +252,8 @@ func _label(parent: Node, text: String, pos: Vector2, size: int, colour: Color, 
 	var l := Label.new()
 	l.text = text
 	l.position = pos
+	if sans != null:
+		l.add_theme_font_override("font", sans)
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", colour)
 	if outline > 0:
@@ -409,7 +424,7 @@ func _configure_enemy(idx: int, eid: String) -> void:
 		use_tint = false
 	if ResourceLoader.exists(art + "/reposo/01.png"):
 		e.setup(art, {"reposo": true, "reposo_parpadeo": false, "ataque": false, "golpe": false, "muerte": false}, h, true)
-		e.impact_frame = {"ataque": 5}
+		e.impact_frame = {"ataque": 9}
 		e.sprite.animation_looped.connect(_on_enemy_looped.bind(e))
 	else:
 		e.setup("res://assets/personajes/ulf", {"reposo": true, "ataque": false, "golpe": false}, h, true, true)
@@ -583,11 +598,11 @@ func _update_runes_ui() -> void:
 		if r["type"] == "toggle":
 			rune_costs[i].text = "Activo" if reckless else "Pulsa"
 		elif r["type"] == "charge":
-			rune_costs[i].text = "Listo" if smite_ready else "◆◆".substr(0, cost)
+			rune_costs[i].text = "Listo" if smite_ready else "%d mana" % cost
 		elif r["type"] == "reaction":
-			rune_costs[i].text = "Auto ◆"
+			rune_costs[i].text = "Auto %d" % cost
 		else:
-			rune_costs[i].text = "◆◆◆◆◆◆".substr(0, cost)
+			rune_costs[i].text = "%d mana" % cost
 
 
 func _build_header() -> void:
@@ -648,17 +663,26 @@ func _build_header() -> void:
 	gold_label = _label(self, "", Vector2(495, 16), 24, Color(1, 0.88, 0.5), 8)
 	gold_label.add_theme_font_override("font", serif)
 
-	pace_btn = _label(self, "Reloj", Vector2(560, 20), 15, Color(0.95, 0.9, 0.8), 6)
+	pace_btn = _label(self, "Turnos" if quiet_mode else "Reloj", Vector2(546, 20), 15, Color(0.95, 0.9, 0.8), 6)
 	pace_btn.add_theme_font_override("font", serif)
 	auto_btn = _label(self, "Auto" if auto_play else "Manual", Vector2(624, 20), 15, Color(0.95, 0.9, 0.8), 6)
 	auto_btn.add_theme_font_override("font", serif)
+	mus_btn = _label(self, "Mus 1", Vector2(546, 52), 15, Color(0.92, 0.86, 0.65), 6)
+	mus_btn.add_theme_font_override("font", serif)
 	mute_btn = _label(self, "Sfx", Vector2(624, 52), 15, Color(0.85, 0.9, 0.95), 6)
 	mute_btn.add_theme_font_override("font", serif)
 	_refresh_header()
 
 
 func _build_overlays() -> void:
-	log_drawer = _panel(self, Vector2(24, BOARD_Y + 40), Vector2(W - 48, 420), Color(0.1, 0.08, 0.14, 0.95), Color(0.75, 0.6, 0.35), 16, 3)
+	overlay_layer = CanvasLayer.new()
+	overlay_layer.layer = 50
+	add_child(overlay_layer)
+	tooltip_layer = CanvasLayer.new()
+	tooltip_layer.layer = 60
+	add_child(tooltip_layer)
+
+	log_drawer = _panel(overlay_layer, Vector2(24, BOARD_Y + 40), Vector2(W - 48, 420), Color(0.1, 0.08, 0.14, 0.95), Color(0.75, 0.6, 0.35), 16, 3)
 	log_drawer.visible = false
 	var title := _label(log_drawer, "Registro de tiradas (pulsa para cerrar)", Vector2(20, 14), 20, Color(1, 0.88, 0.55), 4)
 	title.add_theme_font_override("font", serif)
@@ -667,7 +691,12 @@ func _build_overlays() -> void:
 	log_drawer_text.custom_minimum_size = Vector2(W - 88, 350)
 	log_drawer_text.size = Vector2(W - 88, 350)
 
-	cosme_panel = _panel(self, Vector2(60, BOARD_Y + 140), Vector2(W - 120, 260), Color(0.11, 0.08, 0.15, 0.96), Color(0.9, 0.72, 0.35), 18, 3)
+	cosme_dim = ColorRect.new()
+	cosme_dim.color = Color(0.03, 0.02, 0.06, 0.65)
+	cosme_dim.size = Vector2(W, H)
+	cosme_dim.visible = false
+	overlay_layer.add_child(cosme_dim)
+	cosme_panel = _panel(overlay_layer, Vector2(60, BOARD_Y + 140), Vector2(W - 120, 260), Color(0.11, 0.08, 0.15, 0.96), Color(0.9, 0.72, 0.35), 18, 3)
 	cosme_panel.visible = false
 	var ct := _label(cosme_panel, "Cosme: «No, no, así no fue la balada…»", Vector2(24, 28), 22, Color(1, 0.9, 0.6), 4)
 	ct.add_theme_font_override("font", serif)
@@ -680,7 +709,12 @@ func _build_overlays() -> void:
 	rl.add_theme_font_override("font", serif)
 
 	# Level-up panel with two improvement choices.
-	levelup_panel = _panel(self, Vector2(36, BOARD_Y + 90), Vector2(W - 72, 360), Color(0.1, 0.08, 0.16, 0.97), Color(1, 0.82, 0.35), 20, 3)
+	levelup_dim = ColorRect.new()
+	levelup_dim.color = Color(0.03, 0.02, 0.06, 0.65)
+	levelup_dim.size = Vector2(W, H)
+	levelup_dim.visible = false
+	overlay_layer.add_child(levelup_dim)
+	levelup_panel = _panel(overlay_layer, Vector2(36, BOARD_Y + 90), Vector2(W - 72, 360), Color(0.1, 0.08, 0.16, 0.97), Color(1, 0.82, 0.35), 20, 3)
 	levelup_panel.visible = false
 	levelup_title = _label(levelup_panel, "¡Subes a nivel 2!", Vector2(28, 22), 26, Color(1, 0.9, 0.55), 5)
 	levelup_title.add_theme_font_override("font", serif)
@@ -695,7 +729,7 @@ func _build_overlays() -> void:
 	_label(opt_b, "+1 al ataque y +2 al daño (en nivel 5: Ataque extra).", Vector2(20, 52), 17, Color(0.92, 0.92, 0.95))
 
 	# Hero selector overlay.
-	selector_overlay = _panel(self, Vector2(18, 104), Vector2(W - 36, H - 128), Color(0.09, 0.07, 0.13, 0.96), Color(0.85, 0.68, 0.34), 20, 3)
+	selector_overlay = _panel(overlay_layer, Vector2(18, 104), Vector2(W - 36, H - 128), Color(0.09, 0.07, 0.13, 0.96), Color(0.85, 0.68, 0.34), 20, 3)
 	selector_overlay.visible = false
 	var st := _label(selector_overlay, "Elige a tu héroe", Vector2(24, 20), 28, Color(1, 0.9, 0.58), 6)
 	st.add_theme_font_override("font", serif)
@@ -721,13 +755,13 @@ func _build_overlays() -> void:
 		_label(card, "PG %d · CA %d · Ataque +%d" % [hd["hp"], hd["ac"], hd["attack_bonus"]], Vector2(16, 118), 16, Color(0.9, 0.82, 0.65))
 		var r0: Dictionary = hd["runes"][0]
 		var r1: Dictionary = hd["runes"][1]
-		var desc := _label(card, "• %s: %s\n\n• %s: %s" % [r0["name"], r0["desc"], r1["name"], r1["desc"]], Vector2(16, 150), 14, Color(0.84, 0.86, 0.9))
+		var desc := _label(card, "- %s: %s\n\n- %s: %s" % [r0["name"], r0["desc"], r1["name"], r1["desc"]], Vector2(16, 150), 14, Color(0.84, 0.86, 0.9))
 		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		desc.custom_minimum_size = Vector2(cw - 32, 156)
 		desc.size = Vector2(cw - 32, 156)
 
 	# Long-press contextual help tooltip panel.
-	help_panel = _panel(self, Vector2(40, 200), Vector2(420, 148), Color(0.08, 0.06, 0.12, 0.96), Color(0.95, 0.8, 0.38), 14, 3)
+	help_panel = _panel(tooltip_layer, Vector2(40, 200), Vector2(420, 148), Color(0.08, 0.06, 0.12, 0.97), Color(0.95, 0.8, 0.38), 14, 3)
 	help_panel.visible = false
 	help_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	help_title = _label(help_panel, "", Vector2(16, 12), 19, Color(1, 0.9, 0.55), 4)
@@ -745,12 +779,14 @@ func _show_selector(show_it: bool) -> void:
 func _open_levelup(lvl: int) -> void:
 	pending_levelup = lvl
 	levelup_title.text = "¡Subes a nivel %d!" % lvl
+	levelup_dim.visible = true
 	levelup_panel.visible = true
 
 
 func _apply_levelup(choice: int) -> void:
 	hero_level = pending_levelup
 	pending_levelup = 0
+	levelup_dim.visible = false
 	levelup_panel.visible = false
 	if choice == 0:
 		hp_max += 4
@@ -764,6 +800,7 @@ func _apply_levelup(choice: int) -> void:
 			extra_attack = true
 		_record_roll("Nivel %d (Fuerza): +1 ataque, +2 daño%s." % [hero_level, " y Ataque extra" if hero_level >= 5 else ""])
 	sfx.play_victory()
+	sfx.play_hero_victory()
 	_refresh_header()
 
 
@@ -852,7 +889,7 @@ func _describe_at(pos: Vector2) -> Array[String]:
 		if Rect2(BOARD_X + i * 164.0, RUNES_Y, 152, 72).has_point(pos):
 			if i < 2:
 				var r: Dictionary = Rules.get_hero(hero_id)["runes"][i]
-				return ["Runa: %s (coste %d ◆)" % [r["name"], r["cost"]], r["desc"]]
+				return ["Runa: %s (coste %d mana)" % [r["name"], r["cost"]], r["desc"]]
 			return ["Hueco de runa vacío", "Se desbloquea al subir de nivel en la campaña."]
 	if Rect2(BOARD_X, BOARD_Y, CELL * 8, CELL * 8).has_point(pos):
 		var c := Vector2i(int((pos.x - BOARD_X) / CELL), int((pos.y - BOARD_Y) / CELL))
@@ -893,8 +930,6 @@ func _process(delta: float) -> void:
 		get_viewport().get_texture().get_image().save_png(capture_path)
 		capture_path = ""
 		get_tree().quit()
-	_idle_board()
-
 	if hold_active and not help_shown:
 		hold_timer -= delta
 		if hold_timer <= 0.0:
@@ -905,7 +940,11 @@ func _process(delta: float) -> void:
 
 	if selector_overlay.visible or cosme_panel.visible or log_drawer.visible or levelup_panel.visible:
 		return
+	_idle_board()
 	if busy or celebrating:
+		return
+	if pending_levelup > hero_level and capture_path == "":
+		_open_levelup(pending_levelup)
 		return
 	if dying:
 		death_timer -= delta
@@ -973,6 +1012,8 @@ func _set_selected(c: Vector2i) -> void:
 func _input(event: InputEvent) -> void:
 	if not (event is InputEventMouseButton or event is InputEventMouseMotion):
 		return
+	if event is InputEventMouseButton and event.pressed:
+		sfx.start_music()
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		var pos: Vector2 = event.position
 		if not event.pressed:
@@ -1022,16 +1063,20 @@ func _input(event: InputEvent) -> void:
 		if Rect2(22, 12, 76, 76).has_point(pos):
 			_show_selector(true)
 			return
-		if Rect2(552, 12, 66, 36).has_point(pos):
+		if Rect2(540, 12, 78, 36).has_point(pos):
 			quiet_mode = not quiet_mode
-			pace_btn.text = "Tranquilo" if quiet_mode else "Reloj"
+			pace_btn.text = "Turnos" if quiet_mode else "Reloj"
 			return
 		if Rect2(618, 12, 86, 34).has_point(pos):
 			auto_play = not auto_play
 			auto_btn.text = "Auto" if auto_play else "Manual"
 			return
+		if Rect2(540, 46, 78, 34).has_point(pos):
+			sfx.next_music()
+			mus_btn.text = "Mus %d" % (sfx.music_idx + 1)
+			return
 		if Rect2(618, 46, 86, 34).has_point(pos):
-			sfx.muted = not sfx.muted
+			sfx.set_muted(not sfx.muted)
 			mute_btn.text = "Mudo" if sfx.muted else "Sfx"
 			return
 		if not dying:
@@ -1693,7 +1738,7 @@ func _gain_xp(amount: int) -> void:
 	var new_lvl := Rules.level_for_xp(xp)
 	_refresh_header()
 	if new_lvl > hero_level and capture_path == "":
-		_open_levelup(new_lvl)
+		pending_levelup = new_lvl
 
 
 func _resolve(kind: String, from: Vector2, extra_gems := 0, impulse := false, forced_crit := false) -> void:
@@ -1819,6 +1864,10 @@ func _hero_attack(from: Vector2, extra_gems := 0, impulse := false, forced_crit 
 	_refresh_header()
 
 	sfx.play_hit(crit)
+	if crit:
+		sfx.play_hero_crit()
+	else:
+		sfx.play_hero_attack()
 	fx.hit_stop([hero.sprite, foe.sprite], 0.1 if crit else 0.06)
 	fx.slash(at, Color(1, 0.45, 0.3) if furia_left > 0 else Color(1, 0.95, 0.75), crit)
 	fx.burst(at, Color(1, 0.85, 0.5), 18 if crit else 12, 320.0)
@@ -1845,6 +1894,7 @@ func _defeat(foe: Combatant) -> void:
 		await get_tree().create_timer(0.25, true, false, true).timeout
 		Engine.time_scale = 1.0
 	foe.play("muerte")
+	sfx.play_enemy_death()
 	var tw := create_tween()
 	tw.tween_interval(0.75)
 	tw.tween_property(foe, "modulate:a", 0.0, 0.35)
@@ -1859,6 +1909,7 @@ func _victory() -> void:
 	celebrating = true
 	_set_busy(true, "¡Victoria!")
 	sfx.play_victory()
+	sfx.play_hero_victory()
 	_record_roll("¡Victoria en la oleada %d!" % wave)
 	hero.play("victoria")
 	fx.exclaim("¡Victoria!", Vector2(W / 2, ARENA_Y + 130), [Color(1, 0.85, 0.3), Color(0.45, 1.0, 0.5), Color(0.6, 0.8, 1.0)])
@@ -1884,6 +1935,8 @@ func _spawn_wave() -> void:
 	_refresh_header()
 	if wave % 3 == 0:
 		fx.exclaim("¡Jefe: Rasca!", Vector2(W / 2, ARENA_Y + 120), [Color(1, 0.45, 0.25), Color(1, 0.85, 0.3)])
+	if not roster.is_empty():
+		sfx.play_enemy_taunt(roster[0])
 
 
 # --- Enemy Actions, Traps, Bombs & Death Saves --------------------------------------------------------------
@@ -1902,6 +1955,7 @@ func _enemy_act(e: Combatant) -> void:
 	dice.position = Vector2((hero.position.x + e.position.x) * 0.5 - Die3D.SIZE * 0.5, ARENA_Y + (H - ARENA_Y) * 0.3)
 	e.play("ataque")
 	sfx.play_dice()
+	sfx.play_enemy_attack()
 	var lunge := create_tween()
 	lunge.tween_property(e.sprite, "position:x", e.sprite.position.x - 60, 0.18).set_ease(Tween.EASE_OUT)
 	lunge.tween_property(e.sprite, "position:x", e.sprite.position.x, 0.3)
@@ -1932,8 +1986,10 @@ func _enemy_act(e: Combatant) -> void:
 		await _tick_bombs()
 		if e.intent == "escarcha" or e.intent == "telarana":
 			_apply_trap(e.intent)
+			sfx.play_enemy_taunt(e.get_meta("enemy_id", "goblin"))
 		elif e.intent == "bomba" and bombs.size() < 2:
 			_place_bomb()
+			sfx.play_enemy_taunt(e.get_meta("enemy_id", "goblin"))
 
 	e.initiative = 0.0
 	await get_tree().create_timer(0.45).timeout
@@ -1942,6 +1998,7 @@ func _enemy_act(e: Combatant) -> void:
 
 func _apply_hero_damage(dmg: int) -> void:
 	sfx.play_hurt()
+	sfx.play_hero_hit()
 	hero.play("golpe")
 	hero.flash(Color(2.2, 0.8, 0.8))
 	fx.shake(arena, 5.0)
@@ -2006,10 +2063,14 @@ func _apply_trap(kind: String) -> void:
 		var bd := Color(0.75, 0.94, 1.0, 0.9) if kind == "escarcha" else Color(0.92, 0.92, 0.96, 0.85)
 		var p := _panel(self, Vector2(BOARD_X, BOARD_Y) + Vector2(pick) * CELL + Vector2(4, 4), Vector2(CELL - 8, CELL - 8), bg, bd, 10, 3)
 		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if kind == "telarana":
-			_label(p, "✕", Vector2(26, 16), 26, Color(1, 1, 1, 0.85), 3)
-		else:
-			_label(p, "❄", Vector2(24, 16), 26, Color(0.85, 0.97, 1.0, 0.9), 3)
+		var tr_rect := TextureRect.new()
+		tr_rect.texture = load("res://assets/ui/trampa_%s.png" % kind)
+		tr_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr_rect.stretch_mode = TextureRect.STRETCH_SCALE
+		tr_rect.position = Vector2(2, 2)
+		tr_rect.size = Vector2(CELL - 12, CELL - 12)
+		tr_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.add_child(tr_rect)
 		traps[pick] = {"kind": kind, "node": p}
 		fx.burst(_cell_centre(pick), bd, 8, 160.0, 0.3)
 
@@ -2059,12 +2120,14 @@ func _run_death_save() -> void:
 			_revive_hero(1)
 		elif death_failures >= 3:
 			sfx.play_defeat()
+			cosme_dim.visible = true
 			cosme_panel.visible = true
 	death_timer = 4.0
 	_set_busy(false)
 
 
 func _retry_combat() -> void:
+	cosme_dim.visible = false
 	cosme_panel.visible = false
 	dying = false
 	arena_dim.visible = false

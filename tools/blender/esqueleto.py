@@ -738,12 +738,14 @@ for name, poses in POSES.items():
     mat_nt = bpy.data.materials["toon"].node_tree
     if mat_nt.animation_data:
         mat_nt.animation_data.action = None
+    escala_tiempo = 2 if name == "ataque" else 1
     for entry in poses:
         frame, pose, blink = entry[:3]
+        frame = 1 + (frame - 1) * escala_tiempo
         rest()
         pose()
         key(frame, blink, entry[3] if len(entry) > 3 else 1.0, entry[4] if len(entry) > 4 else 1.0)
-    last = poses[-1][0]
+    last = 1 + (poses[-1][0] - 1) * escala_tiempo
     loop = name.startswith("reposo")
     end = last - 1 if loop else last        # a loop does not repeat its first frame
     os.makedirs(os.path.join(FRAMES, name), exist_ok=True)
