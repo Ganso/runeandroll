@@ -148,3 +148,11 @@ func play_victory() -> void:
 
 func play_defeat() -> void:
 	_play_asset("m3_derrota.wav", "defeat", func(): return _tone(260.0, 130.0, 0.4, "sine", 0.28), -5.0)
+
+
+func play_shuffle() -> void:
+	_play_asset("m3_baraja.wav", "shuffle", func(): return _tone(300.0, 620.0, 0.25, "noise", 0.22), -6.0)
+
+
+func play_bomb() -> void:
+	_play_asset("m3_burbuja.wav", "bomb", func(): return _tone(140.0, 55.0, 0.3, "square", 0.38), -4.0)
