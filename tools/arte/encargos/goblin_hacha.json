@@ -1,0 +1,33 @@
+[
+ {
+  "name": "goblin2_frente_a",
+  "seed": 71,
+  "w": 768,
+  "h": 1344,
+  "prompt": "A small skinny comic goblin warrior, an enemy of a cheerful fantasy game, seen from the front, looking straight at the camera, standing straight in a relaxed A-pose, thin arms slightly away from the body, empty open hands, feet apart, whole body visible from head to feet, centered. Big head, huge long pointy ears sticking out sideways, big crooked nose, wide sneaky grin with a few sharp teeth, big yellow eyes, olive green skin, bald with three black hairs. Wears only a ragged sack-cloth tunic tied with a rope, a dented iron pot helmet, and a patched little leather shoulder pad on one side. Bare knobbly feet. Nothing on the back, no fur, no straps, no braids, no beard. Rendered as a 3D character from a modern animated feature film: smooth matte materials, soft even studio lighting, appealing stylized proportions, no outlines. Plain pure white background, no floor shadow, no text."
+ },
+ {
+  "name": "goblin2_frente_b",
+  "seed": 72,
+  "w": 768,
+  "h": 1344,
+  "prompt": "A small skinny comic goblin warrior, an enemy of a cheerful fantasy game, seen from the front, looking straight at the camera, standing straight in a relaxed A-pose, thin arms slightly away from the body, empty open hands, feet apart, whole body visible from head to feet, centered. Big head, huge long pointy ears sticking out sideways, big crooked nose, wide sneaky grin with a few sharp teeth, big yellow eyes, olive green skin, bald with three black hairs. Wears only a ragged sack-cloth tunic tied with a rope, a dented iron pot helmet, and a patched little leather shoulder pad on one side. Bare knobbly feet. Nothing on the back, no fur, no straps, no braids, no beard. Rendered as a 3D character from a modern animated feature film: smooth matte materials, soft even studio lighting, appealing stylized proportions, no outlines. Plain pure white background, no floor shadow, no text."
+ },
+ {
+  "name": "goblin2_frente_c",
+  "seed": 73,
+  "w": 768,
+  "h": 1344,
+  "prompt": "A small skinny comic goblin warrior, an enemy of a cheerful fantasy game, seen from the front, looking straight at the camera, standing straight in a relaxed A-pose, thin arms slightly away from the body, empty open hands, feet apart, whole body visible from head to feet, centered. Big head, huge long pointy ears sticking out sideways, big crooked nose, wide sneaky grin with a few sharp teeth, big yellow eyes, olive green skin, bald with three black hairs. Wears only a ragged sack-cloth tunic tied with a rope, a dented iron pot helmet, and a patched little leather shoulder pad on one side. Bare knobbly feet. Nothing on the back, no fur, no straps, no braids, no beard. Rendered as a 3D character from a modern animated feature film: smooth matte materials, soft even studio lighting, appealing stylized proportions, no outlines. Plain pure white background, no floor shadow, no text."
+ },
+ {
+  "name": "hacha_3d",
+  "refs": [
+   "tools/arte/generado/hacha.png"
+  ],
+  "seed": 81,
+  "w": 768,
+  "h": 1344,
+  "prompt": "The same axe of image 1, exactly the same shape, proportions, position and size in the frame, vertical with the head at the top, but rendered as a 3D prop from a modern animated feature film: smooth materials, polished steel head with a bright edge, warm brown wooden haft with leather wraps, soft even studio lighting, no outlines, no ink lines. Plain pure white background, no shadow, no text."
+ }
+]

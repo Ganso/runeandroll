@@ -38,6 +38,13 @@ jugando (la ética de Notrunner).
   mallas. Mientras dure una tanda de arte, no se para ni se descarga de la VRAM.
 - **Blender 4.3** sin ventana (`blender -b -P …`), con EEVEE.
 
+> [!CAUTION]
+> **Nunca solapar una generación en ComfyUI con trabajo pesado de CPU** (rembg, Blender, Godot con xvfb,
+> ffmpeg). El 02-12-2026 a las 23:55 y el 03-12-2026 a las 00:29 el PC **se apagó de golpe** las dos veces al
+> empezar la decodificación VAE mientras otro proceso tenía la CPU al 100 % (probable protección de la fuente;
+> análisis en el NAS, `05-problemas-conocidos.md` §13). Todo en serie; lo pesado de CPU, con
+> `~/.local/bin/carga_segura <comando>`; en sesiones largas, `~/.local/bin/registrar_sensores.py` en marcha.
+
 ## 3. Pipeline de arte (detalle en GDD §9.2 y §9.2b)
 
 ```
