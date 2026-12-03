@@ -64,7 +64,8 @@ func setup(folder: String, anims: Dictionary, height_px: float, enemy: bool, fli
 	sprite.material = _mat
 	add_child(sprite)
 	sprite.frame_changed.connect(_on_frame)
-	sprite.animation_finished.connect(func(): sprite.play("reposo"))
+	# Every one-shot goes back to the idle, except dying: the body stays down.
+	sprite.animation_finished.connect(_on_finished)
 	sprite.play("reposo")
 	sprite.frame = randi() % sprite.sprite_frames.get_frame_count("reposo")
 	if enemy:
@@ -81,6 +82,11 @@ func chest_point() -> Vector2:
 
 func play(anim: String) -> void:
 	sprite.play(anim)
+
+
+func _on_finished() -> void:
+	if sprite.animation != "muerte":
+		sprite.play("reposo")
 
 
 func _on_frame() -> void:

@@ -1,0 +1,134 @@
+{
+ "_nota": "Articulaciones en píxeles de la imagen de entrada frontal (goblin_malla_entrada.png, 1024×1024), medidas sobre su silueta el 03-12-2026. '.R' es la derecha del personaje (izquierda de la imagen, -X).",
+ "imagen": "tools/arte/generado/goblin_malla_entrada.png",
+ "animaciones": "goblin",
+ "mirar": "izquierda",
+ "mano_arma": "L",
+ "pelvis": [
+  512,
+  700
+ ],
+ "espina": [
+  512,
+  590
+ ],
+ "pecho": [
+  512,
+  460
+ ],
+ "cuello": [
+  512,
+  350
+ ],
+ "cabeza": [
+  510,
+  262
+ ],
+ "coronilla": [
+  510,
+  140
+ ],
+ "hombro.R": [
+  442,
+  405
+ ],
+ "codo.R": [
+  392,
+  540
+ ],
+ "muneca.R": [
+  366,
+  625
+ ],
+ "mano.R": [
+  362,
+  700
+ ],
+ "hombro.L": [
+  580,
+  405
+ ],
+ "codo.L": [
+  630,
+  540
+ ],
+ "muneca.L": [
+  655,
+  625
+ ],
+ "mano.L": [
+  662,
+  700
+ ],
+ "cadera.R": [
+  455,
+  748
+ ],
+ "rodilla.R": [
+  447,
+  835
+ ],
+ "tobillo.R": [
+  445,
+  895
+ ],
+ "cadera.L": [
+  570,
+  748
+ ],
+ "rodilla.L": [
+  574,
+  835
+ ],
+ "tobillo.L": [
+  580,
+  895
+ ],
+ "arma": {
+  "malla": "tools/arte/generado/cuchillo_prep.blend",
+  "largo": 0.62,
+  "agarre": 0.18,
+  "agarre_tipo": "a_lo_largo"
+ },
+ "ojos": [
+  {
+   "centro": [
+    470,
+    257
+   ],
+   "radio": [
+    22,
+    16
+   ],
+   "parpado": [
+    470,
+    284
+   ],
+   "pestana": [
+    40,
+    46,
+    26
+   ]
+  },
+  {
+   "centro": [
+    548,
+    258
+   ],
+   "radio": [
+    21,
+    16
+   ],
+   "parpado": [
+    548,
+    285
+   ],
+   "pestana": [
+    40,
+    46,
+    26
+   ]
+  }
+ ],
+ "_ojos": "Centro y radios (px de la imagen de entrada) de cada ojo; 'parpado', el píxel cuyo color toma el párpado cerrado; 'pestana', el color de la línea."
+}

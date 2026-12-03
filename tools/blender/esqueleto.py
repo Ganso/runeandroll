@@ -20,6 +20,11 @@ PREP, SPEC, OUT_BLEND, FRAMES = args[:4]
 K = float(args[4]) if len(args) > 4 else 1.0
 spec = json.load(open(SPEC, encoding="utf-8"))
 ROOTDIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+# The hand that holds the weapon: the one that faces the camera reads better (the goblin, looking left,
+# shows his left side).
+WS = spec.get("mano_arma", "R")
+OS_ = "L" if WS == "R" else "R"
+WSIGN = -1 if WS == "R" else 1          # Y rotation sign that opens that arm outwards
 
 bpy.ops.wm.open_mainfile(filepath=os.path.abspath(PREP))
 body = bpy.data.objects["personaje"]
@@ -157,17 +162,21 @@ if "arma" in spec:
     weapon.name = "arma"
     weapon.rotation_mode = "XYZ"
     scale = w["largo"] / 2.0                     # preparar.py makes everything 2 units tall
-    grip = (J["muneca.R"] + J["mano.R"]) / 2
+    grip = (J["muneca." + WS] + J["mano." + WS]) / 2
     # Handle (the mesh's Z) forward, blade (its X) up and down: in the swing plane, edge leading.
     # Columns: the mesh's X (the big crescent, the edge) → down at rest, which in the guard and the swing
     # is the front; Y → +X; Z (the handle) → the front. With X up the edge faced backwards (usuario,
     # 02-12-2026: «El filo del hacha está al revés, mirando hacia atrás»).
     rot = Matrix(((0, 1, 0), (0, 0, -1), (-1, 0, 0))).to_4x4()
+    if w.get("agarre_tipo") == "a_lo_largo":
+        # A knife: along the hand, point down at rest, so a straight arm thrusts it forward; the edge (the
+        # mesh's X) towards the front.
+        rot = Matrix(((0, -1, 0), (-1, 0, 0), (0, 0, -1))).to_4x4()
     m = Matrix.Translation(grip) @ rot @ Matrix.Translation((0, 0, -w["agarre"] * w["largo"])) @ Matrix.Scale(scale, 4)
     bpy.context.view_layer.update()
     weapon.parent = arm
     weapon.parent_type = "BONE"
-    weapon.parent_bone = "mano.R"
+    weapon.parent_bone = "mano." + WS
     bpy.context.view_layer.update()
     weapon.matrix_world = m
 
@@ -346,15 +355,16 @@ def key(frame, blink=None, ik=1.0):
         node.inputs["Factor"].keyframe_insert("default_value", frame=frame)
 
 
-def idle(blinks=None):
+def idle(blinks=None, stance=None, bounces=1):
     """One slow sink into the knees per loop (16 frames), breathing with it: grounded, ready."""
     out = []
     for f in range(1, 18, 2):
         t = (f - 1) / 16.0
-        bounce = 0.5 - 0.5 * math.cos(2 * math.pi * t)
+        bounce = 0.5 - 0.5 * math.cos(2 * math.pi * bounces * t)
         breath = math.cos(2 * math.pi * t)
         sway = math.sin(2 * math.pi * t)
-        out.append((f, (lambda b=bounce, br=breath, sw=sway: ready(b, br, sw)), (blinks or {}).get(f)))
+        st = stance or ready
+        out.append((f, (lambda b=bounce, br=breath, sw=sway, st=st: st(b, br, sw)), (blinks or {}).get(f)))
     return out
 
 
@@ -377,7 +387,7 @@ def lunge(fwd, up, lead, back, arms, fore, wrist, spine, chest, head):
     turn("mano.L", (X, wrist * 0.75))
 
 
-POSES = {
+POSES_BARBARO = {
     "reposo": idle(),
     # Same loop, blinking: the game plays it every few seconds at random, Ulf and the wolf apart.
     "reposo_parpadeo": idle({7: {"ojos": 1.0}, 9: {"ojos": 0.5, "lobo": 1.0}, 11: {"lobo": 0.0}}),
@@ -405,15 +415,95 @@ POSES = {
     ],
 }
 
+
+
+# --- The goblin -----------------------------------------------------------------------------------------
+def ready_goblin(bounce=0.0, breath=0.0, sway=0.0):
+    """A goblin's guard: crouched, jittery, the knife forward in his right hand, the left arm out for
+    balance, head up to look at the hero over his hunch."""
+    move(up=-0.035 - 0.035 * bounce)
+    place("ik_pie.R", Vector((-0.09, 0.05, 0)), -14)
+    place("ik_pie.L", Vector((0.09, -0.05, 0)), 12)
+    turn("pelvis", (Y, 2.0 * sway))
+    turn("espina", (X, 12 + 3 * bounce), (Y, -1.5 * sway))
+    turn("pecho", (X, 4 - 3 * breath))
+    turn("cuello", (X, -6))
+    turn("cabeza", (X, -8 - 2 * breath + 3 * bounce), (Z, 6 * sway))
+    turn("brazo." + WS, (X, -38 - 5 * bounce), (Y, WSIGN * 8))
+    turn("antebrazo." + WS, (X, -50 + 6 * bounce))
+    turn("mano." + WS, (X, -10))
+    turn("brazo." + OS_, (X, -18), (Y, -WSIGN * (28 + 4 * breath)))
+    turn("antebrazo." + OS_, (X, -34 - 6 * bounce))
+
+
+def stab(fwd, up, lead, back, arm, fore, spine, chest, head):
+    lunge(fwd, up, lead, back, -20, -30, 0, spine, chest, head)
+    turn("brazo." + WS, (X, arm), (Y, WSIGN * 6))
+    turn("antebrazo." + WS, (X, fore))
+    turn("mano." + WS, (X, 0))
+    turn("brazo." + OS_, (X, -10), (Y, -WSIGN * 40))
+    turn("antebrazo." + OS_, (X, -20))
+
+
+def fall(back, down, tilt, spine, head, legs, arms):
+    """Falling on his back: the pelvis is the root, so the body tips back about it while it drops."""
+    move(forward=-back, up=-down)
+    turn("pelvis", (X, -tilt))
+    turn("espina", (X, -spine))
+    turn("cabeza", (X, -head))
+    for s, sign in (("R", -1), ("L", 1)):
+        turn("muslo." + s, (X, -legs), (Y, sign * 10))
+        turn("pierna." + s, (X, legs * 0.6))
+        turn("brazo." + s, (X, -arms), (Y, sign * 50))
+        turn("antebrazo." + s, (X, -30))
+
+
+POSES_GOBLIN = {
+    "reposo": idle(stance=ready_goblin, bounces=2),
+    "reposo_parpadeo": idle({7: {"ojos": 1.0}, 9: {"ojos": 0.5}}, stance=ready_goblin, bounces=2),
+    # A hop and a stab: the knife cocks back, he leaps and thrusts on landing, then scuttles back.
+    "ataque": [
+        (1, lambda: ready_goblin(), None, 1.0),
+        (3, lambda: stab(-0.1, -0.06, 6, 4, 15, -110, 2, 0, -6), None, 0.0),
+        (5, lambda: stab(0.25, 0.1, 30, 20, -60, -40, 14, 6, -10), None, 0.0),
+        (6, lambda: stab(0.42, 0.0, 38, 26, -88, -5, 22, 10, -12), None, 0.0),
+        (8, lambda: stab(0.46, -0.04, 40, 28, -92, 0, 24, 10, -12), None, 0.0),
+        (11, lambda: stab(0.2, 0.03, 18, 10, -50, -40, 12, 4, -8), None, 0.0),
+        (14, lambda: ready_goblin(), None, 1.0),
+    ],
+    "golpe": [
+        (1, lambda: ready_goblin(), None),
+        (3, lambda: (ready_goblin(), move(forward=-0.14, up=0.02), turn("espina", (X, -10)), turn("cabeza", (X, -22), (Z, 12)),
+                     turn("brazo." + OS_, (X, -40), (Y, -WSIGN * 50))), {"ojos": 1.0}),
+        (5, lambda: (ready_goblin(0.5), move(forward=-0.08)), {"ojos": 0.0}),
+        (8, lambda: ready_goblin(), None),
+    ],
+    "muerte": [
+        (1, lambda: ready_goblin(), None, 1.0),
+        (3, lambda: fall(0.12, -0.04, 10, 18, 25, 10, 60), {"ojos": 1.0}, 0.0),
+        (6, lambda: fall(0.35, 0.35, 55, 25, 20, 40, 120), {"ojos": 1.0}, 0.0),
+        (8, lambda: fall(0.5, 0.62, 82, 10, 5, 70, 150), {"ojos": 1.0}, 0.0),
+        (9, lambda: fall(0.52, 0.56, 80, 12, 8, 66, 145), {"ojos": 1.0}, 0.0),
+        (12, lambda: fall(0.52, 0.62, 84, 10, 4, 72, 155), {"ojos": 1.0}, 0.0),
+    ],
+}
+
+POSES = POSES_GOBLIN if spec.get("animaciones") == "goblin" else POSES_BARBARO
+# The goblin's death is a one-way trip: nothing after it.
 scn = bpy.context.scene
 scn.render.fps = 12
-cam = toon.stage(width=int(900 * K), height=int(900 * K), ortho=2.9, target_z=1.15, cam_x=0.3)
-# 3/4 facing the enemies on the right. Turned the other way the wolf on his left shoulder hid behind
-# his head, so the character is mirrored and turned: the mirror is the design's business, the key light
-# still comes from the left.
-arm.rotation_mode = "XYZ"
-arm.scale = (-1, 1, 1)
-arm.rotation_euler = (0, 0, math.radians(40))
+if spec.get("mirar", "derecha") == "derecha":
+    # 3/4 facing the enemies on the right. Turned the other way the wolf on his left shoulder hid behind
+    # his head, so the hero is mirrored and turned; the key light still comes from the left.
+    cam = toon.stage(width=int(900 * K), height=int(900 * K), ortho=2.9, target_z=1.15, cam_x=0.3)
+    arm.rotation_mode = "XYZ"
+    arm.scale = (-1, 1, 1)
+    arm.rotation_euler = (0, 0, math.radians(40))
+else:
+    # Enemies face the hero, on the left: as modelled, turned the other way, framed so the lunge fits.
+    cam = toon.stage(width=int(900 * K), height=int(900 * K), ortho=2.9, target_z=1.15, cam_x=-0.3)
+    arm.rotation_mode = "XYZ"
+    arm.rotation_euler = (0, 0, math.radians(-40))
 os.makedirs(FRAMES, exist_ok=True)
 ONLY = [a for a in os.environ.get("RR_SOLO", "").split(",") if a]
 for name, poses in POSES.items():

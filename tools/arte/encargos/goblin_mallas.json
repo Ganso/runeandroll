@@ -1,0 +1,46 @@
+[
+ {
+  "name": "goblin_espalda",
+  "refs": [
+   "tools/arte/generado/goblin2_frente_b.png"
+  ],
+  "seed": 91,
+  "w": 768,
+  "h": 1344,
+  "prompt": "The same goblin of image 1, exactly the same body, clothes, helmet and colors, now seen from behind: back view, standing in the same relaxed A-pose, arms slightly away from the body, whole body visible from head to feet, centered. We see the back of the iron pot helmet, the back of his huge ears, the back of the sack-cloth tunic with the rope belt, the leather shoulder pad and his bare heels. Same 3D animated film rendering, no outlines. Plain pure white background, no floor shadow, no text."
+ },
+ {
+  "name": "cuchillo",
+  "seed": 92,
+  "w": 768,
+  "h": 1344,
+  "prompt": "A single rusty curved goblin knife, like a small crude scimitar, standing perfectly vertical with the point at the top, front view, whole knife visible: a notched curved iron blade with rust spots, a crude crossguard made of a bent nail, a handle wrapped in dirty cloth strips, a round iron pommel. Comic and a bit silly. Rendered as a 3D prop from a modern animated feature film: smooth materials, soft even studio lighting, no outlines, no ink lines. Plain pure white background, no shadow, no text."
+ },
+ {
+  "name": "goblin_malla",
+  "tipo": "hy3d",
+  "imagen": "tools/arte/generado/goblin2_frente_b.png",
+  "seed": 7,
+  "steps": 30,
+  "cfg": 5.0,
+  "octree": 256
+ },
+ {
+  "name": "hacha3d_malla",
+  "tipo": "hy3d",
+  "imagen": "tools/arte/generado/hacha_3d.png",
+  "seed": 3,
+  "steps": 30,
+  "cfg": 5.0,
+  "octree": 256
+ },
+ {
+  "name": "cuchillo_malla",
+  "tipo": "hy3d",
+  "imagen": "tools/arte/generado/cuchillo.png",
+  "seed": 5,
+  "steps": 30,
+  "cfg": 5.0,
+  "octree": 256
+ }
+]

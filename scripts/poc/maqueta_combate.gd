@@ -7,6 +7,7 @@ extends Node2D
 #   godot --path . -- [--enemigos=1..4] [--captura=<png> --segundos=<s>] [--semilla=<n>]
 
 const W := 720.0
+const SHINE := preload("res://shaders/brillo_gema.gdshader")
 const HEADER := 96.0
 const CELL := 80.0
 const BOARD_Y := 112.0
@@ -57,6 +58,7 @@ var clock := 0.0
 var capture_path := ""
 var capture_at := 0.0
 var n_enemies := 3
+var next_shine := 1.0
 
 
 func _ready() -> void:
@@ -85,6 +87,17 @@ func _ready() -> void:
 	_build_header()
 	fx = Fx.new()
 	add_child(fx)
+	# The bloom pass, over everything: a copy of the screen and a full-screen rect that adds the halo.
+	var copy := BackBufferCopy.new()
+	copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	add_child(copy)
+	var bloom := ColorRect.new()
+	bloom.size = Vector2(W, H)
+	bloom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bm := ShaderMaterial.new()
+	bm.shader = load("res://shaders/brillo_pantalla.gdshader")
+	bloom.material = bm
+	add_child(bloom)
 
 
 # --- Building -----------------------------------------------------------------------------------------------
@@ -179,7 +192,9 @@ func _build_arena() -> void:
 		e.position = pos
 		var h := hero_h * 0.62 * k
 		if have_goblin:
-			e.setup(gob, {"reposo": true, "ataque": false, "golpe": false}, h, true)
+			e.setup(gob, {"reposo": true, "reposo_parpadeo": false, "ataque": false, "golpe": false, "muerte": false}, h, true)
+			e.impact_frame = {"ataque": 5}
+			e.sprite.animation_looped.connect(_on_enemy_looped.bind(e))
 		else:
 			# Until the goblin comes out of the pipeline: Ulf, turned and tinted, holds the slot.
 			e.setup("res://assets/personajes/ulf", {"reposo": true, "ataque": false, "golpe": false}, h, true, true)
@@ -261,6 +276,9 @@ func _cell_centre(c: Vector2i) -> Vector2:
 func _new_gem(c: Vector2i, kind: String, falling: bool) -> Sprite2D:
 	var s := Sprite2D.new()
 	s.texture = gem_tex[kind]
+	var shine := ShaderMaterial.new()
+	shine.shader = SHINE
+	s.material = shine
 	var base := (CELL - 10) / float(s.texture.get_width())
 	s.set_meta("base", base)
 	s.set_meta("kind", kind)
@@ -378,6 +396,16 @@ func _process(delta: float) -> void:
 
 
 func _idle_board() -> void:
+	# Now and then a gem at random catches the light: a band sweeps across it.
+	next_shine -= get_process_delta_time()
+	if next_shine <= 0.0 and not gems.is_empty():
+		next_shine = rng.randf_range(0.5, 1.4)
+		var keys := gems.keys()
+		var g: Sprite2D = gems[keys[rng.randi() % keys.size()]]
+		if is_instance_valid(g) and g.material:
+			var mat: ShaderMaterial = g.material
+			var tw := create_tween()
+			tw.tween_method(func(v: float): mat.set_shader_parameter("phase", v), -0.3, 1.3, 0.45)
 	# Every gem breathes a little, out of step with its neighbours.
 	var t := Time.get_ticks_msec() * 0.001
 	for c in gems:
@@ -516,13 +544,17 @@ func _defeat(foe: Combatant) -> void:
 		gold += 6
 		_refresh_header())
 	var tw := create_tween()
+	if foe.sprite.sprite_frames.has_animation("muerte"):
+		foe.play("muerte")
+		tw.tween_interval(1.4)
 	tw.tween_property(foe, "modulate:a", 0.0, 0.35)
 	tw.tween_interval(2.0)
 	# The mock-up brings it back so the loop never runs out of goblins.
 	tw.tween_callback(func() -> void:
 		foe.hp = foe.hp_max
 		foe.damage(0)
-		foe.initiative = 0.0)
+		foe.initiative = 0.0
+		foe.play("reposo"))
 	tw.tween_property(foe, "modulate:a", 1.0, 0.4)
 
 
@@ -559,6 +591,11 @@ func _enemy_act(e: Combatant) -> void:
 	e.initiative = 0.0
 	await get_tree().create_timer(0.5).timeout
 	busy = false
+
+
+func _on_enemy_looped(e: Combatant) -> void:
+	if e.sprite.animation == "reposo" and rng.randf() < 0.3:
+		e.play("reposo_parpadeo")
 
 
 func _on_hero_looped() -> void:
