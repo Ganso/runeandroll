@@ -638,11 +638,11 @@ POSES_PALADINA = {
     ],
     "golpe": [
         (1, lambda: ready_paladina(), None),
-        (3, lambda: (ready_paladina(), move(forward=-0.08, up=-0.11), turn("espina", (X, 12)), turn("pecho", (X, 6)),
-                     turn("cabeza", (X, 10)), arms((-18, 18, -50, 10), (-88, -12, -45, 35))), {"ojos": 1.0}),
-        (5, lambda: (ready_paladina(0.8), move(forward=-0.04, up=-0.06), turn("espina", (X, 6)),
-                     arms(None, (-72, -4, -55, 20))), {"ojos": 0.0}),
-        (8, lambda: ready_paladina(), None),
+        (3, lambda: (ready_paladina(), move(forward=-0.06, up=-0.06), turn("espina", (X, 8)), turn("pecho", (X, 4)),
+                     turn("cabeza", (X, 6)), arms((-18, 18, -50, 10), (-112, -28, -32, 18))), {"ojos": 1.0}),
+        (7, lambda: (ready_paladina(0.4), move(forward=-0.04, up=-0.04), turn("espina", (X, 6)),
+                     arms((-18, 18, -50, 10), (-104, -24, -36, 15))), {"ojos": 0.0}),
+        (12, lambda: ready_paladina(), None),
     ],
     "victoria": [
         (1, lambda: ready_paladina(), None, 1.0),

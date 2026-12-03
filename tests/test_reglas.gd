@@ -18,6 +18,7 @@ func _init() -> void:
 	_test_enemy_attack_and_arcane_shield()
 	_test_heal_and_death_save()
 	_test_progression_and_enemies()
+	_test_balance_ttk()
 	if failures > 0:
 		print("TESTS FAILED: %d" % failures)
 		quit(1)
@@ -49,7 +50,7 @@ func _test_hero_attack_variants() -> void:
 	rng.seed = 77
 	var crit_res := Rules.resolve_hero_attack(rng, "hildur", 25, 0, {"forced_crit": true, "castigo": true})
 	_check(crit_res["hit"] and crit_res["crit"], "forced crit always hits")
-	_check(crit_res["damage"] >= 2 + 3 + 4, "crit smite rolls 2d8 + 4d8 + 3")
+	_check(crit_res["damage"] >= 2 + 2 + 2, "crit smite rolls 2d6 + 2d8 + 2")
 
 	var adv_rng := RandomNumberGenerator.new()
 	adv_rng.seed = 99
@@ -113,8 +114,26 @@ func _test_progression_and_enemies() -> void:
 	var brng := RandomNumberGenerator.new()
 	brng.seed = 12
 	var b := Rules.resolve_bomb_damage(brng)
-	_check(b["damage"] >= 2 and b["damage"] <= 12, "bomb deals 2d6 damage")
+	_check(b["damage"] >= 3 and b["damage"] <= 8, "bomb deals 1d6+2 damage")
 	var arng := RandomNumberGenerator.new()
 	arng.seed = 33
 	var boosted := Rules.resolve_hero_attack(arng, "ulf", 5, 0, {"forced_crit": true, "bonus_atk": 2, "bonus_dmg": 4})
-	_check(boosted["damage"] >= 9, "bonus_dmg adds to hero attack")
+	_check(boosted["damage"] >= 8, "level bonus applies to damage")
+
+
+func _test_balance_ttk() -> void:
+	var goblin_hp := float(Rules.get_enemy("goblin")["hp"])
+	var rasca_hp := float(Rules.get_enemy("rasca")["hp"])
+	for hid in ["ulf", "hildur", "theobald", "elowen"]:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 100
+		var total_dmg := 0.0
+		var hits := 0
+		for i in 200:
+			var r := Rules.resolve_hero_attack(rng, hid, 13, 0, {})
+			if r["hit"]:
+				total_dmg += float(r["damage"])
+				hits += 1
+		var avg_hit := total_dmg / maxf(1.0, float(hits))
+		_check(avg_hit < goblin_hp * 0.55, "%s avg hit %.2f < 55%% goblin HP" % [hid, avg_hit])
+		_check(avg_hit < rasca_hp * 0.20, "%s avg hit %.2f < 20%% rasca HP" % [hid, avg_hit])

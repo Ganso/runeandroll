@@ -430,7 +430,7 @@ func _build_arena() -> void:
 	rib.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	log_label = _label(rib, "Pulsa para ver registro · Mantén apretado para ayuda", Vector2(14, 7), 17, Color(0.14, 0.09, 0.06))
 	wave_label = _label(hud_layer, "Nv. 1 · Ol. 1 · PX 0", Vector2(16, H - 30), 16, Color(1, 1, 1, 0.9), 4)
-	_label(hud_layer, "Rune & Roll · 0.4", Vector2(W - 160, H - 30), 15, Color(1, 1, 1, 0.75), 3)
+	_label(hud_layer, "Rune & Roll · 0.4.1", Vector2(W - 160, H - 30), 15, Color(1, 1, 1, 0.75), 3)
 
 	guard_bubble = Sprite2D.new()
 	var bg2 := Gradient.new()
@@ -469,7 +469,7 @@ func _configure_enemy(idx: int, eid: String) -> void:
 		e.plate_lift = 0.0
 	e.set_meta("enemy_id", eid)
 	e.intent = ed["intent"]
-	e.hp_max = int(ed["hp"]) + maxi(0, (wave - 1) / 3) * 3
+	e.hp_max = int(ed["hp"]) + maxi(0, (wave - 1) / 3) * 4
 	e.hp = e.hp_max
 	e.modulate.a = 1.0
 	if e.has_meta("shadow"):
@@ -788,7 +788,7 @@ func _build_overlays() -> void:
 	var opt_b := _panel(levelup_panel, Vector2(24, 228), Vector2(W - 120, 106), Color(0.18, 0.12, 0.2), Color(0.95, 0.55, 0.35), 14, 2)
 	var lb := _label(opt_b, "Fuerza", Vector2(20, 14), 22, Color(1.0, 0.72, 0.45), 4)
 	lb.add_theme_font_override("font", serif)
-	_label(opt_b, "+1 al ataque y +2 al daño (en nivel 5: Ataque extra).", Vector2(20, 52), 17, Color(0.92, 0.92, 0.95))
+	_label(opt_b, "+1 al ataque y +1 al daño (en nivel 5: Ataque extra).", Vector2(20, 52), 17, Color(0.92, 0.92, 0.95))
 
 	# Hero selector overlay.
 	selector_overlay = _panel(overlay_layer, Vector2(18, 104), Vector2(W - 36, H - 128), Color(0.09, 0.07, 0.13, 0.96), Color(0.85, 0.68, 0.34), 20, 3)
@@ -916,10 +916,10 @@ func _apply_levelup(choice: int) -> void:
 		_record_roll("Nivel %d (Temple): +4 PG máx., cura completa y +1 CA." % hero_level)
 	else:
 		bonus_atk += 1
-		bonus_dmg += 2
+		bonus_dmg += 1
 		if hero_level >= 5:
 			extra_attack = true
-		_record_roll("Nivel %d (Fuerza): +1 ataque, +2 daño%s." % [hero_level, " y Ataque extra" if hero_level >= 5 else ""])
+		_record_roll("Nivel %d (Fuerza): +1 ataque, +1 daño%s." % [hero_level, " y Ataque extra" if hero_level >= 5 else ""])
 	sfx.play_victory()
 	sfx.play_hero_victory()
 	_refresh_header()
@@ -1350,12 +1350,12 @@ func _activate_rune(slot: int, free := false) -> void:
 		"furia":
 			await _cast_furia_fx()
 		"manos":
-			hp = min(hp_max, hp + 5)
+			hp = min(hp_max, hp + 6)
 			_refresh_header()
 			sfx.play_heal()
 			fx.burst(hero.chest_point(), COLOURS["pocion"], 22, 240.0)
-			fx.number("+5", hero.head_point() + Vector2(0, -20), Color(0.45, 1.0, 0.5))
-			_record_roll("Imposición de manos: +5 PG")
+			fx.number("+6", hero.head_point() + Vector2(0, -20), Color(0.45, 1.0, 0.5))
+			_record_roll("Imposición de manos: +6 PG")
 			await get_tree().create_timer(0.45).timeout
 		"proyectil":
 			var foe := _alive_target()
@@ -1364,7 +1364,7 @@ func _activate_rune(slot: int, free := false) -> void:
 				var total := 0
 				var darts: Array[int] = []
 				for d in 3:
-					var dmg := rng.randi_range(1, 4) + 1
+					var dmg := rng.randi_range(1, 2) + 1
 					total += dmg
 					darts.append(dmg)
 					fx.motes(hero.chest_point() + Vector2(30, -30), foe.chest_point(), Color(0.68, 0.45, 1.0), 6)
@@ -1383,7 +1383,7 @@ func _activate_rune(slot: int, free := false) -> void:
 				marked_enemy = foe
 				mark_left = 3
 				fx.burst(foe.chest_point(), Color(0.4, 0.9, 0.45), 18, 220.0)
-				_record_roll("Presa marcada sobre %s (+1d6 durante 3 golpes)" % Rules.get_enemy(foe.get_meta("enemy_id", "goblin"))["name"])
+				_record_roll("Presa marcada sobre %s (+1d4 durante 3 golpes)" % Rules.get_enemy(foe.get_meta("enemy_id", "goblin"))["name"])
 				await get_tree().create_timer(0.35).timeout
 		"espinas":
 			hero.play("ataque")
@@ -1391,7 +1391,7 @@ func _activate_rune(slot: int, free := false) -> void:
 			var hits := 0
 			for e in enemies:
 				if e.hp > 0:
-					var dmg := rng.randi_range(1, 6) + 2
+					var dmg := rng.randi_range(1, 4) + 1
 					hits += dmg
 					fx.burst(e.chest_point(), Color(0.4, 0.85, 0.35), 14, 220.0)
 					e.flash()
@@ -1399,7 +1399,7 @@ func _activate_rune(slot: int, free := false) -> void:
 					e.damage(dmg)
 					fx.number(str(dmg), e.head_point(), Color(0.55, 0.95, 0.45))
 			sfx.play_hit(false)
-			_record_roll("Lluvia de espinas: 1d6+2 a cada enemigo (%d total)" % hits)
+			_record_roll("Lluvia de espinas: 1d4+1 a cada enemigo (%d total)" % hits)
 			await get_tree().create_timer(0.35).timeout
 			for e in enemies:
 				if e.hp == 0 and e.modulate.a > 0.5:
@@ -2148,8 +2148,14 @@ func _enemy_act(e: Combatant) -> void:
 		fx.burst(hero.chest_point(), Color(0.68, 0.45, 1.0), 22, 260.0)
 		fx.number("Escudo!", hero.head_point(), Color(0.75, 0.55, 1.0))
 	elif not res["hit"]:
-		sfx.play_miss()
-		fx.number("falla", hero.head_point(), Color(0.7, 0.85, 1.0))
+		if hero_id == "hildur":
+			hero.play("golpe")
+			sfx.play_shield()
+			fx.burst(hero.chest_point(), Color(0.85, 0.92, 1.0), 16, 220.0)
+			fx.number("¡Bloqueo!", hero.head_point(), Color(0.85, 0.92, 1.0))
+		else:
+			sfx.play_miss()
+			fx.number("falla", hero.head_point(), Color(0.7, 0.85, 1.0))
 	else:
 		_apply_hero_damage(int(res["damage"]))
 
@@ -2171,6 +2177,8 @@ func _apply_hero_damage(dmg: int) -> void:
 	sfx.play_hurt()
 	sfx.play_hero_hit()
 	hero.play("golpe")
+	if hero_id == "hildur":
+		fx.burst(hero.chest_point(), Color(0.95, 0.9, 0.7), 12, 200.0)
 	hero.flash(Color(2.2, 0.8, 0.8))
 	fx.shake(arena, 5.0)
 	var rem := dmg

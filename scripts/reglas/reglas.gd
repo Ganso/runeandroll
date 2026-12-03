@@ -7,12 +7,12 @@ const HEROES := {
 	"ulf": {
 		"name": "Ulf",
 		"class_name": "Bárbaro",
-		"hp": 14,
+		"hp": 20,
 		"ac": 13,
-		"attack_bonus": 5,
+		"attack_bonus": 4,
 		"dmg_count": 1,
-		"dmg_sides": 12,
-		"dmg_bonus": 3,
+		"dmg_sides": 8,
+		"dmg_bonus": 2,
 		"hit_die": 12,
 		"con_mod": 2,
 		"max_mana": 10,
@@ -24,52 +24,52 @@ const HEROES := {
 	"hildur": {
 		"name": "Hildur",
 		"class_name": "Paladina",
-		"hp": 12,
-		"ac": 18,
-		"attack_bonus": 5,
+		"hp": 18,
+		"ac": 16,
+		"attack_bonus": 4,
 		"dmg_count": 1,
-		"dmg_sides": 8,
-		"dmg_bonus": 3,
+		"dmg_sides": 6,
+		"dmg_bonus": 2,
 		"hit_die": 10,
 		"con_mod": 2,
 		"max_mana": 10,
 		"runes": [
-			{"id": "manos", "name": "Manos", "cost": 3, "type": "active", "desc": "Imposición de manos: cura 5 PG al instante"},
-			{"id": "castigo", "name": "Castigo", "cost": 2, "type": "charge", "desc": "El siguiente impacto suma 2d8 (4d8 en crítico)"},
+			{"id": "manos", "name": "Manos", "cost": 3, "type": "active", "desc": "Imposición de manos: cura 6 PG al instante"},
+			{"id": "castigo", "name": "Castigo", "cost": 2, "type": "charge", "desc": "El siguiente impacto suma 1d8 (2d8 en crítico)"},
 		],
 	},
 	"theobald": {
 		"name": "Theobald",
 		"class_name": "Mago",
-		"hp": 8,
+		"hp": 14,
 		"ac": 12,
-		"attack_bonus": 5,
+		"attack_bonus": 4,
 		"dmg_count": 1,
-		"dmg_sides": 10,
-		"dmg_bonus": 0,
+		"dmg_sides": 6,
+		"dmg_bonus": 1,
 		"hit_die": 6,
 		"con_mod": 2,
 		"max_mana": 12,
 		"runes": [
-			{"id": "proyectil", "name": "Proyectil", "cost": 2, "type": "active", "desc": "3 dardos mágicos de 1d4+1 que nunca fallan"},
+			{"id": "proyectil", "name": "Proyectil", "cost": 2, "type": "active", "desc": "3 dardos mágicos de 1d2+1 que nunca fallan"},
 			{"id": "escudo_arcano", "name": "Escudo", "cost": 1, "type": "reaction", "desc": "Reacción automática (+5 CA) ante un golpe que iba a acertar"},
 		],
 	},
 	"elowen": {
 		"name": "Elowen",
 		"class_name": "Exploradora",
-		"hp": 11,
-		"ac": 15,
-		"attack_bonus": 5,
+		"hp": 16,
+		"ac": 14,
+		"attack_bonus": 4,
 		"dmg_count": 1,
-		"dmg_sides": 8,
-		"dmg_bonus": 3,
+		"dmg_sides": 6,
+		"dmg_bonus": 2,
 		"hit_die": 10,
 		"con_mod": 1,
 		"max_mana": 10,
 		"runes": [
-			{"id": "presa", "name": "Presa", "cost": 2, "type": "active", "desc": "Marca al objetivo: +1d6 de daño durante 3 golpes"},
-			{"id": "espinas", "name": "Espinas", "cost": 3, "type": "active", "desc": "Lluvia de espinas: 1d6+2 a todos los enemigos"},
+			{"id": "presa", "name": "Presa", "cost": 2, "type": "active", "desc": "Marca al objetivo: +1d4 de daño durante 3 golpes"},
+			{"id": "espinas", "name": "Espinas", "cost": 3, "type": "active", "desc": "Lluvia de espinas: 1d4+1 a todos los enemigos"},
 		],
 	},
 }
@@ -80,21 +80,21 @@ const LEVEL_XP := [0, 0, 100, 250, 450, 700]
 const ENEMIES := {
 	"goblin": {
 		"name": "Goblin",
-		"hp": 7,
+		"hp": 16,
 		"ac": 13,
 		"atk": 4,
-		"dmg_sides": 6,
+		"dmg_sides": 4,
 		"dmg_bonus": 1,
 		"intent": "ataque",
 		"xp": 50,
 		"gold": 6,
 		"scale": 1.0,
 		"tint": Color(1.0, 1.0, 1.0),
-		"desc": "Saqueador de Musgoviejo. Ataca con cimitarra (d20+4, 1d6+1).",
+		"desc": "Saqueador de Musgoviejo. Ataca con cimitarra (d20+4, 1d4+1).",
 	},
 	"chaman": {
 		"name": "Chamán",
-		"hp": 9,
+		"hp": 18,
 		"ac": 12,
 		"atk": 4,
 		"dmg_sides": 4,
@@ -108,10 +108,10 @@ const ENEMIES := {
 	},
 	"trampero": {
 		"name": "Trampero",
-		"hp": 8,
-		"ac": 14,
+		"hp": 17,
+		"ac": 13,
 		"atk": 4,
-		"dmg_sides": 6,
+		"dmg_sides": 4,
 		"dmg_bonus": 1,
 		"intent": "telarana",
 		"xp": 60,
@@ -122,31 +122,31 @@ const ENEMIES := {
 	},
 	"artificiero": {
 		"name": "Artificiero",
-		"hp": 9,
+		"hp": 20,
 		"ac": 13,
 		"atk": 4,
-		"dmg_sides": 6,
+		"dmg_sides": 4,
 		"dmg_bonus": 1,
 		"intent": "bomba",
 		"xp": 70,
 		"gold": 10,
 		"scale": 1.0,
 		"tint": Color(1.16, 0.88, 0.78),
-		"desc": "Kobold artificiero. Coloca bombas con mecha de 3 asaltos (2d6).",
+		"desc": "Kobold artificiero. Coloca bombas con mecha de 3 asaltos (1d6+2).",
 	},
 	"rasca": {
 		"name": "Rasca (Jefe)",
-		"hp": 28,
-		"ac": 15,
-		"atk": 6,
-		"dmg_sides": 8,
-		"dmg_bonus": 3,
+		"hp": 58,
+		"ac": 14,
+		"atk": 5,
+		"dmg_sides": 6,
+		"dmg_bonus": 2,
 		"intent": "bomba",
 		"xp": 150,
 		"gold": 40,
 		"scale": 1.32,
 		"tint": Color(1.22, 0.84, 0.7),
-		"desc": "Jefe orco de la mazmorra. Lanza bombas y golpea con su garrote.",
+		"desc": "Jefe orco de la mazmorra. Lanza bombas y golpea con su garrote (1d6+2).",
 	},
 }
 
@@ -218,22 +218,23 @@ static func resolve_hero_attack(
 	var dmg_parts: Array[String] = []
 	if hit:
 		var dice_mult := 2 if crit else 1
+		var gem_bonus := mini(extra_gems, 3)
 		var base_roll := roll_dice(rng, h["dmg_count"] * dice_mult, h["dmg_sides"])
-		dmg = base_roll["total"] + h["dmg_bonus"] + bonus_dmg + extra_gems
+		dmg = base_roll["total"] + h["dmg_bonus"] + bonus_dmg + gem_bonus
 		dmg_parts.append("%dd%d (%d) + %d" % [h["dmg_count"] * dice_mult, h["dmg_sides"], base_roll["total"], int(h["dmg_bonus"]) + bonus_dmg])
-		if extra_gems > 0:
-			dmg_parts.append("+%d gemas" % extra_gems)
+		if gem_bonus > 0:
+			dmg_parts.append("+%d gemas" % gem_bonus)
 		if furia:
 			dmg += 2
 			dmg_parts.append("+2 Furia")
 		if castigo:
-			var smite_roll := roll_dice(rng, 2 * dice_mult, 8)
+			var smite_roll := roll_dice(rng, 1 * dice_mult, 8)
 			dmg += smite_roll["total"]
-			dmg_parts.append("+%dd8 (%d) Castigo" % [2 * dice_mult, smite_roll["total"]])
+			dmg_parts.append("+%dd8 (%d) Castigo" % [1 * dice_mult, smite_roll["total"]])
 		if presa:
-			var mark_roll := roll_dice(rng, 1 * dice_mult, 6)
+			var mark_roll := roll_dice(rng, 1 * dice_mult, 4)
 			dmg += mark_roll["total"]
-			dmg_parts.append("+%dd6 (%d) Presa" % [1 * dice_mult, mark_roll["total"]])
+			dmg_parts.append("+%dd4 (%d) Presa" % [1 * dice_mult, mark_roll["total"]])
 
 	var roll_txt := ""
 	if forced_crit:
@@ -378,9 +379,10 @@ static func resolve_death_save(rng: RandomNumberGenerator) -> Dictionary:
 
 
 static func resolve_bomb_damage(rng: RandomNumberGenerator) -> Dictionary:
-	var r := roll_dice(rng, 2, 6)
+	var r := roll_dice(rng, 1, 6)
+	var total: int = int(r["total"]) + 2
 	return {
-		"damage": r["total"],
+		"damage": total,
 		"rolls": r["rolls"],
-		"formula": "Bomba: ¡estalla! 2d6 (%s) = %d daño" % [str(r["rolls"]), r["total"]],
+		"formula": "Bomba: ¡estalla! 1d6+2 (%s) = %d daño" % [str(r["rolls"]), total],
 	}
