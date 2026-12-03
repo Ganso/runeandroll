@@ -206,7 +206,7 @@ if "magia_mano" in spec:
     mem.inputs["Color"].default_value = (1.0, 0.68, 0.18, 1.0)
     mem.inputs["Strength"].default_value = 2.6
     mnt.links.new(mem.outputs["Emission"], mout.inputs["Surface"])
-    palm = J["muneca." + mside].lerp(J["mano." + mside], 0.78) + Vector((-0.095 if mside == "L" else 0.095, -0.025, 0.015))
+    palm = J["muneca." + mside].lerp(J["mano." + mside], 0.95) + Vector((-0.08 if mside == "L" else 0.08, -0.055, -0.02))
     specs = [("magia_centro", 0.036, Vector((0, 0, 0)), 0.0)]
     for k in range(3):
         ang = k * 2 * math.pi / 3
@@ -609,12 +609,12 @@ def ready_paladina(bounce=0.0, breath=0.0, sway=0.0):
     arms((-28 - 3 * bounce, 12, -72, 25), (-48, 18, -62, 0))
 
 
-# Theobald: the staff upright at his side, the other palm turned upward with a subtle magic glow.
+# Theobald: the staff upright at his side, the other palm turned horizontal upward with a subtle magic glow.
 def ready_mago(bounce=0.0, breath=0.0, sway=0.0):
     base_stance(bounce, breath, sway, sink=0.01, feet=0.07)
-    arms((-16, 10, -58 + 4 * breath, 0), (-30 - 3 * breath, 18, -54, 0))
-    turn("antebrazo." + OS_, (X, -54), (Y, -40))
-    turn("mano." + OS_, (X, 12), (Y, -50))
+    arms((-16, 10, -58 + 4 * breath, 0), (-30 - 3 * breath, 18, -58, 0))
+    turn("antebrazo." + OS_, (Z, 45), (X, -58))
+    turn("mano." + OS_, (Z, 45), (X, -10))
 
 
 # Elowen: the bow low and diagonal in her weapon hand, the drawing hand relaxed by the quiver.

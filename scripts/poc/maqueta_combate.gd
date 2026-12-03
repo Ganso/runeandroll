@@ -44,9 +44,18 @@ var gems := {}
 var gem_tex := {}
 var log_label: Label
 const HERO_HP := {"ulf": 14, "hildur": 12, "theobald": 8, "elowen": 11}
+const HERO_ORDER := ["ulf", "hildur", "theobald", "elowen"]
 var hero_id := "ulf"
 var hp := 14
 var hp_max := 14
+var auto_play := false
+var selected := Vector2i(-1, -1)
+var sel_box: Panel
+var drag_from := Vector2i(-1, -1)
+var drag_start := Vector2.ZERO
+var portrait_rect: TextureRect
+var auto_label: Label
+var hero_h := 320.0
 var mana := 1
 var gold := 37
 var guard := 0
@@ -90,6 +99,7 @@ func _ready() -> void:
 				hero_id = candidate
 	hp_max = HERO_HP[hero_id]
 	hp = hp_max
+	auto_play = capture_path != ""
 	rng.seed = seed
 	seed(seed)
 	H = get_viewport_rect().size.y
@@ -205,7 +215,7 @@ func _build_arena() -> void:
 		arena.add_child(r)
 	var A := H - ARENA_Y
 	var ground := H - 56.0
-	var hero_h := minf(A * 0.62, HERO_MAX)
+	hero_h = minf(A * 0.62, HERO_MAX)
 	_shadow(Vector2(205, ground), hero_h * 0.42)
 	hero = Combatant.new()
 	arena.add_child(hero)
@@ -321,7 +331,14 @@ func _build_board() -> void:
 			add_child(cell)
 	for r in 8:
 		for c in 8:
-			_new_gem(Vector2i(c, r), _random_kind(), false)
+			var kind := _random_kind()
+			while (c >= 2 and gems[Vector2i(c - 1, r)].get_meta("kind") == kind and gems[Vector2i(c - 2, r)].get_meta("kind") == kind) \
+					or (r >= 2 and gems[Vector2i(c, r - 1)].get_meta("kind") == kind and gems[Vector2i(c, r - 2)].get_meta("kind") == kind):
+				kind = _random_kind()
+			_new_gem(Vector2i(c, r), kind, false)
+	sel_box = _panel(self, Vector2.ZERO, Vector2(CELL - 6, CELL - 6), Color(1, 0.9, 0.4, 0.14), Color(1, 0.88, 0.35), 10, 3)
+	sel_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sel_box.visible = false
 	# The carved oak frame over the board's edge (assets/ui/marco_tablero.png, a nine-patch).
 	var frame := NinePatchRect.new()
 	frame.texture = load("res://assets/ui/marco_tablero.png")
@@ -414,13 +431,13 @@ func _build_header() -> void:
 	plank.size = Vector2(W - 12, 92)
 	add_child(plank)
 	var ring := _panel(self, Vector2(22, 12), Vector2(76, 76), Color(0.9, 0.45, 0.2), Color(0.06, 0.04, 0.07), 38, 3)
-	var portrait := TextureRect.new()
-	portrait.texture = load("res://assets/ui/retrato_%s.png" % hero_id)
-	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	portrait.position = Vector2(4, 4)
-	portrait.size = Vector2(68, 68)
-	ring.add_child(portrait)
+	portrait_rect = TextureRect.new()
+	portrait_rect.texture = load("res://assets/ui/retrato_%s.png" % hero_id)
+	portrait_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	portrait_rect.position = Vector2(4, 4)
+	portrait_rect.size = Vector2(68, 68)
+	ring.add_child(portrait_rect)
 	_label(self, "♥", Vector2(112, 18), 26, Color(0.95, 0.3, 0.32), 6)
 	var bar_back := ColorRect.new()
 	bar_back.position = Vector2(146, 26)
@@ -450,7 +467,8 @@ func _build_header() -> void:
 	_label(self, "●", Vector2(560, 18), 30, Color(1, 0.78, 0.2), 6)
 	gold_label = _label(self, "", Vector2(596, 18), 28, Color(1, 0.88, 0.5), 8)
 	gold_label.add_theme_font_override("font", serif)
-	_label(self, "Ⅱ", Vector2(668, 22), 28, Color(0.9, 0.86, 0.8), 6)
+	auto_label = _label(self, "Auto" if auto_play else "Manual", Vector2(638, 30), 17, Color(0.95, 0.9, 0.8), 6)
+	auto_label.add_theme_font_override("font", serif)
 	_refresh_header()
 
 
@@ -488,17 +506,250 @@ func _process(delta: float) -> void:
 	_idle_board()
 	if busy or celebrating:
 		return
+	var speed := ROUND if auto_play else ROUND * 1.4
 	for e in enemies:
 		if e.hp > 0:
-			e.initiative += delta / ROUND
-	next_move -= delta
-	if next_move <= 0.0:
-		_player_move()
-		return
+			e.initiative += delta / speed
+	if auto_play:
+		next_move -= delta
+		if next_move <= 0.0:
+			_player_move()
+			return
 	for e in enemies:
 		if e.hp > 0 and e.initiative >= 1.0:
 			_enemy_act(e)
 			return
+
+
+func _set_selected(c: Vector2i) -> void:
+	selected = c
+	if c.x < 0:
+		sel_box.visible = false
+	else:
+		sel_box.position = Vector2(BOARD_X, BOARD_Y) + Vector2(c) * CELL + Vector2(3, 3)
+		sel_box.visible = true
+
+
+func _input(event: InputEvent) -> void:
+	if busy or celebrating:
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		var pos: Vector2 = event.position
+		if not event.pressed:
+			drag_from = Vector2i(-1, -1)
+			return
+		# Portrait click: cycle through the 4 heroes live.
+		if Rect2(22, 12, 76, 76).has_point(pos):
+			_cycle_hero()
+			return
+		# Auto / Manual toggle in top-right corner of header.
+		if Rect2(630, 12, 84, 72).has_point(pos):
+			auto_play = not auto_play
+			auto_label.text = "Auto" if auto_play else "Manual"
+			return
+		# Rune 0 (Furia) click.
+		if Rect2(BOARD_X, RUNES_Y, 152, 72).has_point(pos) and mana >= 4 and furia_left == 0:
+			_trigger_furia()
+			return
+		# Enemy click: change target.
+		if pos.y >= ARENA_Y:
+			for i in enemies.size():
+				var e: Combatant = enemies[i]
+				if e.hp > 0 and absf(pos.x - e.position.x) < 68.0 and pos.y >= e.position.y - 250.0 and pos.y <= e.position.y + 24.0:
+					_select_target(i)
+					return
+		# Board cell click / drag start.
+		var board_rect := Rect2(BOARD_X, BOARD_Y, CELL * 8, CELL * 8)
+		if board_rect.has_point(pos):
+			var c := Vector2i(int((pos.x - BOARD_X) / CELL), int((pos.y - BOARD_Y) / CELL))
+			if c == filo:
+				_set_selected(Vector2i(-1, -1))
+				_trigger_filo()
+				return
+			if selected.x >= 0:
+				if abs(c.x - selected.x) + abs(c.y - selected.y) == 1:
+					var from := selected
+					_set_selected(Vector2i(-1, -1))
+					_try_swap(from, c)
+					return
+				elif c == selected:
+					_set_selected(Vector2i(-1, -1))
+					return
+			_set_selected(c)
+			drag_from = c
+			drag_start = pos
+	elif event is InputEventMouseMotion and drag_from.x >= 0:
+		var delta_v: Vector2 = event.position - drag_start
+		if delta_v.length() >= CELL * 0.35:
+			var dir := Vector2i(1 if delta_v.x > 0 else -1, 0) if absf(delta_v.x) > absf(delta_v.y) else Vector2i(0, 1 if delta_v.y > 0 else -1)
+			var nb := drag_from + dir
+			var from := drag_from
+			drag_from = Vector2i(-1, -1)
+			if nb.x >= 0 and nb.x < 8 and nb.y >= 0 and nb.y < 8:
+				_set_selected(Vector2i(-1, -1))
+				_try_swap(from, nb)
+
+
+func _cycle_hero() -> void:
+	var idx := (HERO_ORDER.find(hero_id) + 1) % HERO_ORDER.size()
+	hero_id = HERO_ORDER[idx]
+	hero.setup("res://assets/personajes/%s" % hero_id, {"reposo": true, "reposo_parpadeo": false, "ataque": false, "golpe": false, "victoria": false}, hero_h, false)
+	portrait_rect.texture = load("res://assets/ui/retrato_%s.png" % hero_id)
+	hp_max = HERO_HP[hero_id]
+	hp = hp_max
+	_refresh_header()
+	fx.burst(hero.chest_point(), Color(1, 0.9, 0.5), 14, 180.0, 0.45)
+
+
+func _select_target(idx: int) -> void:
+	for i in enemies.size():
+		enemies[i].set_targeted(i == idx and enemies[i].hp > 0)
+	target = idx
+
+
+func _trigger_furia() -> void:
+	busy = true
+	await _cast_furia()
+	busy = false
+
+
+func _trigger_filo() -> void:
+	busy = true
+	await _fire_filo()
+	busy = false
+
+
+func _find_matches() -> Array:
+	var runs := []
+	for r in 8:
+		var c := 0
+		while c < 8:
+			var k: String = gems[Vector2i(c, r)].get_meta("kind")
+			var end := c + 1
+			while end < 8 and gems[Vector2i(end, r)].get_meta("kind") == k:
+				end += 1
+			if end - c >= 3:
+				var cells: Array[Vector2i] = []
+				for x in range(c, end):
+					cells.append(Vector2i(x, r))
+				runs.append({"kind": k, "cells": cells})
+			c = end
+	for c in 8:
+		var r := 0
+		while r < 8:
+			var k: String = gems[Vector2i(c, r)].get_meta("kind")
+			var end := r + 1
+			while end < 8 and gems[Vector2i(c, end)].get_meta("kind") == k:
+				end += 1
+			if end - r >= 3:
+				var cells: Array[Vector2i] = []
+				for y in range(r, end):
+					cells.append(Vector2i(c, y))
+				runs.append({"kind": k, "cells": cells})
+			r = end
+	return runs
+
+
+func _try_swap(a: Vector2i, b: Vector2i) -> void:
+	busy = true
+	var ga: Sprite2D = gems[a]
+	var gb: Sprite2D = gems[b]
+	ga.set_meta("busy", true)
+	gb.set_meta("busy", true)
+	var tw := create_tween()
+	tw.tween_property(ga, "position", _cell_centre(b), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(gb, "position", _cell_centre(a), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	await tw.finished
+	gems[a] = gb
+	gems[b] = ga
+	if filo == a:
+		filo = b
+	elif filo == b:
+		filo = a
+	var runs := _find_matches()
+	if runs.is_empty():
+		var back := create_tween()
+		back.tween_property(ga, "position", _cell_centre(a), 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		back.parallel().tween_property(gb, "position", _cell_centre(b), 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		await back.finished
+		gems[a] = ga
+		gems[b] = gb
+		if filo == a:
+			filo = b
+		elif filo == b:
+			filo = a
+		ga.remove_meta("busy")
+		gb.remove_meta("busy")
+		busy = false
+		return
+	ga.remove_meta("busy")
+	gb.remove_meta("busy")
+	await _resolve_runs(runs, b)
+	busy = false
+
+
+func _resolve_runs(runs: Array, focus: Vector2i) -> void:
+	while not runs.is_empty():
+		var cleared := {}
+		var make_filo_at := Vector2i(-1, -1)
+		var make_filo_kind := ""
+		var primary_kind: String = runs[0]["kind"]
+		var primary_cells: Array[Vector2i] = runs[0]["cells"]
+		for r in runs:
+			if r["cells"].size() >= 4 and filo.x < 0 and make_filo_at.x < 0:
+				make_filo_at = focus if r["cells"].has(focus) else r["cells"][1]
+				make_filo_kind = r["kind"]
+			for c in r["cells"]:
+				cleared[c] = r["kind"]
+		var fire_filo_too := false
+		for c in cleared.keys():
+			if c == filo:
+				fire_filo_too = true
+			if c == make_filo_at:
+				continue
+			var g: Sprite2D = gems[c]
+			var k: String = cleared[c]
+			fx.burst(g.position, COLOURS[k], 7, 210.0, 0.35)
+			var tw := create_tween()
+			tw.tween_property(g, "self_modulate", Color(4, 4, 4), 0.05)
+			tw.tween_property(g, "scale", Vector2.ZERO, 0.12)
+			tw.tween_callback(g.queue_free)
+			gems.erase(c)
+		if make_filo_at.x >= 0:
+			var fg: Sprite2D = gems[make_filo_at]
+			var mat := ShaderMaterial.new()
+			mat.shader = POWER
+			fg.material = mat
+			var base_s: float = fg.get_meta("base")
+			var pop := create_tween()
+			pop.tween_property(fg, "scale", Vector2.ONE * base_s * 1.45, 0.1).set_trans(Tween.TRANS_BACK)
+			pop.tween_property(fg, "scale", Vector2.ONE * base_s * 1.08, 0.2)
+			filo = make_filo_at
+		await get_tree().create_timer(0.16).timeout
+		# Collapse columns downward and refill empty top slots.
+		for x in 8:
+			var write_y := 7
+			for y in range(7, -1, -1):
+				var src := Vector2i(x, y)
+				if gems.has(src):
+					if y != write_y:
+						var dst := Vector2i(x, write_y)
+						var g: Sprite2D = gems[src]
+						gems.erase(src)
+						gems[dst] = g
+						if filo == src:
+							filo = dst
+						var fall := create_tween()
+						fall.tween_property(g, "position", _cell_centre(dst), 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+					write_y -= 1
+			for y in range(write_y, -1, -1):
+				_new_gem(Vector2i(x, y), _random_kind(), true)
+		last_cells = primary_cells
+		await _resolve(primary_kind, _cell_centre(primary_cells[1]))
+		if fire_filo_too and filo.x >= 0:
+			await _fire_filo()
+		runs = _find_matches()
+		focus = Vector2i(-1, -1)
 
 
 func _idle_board() -> void:

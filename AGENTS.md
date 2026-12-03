@@ -67,10 +67,15 @@ bastón, `a_lo_largo` como el cuchillo, `arco` para girar la curvatura al frente
 (`barbaro`, `paladina`, `mago`, `arquera`, `goblin`: Los juegos de poses de `esqueleto.py`). `RR_SOLO=<anim>`
 renderiza solo esa.
 
-**Maqueta del combate** (`main.tscn` → `scripts/poc/maqueta_combate.gd`): Se juega sola. Argumentos tras `--`:
-`--heroe=ulf|hildur|theobald|elowen`, `--enemigos=1..4`, `--semilla=N`, `--captura=<png> --segundos=<s>`. Piezas:
-`scripts/ui/fx.gd` (efectos), `scripts/mundo/combatiente.gd` (sprite, contorno, plaquita), `scripts/mundo/dado3d.gd`
-(d20 numerado).
+**Maqueta del combate** (`main.tscn` → `scripts/poc/maqueta_combate.gd`): Interactiva en web/escritorio (arrastrar o
+pulsar gemas adyacentes, pulsar un Filo para dispararlo, pulsar un enemigo para fijar objetivo, pulsar Furia con 4 de
+maná, pulsar el retrato para alternar entre los cuatro héroes y botón Manual/Auto) y automática al pasar
+`--captura=<png>`. Argumentos tras `--`: `--heroe=ulf|hildur|theobald|elowen`, `--enemigos=1..4`, `--semilla=N`,
+`--captura=<png> --segundos=<s>`. Piezas: `scripts/ui/fx.gd` (efectos), `scripts/mundo/combatiente.gd` (sprite,
+contorno, plaquita), `scripts/mundo/dado3d.gd` (d20 numerado).
+
+**Itch.io (privado para pruebas)**: `https://geese-bumps.itch.io/runeandroll` (visibilidad `Restricted` con clave
+`match3`, ventana vertical `480 × 854`, canal `html5`).
 
 Reglas que salieron de fallos (no repetirlos):
 
