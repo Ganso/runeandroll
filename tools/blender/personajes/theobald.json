@@ -28,7 +28,12 @@
   "malla": "tools/arte/generado/baston_theobald_prep.blend",
   "largo": 1.35,
   "agarre": 0.52,
-  "agarre_tipo": "perpendicular"
+  "agarre_tipo": "perpendicular",
+  "punto_mano": 0.88,
+  "desplazamiento": [0.02, -0.045, 0.0]
+ },
+ "magia_mano": {
+  "lado": "L"
  },
  "ojos": [
   {

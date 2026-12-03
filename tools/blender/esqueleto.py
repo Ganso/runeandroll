@@ -165,12 +165,13 @@ def attach(w, side, name):
     scale = w["largo"] / 2.0                     # preparar.py makes everything 2 units tall
     kind = w.get("agarre_tipo", "perpendicular")
     bone_name = "mano." + side
-    grip = (J["muneca." + side] + J["mano." + side]) / 2
+    grip = J["muneca." + side].lerp(J["mano." + side], w.get("punto_mano", 0.5))
+    off = Vector(w.get("desplazamiento", (0.0, 0.0, 0.0)))
     if kind == "escudo":
         # Perpendicular to the hand: its face (mesh -Y) points along the hand (-Z at rest), held from behind.
         sep = Vector((0, 0, -w.get("separacion", 0.08)))
         rot = Matrix.Rotation(math.radians(90), 4, "X")
-        m = Matrix.Translation(grip + sep) @ rot @ Matrix.Translation((0, 0, -w["agarre"] * w["largo"])) @ Matrix.Scale(scale, 4)
+        m = Matrix.Translation(grip + sep) @ rot @ Matrix.Translation(Vector((0, 0, -w["agarre"] * w["largo"])) + off) @ Matrix.Scale(scale, 4)
     else:
         # Handle (the mesh's Z) forward, blade (its X) down at rest, which in the guard and the swing is the
         # front. With X up the axe's edge faced backwards (usuario, 02-12-2026: «El filo del hacha está al
@@ -179,7 +180,7 @@ def attach(w, side, name):
         if kind == "a_lo_largo":
             # A knife: along the hand, point down at rest, so a straight arm thrusts it forward.
             rot = Matrix(((0, -1, 0), (-1, 0, 0), (0, 0, -1))).to_4x4()
-        m = Matrix.Translation(grip) @ rot @ Matrix.Translation((0, 0, -w["agarre"] * w["largo"])) @ Matrix.Scale(scale, 4)
+        m = Matrix.Translation(grip) @ rot @ Matrix.Translation(Vector((0, 0, -w["agarre"] * w["largo"])) + off) @ Matrix.Scale(scale, 4)
     bpy.context.view_layer.update()
     prop.parent = arm
     prop.parent_type = "BONE"
@@ -191,6 +192,36 @@ def attach(w, side, name):
 
 weapon = attach(spec["arma"], WS, "arma") if "arma" in spec else None
 offhand = attach(spec["arma2"], OS_, "arma2") if "arma2" in spec else None
+
+# --- Hand magic (Theobald) ----------------------------------------------------------------------------
+magic_nodes = []
+if "magia_mano" in spec:
+    mside = spec["magia_mano"].get("lado", "L")
+    mmat = bpy.data.materials.new("magia_mano")
+    mmat.use_nodes = True
+    mnt = mmat.node_tree
+    mnt.nodes.clear()
+    mout = mnt.nodes.new("ShaderNodeOutputMaterial")
+    mem = mnt.nodes.new("ShaderNodeEmission")
+    mem.inputs["Color"].default_value = (1.0, 0.68, 0.18, 1.0)
+    mem.inputs["Strength"].default_value = 2.6
+    mnt.links.new(mem.outputs["Emission"], mout.inputs["Surface"])
+    palm = J["muneca." + mside].lerp(J["mano." + mside], 0.78) + Vector((-0.095 if mside == "L" else 0.095, -0.025, 0.015))
+    specs = [("magia_centro", 0.036, Vector((0, 0, 0)), 0.0)]
+    for k in range(3):
+        ang = k * 2 * math.pi / 3
+        specs.append(("magia_chispa_%d" % k, 0.014, Vector((0.0, 0.045 * math.cos(ang), 0.045 * math.sin(ang))), ang))
+    for mname, rad, rel, phase in specs:
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=rad, location=palm + rel)
+        mo = bpy.context.active_object
+        mo.name = mname
+        mo.data.materials.append(mmat)
+        mo.parent = arm
+        mo.parent_type = "BONE"
+        mo.parent_bone = "mano." + mside
+        bpy.context.view_layer.update()
+        mo.matrix_world = Matrix.Translation(palm + rel)
+        magic_nodes.append((mo, mo.location.copy(), rel, phase, mname == "magia_centro"))
 
 # --- Blink -------------------------------------------------------------------------------------------
 # The eyes are painted in the vertex colour, so a closed eye is a second colour layer: the lid's colour
@@ -349,7 +380,7 @@ def ready(bounce=0.0, breath=0.0, sway=0.0):
     turn("antebrazo.L", (X, -58 + 8 * bounce))
 
 
-def key(frame, blink=None, ik=1.0):
+def key(frame, blink=None, ik=1.0, magic=1.0):
     set_ik(ik)
     for p in pb:
         p.keyframe_insert("rotation_quaternion", frame=frame)
@@ -362,6 +393,21 @@ def key(frame, blink=None, ik=1.0):
         node = nt.nodes["parpado_" + g]
         node.inputs["Factor"].default_value = (blink or {}).get(g, 0.0)
         node.inputs["Factor"].keyframe_insert("default_value", frame=frame)
+    if magic_nodes:
+        t = (frame - 1) / 16.0
+        for mo, base_loc, rel, phase, is_core in magic_nodes:
+            if magic <= 0.0:
+                mo.scale = (0.0, 0.0, 0.0)
+            else:
+                pulse = magic * (1.0 + 0.14 * math.sin(2 * math.pi * t + phase))
+                mo.scale = (pulse, pulse, pulse)
+                if is_core:
+                    mo.location = base_loc + Vector((-0.012 * math.sin(2 * math.pi * t), 0.0, 0.0))
+                else:
+                    a = 2 * math.pi * t + phase
+                    mo.location = base_loc - rel + Vector((0.01 * math.sin(a * 2), 0.048 * math.cos(a), 0.048 * math.sin(a)))
+            mo.keyframe_insert("location", frame=frame)
+            mo.keyframe_insert("scale", frame=frame)
 
 
 def idle(blinks=None, stance=None, bounces=1):
@@ -563,10 +609,12 @@ def ready_paladina(bounce=0.0, breath=0.0, sway=0.0):
     arms((-28 - 3 * bounce, 12, -72, 25), (-48, 18, -62, 0))
 
 
-# Theobald: the staff upright at his side, the other hand open and forward, ready to cast.
+# Theobald: the staff upright at his side, the other palm turned upward with a subtle magic glow.
 def ready_mago(bounce=0.0, breath=0.0, sway=0.0):
     base_stance(bounce, breath, sway, sink=0.01, feet=0.07)
-    arms((-14, 10, -62 + 4 * breath, 0), (-34 - 4 * breath, 22, -42, -10))
+    arms((-16, 10, -58 + 4 * breath, 0), (-30 - 3 * breath, 18, -54, 0))
+    turn("antebrazo." + OS_, (X, -54), (Y, -40))
+    turn("mano." + OS_, (X, 12), (Y, -50))
 
 
 # Elowen: the bow low and diagonal in her weapon hand, the drawing hand relaxed by the quiver.
@@ -618,11 +666,11 @@ POSES_MAGO = {
         (16, lambda: ready_mago(), None, 1.0),
     ],
     "golpe": [
-        (1, lambda: ready_mago(), None),
+        (1, lambda: ready_mago(), None, 1.0, 1.0),
         (3, lambda: (ready_mago(), move(forward=-0.08), turn("espina", (X, -12)), turn("cabeza", (X, -16), (Z, 10)),
-                     arms(None, (-60, 40, -50, 0))), {"ojos": 1.0}),
-        (5, lambda: (ready_mago(0.5), move(forward=-0.04)), {"ojos": 0.0}),
-        (8, lambda: ready_mago(), None),
+                     arms(None, (-60, 40, -50, 0))), {"ojos": 1.0}, 1.0, 0.0),
+        (5, lambda: (ready_mago(0.5), move(forward=-0.04)), {"ojos": 0.0}, 1.0, 0.0),
+        (8, lambda: ready_mago(), None, 1.0, 1.0),
     ],
     "victoria": [
         (1, lambda: ready_mago(), None, 1.0),
@@ -694,7 +742,7 @@ for name, poses in POSES.items():
         frame, pose, blink = entry[:3]
         rest()
         pose()
-        key(frame, blink, entry[3] if len(entry) > 3 else 1.0)
+        key(frame, blink, entry[3] if len(entry) > 3 else 1.0, entry[4] if len(entry) > 4 else 1.0)
     last = poses[-1][0]
     loop = name.startswith("reposo")
     end = last - 1 if loop else last        # a loop does not repeat its first frame
