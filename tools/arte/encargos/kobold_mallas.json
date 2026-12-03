@@ -1,0 +1,30 @@
+[
+ {
+  "name": "kobold_espalda",
+  "refs": [
+   "tools/arte/generado/kobold_frente_b.png"
+  ],
+  "seed": 111,
+  "w": 768,
+  "h": 1344,
+  "prompt": "The same reptilian kobold artificer of image 1, exactly the same body, horns, goggles strap, brown leather apron, shorts, lizard tail and colors, now seen from behind: back view, standing in the same relaxed A-pose, arms slightly away from the body, whole body visible from head to feet, centered. We see the back of his red scaly head, curved horns, goggle strap, back of his leather apron straps and belt, lizard tail extending down between his legs, and bare clawed heels. Same 3D animated film rendering, no outlines. Plain pure white background, no floor shadow, no text."
+ },
+ {
+  "name": "kobold_malla",
+  "tipo": "hy3d",
+  "imagen": "tools/arte/generado/kobold_frente_b.png",
+  "seed": 11,
+  "steps": 30,
+  "cfg": 5.0,
+  "octree": 256
+ },
+ {
+  "name": "bomba_kobold_malla",
+  "tipo": "hy3d",
+  "imagen": "tools/arte/generado/bomba_kobold.png",
+  "seed": 12,
+  "steps": 30,
+  "cfg": 5.0,
+  "octree": 256
+ }
+]

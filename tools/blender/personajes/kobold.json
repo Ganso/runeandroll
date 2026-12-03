@@ -1,0 +1,44 @@
+{
+ "_nota": "Coordenadas en píxeles de kobold_malla_entrada.png (1024x1024).",
+ "imagen": "tools/arte/generado/kobold_malla_entrada.png",
+ "animaciones": "goblin",
+ "mirar": "izquierda",
+ "mano_arma": "L",
+
+ "pelvis": [512, 600],
+ "espina": [512, 490],
+ "pecho": [512, 390],
+ "cuello": [512, 290],
+ "cabeza": [510, 210],
+ "coronilla": [510, 110],
+
+ "hombro.R": [445, 355],
+ "codo.R": [400, 470],
+ "muneca.R": [370, 580],
+ "mano.R": [362, 640],
+ "hombro.L": [575, 355],
+ "codo.L": [612, 470],
+ "muneca.L": [640, 580],
+ "mano.L": [645, 640],
+
+ "cadera.R": [458, 635],
+ "rodilla.R": [452, 765],
+ "tobillo.R": [448, 885],
+ "cadera.L": [566, 635],
+ "rodilla.L": [570, 765],
+ "tobillo.L": [575, 885],
+
+ "arma": {
+  "malla": "tools/arte/generado/bomba_kobold.blend",
+  "largo": 0.42,
+  "agarre": 0.35,
+  "agarre_tipo": "perpendicular",
+  "punto_mano": 0.65,
+  "desplazamiento": [0.0, -0.04, 0.0]
+ },
+
+ "ojos": [
+  {"centro": [466, 178], "radio": [22, 18], "parpado": [466, 204], "pestana": [45, 22, 22]},
+  {"centro": [554, 178], "radio": [22, 18], "parpado": [554, 204], "pestana": [45, 22, 22]}
+ ]
+}

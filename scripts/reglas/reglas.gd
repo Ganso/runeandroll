@@ -132,7 +132,7 @@ const ENEMIES := {
 		"gold": 10,
 		"scale": 1.0,
 		"tint": Color(1.16, 0.88, 0.78),
-		"desc": "Zapador goblin. Coloca bombas con mecha de 3 asaltos (2d6).",
+		"desc": "Kobold artificiero. Coloca bombas con mecha de 3 asaltos (2d6).",
 	},
 	"rasca": {
 		"name": "Rasca (Jefe)",

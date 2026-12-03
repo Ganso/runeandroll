@@ -1,0 +1,23 @@
+[
+ {
+  "name": "kobold_frente_a",
+  "seed": 101,
+  "w": 768,
+  "h": 1344,
+  "prompt": "A small skinny comic reptilian kobold artificer, an enemy of a cheerful fantasy game, seen from the front, looking straight at the camera, standing straight in a relaxed A-pose, thin arms slightly away from the body, empty open clawed hands, feet apart, whole body visible from head to feet, centered. Big expressive lizard head with a short snout, two small curved horns, big bright amber eyes, cheeky grin with tiny sharp teeth, rust-red scaly skin, and a short lizard tail peeking out to one side. Wears brass tinkerer goggles pushed up on his forehead and a soot-stained brown leather apron with little pockets over a ragged tunic. Bare clawed lizard feet. Nothing on the back, no wings, no cloak. Rendered as a 3D character from a modern animated feature film: smooth matte materials, soft even studio lighting, appealing stylized proportions, no outlines. Plain pure white background, no floor shadow, no text."
+ },
+ {
+  "name": "kobold_frente_b",
+  "seed": 102,
+  "w": 768,
+  "h": 1344,
+  "prompt": "A small skinny comic reptilian kobold artificer, an enemy of a cheerful fantasy game, seen from the front, looking straight at the camera, standing straight in a relaxed A-pose, thin arms slightly away from the body, empty open clawed hands, feet apart, whole body visible from head to feet, centered. Big expressive lizard head with a short snout, two small curved horns, big bright amber eyes, cheeky grin with tiny sharp teeth, rust-red scaly skin, and a short lizard tail peeking out to one side. Wears brass tinkerer goggles pushed up on his forehead and a soot-stained brown leather apron with little pockets over a ragged tunic. Bare clawed lizard feet. Nothing on the back, no wings, no cloak. Rendered as a 3D character from a modern animated feature film: smooth matte materials, soft even studio lighting, appealing stylized proportions, no outlines. Plain pure white background, no floor shadow, no text."
+ },
+ {
+  "name": "bomba_kobold",
+  "seed": 103,
+  "w": 768,
+  "h": 1344,
+  "prompt": "A single round comic cast-iron fantasy bomb, front view, centered, whole bomb visible: a chunky dark iron sphere with a brass riveted band, a short iron nozzle at the top, and a thick rope fuse with a small bright orange spark at the tip. Rendered as a 3D prop from a modern animated feature film: smooth matte materials, soft even studio lighting, no outlines, no ink lines. Plain pure white background, no shadow, no text."
+ }
+]

@@ -402,14 +402,18 @@ func _configure_enemy(idx: int, eid: String) -> void:
 	e.intent = ed["intent"]
 	e.hp_max = int(ed["hp"]) + maxi(0, (wave - 1) / 3) * 3
 	e.hp = e.hp_max
-	var gob := "res://assets/personajes/goblin"
-	if ResourceLoader.exists(gob + "/reposo/01.png"):
-		e.setup(gob, {"reposo": true, "reposo_parpadeo": false, "ataque": false, "golpe": false, "muerte": false}, h, true)
+	var art := "res://assets/personajes/goblin"
+	var use_tint := true
+	if eid == "artificiero" and ResourceLoader.exists("res://assets/personajes/kobold/reposo/01.png"):
+		art = "res://assets/personajes/kobold"
+		use_tint = false
+	if ResourceLoader.exists(art + "/reposo/01.png"):
+		e.setup(art, {"reposo": true, "reposo_parpadeo": false, "ataque": false, "golpe": false, "muerte": false}, h, true)
 		e.impact_frame = {"ataque": 5}
 		e.sprite.animation_looped.connect(_on_enemy_looped.bind(e))
 	else:
 		e.setup("res://assets/personajes/ulf", {"reposo": true, "ataque": false, "golpe": false}, h, true, true)
-	e.sprite.self_modulate = ed["tint"]
+	e.sprite.self_modulate = ed["tint"] if use_tint else Color(1, 1, 1)
 	e.initiative = rng.randf_range(0.0, 0.45)
 	e.damage(0)
 	e.modulate.a = 1.0
