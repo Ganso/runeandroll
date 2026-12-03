@@ -56,10 +56,23 @@ tools/blender/esqueleto.py                esqueleto desde tools/blender/personaj
 tools/blender/toon.py                     el aspecto: color plano + una banda de sombra lila suave
 tools/arte/contorno.py                    contorno de silueta sobre PNG (en Godot lo hace un shader)
 tools/blender/dados.py                    los dados (sólidos geométricos)
+tools/arte/empaquetar_sprites.py          fotogramas al juego, recortados a la caja común de todas sus animaciones
+tools/arte/gemas.py · tools/arte/interfaz.py   gemas y piezas de interfaz recortadas de sus renders
 ```
+
+Ficha de cada personaje (`tools/blender/personajes/<x>.json`): articulaciones en píxeles de su imagen de entrada,
+`ojos` (parpadeo), `arma` (`malla`, `largo`, `agarre`, `agarre_tipo`: `perpendicular` como el hacha o `a_lo_largo`
+como el cuchillo), `mano_arma` (la que mira a cámara), `mirar` (`derecha` el héroe, `izquierda` los enemigos) y
+`animaciones` (`barbaro`, `goblin`…: los juegos de poses de `esqueleto.py`). `RR_SOLO=<anim>` renderiza solo esa.
+
+**Maqueta del combate** (`main.tscn` → `scripts/poc/maqueta_combate.gd`): se juega sola. Argumentos tras `--`:
+`--enemigos=1..4`, `--semilla=N`, `--captura=<png> --segundos=<s>`. Piezas: `scripts/ui/fx.gd` (efectos),
+`scripts/mundo/combatiente.gd` (sprite, contorno, plaquita), `scripts/mundo/dado3d.gd` (d20 numerado).
 
 Reglas que salieron de fallos (no repetirlos):
 
+0. Para un personaje nuevo, **sin imagen de referencia** de otro: con Ulf como referencia, el goblin salió con su pelliza y
+   sus trenzas. El estilo se describe con palabras («3D character from a modern animated feature film»).
 1. El diseño de entrada es un **render 3D sin contorno** («como personaje 3D de película de animación»),
    nunca un dibujo con trazos.
 2. **Todo lo que tenga cara mira de frente** en el diseño: el color se proyecta desde delante.

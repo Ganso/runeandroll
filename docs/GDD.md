@@ -736,8 +736,13 @@ Reglas que salen de los fallos:
 6. **Normales de sombreado de una copia suavizada**: La banda de sombra sigue los volúmenes y no el
    grano de la malla generada.
 
-Pendiente en la P0: esqueleto y animaciones (§9.2), hacha (malla ya generada), d20 y gemas, y la
-maqueta en Godot.
+Hecho después en la P0 (02/03-12-2026): esqueleto con pesos automáticos (a ×10 de escala), IK de pies, parpadeo por
+capa de color, animaciones a 12 fps de Ulf (reposo, parpadeo, ataque, golpe, victoria) y del goblin (además, muerte),
+hacha y cuchillo como render, gemas, fondo de Musgoviejo, piezas de interfaz y el d20 numerado. Más reglas:
+
+7. **Sin imagen de referencia** al diseñar un personaje nuevo: la de Ulf metía su pelliza y sus trenzas en el goblin.
+8. Los **enemigos se renderizan mirando a la izquierda** y con un encuadre más ancho: su caída hacia atrás no cabía.
+9. **Nunca generar con ComfyUI mientras otro proceso tenga la CPU al 100 %**: el PC se apagó dos veces (AGENTS.md).
 
 ### 9.2c Comparativa de sombreado (02-12-2026)
 
