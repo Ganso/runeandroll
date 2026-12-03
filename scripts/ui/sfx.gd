@@ -1,0 +1,150 @@
+class_name Sfx
+extends Node
+## Sound effects manager: plays imported Dulce Voltaje WAVs from res://assets/audio/,
+## falling back to procedural synthesis if an asset is missing.
+
+const RATE := 22050
+const POOL_SIZE := 8
+const PENTATONIC := [392.0, 440.0, 493.88, 587.33, 659.25, 783.99, 880.0, 987.77]
+
+var muted := false
+var _players: Array[AudioStreamPlayer] = []
+var _cursor := 0
+var _cache := {}
+
+
+func _ready() -> void:
+	for i in POOL_SIZE:
+		var p := AudioStreamPlayer.new()
+		p.volume_db = -6.0
+		add_child(p)
+		_players.append(p)
+
+
+func _load_wav(filename: String) -> AudioStream:
+	if _cache.has(filename):
+		return _cache[filename]
+	var path := "res://assets/audio/%s" % filename
+	if ResourceLoader.exists(path):
+		var s: AudioStream = load(path)
+		_cache[filename] = s
+		return s
+	return null
+
+
+func _play_stream(stream: AudioStream, db := -6.0) -> void:
+	if muted or stream == null:
+		return
+	var p := _players[_cursor]
+	_cursor = (_cursor + 1) % POOL_SIZE
+	p.stream = stream
+	p.volume_db = db
+	p.play()
+
+
+func _play_asset(filename: String, fallback_key: String, fallback_wav: Callable, db := -6.0) -> void:
+	var s := _load_wav(filename)
+	if s != null:
+		_play_stream(s, db)
+		return
+	if not _cache.has(fallback_key):
+		_cache[fallback_key] = fallback_wav.call()
+	_play_stream(_cache[fallback_key], db - 3.0)
+
+
+func _tone(freq0: float, freq1: float, dur: float, wave: String = "sine", vol := 0.35) -> AudioStreamWAV:
+	var n := int(RATE * dur)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	var phase := 0.0
+	for i in n:
+		var t := float(i) / float(n)
+		var f := lerpf(freq0, freq1, t)
+		phase += TAU * f / float(RATE)
+		var env := sin(minf(1.0, t * 14.0) * PI * 0.5) * pow(1.0 - t, 1.8)
+		var s := 0.0
+		match wave:
+			"sine":
+				s = sin(phase)
+			"tri":
+				s = 2.0 * absf(2.0 * fmod(phase / TAU, 1.0) - 1.0) - 1.0
+			"square":
+				s = 1.0 if sin(phase) >= 0.0 else -1.0
+			"noise":
+				s = sin(phase * 1.7) * 0.4 + sin(phase * 3.13) * 0.35 + (1.0 if sin(phase * 7.91) >= 0.0 else -1.0) * 0.25
+		var sample := clampi(int(s * env * vol * 32767.0), -32767, 32767)
+		data[i * 2] = sample & 0xFF
+		data[i * 2 + 1] = (sample >> 8) & 0xFF
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = RATE
+	wav.stereo = false
+	wav.data = data
+	return wav
+
+
+func play_swap() -> void:
+	_play_asset("m3_desliza.wav", "swap", func(): return _tone(320.0, 480.0, 0.07, "sine", 0.22), -8.0)
+
+
+func play_invalid() -> void:
+	_play_asset("m3_no.wav", "invalid", func(): return _tone(220.0, 140.0, 0.12, "square", 0.2), -8.0)
+
+
+func play_match(cascade_step: int = 1) -> void:
+	var idx := clampi(cascade_step, 1, 8)
+	var f: float = PENTATONIC[idx - 1]
+	_play_asset("m3_nota_%d.wav" % idx, "match_%d" % idx, func(): return _tone(f, f * 1.25, 0.14, "tri", 0.3), -6.0)
+
+
+func play_powerup() -> void:
+	_play_asset("m3_rayo.wav", "powerup", func(): return _tone(520.0, 1040.0, 0.22, "tri", 0.35), -5.0)
+
+
+func play_dice() -> void:
+	var idx := (Time.get_ticks_msec() % 3) + 1
+	_play_asset("dados_%d.wav" % idx, "dice", func(): return _tone(260.0, 180.0, 0.09, "noise", 0.22), -7.0)
+
+
+func play_hit(crit: bool = false) -> void:
+	if crit:
+		_play_asset("m3_combo.wav", "crit", func(): return _tone(240.0, 70.0, 0.24, "square", 0.35), -4.0)
+	else:
+		var idx := (Time.get_ticks_msec() % 3) + 1
+		_play_asset("tajo_impacto_%d.wav" % idx, "hit", func(): return _tone(190.0, 80.0, 0.14, "noise", 0.32), -5.0)
+
+
+func play_miss() -> void:
+	_play_asset("m3_no.wav", "miss", func(): return _tone(320.0, 160.0, 0.11, "sine", 0.2), -10.0)
+
+
+func play_heal() -> void:
+	_play_asset("m3_estrella.wav", "heal", func(): return _tone(440.0, 660.0, 0.22, "sine", 0.28), -6.0)
+
+
+func play_shield() -> void:
+	_play_asset("m3_burbuja.wav", "shield", func(): return _tone(300.0, 450.0, 0.18, "tri", 0.28), -6.0)
+
+
+func play_cast() -> void:
+	_play_asset("m3_prisma.wav", "cast", func(): return _tone(380.0, 760.0, 0.24, "sine", 0.32), -6.0)
+
+
+func play_hurt() -> void:
+	_play_asset("dado_golpe.wav", "hurt", func(): return _tone(160.0, 75.0, 0.18, "square", 0.28), -5.0)
+
+
+func play_ice() -> void:
+	_play_asset("m3_cristal.wav", "ice", func(): return _tone(980.0, 1320.0, 0.12, "tri", 0.25), -6.0)
+
+
+func play_web() -> void:
+	_play_asset("m3_candado.wav", "web", func(): return _tone(340.0, 260.0, 0.12, "square", 0.22), -7.0)
+
+
+func play_victory() -> void:
+	_play_asset("m3_victoria.wav", "victory", func(): return _tone(523.25, 783.99, 0.32, "tri", 0.32), -5.0)
+
+
+func play_defeat() -> void:
+	_play_asset("m3_derrota.wav", "defeat", func(): return _tone(260.0, 130.0, 0.4, "sine", 0.28), -5.0)

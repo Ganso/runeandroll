@@ -1,15 +1,18 @@
 extends Node2D
-# The combat screen mock-up, second pass (docs/INTERFAZ.md): the real layout with enemy slots, header, rune
-# strip and the effects catalogue. The fight is faked (P1 brings the rules and the real board): gems line up
-# on their own, motes fly to where each action happens, Ulf strikes on his impact frame, enemies act when
-# their initiative ring closes. Everything that looks like a rule here is a placeholder.
-#
-#   godot --path . -- [--enemigos=1..4] [--captura=<png> --segundos=<s>] [--semilla=<n>]
+## Interactive combat vertical slice (docs/INTERFAZ.md & docs/GDD.md):
+## pure 5e-inspired Rules, 4 heroes with unique runes, power-ups (Filo H/V, Estallido, Dado del Destino),
+## cascade impulse, enemy traps (escarcha, telaraña), death saves + Cosme retry, quiet mode, roll log, and Sfx.
+##
+##   godot --path . -- [--heroe=ulf|hildur|theobald|elowen] [--enemigos=1..4] [--captura=<png> --segundos=<s>] [--semilla=<n>] [--selector=1]
 
 const W := 720.0
 const SHINE := preload("res://shaders/brillo_gema.gdshader")
 const POWER := preload("res://shaders/potenciador.gdshader")
-const RUNES := {"furia": "res://assets/ui/runa_furia.png", "temerario": "res://assets/ui/runa_temerario.png", "vacia": "res://assets/ui/runa_vacia.png"}
+const RUNES := {
+	"furia": "res://assets/ui/runa_furia.png",
+	"temerario": "res://assets/ui/runa_temerario.png",
+	"vacia": "res://assets/ui/runa_vacia.png",
+}
 const HEADER := 96.0
 const CELL := 80.0
 const BOARD_Y := 112.0
@@ -18,68 +21,108 @@ const RUNES_Y := 770.0
 const ARENA_Y := 862.0
 const ROUND := 6.0
 const KINDS := ["espada", "escudo", "pocion", "mana", "oro", "estrella"]
-const COLOURS := {"espada": Color(0.92, 0.3, 0.25), "escudo": Color(0.3, 0.55, 0.95), "pocion": Color(0.3, 0.82, 0.42),
-		"mana": Color(0.62, 0.4, 0.95), "oro": Color(1.0, 0.78, 0.2), "estrella": Color(0.95, 0.95, 1.0)}
+const COLOURS := {
+	"espada": Color(0.92, 0.3, 0.25),
+	"escudo": Color(0.3, 0.55, 0.95),
+	"pocion": Color(0.3, 0.82, 0.42),
+	"mana": Color(0.62, 0.4, 0.95),
+	"oro": Color(1.0, 0.78, 0.2),
+	"estrella": Color(0.95, 0.95, 1.0),
+}
 const WEIGHTS := {"espada": 5, "escudo": 2, "pocion": 2, "mana": 2, "oro": 1, "estrella": 1}
-# Enemy slots by count: (x fraction of the width, row: 0 front, 1 back). docs/INTERFAZ.md §3.2.
-const SLOTS := {1: [[0.70, 0]], 2: [[0.62, 0], [0.86, 1]], 3: [[0.58, 0], [0.84, 0], [0.72, 1]],
-		4: [[0.56, 0], [0.81, 0], [0.68, 1], [0.91, 1]]}
-const HERO_MAX := 380.0     # on tall phones the hero stops growing: at 62 % of a 20:9 arena he filled it
-# Provisional strings: they move to textos/ with P1.
-const TXT := {"impacto": "Espada: d20 (%d) + 5 = %d contra CA 15 → impacto", "fallo": "Espada: d20 (%d) + 5 = %d contra CA 15 → falla",
-		"critico": "Espada: d20 (20) → ¡crítico natural!", "enemigo": "Goblin: d20 (%d) + 4 = %d contra CA 13 → impacto",
-		"cura": "Poción: 1d12 (%d) + 2 = %d PG", "guardia": "Escudo: guardia (%d cargas)", "falla_txt": "falla",
-		"exclamaciones": ["¡Bien!", "¡Brutal!", "¡Imparable!"], "furia": "Furia", "temerario": "Temerario",
-		"vacia": "·", "pie": "Rune & Roll · maqueta del combate", "victoria": "¡Victoria!", "furia_grito": "¡Furia!", "filo": "Filo: crítico automático, 2d12 (%d) + 3 + %d espadas = %d"}
+const SLOTS := {
+	1: [[0.70, 0]],
+	2: [[0.62, 0], [0.86, 1]],
+	3: [[0.58, 0], [0.84, 0], [0.72, 1]],
+	4: [[0.56, 0], [0.81, 0], [0.68, 1], [0.91, 1]],
+}
+const HERO_MAX := 380.0
+const HERO_ORDER := ["ulf", "hildur", "theobald", "elowen"]
 
 var rng := RandomNumberGenerator.new()
 var H := 1280.0
 var fx: Fx
+var sfx: Sfx
 var arena: Node2D
 var hero: Combatant
 var enemies: Array[Combatant] = []
 var target := 0
 var dice: Die3D
 var gems := {}
+var specials := {}              # Vector2i -> "filo_h" | "filo_v" | "estallido" | "destino"
+var traps := {}                 # Vector2i -> {"kind": "escarcha"|"telarana", "node": Panel}
+var last_cells: Array[Vector2i] = []
 var gem_tex := {}
 var log_label: Label
-const HERO_HP := {"ulf": 14, "hildur": 12, "theobald": 8, "elowen": 11}
-const HERO_ORDER := ["ulf", "hildur", "theobald", "elowen"]
 var hero_id := "ulf"
+var hero_explicit := false
 var hp := 14
 var hp_max := 14
+var temp_hp := 0
+var mana := 1
+var max_mana := 10
+var gold := 37
+var xp := 0
+var wave := 1
+var guard := 0
+
+var hp_bar: ColorRect
+var hp_ghost: ColorRect
+var temp_bar: ColorRect
+var hp_text: Label
+var mana_pips: Array[ColorRect] = []
+var gold_label: Label
+var wave_label: Label
+var rune_panels: Array[Panel] = []
+var rune_icons: Array[TextureRect] = []
+var rune_names: Array[Label] = []
+var rune_costs: Array[Label] = []
+var guard_bubble: Sprite2D
+
+var busy := false
+var celebrating := false
+var dying := false
+var death_successes := 0
+var death_failures := 0
+var death_timer := 0.0
+var death_pips_ok: Array[Panel] = []
+var death_pips_fail: Array[Panel] = []
+var death_box: Control
+var arena_dim: ColorRect
+var cosme_panel: Control
+
+var next_move := 1.6
+var clock := 0.0
+var capture_path := ""
+var capture_at := 0.0
+var force_selector := false
+var n_enemies := 3
+var next_shine := 1.0
+var serif: SystemFont
+
+var furia_left := 0
+var reckless := false
+var smite_ready := false
+var mark_left := 0
+var marked_enemy: Combatant = null
+var aura: Sprite2D
+
 var auto_play := false
+var quiet_mode := false
 var selected := Vector2i(-1, -1)
 var sel_box: Panel
 var drag_from := Vector2i(-1, -1)
 var drag_start := Vector2.ZERO
 var portrait_rect: TextureRect
-var auto_label: Label
+var auto_btn: Label
+var pace_btn: Label
+var mute_btn: Label
 var hero_h := 320.0
-var mana := 1
-var gold := 37
-var guard := 0
-var hp_bar: ColorRect
-var hp_ghost: ColorRect
-var hp_text: Label
-var mana_pips: Array[ColorRect] = []
-var gold_label: Label
-var rune_panels: Array[Panel] = []
-var guard_bubble: Sprite2D
-var busy := false
-var next_move := 1.6
-var clock := 0.0
-var capture_path := ""
-var capture_at := 0.0
-var n_enemies := 3
-var next_shine := 1.0
-var serif: SystemFont           # numbers, shouts and names: a bold serif reads as a storybook
-var rune_icons: Array[TextureRect] = []
-var furia_left := 0             # attacks left with Furia's +2
-var aura: Sprite2D
-var celebrating := false
-var filo := Vector2i(-1, -1)     # the board cell holding a Filo, waiting to be fired
-var last_cells: Array[Vector2i] = []   # the cells of the line being resolved: a crit lights them up
+
+var roll_history: Array[String] = []
+var log_drawer: Control
+var log_drawer_text: Label
+var selector_overlay: Control
 
 
 func _ready() -> void:
@@ -95,10 +138,16 @@ func _ready() -> void:
 			seed = int(a.get_slice("=", 1))
 		elif a.begins_with("--heroe="):
 			var candidate := a.get_slice("=", 1).to_lower()
-			if HERO_HP.has(candidate):
+			if Rules.HEROES.has(candidate):
 				hero_id = candidate
-	hp_max = HERO_HP[hero_id]
+				hero_explicit = true
+		elif a.begins_with("--selector="):
+			force_selector = a.get_slice("=", 1) == "1"
+
+	var hd := Rules.get_hero(hero_id)
+	hp_max = hd["hp"]
 	hp = hp_max
+	max_mana = hd["max_mana"]
 	auto_play = capture_path != ""
 	rng.seed = seed
 	seed(seed)
@@ -109,6 +158,9 @@ func _ready() -> void:
 	for k in KINDS:
 		var real := "res://assets/gemas/%s.png" % k
 		gem_tex[k] = load(real) if ResourceLoader.exists(real) else load("res://assets/gemas_provisionales/%s.svg" % k)
+
+	sfx = Sfx.new()
+	add_child(sfx)
 	_build_backdrop()
 	arena = Node2D.new()
 	add_child(arena)
@@ -116,10 +168,11 @@ func _ready() -> void:
 	_build_board()
 	_build_runes()
 	_build_header()
+	_build_overlays()
 	fx = Fx.new()
 	fx.font = serif
 	add_child(fx)
-	# The bloom pass, over everything: a copy of the screen and a full-screen rect that adds the halo.
+
 	var copy := BackBufferCopy.new()
 	copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
 	add_child(copy)
@@ -130,6 +183,9 @@ func _ready() -> void:
 	bm.shader = load("res://shaders/brillo_pantalla.gdshader")
 	bloom.material = bm
 	add_child(bloom)
+
+	if force_selector or (capture_path == "" and not hero_explicit):
+		_show_selector(true)
 
 
 # --- Building -----------------------------------------------------------------------------------------------
@@ -162,7 +218,6 @@ func _panel(parent: Node, pos: Vector2, size: Vector2, bg: Color, border: Color,
 
 
 func _build_backdrop() -> void:
-	# Top half: a deep plum, with the location's colour bleeding in from the arena.
 	var g := Gradient.new()
 	g.set_color(0, Color(0.13, 0.1, 0.18))
 	g.set_color(1, Color(0.2, 0.17, 0.2))
@@ -181,10 +236,6 @@ func _build_arena() -> void:
 	if not ResourceLoader.exists(bg_path):
 		bg_path = "res://assets/fondos/musgoviejo.png"
 	if ResourceLoader.exists(bg_path):
-		# The arena backdrop covers the arena, anchored to its bottom: the meadow in the lower part of the
-		# picture is always under the fighters' feet, on 16:9 and 20:9 alike (usuario, 03-12-2026: everyone on
-		# grass; before, Ulf stood on a tree's roots and the back row seemed to float). A clipping box keeps
-		# it out of the board.
 		var clip := Control.new()
 		clip.clip_contents = true
 		clip.position = Vector2(-20, ARENA_Y - 10)
@@ -195,15 +246,13 @@ func _build_arena() -> void:
 		var bg := TextureRect.new()
 		bg.texture = tex
 		bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		bg.stretch_mode = TextureRect.STRETCH_SCALE
-		bg.size = Vector2(tex.get_width(), tex.get_height()) * k
+		bg.size = tex.get_size() * k
 		bg.position = Vector2((clip.size.x - bg.size.x) * 0.5, clip.size.y - bg.size.y)
 		clip.add_child(bg)
 	else:
 		var g := Gradient.new()
-		g.set_color(0, Color(0.78, 0.89, 0.93))
-		g.set_color(1, Color(0.5, 0.7, 0.42))
-		g.add_point(0.5, Color(0.82, 0.9, 0.76))
+		g.set_color(0, Color(0.55, 0.78, 0.42))
+		g.set_color(1, Color(0.32, 0.52, 0.24))
 		var t := GradientTexture2D.new()
 		t.gradient = g
 		t.fill_to = Vector2(0, 1)
@@ -213,6 +262,15 @@ func _build_arena() -> void:
 		r.size = Vector2(W, H - ARENA_Y)
 		r.stretch_mode = TextureRect.STRETCH_SCALE
 		arena.add_child(r)
+
+	arena_dim = ColorRect.new()
+	arena_dim.position = Vector2(0, ARENA_Y)
+	arena_dim.size = Vector2(W, H - ARENA_Y)
+	arena_dim.color = Color(0.06, 0.04, 0.1, 0.55)
+	arena_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	arena_dim.visible = false
+	arena.add_child(arena_dim)
+
 	var A := H - ARENA_Y
 	var ground := H - 56.0
 	hero_h = minf(A * 0.62, HERO_MAX)
@@ -222,11 +280,12 @@ func _build_arena() -> void:
 	hero.position = Vector2(205, ground)
 	hero.setup("res://assets/personajes/%s" % hero_id, {"reposo": true, "reposo_parpadeo": false, "ataque": false, "golpe": false, "victoria": false}, hero_h, false)
 	hero.sprite.animation_looped.connect(_on_hero_looped)
+
 	var gob := "res://assets/personajes/goblin"
 	var have_goblin := ResourceLoader.exists(gob + "/reposo/01.png")
 	var slots: Array = SLOTS[n_enemies]
 	var order := range(slots.size())
-	order.sort_custom(func(a, b): return slots[a][1] > slots[b][1])     # back row first: drawn behind
+	order.sort_custom(func(a, b): return slots[a][1] > slots[b][1])
 	enemies.resize(slots.size())
 	for i in order:
 		var row: int = slots[i][1]
@@ -237,29 +296,31 @@ func _build_arena() -> void:
 		arena.add_child(e)
 		e.position = pos
 		var h := hero_h * 0.62 * k
-		e.intent = ["ataque", "escarcha", "telarana", "bomba"][i % 4]
+		e.intent = ["ataque", "escarcha", "telarana", "ataque"][i % 4]
 		if have_goblin:
 			e.setup(gob, {"reposo": true, "reposo_parpadeo": false, "ataque": false, "golpe": false, "muerte": false}, h, true)
 			e.impact_frame = {"ataque": 5}
 			e.sprite.animation_looped.connect(_on_enemy_looped.bind(e))
 		else:
-			# Until the goblin comes out of the pipeline: Ulf, turned and tinted, holds the slot.
 			e.setup("res://assets/personajes/ulf", {"reposo": true, "ataque": false, "golpe": false}, h, true, true)
 			e.sprite.self_modulate = Color(0.55, 0.85, 0.45)
-		e.initiative = rng.randf_range(0.0, 0.6)
-		# Back-row plates go higher, so they never sit on the front row's.
+		e.initiative = rng.randf_range(0.0, 0.55)
 		e.plate_lift = 46.0 * row
 		enemies[i] = e
 	enemies[0].set_targeted(true)
 	_layout_plates()
+
 	dice = Die3D.new()
 	dice.font = serif
 	arena.add_child(dice)
 	dice.position = Vector2(318, ARENA_Y + A * 0.36)
-	# The log ribbon at the top edge of the arena.
-	var rib := _panel(arena, Vector2(14, ARENA_Y + 10), Vector2(W - 28, 40), Color(0.98, 0.94, 0.84, 0.88), Color(0.45, 0.33, 0.22), 10, 2)
-	log_label = _label(rib, "", Vector2(14, 7), 19, Color(0.22, 0.15, 0.12))
-	_label(arena, TXT["pie"], Vector2(W - 290, H - 28), 15, Color(1, 1, 1, 0.55))
+
+	var rib := _panel(arena, Vector2(14, ARENA_Y + 10), Vector2(W - 28, 40), Color(0.98, 0.94, 0.84, 0.9), Color(0.45, 0.33, 0.22), 10, 2)
+	rib.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	log_label = _label(rib, "Pulsa aquí para ver el registro de tiradas", Vector2(14, 7), 18, Color(0.22, 0.15, 0.12))
+	wave_label = _label(arena, "Ol. 1 · PX 0", Vector2(16, H - 30), 16, Color(1, 1, 1, 0.85), 4)
+	_label(arena, "Rune & Roll · maqueta", Vector2(W - 210, H - 30), 15, Color(1, 1, 1, 0.65), 3)
+
 	guard_bubble = Sprite2D.new()
 	var bg2 := Gradient.new()
 	bg2.set_color(0, Color(0.45, 0.7, 1.0, 0.0))
@@ -279,15 +340,21 @@ func _build_arena() -> void:
 	guard_bubble.visible = false
 	arena.add_child(guard_bubble)
 
+	# Death save pips above the hero (shown only at 0 HP).
+	death_box = Control.new()
+	death_box.position = Vector2(130, ground - hero_h - 36)
+	death_box.visible = false
+	arena.add_child(death_box)
+	for i in 3:
+		death_pips_ok.append(_panel(death_box, Vector2(i * 22, 0), Vector2(16, 16), Color(0.15, 0.2, 0.15), Color(0.35, 0.9, 0.45), 8, 2))
+		death_pips_fail.append(_panel(death_box, Vector2(80 + i * 22, 0), Vector2(16, 16), Color(0.2, 0.12, 0.12), Color(0.95, 0.35, 0.35), 8, 2))
+
 
 func _layout_plates() -> void:
-	# Plates over the heads, but inside the screen, under the log ribbon and never on top of each other
-	# (docs/INTERFAZ.md §3.3): the 16:9 study had the back row's plates under the ribbon and the fourth one
-	# cut at the right edge.
 	var top := ARENA_Y + 58.0
 	var placed: Array[Rect2] = []
 	var order := enemies.duplicate()
-	order.sort_custom(func(a, b): return a.position.y > b.position.y)      # front row first
+	order.sort_custom(func(a, b): return a.position.y > b.position.y)
 	for e in order:
 		var p: Vector2 = e.default_plate()
 		p.x = clampf(p.x, 8.0, W - 8.0 - Combatant.PLATE_SIZE.x)
@@ -296,8 +363,6 @@ func _layout_plates() -> void:
 		var tries := 0
 		var ups := 0
 		while tries < 12 and placed.any(func(o: Rect2): return o.grow(4).intersects(r)):
-			# Up first, two steps at most (a plate far above its owner reads as someone else's), then
-			# sideways towards the free side.
 			if ups < 2 and r.position.y - 26 >= top:
 				ups += 1
 				r.position.y -= 26
@@ -339,7 +404,6 @@ func _build_board() -> void:
 	sel_box = _panel(self, Vector2.ZERO, Vector2(CELL - 6, CELL - 6), Color(1, 0.9, 0.4, 0.14), Color(1, 0.88, 0.35), 10, 3)
 	sel_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sel_box.visible = false
-	# The carved oak frame over the board's edge (assets/ui/marco_tablero.png, a nine-patch).
 	var frame := NinePatchRect.new()
 	frame.texture = load("res://assets/ui/marco_tablero.png")
 	frame.patch_margin_left = 54
@@ -391,20 +455,18 @@ func _new_gem(c: Vector2i, kind: String, falling: bool) -> Sprite2D:
 		tw.tween_interval(0.03 * c.x)
 		tw.tween_property(s, "modulate:a", 1.0, 0.08)
 		tw.parallel().tween_property(s, "position", land, 0.28 + 0.03 * c.y).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		# Squash on landing, then settle: the stretch-and-squash of Dulce Voltaje.
 		tw.tween_property(s, "scale", Vector2(base * 1.18, base * 0.82), 0.05)
 		tw.tween_property(s, "scale", Vector2.ONE * base, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	return s
 
 
 func _build_runes() -> void:
-	var names := [TXT["furia"], TXT["temerario"], "", ""]
-	var kinds := ["furia", "temerario", "vacia", "vacia"]
+	var icons := ["furia", "temerario", "vacia", "vacia"]
 	for i in 4:
 		var x := BOARD_X + i * 164.0
 		var p := _panel(self, Vector2(x, RUNES_Y), Vector2(152, 72), Color(0.12, 0.09, 0.15, 0.85), Color(0.55, 0.45, 0.3, 0.8), 14, 2)
 		var icon := TextureRect.new()
-		icon.texture = load(RUNES[kinds[i]])
+		icon.texture = load(RUNES[icons[i]])
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.position = Vector2(4, 4)
@@ -412,12 +474,29 @@ func _build_runes() -> void:
 		icon.pivot_offset = Vector2(32, 32)
 		p.add_child(icon)
 		rune_icons.append(icon)
-		if names[i] != "":
-			var l := _label(p, names[i], Vector2(70, 12), 16, Color(1, 0.95, 0.86), 6)
-			l.add_theme_font_override("font", serif)
-		if i == 0:
-			_label(p, "◆◆◆◆", Vector2(74, 42), 13, Color(0.78, 0.66, 1.0), 4)
+		var l := _label(p, "", Vector2(70, 12), 16, Color(1, 0.95, 0.86), 6)
+		l.add_theme_font_override("font", serif)
+		rune_names.append(l)
+		var cl := _label(p, "", Vector2(72, 42), 13, Color(0.78, 0.66, 1.0), 4)
+		rune_costs.append(cl)
 		rune_panels.append(p)
+	_update_runes_ui()
+
+
+func _update_runes_ui() -> void:
+	var runes: Array = Rules.get_hero(hero_id)["runes"]
+	for i in 2:
+		var r: Dictionary = runes[i]
+		rune_names[i].text = r["name"]
+		var cost: int = r["cost"]
+		if r["type"] == "toggle":
+			rune_costs[i].text = "Activo" if reckless else "Pulsa"
+		elif r["type"] == "charge":
+			rune_costs[i].text = "Listo" if smite_ready else "◆◆".substr(0, cost)
+		elif r["type"] == "reaction":
+			rune_costs[i].text = "Auto ◆"
+		else:
+			rune_costs[i].text = "◆◆◆◆◆◆".substr(0, cost)
 
 
 func _build_header() -> void:
@@ -430,6 +509,7 @@ func _build_header() -> void:
 	plank.position = Vector2(6, 4)
 	plank.size = Vector2(W - 12, 92)
 	add_child(plank)
+
 	var ring := _panel(self, Vector2(22, 12), Vector2(76, 76), Color(0.9, 0.45, 0.2), Color(0.06, 0.04, 0.07), 38, 3)
 	portrait_rect = TextureRect.new()
 	portrait_rect.texture = load("res://assets/ui/retrato_%s.png" % hero_id)
@@ -438,10 +518,11 @@ func _build_header() -> void:
 	portrait_rect.position = Vector2(4, 4)
 	portrait_rect.size = Vector2(68, 68)
 	ring.add_child(portrait_rect)
-	_label(self, "♥", Vector2(112, 18), 26, Color(0.95, 0.3, 0.32), 6)
+
+	_label(self, "♥", Vector2(110, 18), 26, Color(0.95, 0.3, 0.32), 6)
 	var bar_back := ColorRect.new()
-	bar_back.position = Vector2(146, 26)
-	bar_back.size = Vector2(250, 20)
+	bar_back.position = Vector2(142, 26)
+	bar_back.size = Vector2(220, 20)
 	bar_back.color = Color(0.25, 0.08, 0.1)
 	add_child(bar_back)
 	hp_ghost = ColorRect.new()
@@ -454,28 +535,104 @@ func _build_header() -> void:
 	hp_bar.size = bar_back.size
 	hp_bar.color = Color(0.86, 0.24, 0.26)
 	add_child(hp_bar)
-	hp_text = _label(self, "", Vector2(404, 18), 23, Color(1, 0.96, 0.9), 8)
+	temp_bar = ColorRect.new()
+	temp_bar.position = Vector2(142, 26)
+	temp_bar.size = Vector2(0, 6)
+	temp_bar.color = Color(0.4, 0.75, 1.0)
+	add_child(temp_bar)
+
+	hp_text = _label(self, "", Vector2(370, 18), 22, Color(1, 0.96, 0.9), 8)
 	hp_text.add_theme_font_override("font", serif)
-	for i in 10:
+
+	for i in 12:
 		var pip := ColorRect.new()
-		pip.position = Vector2(148 + i * 25, 58)
-		pip.size = Vector2(16, 16)
+		pip.position = Vector2(144 + i * 22, 58)
+		pip.size = Vector2(14, 14)
 		pip.rotation = PI / 4
-		pip.pivot_offset = Vector2(8, 8)
+		pip.pivot_offset = Vector2(7, 7)
 		add_child(pip)
 		mana_pips.append(pip)
-	_label(self, "●", Vector2(560, 18), 30, Color(1, 0.78, 0.2), 6)
-	gold_label = _label(self, "", Vector2(596, 18), 28, Color(1, 0.88, 0.5), 8)
+
+	_label(self, "●", Vector2(465, 16), 24, Color(1, 0.78, 0.2), 6)
+	gold_label = _label(self, "", Vector2(495, 16), 24, Color(1, 0.88, 0.5), 8)
 	gold_label.add_theme_font_override("font", serif)
-	auto_label = _label(self, "Auto" if auto_play else "Manual", Vector2(638, 30), 17, Color(0.95, 0.9, 0.8), 6)
-	auto_label.add_theme_font_override("font", serif)
+
+	# Compact controls in header top-right: Tranquilo/Reloj, Manual/Auto, Sfx/Mute.
+	pace_btn = _label(self, "Reloj", Vector2(560, 20), 15, Color(0.95, 0.9, 0.8), 6)
+	pace_btn.add_theme_font_override("font", serif)
+	auto_btn = _label(self, "Auto" if auto_play else "Manual", Vector2(624, 20), 15, Color(0.95, 0.9, 0.8), 6)
+	auto_btn.add_theme_font_override("font", serif)
+	mute_btn = _label(self, "Sfx", Vector2(624, 52), 15, Color(0.85, 0.9, 0.95), 6)
+	mute_btn.add_theme_font_override("font", serif)
 	_refresh_header()
 
 
+func _build_overlays() -> void:
+	# Roll history drawer (toggled by clicking the log ribbon).
+	log_drawer = _panel(self, Vector2(24, BOARD_Y + 40), Vector2(W - 48, 420), Color(0.1, 0.08, 0.14, 0.95), Color(0.75, 0.6, 0.35), 16, 3)
+	log_drawer.visible = false
+	var title := _label(log_drawer, "Registro de tiradas (pulsa para cerrar)", Vector2(20, 14), 20, Color(1, 0.88, 0.55), 4)
+	title.add_theme_font_override("font", serif)
+	log_drawer_text = _label(log_drawer, "", Vector2(20, 52), 16, Color(0.95, 0.92, 0.86))
+	log_drawer_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	log_drawer_text.custom_minimum_size = Vector2(W - 88, 350)
+	log_drawer_text.size = Vector2(W - 88, 350)
+
+	# Cosme retry panel (shown after 3 failed death saves).
+	cosme_panel = _panel(self, Vector2(60, BOARD_Y + 140), Vector2(W - 120, 260), Color(0.11, 0.08, 0.15, 0.96), Color(0.9, 0.72, 0.35), 18, 3)
+	cosme_panel.visible = false
+	var ct := _label(cosme_panel, "Cosme: «No, no, así no fue la balada…»", Vector2(24, 28), 22, Color(1, 0.9, 0.6), 4)
+	ct.add_theme_font_override("font", serif)
+	ct.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ct.custom_minimum_size = Vector2(W - 168, 60)
+	ct.size = Vector2(W - 168, 60)
+	_label(cosme_panel, "Conservas el oro y los PX obtenidos en esta partida.", Vector2(24, 108), 17, Color(0.88, 0.86, 0.82))
+	var retry_btn := _panel(cosme_panel, Vector2(140, 168), Vector2(W - 400, 58), Color(0.72, 0.26, 0.22), Color(1, 0.85, 0.45), 12, 3)
+	var rl := _label(retry_btn, "Reintentar combate", Vector2(44, 14), 20, Color(1, 0.96, 0.9), 4)
+	rl.add_theme_font_override("font", serif)
+
+	# Hero selector overlay at startup.
+	selector_overlay = _panel(self, Vector2(18, 104), Vector2(W - 36, H - 128), Color(0.09, 0.07, 0.13, 0.96), Color(0.85, 0.68, 0.34), 20, 3)
+	selector_overlay.visible = false
+	var st := _label(selector_overlay, "Elige a tu héroe", Vector2(24, 20), 28, Color(1, 0.9, 0.58), 6)
+	st.add_theme_font_override("font", serif)
+	_label(selector_overlay, "Pulsa una tarjeta para empezar el combate en Musgoviejo.", Vector2(24, 58), 17, Color(0.88, 0.85, 0.8))
+
+	for i in HERO_ORDER.size():
+		var hid: String = HERO_ORDER[i]
+		var hd := Rules.get_hero(hid)
+		var col := i % 2
+		var row := i / 2
+		var cw := 314.0
+		var ch := 320.0
+		var card := _panel(selector_overlay, Vector2(22 + col * (cw + 16), 104 + row * (ch + 18)), Vector2(cw, ch), Color(0.15, 0.12, 0.2, 0.95), Color(0.65, 0.52, 0.32), 16, 2)
+		var pr := TextureRect.new()
+		pr.texture = load("res://assets/ui/retrato_%s.png" % hid)
+		pr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pr.position = Vector2(16, 16)
+		pr.size = Vector2(88, 88)
+		card.add_child(pr)
+		var nl := _label(card, "%s\n%s" % [hd["name"], hd["class_name"]], Vector2(116, 22), 21, Color(1, 0.95, 0.85), 4)
+		nl.add_theme_font_override("font", serif)
+		_label(card, "PG %d · CA %d · Ataque +%d" % [hd["hp"], hd["ac"], hd["attack_bonus"]], Vector2(16, 118), 16, Color(0.9, 0.82, 0.65))
+		var r0: Dictionary = hd["runes"][0]
+		var r1: Dictionary = hd["runes"][1]
+		var desc := _label(card, "• %s: %s\n\n• %s: %s" % [r0["name"], r0["desc"], r1["name"], r1["desc"]], Vector2(16, 150), 14, Color(0.84, 0.86, 0.9))
+		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		desc.custom_minimum_size = Vector2(cw - 32, 156)
+		desc.size = Vector2(cw - 32, 156)
+
+
+func _show_selector(show_it: bool) -> void:
+	selector_overlay.visible = show_it
+
+
 func _refresh_header(animate := false) -> void:
-	var w := 250.0 * hp / hp_max
+	var w := 220.0 * hp / maxf(1.0, float(hp_max))
 	hp_bar.size.x = w
-	hp_text.text = "%d/%d" % [hp, hp_max]
+	temp_bar.size.x = minf(220.0, 220.0 * temp_hp / maxf(1.0, float(hp_max)))
+	hp_text.text = ("%d+%d/%d" % [hp, temp_hp, hp_max]) if temp_hp > 0 else ("%d/%d" % [hp, hp_max])
 	if animate:
 		var tw := create_tween()
 		tw.tween_interval(0.35)
@@ -483,19 +640,44 @@ func _refresh_header(animate := false) -> void:
 	else:
 		hp_ghost.size.x = w
 	for i in mana_pips.size():
+		mana_pips[i].visible = i < max_mana
 		mana_pips[i].color = Color(0.68, 0.45, 1.0) if i < mana else Color(0.3, 0.24, 0.36)
 	gold_label.text = str(gold)
-	var lit := mana >= 4
-	var sb: StyleBoxFlat = rune_panels[0].get_theme_stylebox("panel")
-	sb.border_color = Color(1, 0.8, 0.4) if lit else Color(0.55, 0.45, 0.3, 0.8)
-	sb.set_border_width_all(3 if lit else 2)
-	# Unaffordable runes are grey stone; the second one is a toggle and stays lit in the mock-up.
-	rune_icons[0].modulate = Color(1.25, 1.15, 1.1) if lit else Color(0.55, 0.55, 0.6)
+	wave_label.text = "Ol. %d · PX %d" % [wave, xp]
+
+	var runes: Array = Rules.get_hero(hero_id)["runes"]
+	for i in 2:
+		var r: Dictionary = runes[i]
+		var cost: int = r["cost"]
+		var lit := false
+		if r["type"] == "toggle":
+			lit = reckless
+		elif r["type"] == "charge":
+			lit = smite_ready or mana >= cost
+		elif r["type"] == "reaction":
+			lit = mana >= cost
+		else:
+			lit = mana >= cost
+		var sb: StyleBoxFlat = rune_panels[i].get_theme_stylebox("panel")
+		var active_now := (i == 1 and reckless) or (i == 1 and smite_ready) or (i == 0 and furia_left > 0)
+		sb.border_color = Color(0.45, 1.0, 0.55) if active_now else (Color(1, 0.8, 0.4) if lit else Color(0.55, 0.45, 0.3, 0.8))
+		sb.set_border_width_all(3 if lit else 2)
+		rune_icons[i].modulate = Color(1.25, 1.15, 1.1) if lit else Color(0.55, 0.55, 0.6)
 	rune_icons[2].modulate = Color(0.6, 0.6, 0.65)
 	rune_icons[3].modulate = Color(0.6, 0.6, 0.65)
+	_update_runes_ui()
 
 
-# --- The faked fight ------------------------------------------------------------------------------------------
+func _record_roll(formula: String) -> void:
+	log_label.text = formula
+	roll_history.push_front(formula)
+	if roll_history.size() > 12:
+		roll_history.resize(12)
+	if log_drawer != null and log_drawer_text != null:
+		log_drawer_text.text = "\n".join(roll_history)
+
+
+# --- Loop & Input -------------------------------------------------------------------------------------------
 
 func _process(delta: float) -> void:
 	clock += delta
@@ -504,12 +686,20 @@ func _process(delta: float) -> void:
 		capture_path = ""
 		get_tree().quit()
 	_idle_board()
+	if selector_overlay.visible or cosme_panel.visible or log_drawer.visible:
+		return
 	if busy or celebrating:
 		return
-	var speed := ROUND if auto_play else ROUND * 1.4
-	for e in enemies:
-		if e.hp > 0:
-			e.initiative += delta / speed
+	if dying:
+		death_timer -= delta
+		if death_timer <= 0.0:
+			_run_death_save()
+		return
+	if not quiet_mode:
+		var speed := ROUND if auto_play else ROUND * 1.45
+		for e in enemies:
+			if e.hp > 0:
+				e.initiative += delta / speed
 	if auto_play:
 		next_move -= delta
 		if next_move <= 0.0:
@@ -519,6 +709,27 @@ func _process(delta: float) -> void:
 		if e.hp > 0 and e.initiative >= 1.0:
 			_enemy_act(e)
 			return
+
+
+func _idle_board() -> void:
+	next_shine -= get_process_delta_time()
+	if next_shine <= 0.0 and not gems.is_empty():
+		next_shine = rng.randf_range(0.5, 1.4)
+		var keys := gems.keys()
+		var pick = gems[keys[rng.randi() % keys.size()]]
+		if is_instance_valid(pick) and pick.material and pick.material.shader == SHINE:
+			var g: Sprite2D = pick
+			var mat: ShaderMaterial = g.material
+			var tw := create_tween()
+			tw.tween_method(func(v: float): mat.set_shader_parameter("phase", v), -0.3, 1.3, 0.45)
+	var t := Time.get_ticks_msec() * 0.001
+	for c in gems:
+		var any = gems[c]
+		if not is_instance_valid(any):
+			continue
+		var g: Sprite2D = any
+		if not g.has_meta("busy"):
+			g.self_modulate = Color.WHITE * (1.0 + 0.07 * sin(t * 2.2 + c.x * 0.9 + c.y * 1.3))
 
 
 func _set_selected(c: Vector2i) -> void:
@@ -531,40 +742,81 @@ func _set_selected(c: Vector2i) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if busy or celebrating:
+	if not (event is InputEventMouseButton or event is InputEventMouseMotion):
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		var pos: Vector2 = event.position
 		if not event.pressed:
 			drag_from = Vector2i(-1, -1)
 			return
-		# Portrait click: cycle through the 4 heroes live.
+		# Hero selector overlay click.
+		if selector_overlay.visible:
+			for i in HERO_ORDER.size():
+				var col := i % 2
+				var row := i / 2
+				var rect := Rect2(18 + 22 + col * 330, 104 + 104 + row * 338, 314, 320)
+				if rect.has_point(pos):
+					_apply_hero(HERO_ORDER[i])
+					_show_selector(false)
+					return
+			return
+		# Cosme retry button.
+		if cosme_panel.visible:
+			var retry_rect := Rect2(60 + 140, BOARD_Y + 140 + 168, W - 400, 58)
+			if retry_rect.has_point(pos):
+				_retry_combat()
+			return
+		# Roll log drawer toggle.
+		if log_drawer.visible:
+			log_drawer.visible = false
+			return
+		if Rect2(14, ARENA_Y + 10, W - 28, 40).has_point(pos):
+			log_drawer.visible = true
+			return
+
+		if busy or celebrating:
+			return
+		# Header portrait click: open hero selector overlay.
 		if Rect2(22, 12, 76, 76).has_point(pos):
-			_cycle_hero()
+			_show_selector(true)
 			return
-		# Auto / Manual toggle in top-right corner of header.
-		if Rect2(630, 12, 84, 72).has_point(pos):
+		# Header buttons: Pace, Auto, Mute.
+		if Rect2(552, 12, 66, 36).has_point(pos):
+			quiet_mode = not quiet_mode
+			pace_btn.text = "Tranquilo" if quiet_mode else "Reloj"
+			return
+		if Rect2(618, 12, 86, 34).has_point(pos):
 			auto_play = not auto_play
-			auto_label.text = "Auto" if auto_play else "Manual"
+			auto_btn.text = "Auto" if auto_play else "Manual"
 			return
-		# Rune 0 (Furia) click.
-		if Rect2(BOARD_X, RUNES_Y, 152, 72).has_point(pos) and mana >= 4 and furia_left == 0:
-			_trigger_furia()
+		if Rect2(618, 46, 86, 34).has_point(pos):
+			sfx.muted = not sfx.muted
+			mute_btn.text = "Mudo" if sfx.muted else "Sfx"
 			return
-		# Enemy click: change target.
+		# Runes 0 and 1.
+		if not dying:
+			for i in 2:
+				if Rect2(BOARD_X + i * 164.0, RUNES_Y, 152, 72).has_point(pos):
+					_activate_rune(i)
+					return
+		# Enemy target click.
 		if pos.y >= ARENA_Y:
 			for i in enemies.size():
 				var e: Combatant = enemies[i]
 				if e.hp > 0 and absf(pos.x - e.position.x) < 68.0 and pos.y >= e.position.y - 250.0 and pos.y <= e.position.y + 24.0:
 					_select_target(i)
 					return
-		# Board cell click / drag start.
+		# Board click / drag start.
 		var board_rect := Rect2(BOARD_X, BOARD_Y, CELL * 8, CELL * 8)
 		if board_rect.has_point(pos):
 			var c := Vector2i(int((pos.x - BOARD_X) / CELL), int((pos.y - BOARD_Y) / CELL))
-			if c == filo:
+			if traps.has(c) and traps[c]["kind"] == "telarana":
+				sfx.play_web()
+				fx.shake(gems[c], 3.0, 0.15)
+				return
+			if specials.has(c):
 				_set_selected(Vector2i(-1, -1))
-				_trigger_filo()
+				_trigger_special(c)
 				return
 			if selected.x >= 0:
 				if abs(c.x - selected.x) + abs(c.y - selected.y) == 1:
@@ -586,17 +838,31 @@ func _input(event: InputEvent) -> void:
 			var from := drag_from
 			drag_from = Vector2i(-1, -1)
 			if nb.x >= 0 and nb.x < 8 and nb.y >= 0 and nb.y < 8:
+				if traps.has(nb) and traps[nb]["kind"] == "telarana":
+					sfx.play_web()
+					fx.shake(gems[nb], 3.0, 0.15)
+					return
 				_set_selected(Vector2i(-1, -1))
 				_try_swap(from, nb)
 
 
-func _cycle_hero() -> void:
-	var idx := (HERO_ORDER.find(hero_id) + 1) % HERO_ORDER.size()
-	hero_id = HERO_ORDER[idx]
+func _apply_hero(new_id: String) -> void:
+	hero_id = new_id
+	var hd := Rules.get_hero(hero_id)
 	hero.setup("res://assets/personajes/%s" % hero_id, {"reposo": true, "reposo_parpadeo": false, "ataque": false, "golpe": false, "victoria": false}, hero_h, false)
 	portrait_rect.texture = load("res://assets/ui/retrato_%s.png" % hero_id)
-	hp_max = HERO_HP[hero_id]
+	hp_max = hd["hp"]
 	hp = hp_max
+	temp_hp = 0
+	max_mana = hd["max_mana"]
+	mana = mini(mana, max_mana)
+	furia_left = 0
+	reckless = false
+	smite_ready = false
+	mark_left = 0
+	marked_enemy = null
+	if aura != null:
+		aura.modulate.a = 0.0
 	_refresh_header()
 	fx.burst(hero.chest_point(), Color(1, 0.9, 0.5), 14, 180.0, 0.45)
 
@@ -607,17 +873,134 @@ func _select_target(idx: int) -> void:
 	target = idx
 
 
-func _trigger_furia() -> void:
+# --- Runes --------------------------------------------------------------------------------------------------
+
+func _activate_rune(slot: int, free := false) -> void:
+	var r: Dictionary = Rules.get_hero(hero_id)["runes"][slot]
+	var rid: String = r["id"]
+	var cost: int = 0 if free else r["cost"]
+	if r["type"] == "reaction":
+		return
+	if r["type"] == "toggle":
+		reckless = not reckless
+		sfx.play_cast()
+		_refresh_header()
+		return
+	if mana < cost:
+		return
+	if r["type"] == "charge":
+		if smite_ready:
+			return
+		mana -= cost
+		smite_ready = true
+		sfx.play_cast()
+		fx.burst(rune_icons[slot].get_global_rect().get_center(), Color(1, 0.85, 0.3), 18, 260.0, 0.5)
+		_refresh_header()
+		return
+
 	busy = true
-	await _cast_furia()
+	mana -= cost
+	_refresh_header()
+	var icon := rune_icons[slot]
+	var pop := create_tween()
+	pop.tween_property(icon, "scale", Vector2.ONE * 1.4, 0.1).set_trans(Tween.TRANS_BACK)
+	pop.tween_property(icon, "scale", Vector2.ONE, 0.2)
+	sfx.play_cast()
+
+	match rid:
+		"furia":
+			await _cast_furia_fx()
+		"manos":
+			hp = min(hp_max, hp + 5)
+			_refresh_header()
+			sfx.play_heal()
+			fx.burst(hero.chest_point(), COLOURS["pocion"], 22, 240.0)
+			fx.number("+5", hero.head_point() + Vector2(0, -20), Color(0.45, 1.0, 0.5))
+			_record_roll("Imposición de manos: +5 PG")
+			await get_tree().create_timer(0.45).timeout
+		"proyectil":
+			var foe := _alive_target()
+			if foe != null:
+				hero.play("ataque")
+				var total := 0
+				var darts: Array[int] = []
+				for d in 3:
+					var dmg := rng.randi_range(1, 4) + 1
+					total += dmg
+					darts.append(dmg)
+					fx.motes(hero.chest_point() + Vector2(30, -30), foe.chest_point(), Color(0.68, 0.45, 1.0), 6)
+					await get_tree().create_timer(0.14).timeout
+				foe.flash()
+				foe.play("golpe")
+				foe.damage(total)
+				sfx.play_hit(false)
+				fx.number(str(total), foe.head_point(), Color(0.75, 0.6, 1.0))
+				_record_roll("Proyectil mágico: 3 dardos (%s) = %d daño" % [str(darts), total])
+				if foe.hp == 0:
+					await _defeat(foe)
+		"presa":
+			var foe := _alive_target()
+			if foe != null:
+				marked_enemy = foe
+				mark_left = 3
+				fx.burst(foe.chest_point(), Color(0.4, 0.9, 0.45), 18, 220.0)
+				_record_roll("Presa marcada sobre Goblin (+1d6 durante 3 golpes)")
+				await get_tree().create_timer(0.35).timeout
+		"espinas":
+			hero.play("ataque")
+			await get_tree().create_timer(0.25).timeout
+			var hits := 0
+			for e in enemies:
+				if e.hp > 0:
+					var dmg := rng.randi_range(1, 6) + 2
+					hits += dmg
+					fx.burst(e.chest_point(), Color(0.4, 0.85, 0.35), 14, 220.0)
+					e.flash()
+					e.play("golpe")
+					e.damage(dmg)
+					fx.number(str(dmg), e.head_point(), Color(0.55, 0.95, 0.45))
+			sfx.play_hit(false)
+			_record_roll("Lluvia de espinas: 1d6+2 a cada enemigo (%d total)" % hits)
+			await get_tree().create_timer(0.35).timeout
+			for e in enemies:
+				if e.hp == 0 and e.modulate.a > 0.5:
+					await _defeat(e)
 	busy = false
 
 
-func _trigger_filo() -> void:
-	busy = true
-	await _fire_filo()
-	busy = false
+func _cast_furia_fx() -> void:
+	furia_left = 3
+	fx.burst(rune_icons[0].get_global_rect().get_center(), Color(1, 0.35, 0.2), 22, 300.0, 0.55)
+	fx.exclaim("¡Furia!", Vector2(W / 2, ARENA_Y + 110), [Color(1, 0.4, 0.25), Color(1, 0.75, 0.3), Color(1, 0.2, 0.15)])
+	if aura == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 0.3, 0.15, 0.55))
+		g.set_color(1, Color(1, 0.2, 0.1, 0.0))
+		var t := GradientTexture2D.new()
+		t.gradient = g
+		t.fill = GradientTexture2D.FILL_RADIAL
+		t.fill_from = Vector2(0.5, 0.5)
+		t.fill_to = Vector2(1.0, 0.5)
+		t.width = 256
+		t.height = 256
+		aura = Sprite2D.new()
+		aura.texture = t
+		var add := CanvasItemMaterial.new()
+		add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		aura.material = add
+		arena.add_child(aura)
+		arena.move_child(aura, hero.get_index())
+		aura.position = hero.chest_point() - arena.global_position
+		aura.scale = Vector2.ONE * hero.body_height * hero.sprite.scale.y / 150.0
+		var beat := create_tween().set_loops()
+		beat.tween_property(aura, "scale", aura.scale * 1.12, 0.35).set_trans(Tween.TRANS_SINE)
+		beat.tween_property(aura, "scale", aura.scale, 0.35).set_trans(Tween.TRANS_SINE)
+	aura.modulate.a = 1.0
+	hero.flash(Color(2.0, 0.9, 0.8))
+	await get_tree().create_timer(0.45).timeout
 
+
+# --- Match-3 & Power-ups ------------------------------------------------------------------------------------
 
 func _find_matches() -> Array:
 	var runs := []
@@ -632,7 +1015,7 @@ func _find_matches() -> Array:
 				var cells: Array[Vector2i] = []
 				for x in range(c, end):
 					cells.append(Vector2i(x, r))
-				runs.append({"kind": k, "cells": cells})
+				runs.append({"kind": k, "cells": cells, "dir": "h"})
 			c = end
 	for c in 8:
 		var r := 0
@@ -645,13 +1028,14 @@ func _find_matches() -> Array:
 				var cells: Array[Vector2i] = []
 				for y in range(r, end):
 					cells.append(Vector2i(c, y))
-				runs.append({"kind": k, "cells": cells})
+				runs.append({"kind": k, "cells": cells, "dir": "v"})
 			r = end
 	return runs
 
 
 func _try_swap(a: Vector2i, b: Vector2i) -> void:
 	busy = true
+	sfx.play_swap()
 	var ga: Sprite2D = gems[a]
 	var gb: Sprite2D = gems[b]
 	ga.set_meta("busy", true)
@@ -660,24 +1044,28 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 	tw.tween_property(ga, "position", _cell_centre(b), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(gb, "position", _cell_centre(a), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	await tw.finished
-	gems[a] = gb
-	gems[b] = ga
-	if filo == a:
-		filo = b
-	elif filo == b:
-		filo = a
+	_swap_cell_data(a, b)
+
+	# Swapping a Dado del Destino with any neighbor clears all gems of that neighbor's kind.
+	if specials.get(a) == "destino" or specials.get(b) == "destino":
+		var dcell := a if specials.get(a) == "destino" else b
+		var ocell := b if dcell == a else a
+		var target_kind: String = gems[ocell].get_meta("kind")
+		ga.remove_meta("busy")
+		gb.remove_meta("busy")
+		await _fire_destino(dcell, target_kind)
+		_advance_quiet_turn()
+		busy = false
+		return
+
 	var runs := _find_matches()
 	if runs.is_empty():
+		sfx.play_invalid()
 		var back := create_tween()
 		back.tween_property(ga, "position", _cell_centre(a), 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		back.parallel().tween_property(gb, "position", _cell_centre(b), 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		await back.finished
-		gems[a] = ga
-		gems[b] = gb
-		if filo == a:
-			filo = b
-		elif filo == b:
-			filo = a
+		_swap_cell_data(a, b)
 		ga.remove_meta("busy")
 		gb.remove_meta("busy")
 		busy = false
@@ -685,27 +1073,94 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 	ga.remove_meta("busy")
 	gb.remove_meta("busy")
 	await _resolve_runs(runs, b)
+	_advance_quiet_turn()
 	busy = false
 
 
+func _swap_cell_data(a: Vector2i, b: Vector2i) -> void:
+	var ga: Sprite2D = gems[a]
+	gems[a] = gems[b]
+	gems[b] = ga
+	var sa: Variant = specials.get(a)
+	var sb: Variant = specials.get(b)
+	specials.erase(a)
+	specials.erase(b)
+	if sa != null:
+		specials[b] = sa
+	if sb != null:
+		specials[a] = sb
+	var ta: Variant = traps.get(a)
+	var tb: Variant = traps.get(b)
+	traps.erase(a)
+	traps.erase(b)
+	if ta != null:
+		traps[b] = ta
+		ta["node"].position = Vector2(BOARD_X, BOARD_Y) + Vector2(b) * CELL + Vector2(4, 4)
+	if tb != null:
+		traps[a] = tb
+		tb["node"].position = Vector2(BOARD_X, BOARD_Y) + Vector2(a) * CELL + Vector2(4, 4)
+
+
+func _advance_quiet_turn() -> void:
+	if quiet_mode:
+		for e in enemies:
+			if e.hp > 0:
+				e.initiative += 0.34
+
+
+func _clear_trap(c: Vector2i) -> void:
+	if traps.has(c):
+		var t: Dictionary = traps[c]
+		if t["kind"] == "escarcha":
+			sfx.play_ice()
+		if is_instance_valid(t["node"]):
+			t["node"].queue_free()
+		traps.erase(c)
+
+
 func _resolve_runs(runs: Array, focus: Vector2i) -> void:
+	var cascade := 0
 	while not runs.is_empty():
+		cascade += 1
+		sfx.play_match(cascade)
+		if cascade == 2:
+			fx.exclaim("¡Impulso!", Vector2(W / 2, BOARD_Y + CELL * 3.5), [Color(1, 0.88, 0.35), Color(0.95, 0.55, 0.25)])
+
 		var cleared := {}
-		var make_filo_at := Vector2i(-1, -1)
-		var make_filo_kind := ""
-		var primary_kind: String = runs[0]["kind"]
-		var primary_cells: Array[Vector2i] = runs[0]["cells"]
+		var spawn_specials := {}
+		var h_cells := {}
+		var v_cells := {}
 		for r in runs:
-			if r["cells"].size() >= 4 and filo.x < 0 and make_filo_at.x < 0:
-				make_filo_at = focus if r["cells"].has(focus) else r["cells"][1]
-				make_filo_kind = r["kind"]
 			for c in r["cells"]:
 				cleared[c] = r["kind"]
-		var fire_filo_too := false
+				if r["dir"] == "h":
+					h_cells[c] = r["kind"]
+				else:
+					v_cells[c] = r["kind"]
+
+		# Detect L/T intersections (Estallido), 5+ (Dado del Destino), and 4-in-a-row (Filo H/V).
+		for c in h_cells:
+			if v_cells.has(c) and h_cells[c] == v_cells[c] and not specials.has(c):
+				spawn_specials[c] = "estallido"
+				break
+		for r in runs:
+			var sz: int = r["cells"].size()
+			if sz >= 5:
+				var at: Vector2i = focus if r["cells"].has(focus) else r["cells"][2]
+				if not specials.has(at):
+					spawn_specials[at] = "destino"
+			elif sz == 4:
+				var at: Vector2i = focus if r["cells"].has(focus) else r["cells"][1]
+				if not specials.has(at) and not spawn_specials.has(at):
+					spawn_specials[at] = "filo_h" if r["dir"] == "h" else "filo_v"
+
+		var triggered_specials: Array[Vector2i] = []
 		for c in cleared.keys():
-			if c == filo:
-				fire_filo_too = true
-			if c == make_filo_at:
+			_clear_trap(c)
+			if specials.has(c):
+				triggered_specials.append(c)
+				continue
+			if spawn_specials.has(c):
 				continue
 			var g: Sprite2D = gems[c]
 			var k: String = cleared[c]
@@ -715,173 +1170,208 @@ func _resolve_runs(runs: Array, focus: Vector2i) -> void:
 			tw.tween_property(g, "scale", Vector2.ZERO, 0.12)
 			tw.tween_callback(g.queue_free)
 			gems.erase(c)
-		if make_filo_at.x >= 0:
-			var fg: Sprite2D = gems[make_filo_at]
-			var mat := ShaderMaterial.new()
-			mat.shader = POWER
-			fg.material = mat
-			var base_s: float = fg.get_meta("base")
-			var pop := create_tween()
-			pop.tween_property(fg, "scale", Vector2.ONE * base_s * 1.45, 0.1).set_trans(Tween.TRANS_BACK)
-			pop.tween_property(fg, "scale", Vector2.ONE * base_s * 1.08, 0.2)
-			filo = make_filo_at
+
+		for c in spawn_specials:
+			if gems.has(c):
+				sfx.play_powerup()
+				var fg: Sprite2D = gems[c]
+				var mat := ShaderMaterial.new()
+				mat.shader = POWER
+				fg.material = mat
+				var base_s: float = fg.get_meta("base")
+				var pop := create_tween()
+				pop.tween_property(fg, "scale", Vector2.ONE * base_s * 1.45, 0.1).set_trans(Tween.TRANS_BACK)
+				pop.tween_property(fg, "scale", Vector2.ONE * base_s * 1.08, 0.2)
+				specials[c] = spawn_specials[c]
+
 		await get_tree().create_timer(0.16).timeout
-		# Collapse columns downward and refill empty top slots.
-		for x in 8:
-			var write_y := 7
-			for y in range(7, -1, -1):
-				var src := Vector2i(x, y)
-				if gems.has(src):
-					if y != write_y:
-						var dst := Vector2i(x, write_y)
-						var g: Sprite2D = gems[src]
-						gems.erase(src)
-						gems[dst] = g
-						if filo == src:
-							filo = dst
-						var fall := create_tween()
-						fall.tween_property(g, "position", _cell_centre(dst), 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-					write_y -= 1
-			for y in range(write_y, -1, -1):
-				_new_gem(Vector2i(x, y), _random_kind(), true)
+		_collapse_and_refill()
+
+		var primary_kind: String = runs[0]["kind"]
+		var primary_cells: Array[Vector2i] = runs[0]["cells"]
+		var extra_gems: int = maxi(0, cleared.size() - 3)
 		last_cells = primary_cells
-		await _resolve(primary_kind, _cell_centre(primary_cells[1]))
-		if fire_filo_too and filo.x >= 0:
-			await _fire_filo()
+		await _resolve(primary_kind, _cell_centre(primary_cells[1]), extra_gems, cascade >= 2, false)
+
+		for sc in triggered_specials:
+			if specials.has(sc):
+				await _fire_special_cell(sc)
+
 		runs = _find_matches()
 		focus = Vector2i(-1, -1)
 
 
-func _idle_board() -> void:
-	# Now and then a gem at random catches the light: a band sweeps across it.
-	next_shine -= get_process_delta_time()
-	if next_shine <= 0.0 and not gems.is_empty():
-		next_shine = rng.randf_range(0.5, 1.4)
-		var keys := gems.keys()
-		var pick = gems[keys[rng.randi() % keys.size()]]
-		# Between a gem going and its replacement landing, the dictionary still holds the freed one.
-		if is_instance_valid(pick) and pick.material and pick.material.shader == SHINE:
-			var g: Sprite2D = pick
-			var mat: ShaderMaterial = g.material
-			var tw := create_tween()
-			tw.tween_method(func(v: float): mat.set_shader_parameter("phase", v), -0.3, 1.3, 0.45)
-	# Every gem breathes a little, out of step with its neighbours.
-	var t := Time.get_ticks_msec() * 0.001
-	for c in gems:
-		var any = gems[c]
-		if not is_instance_valid(any):
-			continue
-		var g: Sprite2D = any
-		if not g.has_meta("busy"):
-			g.self_modulate = Color.WHITE * (1.0 + 0.07 * sin(t * 2.2 + c.x * 0.9 + c.y * 1.3))
+func _collapse_and_refill() -> void:
+	for x in 8:
+		var write_y := 7
+		for y in range(7, -1, -1):
+			var src := Vector2i(x, y)
+			if gems.has(src):
+				if y != write_y:
+					var dst := Vector2i(x, write_y)
+					var g: Sprite2D = gems[src]
+					gems.erase(src)
+					gems[dst] = g
+					if specials.has(src):
+						specials[dst] = specials[src]
+						specials.erase(src)
+					if traps.has(src):
+						traps[dst] = traps[src]
+						traps.erase(src)
+						traps[dst]["node"].position = Vector2(BOARD_X, BOARD_Y) + Vector2(dst) * CELL + Vector2(4, 4)
+					var fall := create_tween()
+					fall.tween_property(g, "position", _cell_centre(dst), 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+				write_y -= 1
+		for y in range(write_y, -1, -1):
+			_new_gem(Vector2i(x, y), _random_kind(), true)
 
 
-func _player_move() -> void:
+func _trigger_special(c: Vector2i) -> void:
 	busy = true
-	if filo.x >= 0:
-		await _fire_filo()
-		next_move = rng.randf_range(1.6, 2.4)
-		busy = false
-		return
-	if gems.has(Vector2i(0, 0)) and rng.randf() < 0.22:
-		await _make_filo()
-		next_move = rng.randf_range(1.0, 1.6)
-		busy = false
-		return
-	var kind := _random_kind()
-	var row := rng.randi_range(0, 7)
-	var col := rng.randi_range(0, 5)
-	if mana >= 4 and furia_left == 0 and rng.randf() < 0.6:
-		await _cast_furia()
-	var cells: Array[Vector2i] = [Vector2i(col, row), Vector2i(col + 1, row), Vector2i(col + 2, row)]
-	# The faked board has no rules yet, so the line is arranged first: the two ends become `kind`, and the
-	# middle one arrives by a visible swap with its neighbour above or below, like a real move.
-	for c in [cells[0], cells[2]]:
-		var g: Sprite2D = gems[c]
-		g.texture = gem_tex[kind]
-		g.set_meta("kind", kind)
-	var mid := cells[1]
-	var nb := mid + (Vector2i(0, -1) if row > 0 else Vector2i(0, 1))
-	var incoming: Sprite2D = gems[nb]
-	var outgoing: Sprite2D = gems[mid]
-	incoming.texture = gem_tex[kind]
-	incoming.set_meta("kind", kind)
-	if outgoing.get_meta("kind") == kind:
-		var other: String = KINDS[(KINDS.find(kind) + 1) % KINDS.size()]
-		outgoing.texture = gem_tex[other]
-		outgoing.set_meta("kind", other)
-	var lift := create_tween()
-	lift.tween_property(incoming, "scale", Vector2.ONE * incoming.get_meta("base") * 1.15, 0.06)
-	lift.parallel().tween_property(incoming, "position", _cell_centre(mid), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	lift.parallel().tween_property(outgoing, "position", _cell_centre(nb), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	await lift.finished
-	gems[mid] = incoming
-	gems[nb] = outgoing
-	var bump := create_tween()
-	for c in cells:
-		var g: Sprite2D = gems[c]
-		g.set_meta("busy", true)
-		bump.parallel().tween_property(g, "scale", Vector2.ONE * g.get_meta("base") * 1.3, 0.12).set_trans(Tween.TRANS_BACK)
-	bump.tween_interval(0.05)
-	await bump.finished
-	var centre := _cell_centre(cells[1])
-	for c in cells:
-		var g: Sprite2D = gems[c]
-		fx.burst(g.position, COLOURS[kind], 8, 220.0, 0.4)
-		var tw := create_tween()
-		tw.tween_property(g, "self_modulate", Color(4, 4, 4), 0.05)
-		tw.tween_property(g, "scale", Vector2.ZERO, 0.12)
-		tw.tween_callback(g.queue_free)
-	if rng.randf() < 0.25:
-		fx.exclaim(TXT["exclamaciones"][rng.randi() % 3], Vector2(W / 2, BOARD_Y + CELL * 4), COLOURS.values())
-	await get_tree().create_timer(0.12).timeout
-	for c in cells:
-		_new_gem(c, _random_kind(), true)
-	last_cells = cells
-	await _resolve(kind, centre)
-	next_move = rng.randf_range(1.6, 2.6)
+	await _fire_special_cell(c)
+	var runs := _find_matches()
+	if not runs.is_empty():
+		await _resolve_runs(runs, Vector2i(-1, -1))
+	_advance_quiet_turn()
 	busy = false
 
 
-func _resolve(kind: String, from: Vector2) -> void:
+func _fire_special_cell(c: Vector2i) -> void:
+	if not specials.has(c) or not gems.has(c):
+		return
+	var stype: String = specials[c]
+	var kind: String = gems[c].get_meta("kind")
+	if stype == "destino":
+		await _fire_destino(c, kind)
+		return
+	specials.erase(c)
+	var targets: Array[Vector2i] = []
+	if stype == "filo_h":
+		for x in 8:
+			targets.append(Vector2i(x, c.y))
+	elif stype == "filo_v":
+		for y in 8:
+			targets.append(Vector2i(c.x, y))
+	else:
+		# Estallido: 3x3 area.
+		for dx in range(-1, 2):
+			for dy in range(-1, 2):
+				var p := c + Vector2i(dx, dy)
+				if p.x >= 0 and p.x < 8 and p.y >= 0 and p.y < 8:
+					targets.append(p)
+
+	sfx.play_powerup()
+	_glow_cells(targets, Color(1, 0.8, 0.3), 2.2)
+	fx.shake(self, 4.5, 0.2)
+	var origin := _cell_centre(c)
+	var extra := 0
+	for p in targets:
+		_clear_trap(p)
+		if not gems.has(p):
+			continue
+		var g: Sprite2D = gems[p]
+		var gk: String = g.get_meta("kind")
+		if gk == kind:
+			extra += 1
+		else:
+			fx.motes(_cell_centre(p), _destination(gk), COLOURS[gk], 3)
+		fx.burst(_cell_centre(p), COLOURS[gk], 6, 200.0, 0.35)
+		var tw := create_tween()
+		tw.tween_property(g, "self_modulate", Color(4, 4, 4), 0.04)
+		tw.tween_property(g, "scale", Vector2.ZERO, 0.1)
+		tw.tween_callback(g.queue_free)
+		gems.erase(p)
+		specials.erase(p)
+	await get_tree().create_timer(0.25).timeout
+	_collapse_and_refill()
+	await _resolve(kind, origin, extra, false, true)
+
+
+func _fire_destino(c: Vector2i, kind: String) -> void:
+	specials.erase(c)
+	sfx.play_powerup()
+	var targets: Array[Vector2i] = [c]
+	for p in gems.keys():
+		if p != c and gems[p].get_meta("kind") == kind:
+			targets.append(p)
+	_glow_cells(targets, Color(1, 0.88, 0.35), 2.4)
+	fx.exclaim("¡Dado del Destino!", Vector2(W / 2, BOARD_Y + CELL * 3.5), [Color(1, 0.9, 0.3), Color(1, 0.6, 0.2)])
+	for p in targets:
+		_clear_trap(p)
+		if gems.has(p):
+			var g: Sprite2D = gems[p]
+			fx.burst(_cell_centre(p), COLOURS[kind], 8, 220.0, 0.4)
+			g.queue_free()
+			gems.erase(p)
+			specials.erase(p)
+	await get_tree().create_timer(0.25).timeout
+	_collapse_and_refill()
+	await _resolve(kind, _cell_centre(c), targets.size(), false, true)
+
+
+# --- Action Resolution --------------------------------------------------------------------------------------
+
+func _resolve(kind: String, from: Vector2, extra_gems := 0, impulse := false, forced_crit := false) -> void:
 	match kind:
 		"espada":
-			await _hero_attack(from)
+			await _hero_attack(from, extra_gems, impulse, forced_crit)
 		"pocion":
+			var res := Rules.resolve_heal(rng, hero_id, extra_gems, impulse, forced_crit)
+			var heal: int = res["heal"]
 			var arrive := func() -> void:
-				var heal := rng.randi_range(3, 14)
-				hp = min(hp_max, hp + heal)
+				if dying:
+					_revive_hero(heal)
+				else:
+					hp = min(hp_max, hp + heal)
 				_refresh_header()
+				sfx.play_heal()
 				fx.number("+%d" % heal, hero.head_point() + Vector2(0, -20), Color(0.45, 1.0, 0.5))
 				fx.burst(hero.chest_point(), COLOURS["pocion"], 16, 160.0)
-				log_label.text = TXT["cura"] % [heal - 2, heal]
+				_record_roll(res["formula"])
 			fx.motes(from, hero.chest_point(), COLOURS["pocion"], 9, arrive)
-			await get_tree().create_timer(0.7).timeout
+			await get_tree().create_timer(0.65).timeout
 		"escudo":
 			var arrive := func() -> void:
-				guard = min(3, guard + 1)
+				guard = min(3, guard + (2 if forced_crit else 1))
+				if extra_gems > 0 or forced_crit:
+					var bonus := extra_gems + (int(Rules.get_hero(hero_id)["hit_die"]) if forced_crit else 0)
+					temp_hp += bonus
+					_refresh_header()
 				guard_bubble.visible = true
 				guard_bubble.modulate.a = 0.0
 				var tw := create_tween()
 				tw.tween_property(guard_bubble, "modulate:a", 1.0, 0.15)
-				log_label.text = TXT["guardia"] % guard
+				sfx.play_shield()
+				_record_roll("Escudo: guardia (%d cargas)%s" % [guard, " · +%d PG temp." % temp_hp if temp_hp > 0 else ""])
 			fx.motes(from, hero.chest_point(), COLOURS["escudo"], 9, arrive)
-			await get_tree().create_timer(0.7).timeout
+			await get_tree().create_timer(0.65).timeout
 		"mana":
+			var gain := 3 + extra_gems
 			var arrive := func() -> void:
-				mana = min(10, mana + 3)
+				mana = min(max_mana, mana + gain)
 				_refresh_header()
-			fx.motes(from, Vector2(148 + mana * 25, 66), COLOURS["mana"], 9, arrive)
-			await get_tree().create_timer(0.7).timeout
+				sfx.play_cast()
+				_record_roll("Maná: +%d (%d/%d)" % [gain, mana, max_mana])
+			fx.motes(from, Vector2(144 + mana * 22, 65), COLOURS["mana"], 9, arrive)
+			await get_tree().create_timer(0.65).timeout
+			if forced_crit:
+				await _activate_rune(0, true)
 		"oro":
+			var gain := (rng.randi_range(3, 9) + extra_gems) * (2 if forced_crit else 1)
 			var arrive := func() -> void:
-				gold += rng.randi_range(3, 9)
+				gold += gain
 				_refresh_header()
-			fx.motes(from, Vector2(575, 36), COLOURS["oro"], 9, arrive)
-			await get_tree().create_timer(0.7).timeout
+				_record_roll("Oro: +%d monedas" % gain)
+			fx.motes(from, Vector2(495, 30), COLOURS["oro"], 9, arrive)
+			await get_tree().create_timer(0.65).timeout
 		"estrella":
-			fx.motes(from, Vector2(60, 50), COLOURS["estrella"], 9)
-			await get_tree().create_timer(0.7).timeout
+			var gain := (5 + extra_gems * 2) * (2 if forced_crit else 1)
+			var arrive := func() -> void:
+				xp += gain
+				_refresh_header()
+				_record_roll("Estrella: +%d PX" % gain)
+			fx.motes(from, Vector2(60, 50), COLOURS["estrella"], 9, arrive)
+			await get_tree().create_timer(0.65).timeout
 
 
 func _alive_target() -> Combatant:
@@ -892,38 +1382,56 @@ func _alive_target() -> Combatant:
 	return null
 
 
-func _hero_attack(from: Vector2) -> void:
+func _hero_attack(from: Vector2, extra_gems := 0, impulse := false, forced_crit := false) -> void:
 	var foe := _alive_target()
 	if foe == null:
 		return
 	fx.motes(from, hero.chest_point() + Vector2(60, -40), COLOURS["espada"], 9)
-	await get_tree().create_timer(0.35).timeout
-	var roll := 20 if rng.randf() < 0.18 else rng.randi_range(5, 19)
-	var hit := roll + 5 >= 15
-	dice.position = Vector2((hero.position.x + foe.position.x) * 0.5 - Die3D.SIZE * 0.5, ARENA_Y + (H - ARENA_Y) * 0.3)
-	await dice.roll(roll, Color(0.96, 0.78, 0.24), fx)
-	log_label.text = TXT["critico"] if roll == 20 else (TXT["impacto"] % [roll, roll + 5] if hit else TXT["fallo"] % [roll, roll + 5])
-	dice.fade(0.9)
+	await get_tree().create_timer(0.32).timeout
+	var opts := {
+		"forced_crit": forced_crit,
+		"advantage": impulse or reckless,
+		"furia": furia_left > 0,
+		"castigo": smite_ready,
+		"presa": mark_left > 0 and foe == marked_enemy,
+	}
+	var res := Rules.resolve_hero_attack(rng, hero_id, 13, extra_gems, opts)
+	if not forced_crit:
+		sfx.play_dice()
+		dice.position = Vector2((hero.position.x + foe.position.x) * 0.5 - Die3D.SIZE * 0.5, ARENA_Y + (H - ARENA_Y) * 0.3)
+		await dice.roll(res["d20"], Color(0.96, 0.78, 0.24), fx)
+		dice.fade(0.9)
+	_record_roll(res["formula"])
+
 	hero.play("ataque")
 	await hero.impact
 	var at := foe.chest_point()
-	if not hit:
-		fx.number(TXT["falla_txt"], foe.head_point(), Color(0.85, 0.85, 0.88))
+	if not res["hit"]:
+		sfx.play_miss()
+		fx.number("pifia" if res["fumble"] else "falla", foe.head_point(), Color(0.85, 0.85, 0.88))
 		var dodge := create_tween()
 		dodge.tween_property(foe.sprite, "position:x", foe.sprite.position.x + 30, 0.1)
 		dodge.tween_property(foe.sprite, "position:x", foe.sprite.position.x, 0.2)
 		return
-	var crit := roll == 20
-	var dmg := rng.randi_range(4, 15) * (2 if crit else 1)
-	var raging := furia_left > 0
-	if raging:
-		dmg += 2
+
+	var crit: bool = res["crit"]
+	var dmg: int = res["damage"]
+	if furia_left > 0:
 		furia_left -= 1
-		if furia_left == 0:
+		if furia_left == 0 and aura != null:
 			var off := create_tween()
 			off.tween_property(aura, "modulate:a", 0.0, 0.4)
+	if smite_ready:
+		smite_ready = false
+	if mark_left > 0 and foe == marked_enemy:
+		mark_left -= 1
+		if mark_left == 0:
+			marked_enemy = null
+	_refresh_header()
+
+	sfx.play_hit(crit)
 	fx.hit_stop([hero.sprite, foe.sprite], 0.1 if crit else 0.06)
-	fx.slash(at, Color(1, 0.45, 0.3) if raging else Color(1, 0.95, 0.75), crit)
+	fx.slash(at, Color(1, 0.45, 0.3) if furia_left > 0 else Color(1, 0.95, 0.75), crit)
 	fx.burst(at, Color(1, 0.85, 0.5), 18 if crit else 12, 320.0)
 	fx.shake(arena, 9.0 if crit else 4.0)
 	foe.flash()
@@ -935,146 +1443,210 @@ func _hero_attack(from: Vector2) -> void:
 		fx.exclaim("¡Crítico!", Vector2(W / 2, ARENA_Y + 120), [Color(1, 0.85, 0.3), Color(1, 0.6, 0.2), Color(1, 1, 0.7)])
 		_glow_cells(last_cells, Color(1, 0.8, 0.3), 1.4)
 	if foe.hp == 0:
-		await get_tree().create_timer(0.4).timeout
-		_defeat(foe)
+		await _defeat(foe)
 
 
 func _defeat(foe: Combatant) -> void:
-	fx.burst(foe.chest_point(), Color(1, 0.95, 0.8), 30, 300.0, 0.6)
-	fx.motes(foe.chest_point(), Vector2(575, 36), COLOURS["oro"], 8, func() -> void:
-		gold += 6
-		_refresh_header())
+	xp += 50
+	_refresh_header()
+	var last_alive := enemies.all(func(e: Combatant): return e.hp == 0)
+	if last_alive and capture_path == "":
+		Engine.time_scale = 0.35
+		await get_tree().create_timer(0.25, true, false, true).timeout
+		Engine.time_scale = 1.0
+	foe.play("muerte")
 	var tw := create_tween()
-	if foe.sprite.sprite_frames.has_animation("muerte"):
-		foe.play("muerte")
-		tw.tween_interval(1.4)
+	tw.tween_interval(0.75)
 	tw.tween_property(foe, "modulate:a", 0.0, 0.35)
-	tw.tween_callback(func() -> void:
-		if enemies.all(func(e: Combatant): return e.hp == 0):
-			_victory())
+	await tw.finished
+	if enemies.all(func(e: Combatant): return e.hp == 0):
+		await _victory()
+	elif _alive_target() != null:
+		_select_target(enemies.find(_alive_target()))
 
 
-func _make_filo() -> void:
-	# Four swords in a row melt into the second one, which becomes a Filo (docs/GDD.md §5.4).
-	var row := rng.randi_range(1, 6)
-	var col := rng.randi_range(0, 4)
-	var cells: Array[Vector2i] = []
-	for i in 4:
-		cells.append(Vector2i(col + i, row))
-	for c in cells:
-		var g: Sprite2D = gems[c]
-		g.texture = gem_tex["espada"]
-		g.set_meta("kind", "espada")
-		g.set_meta("busy", true)
-	await get_tree().create_timer(0.15).timeout
-	var target_cell := cells[1]
-	var centre := _cell_centre(target_cell)
-	var slide := create_tween()
-	for c in cells:
-		if c != target_cell:
-			var g: Sprite2D = gems[c]
-			slide.parallel().tween_property(g, "position", centre, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-			slide.parallel().tween_property(g, "modulate:a", 0.0, 0.14)
-	await slide.finished
-	for c in cells:
-		if c != target_cell:
-			gems[c].queue_free()
-	fx.burst(centre, Color(1, 0.85, 0.5), 20, 260.0, 0.55)
-	fx.exclaim("¡Filo!", Vector2(W / 2, BOARD_Y + CELL * 4), [Color(1, 0.85, 0.4), Color(1, 0.5, 0.3), Color(1, 1, 0.8)])
-	var hero_gem: Sprite2D = gems[target_cell]
-	var mat := ShaderMaterial.new()
-	mat.shader = POWER
-	hero_gem.material = mat
-	var b: float = hero_gem.get_meta("base")
-	var pop := create_tween()
-	pop.tween_property(hero_gem, "scale", Vector2.ONE * b * 1.45, 0.1).set_trans(Tween.TRANS_BACK)
-	pop.tween_property(hero_gem, "scale", Vector2.ONE * b * 1.08, 0.2)
-	for c in cells:
-		if c != target_cell:
-			_new_gem(c, _random_kind(), true)
-	filo = target_cell
+func _victory() -> void:
+	celebrating = true
+	sfx.play_victory()
+	_record_roll("¡Victoria en la oleada %d!" % wave)
+	hero.play("victoria")
+	fx.exclaim("¡Victoria!", Vector2(W / 2, ARENA_Y + 130), [Color(1, 0.85, 0.3), Color(0.45, 1.0, 0.5), Color(0.6, 0.8, 1.0)])
+	fx.confetti(Rect2(0, ARENA_Y - 40, W, H - ARENA_Y), 90, COLOURS.values())
+	await get_tree().create_timer(2.8).timeout
+	wave += 1
+	_spawn_wave()
+	hero.play("reposo")
+	celebrating = false
 
 
-func _fire_filo() -> void:
-	# The Filo goes off: a beam sweeps its row, every gem in it lets out its motes, and Ulf lands an
-	# automatic critical: no roll (docs/GDD.md §5.4, «impacto automático con los dados de daño doblados»).
-	var row := filo.y
-	var origin := _cell_centre(filo)
-	var beam := Sprite2D.new()
-	var g := Gradient.new()
-	g.set_color(0, Color(1, 1, 0.9, 1))
-	g.set_color(1, Color(1, 0.7, 0.3, 0))
-	var t := GradientTexture2D.new()
-	t.gradient = g
-	t.fill_from = Vector2(0.5, 0.5)
-	t.fill_to = Vector2(0.5, 0.0)
-	t.width = 16
-	t.height = 64
-	beam.texture = t
-	var add := CanvasItemMaterial.new()
-	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	beam.material = add
-	beam.position = origin
-	beam.scale = Vector2(0.1, 1.4)
-	add_child(beam)
-	var sweep := create_tween()
-	sweep.tween_property(beam, "scale:x", CELL * 8 / 16.0 * 1.1, 0.18).set_ease(Tween.EASE_OUT)
-	sweep.parallel().tween_property(beam, "position:x", BOARD_X + CELL * 4, 0.18)
-	sweep.tween_property(beam, "modulate:a", 0.0, 0.3)
-	sweep.tween_callback(beam.queue_free)
-	fx.shake(self, 4.0, 0.2)
-	var row_cells: Array[Vector2i] = []
-	for c in 8:
-		row_cells.append(Vector2i(c, row))
-	# The whole row glows while the crit plays out, so it reads as the cause (usuario, 03-12-2026).
-	_glow_cells(row_cells, Color(1, 0.8, 0.3), 2.6)
-	var swords := 0
-	for c in 8:
-		var cell := Vector2i(c, row)
-		var gem: Sprite2D = gems[cell]
-		var kind: String = gem.get_meta("kind")
-		if kind == "espada":
-			swords += 1
-		var delay := absf(c - filo.x) * 0.025
+func _spawn_wave() -> void:
+	for c in traps.keys():
+		_clear_trap(c)
+	for i in enemies.size():
+		var e: Combatant = enemies[i]
+		e.hp_max = 7 + (wave - 1) * 2
+		e.hp = e.hp_max
+		e.damage(0)
+		e.initiative = rng.randf_range(0.0, 0.45)
+		e.play("reposo")
 		var tw := create_tween()
-		tw.tween_interval(delay)
-		tw.tween_property(gem, "self_modulate", Color(4, 4, 4), 0.04)
-		tw.tween_property(gem, "scale", Vector2.ZERO, 0.1)
-		tw.tween_callback(gem.queue_free)
-		fx.burst(_cell_centre(cell), COLOURS[kind], 6, 200.0, 0.35)
-		if kind != "espada":
-			fx.motes(_cell_centre(cell), _destination(kind), COLOURS[kind], 3)
-	filo = Vector2i(-1, -1)
-	await get_tree().create_timer(0.3).timeout
-	for c in 8:
-		_new_gem(Vector2i(c, row), _random_kind(), true)
-	var foe := _alive_target()
-	if foe == null:
-		return
-	fx.motes(origin, hero.chest_point() + Vector2(60, -40), Color(1, 0.85, 0.4), 14)
+		tw.tween_property(e, "modulate:a", 1.0, 0.4)
+	_select_target(0)
+	_refresh_header()
+
+
+# --- Enemy Actions, Traps & Death Saves ---------------------------------------------------------------------
+
+func _enemy_act(e: Combatant) -> void:
+	busy = true
+	var hd := Rules.get_hero(hero_id)
+	var opts := {
+		"advantage": reckless,
+		"disadvantage": guard > 0,
+		"resistance": furia_left > 0,
+		"arcane_shield_ready": hero_id == "theobald" and mana >= 1,
+	}
+	var res := Rules.resolve_enemy_attack(rng, "Goblin", 4, 6, 1, hd["ac"], opts)
+	dice.position = Vector2((hero.position.x + e.position.x) * 0.5 - Die3D.SIZE * 0.5, ARENA_Y + (H - ARENA_Y) * 0.3)
+	e.play("ataque")
+	sfx.play_dice()
+	var lunge := create_tween()
+	lunge.tween_property(e.sprite, "position:x", e.sprite.position.x - 60, 0.18).set_ease(Tween.EASE_OUT)
+	lunge.tween_property(e.sprite, "position:x", e.sprite.position.x, 0.3)
+	await dice.roll(res["d20"], Color(0.9, 0.42, 0.36), fx)
+	dice.fade(0.7)
+	_record_roll(res["formula"])
+
+	if guard > 0:
+		guard -= 1
+		if guard == 0:
+			var tw := create_tween()
+			tw.tween_property(guard_bubble, "modulate:a", 0.0, 0.2)
+			tw.tween_callback(func(): guard_bubble.visible = false)
+
+	if res["shielded"]:
+		mana -= 1
+		_refresh_header()
+		sfx.play_shield()
+		fx.burst(hero.chest_point(), Color(0.68, 0.45, 1.0), 22, 260.0)
+		fx.number("Escudo!", hero.head_point(), Color(0.75, 0.55, 1.0))
+	elif not res["hit"]:
+		sfx.play_miss()
+		fx.number("falla", hero.head_point(), Color(0.7, 0.85, 1.0))
+	else:
+		var dmg: int = res["damage"]
+		sfx.play_hurt()
+		hero.play("golpe")
+		hero.flash(Color(2.2, 0.8, 0.8))
+		fx.shake(arena, 5.0)
+		var rem := dmg
+		if temp_hp > 0:
+			var absorbed := mini(temp_hp, rem)
+			temp_hp -= absorbed
+			rem -= absorbed
+		hp = maxi(0, hp - rem)
+		_refresh_header(true)
+		fx.number("-%d" % dmg, hero.head_point(), Color(1, 0.42, 0.38))
+		if hp == 0:
+			_enter_dying()
+
+	# Apply enemy trap on the board if alive and hero is standing.
+	if not dying and (e.intent == "escarcha" or e.intent == "telarana"):
+		_apply_trap(e.intent)
+
+	e.initiative = 0.0
 	await get_tree().create_timer(0.45).timeout
-	hero.play("ataque")
-	await hero.impact
-	var dmg := (rng.randi_range(1, 12) + rng.randi_range(1, 12)) + 3 + swords
-	log_label.text = TXT["filo"] % [dmg - 3 - swords, swords, dmg]
-	var at := foe.chest_point()
-	fx.hit_stop([hero.sprite, foe.sprite], 0.12)
-	fx.slash(at, Color(1, 0.85, 0.4), true)
-	fx.burst(at, Color(1, 0.85, 0.4), 26, 380.0, 0.6)
-	fx.shake(arena, 10.0)
-	foe.flash()
-	foe.knockback(24)
-	foe.play("golpe")
-	foe.damage(dmg)
-	fx.number(str(dmg), foe.head_point(), Color(1, 0.86, 0.3), true, "¡Crítico!")
-	if foe.hp == 0:
-		await get_tree().create_timer(0.4).timeout
-		_defeat(foe)
+	busy = false
 
 
-## Lights the board cells that caused a crit for as long as its effect plays (usuario, 03-12-2026: «Mientras
-## se representa el efecto de un crítico tienen que brillar las casillas … que lo han formado, para que se note
-## claramente que ha causado el efecto»): a gold frame and a warm wash over each cell, pulsing, then fading.
+func _apply_trap(kind: String) -> void:
+	var candidates: Array[Vector2i] = []
+	for c in gems.keys():
+		if not traps.has(c) and not specials.has(c):
+			candidates.append(c)
+	if candidates.is_empty():
+		return
+	for i in mini(2, candidates.size()):
+		var pick: Vector2i = candidates[rng.randi() % candidates.size()]
+		candidates.erase(pick)
+		var bg := Color(0.45, 0.8, 1.0, 0.38) if kind == "escarcha" else Color(0.95, 0.95, 0.98, 0.25)
+		var bd := Color(0.75, 0.94, 1.0, 0.9) if kind == "escarcha" else Color(0.92, 0.92, 0.96, 0.85)
+		var p := _panel(self, Vector2(BOARD_X, BOARD_Y) + Vector2(pick) * CELL + Vector2(4, 4), Vector2(CELL - 8, CELL - 8), bg, bd, 10, 3)
+		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if kind == "telarana":
+			_label(p, "✕", Vector2(26, 16), 26, Color(1, 1, 1, 0.85), 3)
+		else:
+			_label(p, "❄", Vector2(24, 16), 26, Color(0.85, 0.97, 1.0, 0.9), 3)
+		traps[pick] = {"kind": kind, "node": p}
+		fx.burst(_cell_centre(pick), bd, 8, 160.0, 0.3)
+
+
+func _enter_dying() -> void:
+	dying = true
+	death_successes = 0
+	death_failures = 0
+	death_timer = 3.0
+	arena_dim.visible = true
+	death_box.visible = true
+	_refresh_death_pips()
+	_record_roll("¡0 PG! Combina Pociones para levantarte o resiste las salvaciones.")
+
+
+func _revive_hero(heal: int) -> void:
+	dying = false
+	hp = clampi(heal, 1, hp_max)
+	arena_dim.visible = false
+	death_box.visible = false
+	_refresh_header()
+
+
+func _refresh_death_pips() -> void:
+	for i in 3:
+		var ok_sb: StyleBoxFlat = death_pips_ok[i].get_theme_stylebox("panel")
+		ok_sb.bg_color = Color(0.35, 0.95, 0.45) if i < death_successes else Color(0.15, 0.2, 0.15)
+		var f_sb: StyleBoxFlat = death_pips_fail[i].get_theme_stylebox("panel")
+		f_sb.bg_color = Color(0.95, 0.3, 0.3) if i < death_failures else Color(0.2, 0.12, 0.12)
+
+
+func _run_death_save() -> void:
+	busy = true
+	var res := Rules.resolve_death_save(rng)
+	sfx.play_dice()
+	dice.position = Vector2(290, ARENA_Y + 90)
+	await dice.roll(res["roll"], Color(0.85, 0.85, 0.95), fx)
+	dice.fade(0.8)
+	_record_roll(res["formula"])
+	if res["revived"]:
+		_revive_hero(1)
+	else:
+		death_successes = mini(3, death_successes + int(res["successes"]))
+		death_failures = mini(3, death_failures + int(res["failures"]))
+		_refresh_death_pips()
+		if death_successes >= 3:
+			_revive_hero(1)
+		elif death_failures >= 3:
+			sfx.play_defeat()
+			cosme_panel.visible = true
+	death_timer = 4.0
+	busy = false
+
+
+func _retry_combat() -> void:
+	cosme_panel.visible = false
+	dying = false
+	arena_dim.visible = false
+	death_box.visible = false
+	hp = hp_max
+	temp_hp = 0
+	guard = 0
+	furia_left = 0
+	smite_ready = false
+	_spawn_wave()
+	_refresh_header()
+
+
+# --- Visual Helpers -----------------------------------------------------------------------------------------
+
 func _glow_cells(cells: Array[Vector2i], colour: Color, time: float) -> void:
 	var add := CanvasItemMaterial.new()
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
@@ -1109,102 +1681,69 @@ func _destination(kind: String) -> Vector2:
 		"pocion", "escudo":
 			return hero.chest_point()
 		"mana":
-			return Vector2(148 + mana * 25, 66)
+			return Vector2(144 + mana * 22, 65)
 		"oro":
-			return Vector2(575, 36)
+			return Vector2(495, 30)
 	return Vector2(60, 50)
 
 
-func _cast_furia() -> void:
-	# The bot of the automatic mode taps the rune: the rune flares, a shout, a red aura around Ulf.
-	mana -= 4
-	furia_left = 3
-	_refresh_header()
-	var rune := rune_icons[0]
-	var pop := create_tween()
-	pop.tween_property(rune, "scale", Vector2.ONE * 1.45, 0.1).set_trans(Tween.TRANS_BACK)
-	pop.tween_property(rune, "scale", Vector2.ONE, 0.2)
-	fx.burst(rune.get_global_rect().get_center(), Color(1, 0.35, 0.2), 22, 300.0, 0.55)
-	fx.exclaim(TXT["furia_grito"], Vector2(W / 2, ARENA_Y + 110), [Color(1, 0.4, 0.25), Color(1, 0.75, 0.3), Color(1, 0.2, 0.15)])
-	if aura == null:
-		var g := Gradient.new()
-		g.set_color(0, Color(1, 0.3, 0.15, 0.55))
-		g.set_color(1, Color(1, 0.2, 0.1, 0.0))
-		var t := GradientTexture2D.new()
-		t.gradient = g
-		t.fill = GradientTexture2D.FILL_RADIAL
-		t.fill_from = Vector2(0.5, 0.5)
-		t.fill_to = Vector2(1.0, 0.5)
-		t.width = 256
-		t.height = 256
-		aura = Sprite2D.new()
-		aura.texture = t
-		var add := CanvasItemMaterial.new()
-		add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-		aura.material = add
-		arena.add_child(aura)
-		arena.move_child(aura, hero.get_index())
-		aura.position = hero.chest_point() - arena.global_position
-		aura.scale = Vector2.ONE * hero.body_height * hero.sprite.scale.y / 150.0
-		var beat := create_tween().set_loops()
-		beat.tween_property(aura, "scale", aura.scale * 1.12, 0.35).set_trans(Tween.TRANS_SINE)
-		beat.tween_property(aura, "scale", aura.scale, 0.35).set_trans(Tween.TRANS_SINE)
-	aura.modulate.a = 1.0
-	hero.flash(Color(2.0, 0.9, 0.8))
-	await get_tree().create_timer(0.45).timeout
-
-
-func _victory() -> void:
-	celebrating = true
-	log_label.text = TXT["victoria"]
-	hero.play("victoria")
-	fx.exclaim(TXT["victoria"], Vector2(W / 2, ARENA_Y + 130), [Color(1, 0.85, 0.3), Color(0.45, 1.0, 0.5), Color(0.6, 0.8, 1.0)])
-	fx.confetti(Rect2(0, ARENA_Y - 40, W, H - ARENA_Y), 90, COLOURS.values())
-	await get_tree().create_timer(3.4).timeout
-	# A new wave: the mock-up never runs out of goblins.
-	for e in enemies:
-		e.hp = e.hp_max
-		e.damage(0)
-		e.initiative = rng.randf_range(0.0, 0.5)
-		e.play("reposo")
-		var tw := create_tween()
-		tw.tween_property(e, "modulate:a", 1.0, 0.4)
-	hero.play("reposo")
-	celebrating = false
-
-
-func _enemy_act(e: Combatant) -> void:
+func _player_move() -> void:
 	busy = true
-	var roll := rng.randi_range(6, 18)
-	# Between the two, at mid-height of the arena: the roll belongs to the exchange, not to either.
-	dice.position = Vector2((hero.position.x + e.position.x) * 0.5 - Die3D.SIZE * 0.5, ARENA_Y + (H - ARENA_Y) * 0.3)
-	e.play("ataque")
-	var lunge := create_tween()
-	lunge.tween_property(e.sprite, "position:x", e.sprite.position.x - 60, 0.18).set_ease(Tween.EASE_OUT)
-	lunge.tween_property(e.sprite, "position:x", e.sprite.position.x, 0.3)
-	await dice.roll(roll, Color(0.9, 0.42, 0.36), fx)
-	dice.fade(0.7)
-	if guard > 0:
-		guard -= 1
-		var second := rng.randi_range(1, roll)
-		log_label.text = "Goblin: desventaja d20 (%d, %d) + 4 = %d → falla" % [roll, second, second + 4]
-		fx.burst(hero.chest_point(), COLOURS["escudo"], 22, 280.0, 0.55)
-		if guard == 0:
-			var tw := create_tween()
-			tw.tween_property(guard_bubble, "modulate:a", 0.0, 0.2)
-			tw.tween_callback(func(): guard_bubble.visible = false)
-		fx.number(TXT["falla_txt"], hero.head_point(), Color(0.7, 0.85, 1.0))
-	else:
-		log_label.text = TXT["enemigo"] % [roll, roll + 4]
-		var dmg := rng.randi_range(2, 5)
-		hero.play("golpe")
-		hero.flash(Color(2.2, 0.8, 0.8))
-		fx.shake(arena, 5.0)
-		hp = max(1, hp - dmg)
-		_refresh_header(true)
-		fx.number("-%d" % dmg, hero.head_point(), Color(1, 0.42, 0.38))
-	e.initiative = 0.0
-	await get_tree().create_timer(0.5).timeout
+	if not specials.is_empty():
+		var sc: Vector2i = specials.keys()[0]
+		await _fire_special_cell(sc)
+		next_move = rng.randf_range(1.6, 2.4)
+		busy = false
+		return
+	var kind := _random_kind()
+	var row := rng.randi_range(0, 7)
+	var col := rng.randi_range(0, 5)
+	if mana >= 4 and furia_left == 0 and rng.randf() < 0.55:
+		busy = false
+		await _activate_rune(0)
+		busy = true
+	var cells: Array[Vector2i] = [Vector2i(col, row), Vector2i(col + 1, row), Vector2i(col + 2, row)]
+	for c in [cells[0], cells[2]]:
+		var g: Sprite2D = gems[c]
+		g.texture = gem_tex[kind]
+		g.set_meta("kind", kind)
+	var mid := cells[1]
+	var nb := mid + (Vector2i(0, -1) if row > 0 else Vector2i(0, 1))
+	var incoming: Sprite2D = gems[nb]
+	var outgoing: Sprite2D = gems[mid]
+	incoming.texture = gem_tex[kind]
+	incoming.set_meta("kind", kind)
+	if outgoing.get_meta("kind") == kind:
+		var other: String = KINDS[(KINDS.find(kind) + 1) % KINDS.size()]
+		outgoing.texture = gem_tex[other]
+		outgoing.set_meta("kind", other)
+	var lift := create_tween()
+	lift.tween_property(incoming, "scale", Vector2.ONE * incoming.get_meta("base") * 1.15, 0.06)
+	lift.parallel().tween_property(incoming, "position", _cell_centre(mid), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	lift.parallel().tween_property(outgoing, "position", _cell_centre(nb), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	await lift.finished
+	_swap_cell_data(mid, nb)
+	var bump := create_tween()
+	for c in cells:
+		var g: Sprite2D = gems[c]
+		g.set_meta("busy", true)
+		bump.parallel().tween_property(g, "scale", Vector2.ONE * g.get_meta("base") * 1.3, 0.12).set_trans(Tween.TRANS_BACK)
+	bump.tween_interval(0.05)
+	await bump.finished
+	for c in cells:
+		_clear_trap(c)
+		var g: Sprite2D = gems[c]
+		fx.burst(g.position, COLOURS[kind], 8, 220.0, 0.4)
+		var tw := create_tween()
+		tw.tween_property(g, "self_modulate", Color(4, 4, 4), 0.05)
+		tw.tween_property(g, "scale", Vector2.ZERO, 0.12)
+		tw.tween_callback(g.queue_free)
+		gems.erase(c)
+	await get_tree().create_timer(0.14).timeout
+	_collapse_and_refill()
+	last_cells = cells
+	await _resolve(kind, _cell_centre(cells[1]))
+	next_move = rng.randf_range(1.6, 2.6)
 	busy = false
 
 
