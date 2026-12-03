@@ -72,13 +72,14 @@ héroe al entrar (y al pulsar el retrato), reglas puras (`scripts/reglas/reglas.
 (`scripts/ui/sfx.gd`), runas propias de los cuatro héroes, potenciadores (Filo H/V, Estallido, Dado del Destino),
 impulso por cascada, trampas de escarcha y telaraña, salvaciones contra muerte + reintento de Cosme, modo Tranquilo,
 registro desplegable de tiradas y botón Manual/Auto. Automática al pasar `--captura=<png>`. Argumentos tras `--`:
-`--heroe=ulf|hildur|theobald|elowen`, `--enemigos=1..4`, `--semilla=N`, `--selector=1`,
+`--heroe=ulf|hildur|theobald|elowen`, `--enemigos=1..4`, `--semilla=N`, `--selector=1`, `--mapa=1`,
 `--captura=<png> --segundos=<s>`. Piezas: `scripts/ui/fx.gd` (efectos), `scripts/ui/sfx.gd` (audio),
-`scripts/reglas/reglas.gd` (reglas puras), `scripts/mundo/combatiente.gd` (sprite, contorno, plaquita),
-`scripts/mundo/dado3d.gd` (d20 numerado). Pruebas: `~/bin/godot-4-fp --headless --path . --script tests/test_reglas.gd`.
+`scripts/reglas/reglas.gd` (reglas puras), `scripts/sim/expedicion.gd` (ruta de Capítulo 1 y guardado JSON),
+`scripts/mundo/combatiente.gd` (sprite, contorno, plaquita), `scripts/mundo/dado3d.gd` (d20 numerado).
+Pruebas: `~/bin/godot-4-fp --headless --path . --script tests/test_reglas.gd` y `tests/test_expedicion.gd`.
 
 **Itch.io (privado para pruebas)**: `https://geese-bumps.itch.io/runeandroll` (visibilidad `Restricted` con clave
-`match3`, ventana vertical `480 × 854`, canales `html5` y `android`, versión `0.4.1`). Actualizar siempre la descripción de la página de Itch.io con las instrucciones del estado actual en cada publicación.
+`match3`, ventana vertical `480 × 854`, canales `html5` y `android`, versión `0.5.0`). Actualizar siempre la descripción de la página de Itch.io con las instrucciones del estado actual en cada publicación.
 
 Reglas que salieron de fallos (no repetirlos):
 

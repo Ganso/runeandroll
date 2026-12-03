@@ -127,6 +127,9 @@ var force_help := false
 var force_traps := false
 var force_cheats := false
 var force_layers := false
+var force_map := false
+var expedition_active := false
+var exp_state: Dictionary = {}
 var n_enemies := 3
 var next_shine := 1.0
 var serif: Font
@@ -173,6 +176,24 @@ var levelup_title: Label
 var pending_levelup := 0
 var cheats_panel: Panel
 var cheats_dim: ColorRect
+var map_overlay: Control
+var map_status_lbl: Label
+var map_node_panels: Array[Panel] = []
+var map_node_titles: Array[Label] = []
+var map_node_subs: Array[Label] = []
+var map_node_badges: Array[Label] = []
+var event_panel: Panel
+var event_body: Label
+var event_btn_lbl: Label
+var event_resolved := false
+var camp_panel: Panel
+var camp_body: Label
+var camp_btn_lbl: Label
+var camp_resolved := false
+var shop_panel: Panel
+var shop_gold_lbl: Label
+var shop_item_btns: Array[Panel] = []
+var shop_item_lbls: Array[Label] = []
 var lock_layer: CanvasLayer
 var hud_layer: CanvasLayer
 var fx_layer: CanvasLayer
@@ -210,6 +231,8 @@ func _ready() -> void:
 			force_cheats = a.get_slice("=", 1) == "1"
 		elif a.begins_with("--capas="):
 			force_layers = a.get_slice("=", 1) == "1"
+		elif a.begins_with("--mapa="):
+			force_map = a.get_slice("=", 1) == "1"
 
 	var hd := Rules.get_hero(hero_id)
 	hp_max = hd["hp"]
@@ -270,7 +293,13 @@ func _ready() -> void:
 	fx.font = serif
 	fx_layer.add_child(fx)
 
-	if force_selector or (capture_path == "" and not hero_explicit):
+	exp_state = Expedition.load_state()
+	if exp_state.is_empty():
+		exp_state = Expedition.new_run(hero_id)
+
+	if force_map:
+		_open_map(true)
+	elif force_selector or (capture_path == "" and not hero_explicit):
 		_show_selector(true)
 	if capture_path != "":
 		sfx.start_music()
@@ -430,7 +459,7 @@ func _build_arena() -> void:
 	rib.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	log_label = _label(rib, "Pulsa para ver registro · Mantén apretado para ayuda", Vector2(14, 7), 17, Color(0.14, 0.09, 0.06))
 	wave_label = _label(hud_layer, "Nv. 1 · Ol. 1 · PX 0", Vector2(16, H - 30), 16, Color(1, 1, 1, 0.9), 4)
-	_label(hud_layer, "Rune & Roll · 0.4.1", Vector2(W - 160, H - 30), 15, Color(1, 1, 1, 0.75), 3)
+	_label(hud_layer, "Rune & Roll · 0.5.0", Vector2(W - 160, H - 30), 15, Color(1, 1, 1, 0.75), 3)
 
 	guard_bubble = Sprite2D.new()
 	var bg2 := Gradient.new()
@@ -839,7 +868,7 @@ func _build_overlays() -> void:
 	cheats_dim.size = Vector2(W, H)
 	cheats_dim.visible = false
 	overlay_layer.add_child(cheats_dim)
-	cheats_panel = _panel(overlay_layer, Vector2(60, BOARD_Y + 24), Vector2(W - 120, 560), Color(0.1, 0.08, 0.16, 0.97), Color(0.95, 0.8, 0.35), 20, 3)
+	cheats_panel = _panel(overlay_layer, Vector2(60, BOARD_Y + 8), Vector2(W - 120, 620), Color(0.1, 0.08, 0.16, 0.97), Color(0.95, 0.8, 0.35), 20, 3)
 	cheats_panel.visible = false
 	var cht := _label(cheats_panel, "Trucos de prueba", Vector2(24, 18), 24, Color(1, 0.9, 0.55), 5)
 	cht.add_theme_font_override("font", serif)
@@ -850,15 +879,17 @@ func _build_overlays() -> void:
 		"Subir de nivel (+150 PX)",
 		"Curar y llenar maná",
 		"Probar trampas e Impulso",
+		"Mapa de Musgoviejo (Cap. 1)",
 		"Cerrar",
 	]
 	for idx in cheat_labels.size():
 		var bw := W - 168
-		var by := 68 + idx * 66
+		var by := 66 + idx * 66
 		var is_close := idx == cheat_labels.size() - 1
 		var btn := _panel(cheats_panel, Vector2(24, by), Vector2(bw, 54), Color(0.32, 0.16, 0.18) if is_close else Color(0.16, 0.14, 0.24), Color(0.95, 0.55, 0.45) if is_close else Color(0.65, 0.78, 0.95), 12, 2)
 		var bl := _label(btn, cheat_labels[idx], Vector2(18, 13), 18, Color(1, 0.95, 0.88), 4)
 		bl.add_theme_font_override("font", serif)
+	_build_map_overlays()
 
 
 func _open_cheats(show_it: bool) -> void:
@@ -890,6 +921,8 @@ func _run_cheat(idx: int) -> void:
 			_refresh_header()
 			fx.exclaim("¡Impulso!", Vector2(W * 0.5, BOARD_Y + 90), [Color(1, 0.9, 0.35), Color(1, 0.6, 0.25), Color(1, 1, 0.8)])
 		6:
+			_open_map(true)
+		7:
 			pass
 
 
@@ -1063,7 +1096,7 @@ func _process(delta: float) -> void:
 			_set_selected(Vector2i(-1, -1))
 			_show_help_at(hold_pos)
 
-	if selector_overlay.visible or cosme_panel.visible or log_drawer.visible or levelup_panel.visible or cheats_panel.visible:
+	if selector_overlay.visible or cosme_panel.visible or log_drawer.visible or levelup_panel.visible or cheats_panel.visible or map_overlay.visible or event_panel.visible or camp_panel.visible or shop_panel.visible:
 		return
 	_idle_board()
 	if busy or celebrating:
@@ -1162,9 +1195,38 @@ func _input(event: InputEvent) -> void:
 			elif Rect2(36 + 24, BOARD_Y + 90 + 228, W - 120, 106).has_point(pos):
 				_apply_levelup(1)
 			return
+		if event_panel.visible:
+			if Rect2(48 + 40, BOARD_Y + 90 + 258, W - 176, 56).has_point(pos):
+				_on_event_action()
+			return
+		if camp_panel.visible:
+			if Rect2(48 + 40, BOARD_Y + 110 + 216, W - 176, 56).has_point(pos):
+				_on_camp_action()
+			return
+		if shop_panel.visible:
+			var cat := Expedition.shop_catalog()
+			for idx in cat.size():
+				if Rect2(40 + 24, BOARD_Y + 40 + 108 + idx * 96, W - 128, 82).has_point(pos):
+					_on_shop_buy(cat[idx]["id"])
+					return
+			if Rect2(40 + 40, BOARD_Y + 40 + 416, W - 160, 56).has_point(pos):
+				_on_shop_continue()
+			return
+		if map_overlay.visible:
+			for idx in map_node_panels.size():
+				if Rect2(34, 188 + idx * 136, W - 68, 120).has_point(pos):
+					_enter_map_node(idx)
+					return
+			if Rect2(34, H - 94, (W - 84) * 0.5, 58).has_point(pos):
+				_reset_expedition()
+				return
+			if Rect2(50 + (W - 84) * 0.5, H - 94, (W - 84) * 0.5, 58).has_point(pos):
+				_open_map(false)
+				return
+			return
 		if cheats_panel.visible:
-			for idx in 7:
-				if Rect2(60 + 24, BOARD_Y + 24 + 68 + idx * 66, W - 168, 54).has_point(pos):
+			for idx in 8:
+				if Rect2(60 + 24, BOARD_Y + 8 + 66 + idx * 66, W - 168, 54).has_point(pos):
 					_run_cheat(idx)
 					return
 			return
@@ -1220,7 +1282,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _handle_tap(pos: Vector2) -> void:
-	if selector_overlay.visible or levelup_panel.visible or cosme_panel.visible or log_drawer.visible or cheats_panel.visible:
+	if selector_overlay.visible or levelup_panel.visible or cosme_panel.visible or log_drawer.visible or cheats_panel.visible or map_overlay.visible or event_panel.visible or camp_panel.visible or shop_panel.visible:
 		return
 	if Rect2(14, ARENA_Y + 10, W - 28, 40).has_point(pos):
 		log_drawer.visible = true
@@ -2070,6 +2132,23 @@ func _victory() -> void:
 	fx.exclaim("¡Victoria!", Vector2(W / 2, ARENA_Y + 130), [Color(1, 0.85, 0.3), Color(0.45, 1.0, 0.5), Color(0.6, 0.8, 1.0)])
 	fx.confetti(Rect2(0, ARENA_Y - 40, W, H - ARENA_Y), 90, COLOURS.values())
 	await get_tree().create_timer(2.8).timeout
+	if expedition_active:
+		gold += 8
+		exp_state["hero_id"] = hero_id
+		exp_state["hp"] = hp
+		exp_state["max_hp"] = hp_max
+		exp_state["gold"] = gold
+		exp_state["xp"] = xp
+		exp_state["level"] = hero_level
+		Expedition.advance_node(exp_state)
+		Expedition.save_state(exp_state)
+		expedition_active = false
+		hero.play("reposo")
+		celebrating = false
+		_set_busy(false)
+		_refresh_header()
+		_open_map(true)
+		return
 	wave += 1
 	_spawn_wave()
 	hero.play("reposo")
@@ -2430,3 +2509,269 @@ func _on_enemy_looped(e: Combatant) -> void:
 func _on_hero_looped() -> void:
 	if hero.sprite.animation == "reposo" and rng.randf() < 0.35:
 		hero.play("reposo_parpadeo")
+
+
+# --- La Posada del Musgoviejo & Capítulo 1 -------------------------------------------------------------------
+
+func _build_map_overlays() -> void:
+	map_overlay = Control.new()
+	map_overlay.size = Vector2(W, H)
+	map_overlay.visible = false
+	overlay_layer.add_child(map_overlay)
+
+	var bg_rect := TextureRect.new()
+	bg_rect.size = Vector2(W, H)
+	bg_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	if ResourceLoader.exists("res://assets/fondos/posada_musgoviejo.png"):
+		bg_rect.texture = load("res://assets/fondos/posada_musgoviejo.png")
+	bg_rect.modulate = Color(0.45, 0.4, 0.52, 1.0)
+	map_overlay.add_child(bg_rect)
+
+	var dim := ColorRect.new()
+	dim.size = Vector2(W, H)
+	dim.color = Color(0.05, 0.04, 0.09, 0.58)
+	map_overlay.add_child(dim)
+
+	var hdr := _panel(map_overlay, Vector2(24, 24), Vector2(W - 48, 138), Color(0.1, 0.08, 0.15, 0.92), Color(0.88, 0.7, 0.34), 18, 3)
+	var title := _label(hdr, "La Posada del Musgoviejo", Vector2(22, 16), 27, Color(1, 0.9, 0.58), 5)
+	title.add_theme_font_override("font", serif)
+	_label(hdr, "Capítulo 1: El Sendero de los Goblins", Vector2(22, 54), 18, Color(0.88, 0.85, 0.78))
+	map_status_lbl = _label(hdr, "", Vector2(22, 88), 18, Color(0.98, 0.86, 0.52), 3)
+
+	var nodes := Expedition.chapter_nodes()
+	map_node_panels.clear()
+	map_node_titles.clear()
+	map_node_subs.clear()
+	map_node_badges.clear()
+	for i in nodes.size():
+		var nd: Dictionary = nodes[i]
+		var card := _panel(map_overlay, Vector2(34, 188 + i * 136), Vector2(W - 68, 120), Color(0.13, 0.1, 0.19, 0.92), Color(0.55, 0.45, 0.3), 16, 2)
+		var nt := _label(card, "%d. %s" % [i + 1, nd["title"]], Vector2(20, 16), 22, Color(1, 0.92, 0.72), 4)
+		nt.add_theme_font_override("font", serif)
+		var ns := _label(card, nd["subtitle"], Vector2(20, 52), 16, Color(0.86, 0.84, 0.82))
+		ns.size = Vector2(W - 260, 46)
+		ns.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var nb := _label(card, "", Vector2(W - 220, 42), 17, Color(1, 0.88, 0.45), 3)
+		map_node_panels.append(card)
+		map_node_titles.append(nt)
+		map_node_subs.append(ns)
+		map_node_badges.append(nb)
+
+	var half_w := (W - 84) * 0.5
+	var reset_btn := _panel(map_overlay, Vector2(34, H - 94), Vector2(half_w, 58), Color(0.24, 0.14, 0.18, 0.95), Color(0.9, 0.55, 0.45), 14, 2)
+	var rl := _label(reset_btn, "Nueva expedición", Vector2(24, 15), 20, Color(1, 0.92, 0.86), 4)
+	rl.add_theme_font_override("font", serif)
+	var back_btn := _panel(map_overlay, Vector2(50 + half_w, H - 94), Vector2(half_w, 58), Color(0.14, 0.18, 0.26, 0.95), Color(0.6, 0.78, 0.95), 14, 2)
+	var bl := _label(back_btn, "Volver al combate", Vector2(24, 15), 20, Color(0.92, 0.96, 1), 4)
+	bl.add_theme_font_override("font", serif)
+
+	event_panel = _panel(overlay_layer, Vector2(48, BOARD_Y + 90), Vector2(W - 96, 340), Color(0.1, 0.08, 0.16, 0.97), Color(0.92, 0.76, 0.36), 20, 3)
+	event_panel.visible = false
+	var et := _label(event_panel, "Puente de Piedra", Vector2(26, 20), 26, Color(1, 0.9, 0.58), 5)
+	et.add_theme_font_override("font", serif)
+	event_body = _label(event_panel, "", Vector2(26, 72), 19, Color(0.92, 0.9, 0.86))
+	event_body.size = Vector2(W - 148, 160)
+	event_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var ebtn := _panel(event_panel, Vector2(40, 258), Vector2(W - 176, 56), Color(0.18, 0.24, 0.18), Color(0.55, 0.9, 0.58), 14, 2)
+	event_btn_lbl = _label(ebtn, "Tirar 1d20 (FUE vs CD 11)", Vector2(28, 14), 20, Color(1, 0.96, 0.88), 4)
+	event_btn_lbl.add_theme_font_override("font", serif)
+
+	camp_panel = _panel(overlay_layer, Vector2(48, BOARD_Y + 110), Vector2(W - 96, 300), Color(0.11, 0.08, 0.14, 0.97), Color(0.96, 0.64, 0.3), 20, 3)
+	camp_panel.visible = false
+	var ct := _label(camp_panel, "Hoguera del Viejo Roble", Vector2(26, 20), 26, Color(1, 0.86, 0.48), 5)
+	ct.add_theme_font_override("font", serif)
+	camp_body = _label(camp_panel, "", Vector2(26, 72), 19, Color(0.92, 0.9, 0.86))
+	camp_body.size = Vector2(W - 148, 120)
+	camp_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var cbtn := _panel(camp_panel, Vector2(40, 216), Vector2(W - 176, 56), Color(0.26, 0.16, 0.12), Color(0.98, 0.68, 0.34), 14, 2)
+	camp_btn_lbl = _label(cbtn, "Descansar junto al fuego", Vector2(28, 14), 20, Color(1, 0.96, 0.88), 4)
+	camp_btn_lbl.add_theme_font_override("font", serif)
+
+	shop_panel = _panel(overlay_layer, Vector2(40, BOARD_Y + 40), Vector2(W - 80, 496), Color(0.1, 0.08, 0.16, 0.97), Color(0.88, 0.74, 0.36), 20, 3)
+	shop_panel.visible = false
+	var sht := _label(shop_panel, "Carromato del Buhonero", Vector2(26, 18), 26, Color(1, 0.9, 0.56), 5)
+	sht.add_theme_font_override("font", serif)
+	shop_gold_lbl = _label(shop_panel, "", Vector2(26, 58), 19, Color(1, 0.86, 0.42), 3)
+	shop_item_btns.clear()
+	shop_item_lbls.clear()
+	var cat := Expedition.shop_catalog()
+	for idx in cat.size():
+		var sb := _panel(shop_panel, Vector2(24, 108 + idx * 96), Vector2(W - 128, 82), Color(0.16, 0.14, 0.24), Color(0.65, 0.78, 0.95), 14, 2)
+		var sl := _label(sb, "", Vector2(18, 12), 18, Color(1, 0.95, 0.88), 3)
+		sl.size = Vector2(W - 164, 58)
+		sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		shop_item_btns.append(sb)
+		shop_item_lbls.append(sl)
+	var scb := _panel(shop_panel, Vector2(40, 416), Vector2(W - 160, 56), Color(0.18, 0.24, 0.18), Color(0.55, 0.9, 0.58), 14, 2)
+	var scl := _label(scb, "Continuar hacia Rasca", Vector2(36, 14), 20, Color(1, 0.96, 0.88), 4)
+	scl.add_theme_font_override("font", serif)
+
+
+func _open_map(show_it: bool) -> void:
+	map_overlay.visible = show_it
+	if show_it:
+		_refresh_map()
+
+
+func _refresh_map() -> void:
+	var hd := Rules.get_hero(hero_id)
+	var base_max := int(hd["hp"]) + (hero_level - 1) * 2 + int(exp_state.get("bonus_max_hp", 0))
+	if int(exp_state.get("hp", -1)) <= 0:
+		exp_state["hp"] = base_max
+		exp_state["max_hp"] = base_max
+	var cur_hp := int(exp_state.get("hp", hp))
+	var cur_gold := int(exp_state.get("gold", gold))
+	var cur_bdmg := int(exp_state.get("bonus_damage", bonus_dmg))
+	var vic := bool(exp_state.get("victory", false))
+	var state_tag := " · ¡Capítulo 1 completado!" if vic else ""
+	map_status_lbl.text = "%s Nv.%d · %d/%d PG · %d oro · +%d daño%s" % [hd["name"], hero_level, cur_hp, base_max, cur_gold, cur_bdmg, state_tag]
+
+	var completed: Array = exp_state.get("completed", [])
+	var cur_idx := int(exp_state.get("node_index", 0))
+	for i in map_node_panels.size():
+		var card := map_node_panels[i]
+		var badge := map_node_badges[i]
+		var sb := card.get_theme_stylebox("panel") as StyleBoxFlat
+		if completed.has(i):
+			badge.text = "Completado"
+			badge.add_theme_color_override("font_color", Color(0.55, 0.94, 0.62))
+			sb.bg_color = Color(0.1, 0.16, 0.13, 0.92)
+			sb.border_color = Color(0.45, 0.82, 0.52)
+		elif i == cur_idx and not vic:
+			badge.text = "Entrar"
+			badge.add_theme_color_override("font_color", Color(1, 0.88, 0.42))
+			sb.bg_color = Color(0.2, 0.15, 0.28, 0.96)
+			sb.border_color = Color(1, 0.82, 0.36)
+		else:
+			badge.text = "Bloqueado"
+			badge.add_theme_color_override("font_color", Color(0.65, 0.62, 0.7))
+			sb.bg_color = Color(0.11, 0.09, 0.16, 0.84)
+			sb.border_color = Color(0.38, 0.34, 0.45)
+
+
+func _reset_expedition() -> void:
+	exp_state = Expedition.new_run(hero_id)
+	var hd := Rules.get_hero(hero_id)
+	hp_max = int(hd["hp"])
+	hp = hp_max
+	gold = int(exp_state["gold"])
+	xp = 0
+	hero_level = 1
+	bonus_dmg = 0
+	exp_state["hp"] = hp
+	exp_state["max_hp"] = hp_max
+	Expedition.save_state(exp_state)
+	_refresh_header()
+	_refresh_map()
+
+
+func _enter_map_node(idx: int) -> void:
+	if bool(exp_state.get("victory", false)) or idx != int(exp_state.get("node_index", 0)):
+		return
+	var node := Expedition.current_node(exp_state)
+	if node.is_empty():
+		return
+	var hd := Rules.get_hero(hero_id)
+	bonus_dmg = int(exp_state.get("bonus_damage", 0))
+	hp_max = int(hd["hp"]) + (hero_level - 1) * 2 + int(exp_state.get("bonus_max_hp", 0))
+	if int(exp_state.get("hp", -1)) > 0:
+		hp = mini(hp_max, int(exp_state["hp"]))
+	gold = int(exp_state.get("gold", gold))
+	match str(node["type"]):
+		"combate", "elite", "jefe":
+			expedition_active = true
+			wave = int(node.get("wave_base", 1))
+			n_enemies = int(node.get("enemies", 3))
+			_open_map(false)
+			_spawn_wave()
+			_refresh_header()
+		"suceso":
+			event_resolved = false
+			event_body.text = "Un carro volcado bloquea el Puente de Piedra y un viajero pide ayuda. Tira 1d20 + FUE contra dificultad 11."
+			event_btn_lbl.text = "Tirar 1d20 (FUE vs CD 11)"
+			event_panel.visible = true
+		"hoguera":
+			camp_resolved = false
+			camp_body.text = "Las brasas del Viejo Roble ofrecen un respiro seguro antes de acercarte a la guarida."
+			camp_btn_lbl.text = "Descansar junto al fuego"
+			camp_panel.visible = true
+		"tienda":
+			_refresh_shop()
+			shop_panel.visible = true
+
+
+func _on_event_action() -> void:
+	if not event_resolved:
+		var res := Expedition.resolve_skill_check(rng, 2, 11)
+		sfx.play_dice()
+		if bool(res["success"]):
+			exp_state["gold"] = int(exp_state.get("gold", 0)) + 12
+			gold = int(exp_state["gold"])
+			_gain_xp(8)
+			exp_state["xp"] = xp
+			event_body.text = "Tirada: %d + 2 = %d (CD 11). ¡Éxito! Despejas el paso y recibes +12 oro y +8 PX." % [int(res["roll"]), int(res["total"])]
+		else:
+			hp = maxi(1, hp - 3)
+			exp_state["hp"] = hp
+			event_body.text = "Tirada: %d + 2 = %d (CD 11). Un madero se suelta y sufres 3 de daño al cruzar." % [int(res["roll"]), int(res["total"])]
+		Expedition.advance_node(exp_state)
+		Expedition.save_state(exp_state)
+		event_resolved = true
+		event_btn_lbl.text = "Continuar"
+		_refresh_header()
+	else:
+		event_panel.visible = false
+		_refresh_map()
+
+
+func _on_camp_action() -> void:
+	if not camp_resolved:
+		var hd := Rules.get_hero(hero_id)
+		var base_max := int(hd["hp"]) + (hero_level - 1) * 2
+		var res := Expedition.apply_campfire(exp_state, base_max, 0.45)
+		hp_max = int(res["max_hp"])
+		hp = int(res["hp"])
+		sfx.play_heal()
+		camp_body.text = "Recuperas +%d PG junto a la hoguera (%d/%d PG)." % [int(res["healed"]), hp, hp_max]
+		Expedition.advance_node(exp_state)
+		Expedition.save_state(exp_state)
+		camp_resolved = true
+		camp_btn_lbl.text = "Continuar"
+		_refresh_header()
+	else:
+		camp_panel.visible = false
+		_refresh_map()
+
+
+func _refresh_shop() -> void:
+	var cur_gold := int(exp_state.get("gold", gold))
+	shop_gold_lbl.text = "Oro disponible: %d" % cur_gold
+	var cat := Expedition.shop_catalog()
+	for i in cat.size():
+		var it: Dictionary = cat[i]
+		shop_item_lbls[i].text = "%s (%d oro)\n%s" % [it["name"], int(it["cost"]), it["desc"]]
+
+
+func _on_shop_buy(item_id: String) -> void:
+	var hd := Rules.get_hero(hero_id)
+	var base_max := int(hd["hp"]) + (hero_level - 1) * 2
+	var res := Expedition.buy_shop_item(exp_state, item_id, base_max)
+	if bool(res["ok"]):
+		sfx.play_coin()
+		gold = int(exp_state.get("gold", gold))
+		bonus_dmg = int(exp_state.get("bonus_damage", bonus_dmg))
+		hp_max = int(exp_state.get("max_hp", hp_max))
+		hp = int(exp_state.get("hp", hp))
+		Expedition.save_state(exp_state)
+		_refresh_header()
+		_refresh_shop()
+	else:
+		shop_gold_lbl.text = "Oro disponible: %d (%s)" % [int(exp_state.get("gold", gold)), str(res["reason"])]
+
+
+func _on_shop_continue() -> void:
+	Expedition.advance_node(exp_state)
+	Expedition.save_state(exp_state)
+	shop_panel.visible = false
+	_refresh_map()
