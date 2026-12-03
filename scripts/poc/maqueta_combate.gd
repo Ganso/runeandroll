@@ -132,6 +132,8 @@ var force_traps := false
 var force_cheats := false
 var force_layers := false
 var force_map := false
+var force_intro := false
+var force_title := false
 var expedition_active := false
 var exp_state: Dictionary = {}
 var n_enemies := 3
@@ -185,6 +187,7 @@ var pending_levelup := 0
 var levelup_auto_timer := 0.0
 var cheats_panel: Panel
 var cheats_dim: ColorRect
+var title_overlay: Control
 var map_overlay: Control
 var map_status_lbl: Label
 var map_node_panels: Array[Panel] = []
@@ -242,6 +245,10 @@ func _ready() -> void:
 			force_layers = a.get_slice("=", 1) == "1"
 		elif a.begins_with("--mapa="):
 			force_map = a.get_slice("=", 1) == "1"
+		elif a.begins_with("--intro="):
+			force_intro = a.get_slice("=", 1) == "1"
+		elif a.begins_with("--portada="):
+			force_title = a.get_slice("=", 1) == "1"
 
 	var hd := Rules.get_hero(hero_id)
 	hp_max = hd["hp"]
@@ -306,10 +313,21 @@ func _ready() -> void:
 	if exp_state.is_empty():
 		exp_state = Expedition.new_run(hero_id)
 
-	if force_map:
+	if force_intro:
+		var intro := IntroGeeseBumps.new()
+		add_child(intro)
+		intro.show_logo_static()
+	elif force_title:
+		title_overlay.visible = true
+	elif force_map:
 		_open_map(true)
-	elif force_selector or (capture_path == "" and not hero_explicit):
+	elif force_selector:
 		_show_selector(true)
+	elif capture_path == "" and not hero_explicit:
+		title_overlay.visible = true
+		var intro := IntroGeeseBumps.new()
+		add_child(intro)
+		intro.play()
 	if capture_path != "":
 		sfx.start_music()
 	if force_traps:
@@ -476,7 +494,7 @@ func _build_arena() -> void:
 	rib.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	log_label = _label(rib, "Pulsa para ver registro · Mantén apretado para ayuda", Vector2(14, 7), 17, Color(0.14, 0.09, 0.06))
 	wave_label = _label(hud_layer, "Nv. 1 · Ol. 1 · PX 0", Vector2(16, H - 30), 16, Color(1, 1, 1, 0.9), 4)
-	_label(hud_layer, "Rune & Roll · 0.6.0", Vector2(W - 160, H - 30), 15, Color(1, 1, 1, 0.75), 3)
+	_label(hud_layer, "Rune & Roll · 0.6.1", Vector2(W - 160, H - 30), 15, Color(1, 1, 1, 0.75), 3)
 
 	guard_bubble = Sprite2D.new()
 	var bg2 := Gradient.new()
@@ -933,6 +951,7 @@ func _build_overlays() -> void:
 		var bl := _label(btn, cheat_labels[idx], Vector2(18, 13), 18, Color(1, 0.95, 0.88), 4)
 		bl.add_theme_font_override("font", serif)
 	_build_map_overlays()
+	_build_title_overlay()
 
 
 func _open_cheats(show_it: bool) -> void:
@@ -1176,7 +1195,7 @@ func _process(delta: float) -> void:
 			_apply_levelup(rng.randi_range(0, 1))
 			return
 
-	if selector_overlay.visible or cosme_panel.visible or log_drawer.visible or levelup_panel.visible or cheats_panel.visible or map_overlay.visible or event_panel.visible or camp_panel.visible or shop_panel.visible:
+	if title_overlay.visible or selector_overlay.visible or cosme_panel.visible or log_drawer.visible or levelup_panel.visible or cheats_panel.visible or map_overlay.visible or event_panel.visible or camp_panel.visible or shop_panel.visible:
 		return
 	_idle_board()
 	if busy or celebrating:
@@ -1275,6 +1294,19 @@ func _input(event: InputEvent) -> void:
 			elif Rect2(36 + 24, BOARD_Y + 90 + 228, W - 120, 106).has_point(pos):
 				_apply_levelup(1)
 			return
+		if title_overlay.visible:
+			if Rect2(90, 560, W - 180, 74).has_point(pos):
+				title_overlay.visible = false
+				_open_map(true)
+				return
+			if Rect2(90, 658, W - 180, 74).has_point(pos):
+				title_overlay.visible = false
+				_show_selector(true)
+				return
+			if Rect2(140, H - 76, W - 280, 48).has_point(pos):
+				OS.shell_open("https://www.geesebumps.com")
+				return
+			return
 		if event_panel.visible:
 			if Rect2(48 + 40, BOARD_Y + 90 + 258, W - 176, 56).has_point(pos):
 				_on_event_action()
@@ -1366,7 +1398,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _handle_tap(pos: Vector2) -> void:
-	if selector_overlay.visible or levelup_panel.visible or cosme_panel.visible or log_drawer.visible or cheats_panel.visible or map_overlay.visible or event_panel.visible or camp_panel.visible or shop_panel.visible:
+	if title_overlay.visible or selector_overlay.visible or levelup_panel.visible or cosme_panel.visible or log_drawer.visible or cheats_panel.visible or map_overlay.visible or event_panel.visible or camp_panel.visible or shop_panel.visible:
 		return
 	if Rect2(14, ARENA_Y + 10, W - 28, 40).has_point(pos):
 		log_drawer.visible = true
@@ -2971,3 +3003,50 @@ func _on_shop_continue() -> void:
 	Expedition.save_state(exp_state)
 	shop_panel.visible = false
 	_refresh_map()
+
+
+func _build_title_overlay() -> void:
+	title_overlay = Control.new()
+	title_overlay.size = Vector2(W, H)
+	title_overlay.visible = false
+	overlay_layer.add_child(title_overlay)
+
+	var bg_rect := TextureRect.new()
+	bg_rect.size = Vector2(W, H)
+	bg_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	if ResourceLoader.exists("res://assets/fondos/posada_musgoviejo.png"):
+		bg_rect.texture = load("res://assets/fondos/posada_musgoviejo.png")
+	bg_rect.modulate = Color(0.55, 0.5, 0.62, 1.0)
+	title_overlay.add_child(bg_rect)
+
+	var scrim := ColorRect.new()
+	scrim.size = Vector2(W, H)
+	scrim.color = Color(0.05, 0.04, 0.09, 0.52)
+	title_overlay.add_child(scrim)
+
+	var logo_box := _panel(title_overlay, Vector2(56, 200), Vector2(W - 112, 230), Color(0.09, 0.07, 0.14, 0.84), Color(0.95, 0.78, 0.34), 24, 3)
+	var main_t := _label(logo_box, "RUNE & ROLL", Vector2(0, 44), 62, Color(1, 0.9, 0.54), 8)
+	main_t.add_theme_font_override("font", serif)
+	main_t.size = Vector2(W - 112, 82)
+	main_t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var sub_t := _label(logo_box, "Un match-3 de dados y mazmorras", Vector2(0, 146), 22, Color(0.92, 0.9, 0.86), 4)
+	sub_t.size = Vector2(W - 112, 36)
+	sub_t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	var btn_exp := _panel(title_overlay, Vector2(90, 560), Vector2(W - 180, 74), Color(0.16, 0.24, 0.18, 0.96), Color(0.54, 0.9, 0.58), 16, 3)
+	var lexp := _label(btn_exp, "Expedición (Cap. 1)", Vector2(0, 20), 25, Color(1, 0.96, 0.88), 5)
+	lexp.add_theme_font_override("font", serif)
+	lexp.size = Vector2(W - 180, 36)
+	lexp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	var btn_free := _panel(title_overlay, Vector2(90, 658), Vector2(W - 180, 74), Color(0.16, 0.14, 0.24, 0.96), Color(0.68, 0.8, 0.96), 16, 3)
+	var lfree := _label(btn_free, "Combate libre", Vector2(0, 20), 25, Color(0.94, 0.96, 1.0), 5)
+	lfree.add_theme_font_override("font", serif)
+	lfree.size = Vector2(W - 180, 36)
+	lfree.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	var btn_copy := _panel(title_overlay, Vector2(140, H - 76), Vector2(W - 280, 48), Color(0.08, 0.06, 0.12, 0.85), Color(0.75, 0.64, 0.38, 0.85), 14, 2)
+	var lcopy := _label(btn_copy, "(C) GeeseBumps.com 2026", Vector2(0, 11), 19, Color(0.96, 0.88, 0.66), 3)
+	lcopy.size = Vector2(W - 280, 28)
+	lcopy.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
