@@ -893,6 +893,12 @@ Desde el primero, **jugable y vistoso** (filosofía de Notrunner: no hay fases d
 Cada prototipo cierra con APK en una *release* de GitHub (cuando haya repositorio remoto),
 evidencias por Telegram y la documentación al día.
 
+> **Estado (03-12-2026)**: P0 completada y la maqueta evoluciona ya hacia P1/P2 (`0.1.0` en Itch.io privado):
+> reglas puras deterministas (`scripts/reglas/reglas.gd`, probadas en `tests/test_reglas.gd`), selector de los
+> cuatro héroes con sus runas propias, potenciadores (Filo H/V, Estallido, Dado del Destino), impulso en cascada,
+> trampas (escarcha y telaraña), salvaciones contra muerte con reintento de Cosme, modo Tranquilo, registro de
+> tiradas y audios importados de Dulce Voltaje (`scripts/ui/sfx.gd`).
+
 ---
 
 ## 13. Propiedad intelectual

@@ -67,15 +67,18 @@ bastón, `a_lo_largo` como el cuchillo, `arco` para girar la curvatura al frente
 (`barbaro`, `paladina`, `mago`, `arquera`, `goblin`: Los juegos de poses de `esqueleto.py`). `RR_SOLO=<anim>`
 renderiza solo esa.
 
-**Maqueta del combate** (`main.tscn` → `scripts/poc/maqueta_combate.gd`): Interactiva en web/escritorio (arrastrar o
-pulsar gemas adyacentes, pulsar un Filo para dispararlo, pulsar un enemigo para fijar objetivo, pulsar Furia con 4 de
-maná, pulsar el retrato para alternar entre los cuatro héroes y botón Manual/Auto) y automática al pasar
-`--captura=<png>`. Argumentos tras `--`: `--heroe=ulf|hildur|theobald|elowen`, `--enemigos=1..4`, `--semilla=N`,
-`--captura=<png> --segundos=<s>`. Piezas: `scripts/ui/fx.gd` (efectos), `scripts/mundo/combatiente.gd` (sprite,
-contorno, plaquita), `scripts/mundo/dado3d.gd` (d20 numerado).
+**Maqueta del combate** (`main.tscn` → `scripts/poc/maqueta_combate.gd`): Interactiva en web/escritorio con selector de
+héroe al entrar (y al pulsar el retrato), reglas puras (`scripts/reglas/reglas.gd`), audios de Dulce Voltaje
+(`scripts/ui/sfx.gd`), runas propias de los cuatro héroes, potenciadores (Filo H/V, Estallido, Dado del Destino),
+impulso por cascada, trampas de escarcha y telaraña, salvaciones contra muerte + reintento de Cosme, modo Tranquilo,
+registro desplegable de tiradas y botón Manual/Auto. Automática al pasar `--captura=<png>`. Argumentos tras `--`:
+`--heroe=ulf|hildur|theobald|elowen`, `--enemigos=1..4`, `--semilla=N`, `--selector=1`,
+`--captura=<png> --segundos=<s>`. Piezas: `scripts/ui/fx.gd` (efectos), `scripts/ui/sfx.gd` (audio),
+`scripts/reglas/reglas.gd` (reglas puras), `scripts/mundo/combatiente.gd` (sprite, contorno, plaquita),
+`scripts/mundo/dado3d.gd` (d20 numerado). Pruebas: `~/bin/godot-4-fp --headless --path . --script tests/test_reglas.gd`.
 
 **Itch.io (privado para pruebas)**: `https://geese-bumps.itch.io/runeandroll` (visibilidad `Restricted` con clave
-`match3`, ventana vertical `480 × 854`, canal `html5`).
+`match3`, ventana vertical `480 × 854`, canal `html5`, versión `0.1.0`).
 
 Reglas que salieron de fallos (no repetirlos):
 
