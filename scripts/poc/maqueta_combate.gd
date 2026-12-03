@@ -68,6 +68,7 @@ var furia_left := 0             # attacks left with Furia's +2
 var aura: Sprite2D
 var celebrating := false
 var filo := Vector2i(-1, -1)     # the board cell holding a Filo, waiting to be fired
+var last_cells: Array[Vector2i] = []   # the cells of the line being resolved: a crit lights them up
 
 
 func _ready() -> void:
@@ -158,14 +159,28 @@ func _build_backdrop() -> void:
 
 
 func _build_arena() -> void:
-	var bg_path := "res://assets/fondos/musgoviejo.png"
+	var bg_path := "res://assets/fondos/arena_musgoviejo.png"
+	if not ResourceLoader.exists(bg_path):
+		bg_path = "res://assets/fondos/musgoviejo.png"
 	if ResourceLoader.exists(bg_path):
+		# The arena backdrop covers the arena, anchored to its bottom: the meadow in the lower part of the
+		# picture is always under the fighters' feet, on 16:9 and 20:9 alike (usuario, 03-12-2026: everyone on
+		# grass; before, Ulf stood on a tree's roots and the back row seemed to float). A clipping box keeps
+		# it out of the board.
+		var clip := Control.new()
+		clip.clip_contents = true
+		clip.position = Vector2(-20, ARENA_Y - 10)
+		clip.size = Vector2(W + 40, H - ARENA_Y + 20)
+		arena.add_child(clip)
+		var tex: Texture2D = load(bg_path)
+		var k := maxf(clip.size.x / tex.get_width(), clip.size.y / tex.get_height())
 		var bg := TextureRect.new()
-		bg.texture = load(bg_path)
-		bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		bg.position = Vector2(-20, ARENA_Y - 10)
-		bg.size = Vector2(W + 40, H - ARENA_Y + 20)
-		arena.add_child(bg)
+		bg.texture = tex
+		bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		bg.stretch_mode = TextureRect.STRETCH_SCALE
+		bg.size = Vector2(tex.get_width(), tex.get_height()) * k
+		bg.position = Vector2((clip.size.x - bg.size.x) * 0.5, clip.size.y - bg.size.y)
+		clip.add_child(bg)
 	else:
 		var g := Gradient.new()
 		g.set_color(0, Color(0.78, 0.89, 0.93))
@@ -563,6 +578,7 @@ func _player_move() -> void:
 	await get_tree().create_timer(0.12).timeout
 	for c in cells:
 		_new_gem(c, _random_kind(), true)
+	last_cells = cells
 	await _resolve(kind, centre)
 	next_move = rng.randf_range(1.6, 2.6)
 	busy = false
@@ -658,6 +674,7 @@ func _hero_attack(from: Vector2) -> void:
 	fx.number(str(dmg), foe.head_point(), Color(1, 0.86, 0.3) if crit else Color(1, 0.97, 0.9), crit, "¡Crítico!" if crit else "")
 	if crit:
 		fx.exclaim("¡Crítico!", Vector2(W / 2, ARENA_Y + 120), [Color(1, 0.85, 0.3), Color(1, 0.6, 0.2), Color(1, 1, 0.7)])
+		_glow_cells(last_cells, Color(1, 0.8, 0.3), 1.4)
 	if foe.hp == 0:
 		await get_tree().create_timer(0.4).timeout
 		_defeat(foe)
@@ -747,6 +764,11 @@ func _fire_filo() -> void:
 	sweep.tween_property(beam, "modulate:a", 0.0, 0.3)
 	sweep.tween_callback(beam.queue_free)
 	fx.shake(self, 4.0, 0.2)
+	var row_cells: Array[Vector2i] = []
+	for c in 8:
+		row_cells.append(Vector2i(c, row))
+	# The whole row glows while the crit plays out, so it reads as the cause (usuario, 03-12-2026).
+	_glow_cells(row_cells, Color(1, 0.8, 0.3), 2.6)
 	var swords := 0
 	for c in 8:
 		var cell := Vector2i(c, row)
@@ -789,6 +811,38 @@ func _fire_filo() -> void:
 	if foe.hp == 0:
 		await get_tree().create_timer(0.4).timeout
 		_defeat(foe)
+
+
+## Lights the board cells that caused a crit for as long as its effect plays (usuario, 03-12-2026: «Mientras
+## se representa el efecto de un crítico tienen que brillar las casillas … que lo han formado, para que se note
+## claramente que ha causado el efecto»): a gold frame and a warm wash over each cell, pulsing, then fading.
+func _glow_cells(cells: Array[Vector2i], colour: Color, time: float) -> void:
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	for c in cells:
+		var p := Panel.new()
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(colour.r, colour.g, colour.b, 0.22)
+		sb.border_color = colour
+		sb.set_border_width_all(4)
+		sb.set_corner_radius_all(10)
+		sb.shadow_color = Color(colour.r, colour.g, colour.b, 0.6)
+		sb.shadow_size = 10
+		p.add_theme_stylebox_override("panel", sb)
+		p.position = Vector2(BOARD_X, BOARD_Y) + Vector2(c) * CELL + Vector2(3, 3)
+		p.size = Vector2(CELL - 6, CELL - 6)
+		p.material = add
+		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.modulate.a = 0.0
+		add_child(p)
+		var tw := create_tween()
+		tw.tween_property(p, "modulate:a", 1.0, 0.08)
+		var beats := maxi(1, int(time / 0.4))
+		for i in beats:
+			tw.tween_property(p, "modulate:a", 0.55, 0.2).set_trans(Tween.TRANS_SINE)
+			tw.tween_property(p, "modulate:a", 1.0, 0.2).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(p, "modulate:a", 0.0, 0.3)
+		tw.tween_callback(p.queue_free)
 
 
 func _destination(kind: String) -> Vector2:

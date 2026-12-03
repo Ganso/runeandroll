@@ -1,43 +1,37 @@
 [
  {
-  "name": "elowen_frente_c",
-  "refs": [
-   "tools/arte/generado/elowen_frente_a.png"
-  ],
-  "seed": 301,
-  "w": 768,
-  "h": 1344,
-  "prompt": "Exactly the same image 1: the same elf woman, same pose, proportions, position and size in the frame, same colors and the same 3D animated film rendering, plain pure white background. Only one change: the small brown hawk on her left shoulder now looks straight ahead at the viewer, front-facing and symmetric, both eyes visible, beak pointing at the camera."
+  "name": "arena_musgoviejo_a",
+  "seed": 501,
+  "w": 1024,
+  "h": 1024,
+  "prompt": "A background for a 2D side-view battle scene of a cheerful fantasy game, with no characters at all: the whole lower half is an open, flat, sunny meadow of short bright green grass with a few tiny flowers, completely clear of trees, roots, rocks and bushes, seen from the side and slightly above so the ground recedes gently; the upper half shows the edge of a mossy enchanted forest, big old trees with twisted trunks at the far left and far right, warm light rays through the canopy, soft haze in the depth. Stylized 3D from a modern animated feature film, cheerful saturated colors. No people, no animals, no text."
  },
  {
-  "name": "hildur_espalda",
-  "refs": [
-   "tools/arte/generado/hildur_frente_a.png"
-  ],
-  "seed": 302,
-  "w": 768,
-  "h": 1344,
-  "prompt": "The same character of image 1, exactly the same body, clothes, hair and colors, now seen from behind: back view, standing in the same relaxed A-pose, arms slightly away from the body, whole body visible from head to feet, centered. Same 3D animated film rendering, no outlines. Plain pure white background, no floor shadow, no text."
+  "name": "arena_musgoviejo_b",
+  "seed": 502,
+  "w": 1024,
+  "h": 1024,
+  "prompt": "A background for a 2D side-view battle scene of a cheerful fantasy game, with no characters at all: the whole lower half is an open, flat, sunny meadow of short bright green grass with a few tiny flowers, completely clear of trees, roots, rocks and bushes, seen from the side and slightly above so the ground recedes gently; the upper half shows the edge of a mossy enchanted forest, big old trees with twisted trunks at the far left and far right, warm light rays through the canopy, soft haze in the depth. Stylized 3D from a modern animated feature film, cheerful saturated colors. No people, no animals, no text."
  },
  {
-  "name": "theobald_espalda",
+  "name": "elowen_frente_d",
   "refs": [
-   "tools/arte/generado/theobald_frente_a.png"
+   "tools/arte/generado/elowen_frente_b.png"
   ],
-  "seed": 303,
+  "seed": 503,
   "w": 768,
   "h": 1344,
-  "prompt": "The same character of image 1, exactly the same body, clothes, hair and colors, now seen from behind: back view, standing in the same relaxed A-pose, arms slightly away from the body, whole body visible from head to feet, centered. Same 3D animated film rendering, no outlines. Plain pure white background, no floor shadow, no text."
+  "prompt": "Exactly the same image 1: the same elf woman with her hood up, same pose, proportions, position and size in the frame, same colors and the same 3D animated film rendering, plain pure white background. Only one change: the small brown hawk on her shoulder now looks straight ahead at the viewer, front-facing and symmetric, both eyes visible, beak pointing at the camera."
  },
  {
-  "name": "elowen_espalda",
+  "name": "elowen_espalda_b",
   "refs": [
-   "tools/arte/generado/elowen_frente_a.png"
+   "tools/arte/generado/elowen_frente_b.png"
   ],
-  "seed": 304,
+  "seed": 504,
   "w": 768,
   "h": 1344,
-  "prompt": "The same character of image 1, exactly the same body, clothes, hair and colors, now seen from behind: back view, standing in the same relaxed A-pose, arms slightly away from the body, whole body visible from head to feet, centered. Same 3D animated film rendering, no outlines. Plain pure white background, no floor shadow, no text."
+  "prompt": "The same character of image 1, exactly the same body, clothes, hood, hair and colors, now seen from behind: back view, standing in the same relaxed A-pose, arms slightly away from the body, whole body visible from head to feet, centered. Same 3D animated film rendering, no outlines. Plain pure white background, no floor shadow, no text."
  },
  {
   "name": "hildur_malla",
@@ -60,7 +54,7 @@
  {
   "name": "elowen_malla",
   "tipo": "hy3d",
-  "imagen": "tools/arte/generado/elowen_frente_c.png",
+  "imagen": "tools/arte/generado/elowen_frente_d.png",
   "seed": 7,
   "steps": 30,
   "cfg": 5.0,

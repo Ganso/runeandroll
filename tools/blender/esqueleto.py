@@ -129,19 +129,19 @@ groups = [g for g in body.vertex_groups]
 weighted = sum(1 for v in body.data.vertices if v.groups)
 print("PESOS grupos", len(groups), "vertices con peso", weighted, "de", len(body.data.vertices))
 
-# --- Weapon -------------------------------------------------------------------------------------------
-weapon = None
-if "arma" in spec:
-    w = spec["arma"]
+# --- Weapons -------------------------------------------------------------------------------------------
+def attach(w, side, name):
+    """Loads a prepared prop (preparar.py) and parents it to the character. agarre_tipo: «perpendicular» (axe,
+    staff, bow: the handle across the fist), «a_lo_largo» (knife: along the hand) or «escudo» (strapped to the
+    forearm, its face to the front)."""
     with bpy.data.libraries.load(os.path.join(ROOTDIR, w["malla"])) as (src, dst):
         dst.objects = ["personaje"]
-    weapon = dst.objects[0]
-    weapon.name = "arma"
-    bpy.context.scene.collection.objects.link(weapon)
+    prop = dst.objects[0]
+    bpy.context.scene.collection.objects.link(prop)
     # Loose specks the mesher left around the blade: keep only the big pieces.
-    bpy.context.view_layer.objects.active = weapon
+    bpy.context.view_layer.objects.active = prop
     bpy.ops.object.select_all(action="DESELECT")
-    weapon.select_set(True)
+    prop.select_set(True)
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.mesh.separate(type="LOOSE")
@@ -158,27 +158,38 @@ if "arma" in spec:
     bpy.context.view_layer.objects.active = keep[0]
     if len(keep) > 1:
         bpy.ops.object.join()
-    weapon = bpy.context.view_layer.objects.active
-    weapon.name = "arma"
-    weapon.rotation_mode = "XYZ"
+    prop = bpy.context.view_layer.objects.active
+    prop.name = name
+    prop.rotation_mode = "XYZ"
     scale = w["largo"] / 2.0                     # preparar.py makes everything 2 units tall
-    grip = (J["muneca." + WS] + J["mano." + WS]) / 2
-    # Handle (the mesh's Z) forward, blade (its X) up and down: in the swing plane, edge leading.
-    # Columns: the mesh's X (the big crescent, the edge) → down at rest, which in the guard and the swing
-    # is the front; Y → +X; Z (the handle) → the front. With X up the edge faced backwards (usuario,
-    # 02-12-2026: «El filo del hacha está al revés, mirando hacia atrás»).
-    rot = Matrix(((0, 1, 0), (0, 0, -1), (-1, 0, 0))).to_4x4()
-    if w.get("agarre_tipo") == "a_lo_largo":
-        # A knife: along the hand, point down at rest, so a straight arm thrusts it forward; the edge (the
-        # mesh's X) towards the front.
-        rot = Matrix(((0, -1, 0), (-1, 0, 0), (0, 0, -1))).to_4x4()
-    m = Matrix.Translation(grip) @ rot @ Matrix.Translation((0, 0, -w["agarre"] * w["largo"])) @ Matrix.Scale(scale, 4)
+    kind = w.get("agarre_tipo", "perpendicular")
+    bone_name = ("antebrazo." if kind == "escudo" else "mano.") + side
+    if kind == "escudo":
+        # On the forearm, a little out from it and towards the front; its face (the mesh's -Y) forward.
+        centre = (J["codo." + side] + J["muneca." + side]) / 2
+        out = Vector((1 if side == "L" else -1, -0.6, 0)).normalized() * w.get("separacion", 0.12)
+        m = Matrix.Translation(centre + out) @ Matrix.Translation((0, 0, -w["agarre"] * w["largo"])) @ Matrix.Scale(scale, 4)
+    else:
+        grip = (J["muneca." + side] + J["mano." + side]) / 2
+        # Handle (the mesh's Z) forward, blade (its X) down at rest, which in the guard and the swing is the
+        # front. With X up the axe's edge faced backwards (usuario, 02-12-2026: «El filo del hacha está al
+        # revés, mirando hacia atrás»).
+        rot = Matrix(((0, 1, 0), (0, 0, -1), (-1, 0, 0))).to_4x4()
+        if kind == "a_lo_largo":
+            # A knife: along the hand, point down at rest, so a straight arm thrusts it forward.
+            rot = Matrix(((0, -1, 0), (-1, 0, 0), (0, 0, -1))).to_4x4()
+        m = Matrix.Translation(grip) @ rot @ Matrix.Translation((0, 0, -w["agarre"] * w["largo"])) @ Matrix.Scale(scale, 4)
     bpy.context.view_layer.update()
-    weapon.parent = arm
-    weapon.parent_type = "BONE"
-    weapon.parent_bone = "mano." + WS
+    prop.parent = arm
+    prop.parent_type = "BONE"
+    prop.parent_bone = bone_name
     bpy.context.view_layer.update()
-    weapon.matrix_world = m
+    prop.matrix_world = m
+    return prop
+
+
+weapon = attach(spec["arma"], WS, "arma") if "arma" in spec else None
+offhand = attach(spec["arma2"], OS_, "arma2") if "arma2" in spec else None
 
 # --- Blink -------------------------------------------------------------------------------------------
 # The eyes are painted in the vertex colour, so a closed eye is a second colour layer: the lid's colour
@@ -517,7 +528,141 @@ POSES_GOBLIN = {
     ],
 }
 
-POSES = POSES_GOBLIN if spec.get("animaciones") == "goblin" else POSES_BARBARO
+# --- The other heroes ---------------------------------------------------------------------------------------
+def base_stance(bounce, breath, sway, sink=0.015, feet=0.09):
+    """Planted feet (IK), a soft sink into the knees, breathing: what every hero's guard shares."""
+    move(up=-sink - 0.026 * bounce)
+    place("ik_pie.R", Vector((-feet, 0.04, 0)), -10)
+    place("ik_pie.L", Vector((feet, -0.05, 0)), 10)
+    turn("pelvis", (Y, 1.0 * sway))
+    turn("espina", (X, 4 + 1.5 * bounce), (Y, -0.6 * sway))
+    turn("pecho", (X, -3 * breath))
+    turn("cabeza", (X, -2 * breath + 2 * bounce))
+    for s_, sign in (("R", -1), ("L", 1)):
+        turn("clavicula." + s_, (Y, sign * 2 * breath))
+
+
+def arms(w=None, o=None):
+    """Weapon arm and off arm: (upper X, upper outward, forearm X, hand X); outward is mirrored per side."""
+    if w:
+        turn("brazo." + WS, (X, w[0]), (Y, WSIGN * w[1]))
+        turn("antebrazo." + WS, (X, w[2]))
+        turn("mano." + WS, (X, w[3]))
+    if o:
+        turn("brazo." + OS_, (X, o[0]), (Y, -WSIGN * o[1]))
+        turn("antebrazo." + OS_, (X, o[2]))
+        turn("mano." + OS_, (X, o[3]))
+
+
+def step(fwd, up, lead, back, spine, chest, head):
+    """A step or a hop forward with the legs posed by hand (the IK is off in these frames)."""
+    lunge(fwd, up, lead, back, -20, -30, 0, spine, chest, head)
+
+
+# Hildur: sword (weapon hand) and shield (off forearm).
+def ready_paladina(bounce=0.0, breath=0.0, sway=0.0):
+    base_stance(bounce, breath, sway)
+    arms((-28 - 3 * bounce, 12, -72, 25), (-48, 18, -62, 0))
+
+
+# Theobald: the staff upright at his side, the other hand open and forward, ready to cast.
+def ready_mago(bounce=0.0, breath=0.0, sway=0.0):
+    base_stance(bounce, breath, sway, sink=0.01, feet=0.07)
+    arms((-14, 10, -62 + 4 * breath, 0), (-34 - 4 * breath, 22, -42, -10))
+
+
+# Elowen: the bow low and diagonal in her weapon hand, the drawing hand relaxed by the quiver.
+def ready_arquera(bounce=0.0, breath=0.0, sway=0.0):
+    base_stance(bounce, breath, sway, sink=0.012, feet=0.1)
+    arms((-28, 12, -22, 0), (-12, 10, -40, 0))
+
+
+POSES_PALADINA = {
+    "reposo": idle(stance=ready_paladina),
+    "reposo_parpadeo": idle({7: {"ojos": 1.0}, 9: {"ojos": 0.5}}, stance=ready_paladina),
+    # Shield first, a step and a diagonal cut over it, back to the guard.
+    "ataque": [
+        (1, lambda: ready_paladina(), None, 1.0),
+        (3, lambda: (step(-0.06, -0.04, 6, 4, -6, -4, -4), arms((-155, 18, -55, 0), (-62, 12, -60, 0))), None, 0.0),
+        (5, lambda: (step(0.24, 0.05, 28, 18, 4, 2, -2), arms((-160, 16, -40, 10), (-60, 10, -58, 0))), None, 0.0),
+        (7, lambda: (step(0.4, -0.04, 36, 24, 18, 10, 4), arms((-70, 8, -12, 55), (-40, 18, -50, 0))), None, 0.0),
+        (9, lambda: (step(0.42, -0.06, 38, 26, 22, 12, 6), arms((-40, 4, -8, 75), (-36, 20, -48, 0))), None, 0.0),
+        (12, lambda: (step(0.2, -0.02, 18, 10, 10, 4, 2), arms((-40, 10, -50, 40), (-46, 18, -60, 0))), None, 0.0),
+        (15, lambda: ready_paladina(), None, 1.0),
+    ],
+    "golpe": [
+        (1, lambda: ready_paladina(), None),
+        (3, lambda: (ready_paladina(), move(forward=-0.1, up=-0.02), turn("espina", (X, -10)), turn("cabeza", (X, -12)),
+                     arms(None, (-78, 8, -80, 0))), {"ojos": 1.0}),
+        (5, lambda: (ready_paladina(0.5), move(forward=-0.05)), {"ojos": 0.0}),
+        (8, lambda: ready_paladina(), None),
+    ],
+    "victoria": [
+        (1, lambda: ready_paladina(), None, 1.0),
+        (4, lambda: (ready_paladina(0.8), arms((-60, 14, -60, 10), (-50, 20, -60, 0))), None, 1.0),
+        (8, lambda: (ready_paladina(), move(up=0.02), turn("cabeza", (X, -12)), arms((-172, 14, -10, 0), (-30, 35, -40, 0))), None, 1.0),
+        (16, lambda: (ready_paladina(), turn("cabeza", (X, -10)), arms((-170, 14, -12, 0), (-28, 35, -40, 0))), None, 1.0),
+    ],
+}
+
+POSES_MAGO = {
+    "reposo": idle(stance=ready_mago),
+    "reposo_parpadeo": idle({7: {"ojos": 1.0}, 9: {"ojos": 0.5}}, stance=ready_mago),
+    # A spell: both arms gather up, he rises on his toes, then thrusts staff and palm at the enemy.
+    "ataque": [
+        (1, lambda: ready_mago(), None, 1.0),
+        (4, lambda: (ready_mago(0.6), move(up=0.03), turn("espina", (X, -8)), turn("cabeza", (X, -10)),
+                     arms((-150, 14, -40, 0), (-125, 26, -30, 0))), None, 1.0),
+        (7, lambda: (ready_mago(0.9), move(forward=0.08), turn("espina", (X, 14)), turn("pecho", (X, 6)),
+                     arms((-88, 6, -8, 20), (-86, 6, -6, -20))), None, 1.0),
+        (10, lambda: (ready_mago(0.8), move(forward=0.08), turn("espina", (X, 12)), arms((-84, 6, -10, 20), (-82, 8, -8, -20))), None, 1.0),
+        (16, lambda: ready_mago(), None, 1.0),
+    ],
+    "golpe": [
+        (1, lambda: ready_mago(), None),
+        (3, lambda: (ready_mago(), move(forward=-0.08), turn("espina", (X, -12)), turn("cabeza", (X, -16), (Z, 10)),
+                     arms(None, (-60, 40, -50, 0))), {"ojos": 1.0}),
+        (5, lambda: (ready_mago(0.5), move(forward=-0.04)), {"ojos": 0.0}),
+        (8, lambda: ready_mago(), None),
+    ],
+    "victoria": [
+        (1, lambda: ready_mago(), None, 1.0),
+        (4, lambda: (ready_mago(0.9), arms((-60, 12, -60, 0), (-40, 24, -40, 0))), None, 1.0),
+        (8, lambda: (ready_mago(), move(up=0.03), turn("cabeza", (X, -12)), arms((-170, 12, -15, 0), (-150, 30, -20, 0))), None, 1.0),
+        (16, lambda: (ready_mago(), turn("cabeza", (X, -10)), arms((-168, 12, -15, 0), (-148, 30, -20, 0))), None, 1.0),
+    ],
+}
+
+POSES_ARQUERA = {
+    "reposo": idle(stance=ready_arquera),
+    "reposo_parpadeo": idle({7: {"ojos": 1.0}, 9: {"ojos": 0.5}}, stance=ready_arquera),
+    # Raise the bow, draw to the cheek, loose, and the drawing arm flies back.
+    "ataque": [
+        (1, lambda: ready_arquera(), None, 1.0),
+        (3, lambda: (ready_arquera(), turn("espina", (Z, -WSIGN * 8)), arms((-86, 4, -4, 0), (-80, 6, -30, 0))), None, 1.0),
+        (6, lambda: (ready_arquera(), turn("espina", (Z, -WSIGN * 14)), turn("cabeza", (Z, WSIGN * 10)),
+                     arms((-88, 2, -2, 0), (-84, -30, -130, 0))), None, 1.0),
+        (8, lambda: (ready_arquera(), turn("espina", (Z, -WSIGN * 14)), turn("cabeza", (Z, WSIGN * 10)),
+                     arms((-88, 2, -2, 0), (-84, -34, -132, 0))), None, 1.0),
+        (9, lambda: (ready_arquera(), turn("espina", (Z, -WSIGN * 10)), arms((-90, 2, 0, 0), (-70, -60, -60, 0))), None, 1.0),
+        (14, lambda: ready_arquera(), None, 1.0),
+    ],
+    "golpe": [
+        (1, lambda: ready_arquera(), None),
+        (3, lambda: (ready_arquera(), move(forward=-0.1), turn("espina", (X, -12)), turn("cabeza", (X, -16), (Z, -8))), {"ojos": 1.0}),
+        (5, lambda: (ready_arquera(0.5), move(forward=-0.05)), {"ojos": 0.0}),
+        (8, lambda: ready_arquera(), None),
+    ],
+    "victoria": [
+        (1, lambda: ready_arquera(), None, 1.0),
+        (4, lambda: (ready_arquera(0.8), arms((-50, 10, -40, 0), (-30, 20, -40, 0))), None, 1.0),
+        (8, lambda: (ready_arquera(), move(up=0.02), turn("cabeza", (X, -10)), arms((-168, 12, -10, 0), (-40, 40, -60, 0))), None, 1.0),
+        (16, lambda: (ready_arquera(), turn("cabeza", (X, -8)), arms((-166, 12, -10, 0), (-38, 40, -60, 0))), None, 1.0),
+    ],
+}
+
+POSE_SETS = {"barbaro": POSES_BARBARO, "goblin": POSES_GOBLIN, "paladina": POSES_PALADINA, "mago": POSES_MAGO, "arquera": POSES_ARQUERA}
+POSES = POSE_SETS[spec.get("animaciones", "barbaro")]
 # The goblin's death is a one-way trip: nothing after it.
 scn = bpy.context.scene
 scn.render.fps = 12

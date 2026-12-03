@@ -1,0 +1,66 @@
+[
+ {
+  "name": "espada_hildur",
+  "seed": 400,
+  "w": 768,
+  "h": 1344,
+  "prompt": "A single knightly longsword standing perfectly vertical with the point at the top: a bright polished steel blade, a golden crossguard shaped like small sun rays, a blue leather grip and a round golden pommel with a little sun. Rendered as a 3D prop from a modern animated feature film: smooth materials, soft even studio lighting, cheerful colors, no outlines, no ink lines. Front view, centered, the whole object visible. Plain pure white background, no shadow, no text."
+ },
+ {
+  "name": "escudo_hildur",
+  "seed": 401,
+  "w": 1024,
+  "h": 1024,
+  "prompt": "A single round shield seen straight from the front: polished white enamel face with a big golden rising sun emblem in the middle, a sky blue rim and small golden studs around the edge. Rendered as a 3D prop from a modern animated feature film: smooth materials, soft even studio lighting, cheerful colors, no outlines, no ink lines. Front view, centered, the whole object visible. Plain pure white background, no shadow, no text."
+ },
+ {
+  "name": "baston_theobald",
+  "seed": 402,
+  "w": 768,
+  "h": 1344,
+  "prompt": "A single gnarled wooden wizard staff standing perfectly vertical: twisted warm brown wood, the top curling around a glowing round orange crystal, a few little leaves and a tiny brass ring near the top. Rendered as a 3D prop from a modern animated feature film: smooth materials, soft even studio lighting, cheerful colors, no outlines, no ink lines. Front view, centered, the whole object visible. Plain pure white background, no shadow, no text."
+ },
+ {
+  "name": "arco_elowen",
+  "seed": 403,
+  "w": 768,
+  "h": 1344,
+  "prompt": "A single elegant elven longbow standing perfectly vertical, seen from the side so its curve is visible: pale carved wood with leafy engravings, green leather grip in the middle, a thin taut string. Rendered as a 3D prop from a modern animated feature film: smooth materials, soft even studio lighting, cheerful colors, no outlines, no ink lines. Front view, centered, the whole object visible. Plain pure white background, no shadow, no text."
+ },
+ {
+  "name": "espada_hildur_malla",
+  "tipo": "hy3d",
+  "imagen": "tools/arte/generado/espada_hildur.png",
+  "seed": 5,
+  "steps": 30,
+  "cfg": 5.0,
+  "octree": 256
+ },
+ {
+  "name": "escudo_hildur_malla",
+  "tipo": "hy3d",
+  "imagen": "tools/arte/generado/escudo_hildur.png",
+  "seed": 5,
+  "steps": 30,
+  "cfg": 5.0,
+  "octree": 256
+ },
+ {
+  "name": "baston_theobald_malla",
+  "tipo": "hy3d",
+  "imagen": "tools/arte/generado/baston_theobald.png",
+  "seed": 5,
+  "steps": 30,
+  "cfg": 5.0,
+  "octree": 256
+ },
+ {
+  "name": "arco_elowen_malla",
+  "tipo": "hy3d",
+  "imagen": "tools/arte/generado/arco_elowen.png",
+  "seed": 5,
+  "steps": 30,
+  "cfg": 5.0,
+  "octree": 256
+ }
+]
