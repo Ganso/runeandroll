@@ -215,6 +215,7 @@ func _build_arena() -> void:
 	enemies[0].set_targeted(true)
 	_layout_plates()
 	dice = Die3D.new()
+	dice.font = serif
 	arena.add_child(dice)
 	dice.position = Vector2(318, ARENA_Y + A * 0.36)
 	# The log ribbon at the top edge of the arena.
