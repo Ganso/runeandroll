@@ -68,7 +68,7 @@ func setup(folder: String, anims: Dictionary, height_px: float, enemy: bool, fli
 	sprite.position = -feet * k
 	_mat = ShaderMaterial.new()
 	_mat.shader = OUTLINE
-	_mat.set_shader_parameter("width", clamp(4.5 / k, 6.0, 22.0))
+	_mat.set_shader_parameter("width", clamp(2.4 / k, 3.0, 11.0))
 	_mat.set_shader_parameter("outline_color", INK)
 	sprite.material = _mat
 	add_child(sprite)

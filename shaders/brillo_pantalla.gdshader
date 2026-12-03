@@ -5,8 +5,8 @@ shader_type canvas_item;
 render_mode blend_add;
 
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
-uniform float threshold = 0.86;
-uniform float amount = 0.55;
+uniform float threshold = 0.94;
+uniform float amount = 0.30;
 uniform float radius = 5.0;
 
 void fragment() {

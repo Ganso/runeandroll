@@ -55,6 +55,9 @@ var sfx: Sfx
 var arena: Node2D
 var arena_bg: TextureRect
 var arena_clip_size := Vector2.ZERO
+var board_layer: Node2D
+var gems_layer: Node2D
+var hazards_layer: Node2D
 var hero: Combatant
 var enemies: Array[Combatant] = []
 var target := 0
@@ -122,6 +125,8 @@ var force_selector := false
 var force_levelup := false
 var force_help := false
 var force_traps := false
+var force_cheats := false
+var force_layers := false
 var n_enemies := 3
 var next_shine := 1.0
 var serif: Font
@@ -140,6 +145,7 @@ var selected := Vector2i(-1, -1)
 var sel_box: Panel
 var drag_from := Vector2i(-1, -1)
 var drag_start := Vector2.ZERO
+var drag_moved := false
 var idle_hint_timer := 0.0
 
 var hold_active := false
@@ -165,6 +171,11 @@ var levelup_panel: Panel
 var levelup_dim: ColorRect
 var levelup_title: Label
 var pending_levelup := 0
+var cheats_panel: Panel
+var cheats_dim: ColorRect
+var lock_layer: CanvasLayer
+var hud_layer: CanvasLayer
+var fx_layer: CanvasLayer
 var overlay_layer: CanvasLayer
 var tooltip_layer: CanvasLayer
 
@@ -195,6 +206,10 @@ func _ready() -> void:
 			force_help = a.get_slice("=", 1) == "1"
 		elif a.begins_with("--trampas="):
 			force_traps = a.get_slice("=", 1) == "1"
+		elif a.begins_with("--trucos="):
+			force_cheats = a.get_slice("=", 1) == "1"
+		elif a.begins_with("--capas="):
+			force_layers = a.get_slice("=", 1) == "1"
 
 	var hd := Rules.get_hero(hero_id)
 	hp_max = hd["hp"]
@@ -215,14 +230,15 @@ func _ready() -> void:
 	_build_backdrop()
 	arena = Node2D.new()
 	add_child(arena)
-	_build_arena()
-	_build_board()
-	_build_runes()
-	_build_header()
-	_build_overlays()
-	fx = Fx.new()
-	fx.font = serif
-	add_child(fx)
+	board_layer = Node2D.new()
+	board_layer.z_index = 5
+	add_child(board_layer)
+	gems_layer = Node2D.new()
+	gems_layer.z_index = 10
+	add_child(gems_layer)
+	hazards_layer = Node2D.new()
+	hazards_layer.z_index = 15
+	add_child(hazards_layer)
 
 	var copy := BackBufferCopy.new()
 	copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
@@ -235,6 +251,25 @@ func _ready() -> void:
 	bloom.material = bm
 	add_child(bloom)
 
+	lock_layer = CanvasLayer.new()
+	lock_layer.layer = 20
+	add_child(lock_layer)
+	hud_layer = CanvasLayer.new()
+	hud_layer.layer = 30
+	add_child(hud_layer)
+	fx_layer = CanvasLayer.new()
+	fx_layer.layer = 40
+	add_child(fx_layer)
+
+	_build_arena()
+	_build_board()
+	_build_runes()
+	_build_header()
+	_build_overlays()
+	fx = Fx.new()
+	fx.font = serif
+	fx_layer.add_child(fx)
+
 	if force_selector or (capture_path == "" and not hero_explicit):
 		_show_selector(true)
 	if capture_path != "":
@@ -244,8 +279,23 @@ func _ready() -> void:
 		_apply_trap("escarcha")
 	if force_levelup:
 		_open_levelup(2)
+	if force_cheats:
+		_open_cheats(true)
 	if force_help:
 		_show_help_at(Vector2(W * 0.72, H - 140))
+	if force_layers:
+		temp_hp = 8
+		_refresh_header()
+		_set_busy(true, "Resolviendo jugada...")
+		fx.exclaim("¡Impulso!", Vector2(W * 0.5, BOARD_Y + 90), [Color(1, 0.9, 0.35), Color(1, 0.6, 0.25), Color(1, 1, 0.8)])
+		if enemies.size() >= 3:
+			var dead_e: Combatant = enemies[2]
+			dead_e.hp = 0
+			dead_e.modulate.a = 0.0
+			if dead_e.has_meta("shadow"):
+				var dead_sh: Polygon2D = dead_e.get_meta("shadow")
+				dead_sh.modulate.a = 0.0
+			dead_e.damage(0)
 
 
 # --- Building -----------------------------------------------------------------------------------------------
@@ -347,6 +397,7 @@ func _build_arena() -> void:
 	arena.add_child(hero)
 	hero.position = Vector2(205, ground)
 	hero.setup("res://assets/personajes/%s" % hero_id, {"reposo": true, "reposo_parpadeo": false, "ataque": false, "golpe": false, "victoria": false}, hero_h, false)
+	hero.sprite.self_modulate = Color(0.86, 0.84, 0.82) if hero_id == "theobald" else Color.WHITE
 	hero.sprite.animation_looped.connect(_on_hero_looped)
 
 	var slots: Array = SLOTS[n_enemies]
@@ -359,9 +410,10 @@ func _build_arena() -> void:
 		var k := 0.88 if row == 1 else 1.0
 		var e := Combatant.new()
 		var pos := Vector2(W * slots[i][0], ground - 64.0 * row)
-		_shadow(pos, hero_h * 0.3 * k)
+		var sh := _shadow(pos, hero_h * 0.3 * k)
 		arena.add_child(e)
 		e.position = pos
+		e.set_meta("shadow", sh)
 		e.set_meta("base_h", hero_h * 0.62 * k)
 		e.plate_lift = 46.0 * row
 		enemies[i] = e
@@ -371,14 +423,14 @@ func _build_arena() -> void:
 
 	dice = Die3D.new()
 	dice.font = serif
-	arena.add_child(dice)
+	fx_layer.add_child(dice)
 	dice.position = Vector2(318, ARENA_Y + A * 0.36)
 
-	var rib := _panel(arena, Vector2(14, ARENA_Y + 10), Vector2(W - 28, 40), Color(0.98, 0.94, 0.84, 0.9), Color(0.45, 0.33, 0.22), 10, 2)
+	var rib := _panel(hud_layer, Vector2(14, ARENA_Y + 10), Vector2(W - 28, 40), Color(0.92, 0.87, 0.76, 0.95), Color(0.42, 0.3, 0.2), 10, 2)
 	rib.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	log_label = _label(rib, "Pulsa para ver registro · Mantén apretado para ayuda", Vector2(14, 7), 17, Color(0.22, 0.15, 0.12))
-	wave_label = _label(arena, "Nv. 1 · Ol. 1 · PX 0", Vector2(16, H - 30), 16, Color(1, 1, 1, 0.85), 4)
-	_label(arena, "Rune & Roll · 0.2", Vector2(W - 160, H - 30), 15, Color(1, 1, 1, 0.65), 3)
+	log_label = _label(rib, "Pulsa para ver registro · Mantén apretado para ayuda", Vector2(14, 7), 17, Color(0.14, 0.09, 0.06))
+	wave_label = _label(hud_layer, "Nv. 1 · Ol. 1 · PX 0", Vector2(16, H - 30), 16, Color(1, 1, 1, 0.9), 4)
+	_label(hud_layer, "Rune & Roll · 0.4", Vector2(W - 160, H - 30), 15, Color(1, 1, 1, 0.75), 3)
 
 	guard_bubble = Sprite2D.new()
 	var bg2 := Gradient.new()
@@ -412,11 +464,17 @@ func _configure_enemy(idx: int, eid: String) -> void:
 	var e: Combatant = enemies[idx]
 	var ed := Rules.get_enemy(eid)
 	var base_h: float = e.get_meta("base_h")
-	var h := base_h * float(ed["scale"])
+	var h := hero_h * 1.15 if eid == "rasca" else base_h * float(ed["scale"])
+	if eid == "rasca":
+		e.plate_lift = 0.0
 	e.set_meta("enemy_id", eid)
 	e.intent = ed["intent"]
 	e.hp_max = int(ed["hp"]) + maxi(0, (wave - 1) / 3) * 3
 	e.hp = e.hp_max
+	e.modulate.a = 1.0
+	if e.has_meta("shadow"):
+		var sh: Polygon2D = e.get_meta("shadow")
+		sh.modulate.a = 1.0
 	var art := "res://assets/personajes/goblin"
 	var use_tint := true
 	if eid == "artificiero" and ResourceLoader.exists("res://assets/personajes/kobold/reposo/01.png"):
@@ -460,7 +518,7 @@ func _layout_plates() -> void:
 		e.place_plate(r.position)
 
 
-func _shadow(at: Vector2, rx: float) -> void:
+func _shadow(at: Vector2, rx: float) -> Polygon2D:
 	var s := Polygon2D.new()
 	var pts := PackedVector2Array()
 	for i in 28:
@@ -470,17 +528,18 @@ func _shadow(at: Vector2, rx: float) -> void:
 	s.color = Color(0.1, 0.14, 0.06, 0.35)
 	s.position = at + Vector2(0, -4)
 	arena.add_child(s)
+	return s
 
 
 func _build_board() -> void:
-	_panel(self, Vector2(BOARD_X - 6, BOARD_Y - 6), Vector2(CELL * 8 + 12, CELL * 8 + 12), Color(0.16, 0.12, 0.2, 0.96), Color(0, 0, 0, 0), 10, 0)
+	_panel(board_layer, Vector2(BOARD_X - 6, BOARD_Y - 6), Vector2(CELL * 8 + 12, CELL * 8 + 12), Color(0.16, 0.12, 0.2, 0.96), Color(0, 0, 0, 0), 10, 0)
 	for r in 8:
 		for c in 8:
 			var cell := ColorRect.new()
 			cell.position = Vector2(BOARD_X + c * CELL, BOARD_Y + r * CELL)
 			cell.size = Vector2(CELL, CELL)
 			cell.color = Color(1, 1, 1, 0.07 if (r + c) % 2 == 0 else 0.12)
-			add_child(cell)
+			board_layer.add_child(cell)
 	for r in 8:
 		for c in 8:
 			var kind := _random_kind()
@@ -488,17 +547,17 @@ func _build_board() -> void:
 					or (r >= 2 and gems[Vector2i(c, r - 1)].get_meta("kind") == kind and gems[Vector2i(c, r - 2)].get_meta("kind") == kind):
 				kind = _random_kind()
 			_new_gem(Vector2i(c, r), kind, false)
-	sel_box = _panel(self, Vector2.ZERO, Vector2(CELL - 6, CELL - 6), Color(1, 0.9, 0.4, 0.14), Color(1, 0.88, 0.35), 10, 3)
+	sel_box = _panel(hazards_layer, Vector2.ZERO, Vector2(CELL - 6, CELL - 6), Color(1, 0.9, 0.4, 0.14), Color(1, 0.88, 0.35), 10, 3)
 	sel_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sel_box.visible = false
 
 	# Clear visual lock indicator over the 8x8 board when busy/celebrating.
-	board_lock_veil = _panel(self, Vector2(BOARD_X, BOARD_Y), Vector2(CELL * 8, CELL * 8), Color(0.05, 0.04, 0.09, 0.34), Color(0.95, 0.72, 0.28, 0.85), 8, 3)
+	board_lock_veil = _panel(lock_layer, Vector2(BOARD_X, BOARD_Y), Vector2(CELL * 8, CELL * 8), Color(0.05, 0.04, 0.09, 0.34), Color(0.95, 0.72, 0.28, 0.85), 8, 3)
 	board_lock_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	board_lock_veil.visible = false
 	var pill := _panel(board_lock_veil, Vector2(CELL * 4 - 110, 10), Vector2(220, 34), Color(0.1, 0.08, 0.15, 0.92), Color(0.95, 0.78, 0.35), 14, 2)
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	board_lock_label = _label(pill, "Resolviendo jugada…", Vector2(18, 6), 16, Color(1, 0.92, 0.65), 4)
+	board_lock_label = _label(pill, "Resolviendo jugada...", Vector2(18, 6), 16, Color(1, 0.92, 0.65), 4)
 	board_lock_label.add_theme_font_override("font", serif)
 
 	var frame := NinePatchRect.new()
@@ -512,10 +571,10 @@ func _build_board() -> void:
 	frame.scale = Vector2.ONE * k
 	frame.position = Vector2(BOARD_X - 28, BOARD_Y - 28)
 	frame.size = (Vector2(CELL * 8, CELL * 8) + Vector2(56, 56)) / k
-	add_child(frame)
+	board_layer.add_child(frame)
 
 
-func _set_busy(state: bool, reason := "Resolviendo jugada…") -> void:
+func _set_busy(state: bool, reason := "Resolviendo jugada...") -> void:
 	busy = state
 	if board_lock_veil != null:
 		board_lock_veil.visible = busy or celebrating
@@ -523,8 +582,6 @@ func _set_busy(state: bool, reason := "Resolviendo jugada…") -> void:
 			board_lock_label.text = "¡Victoria!"
 		else:
 			board_lock_label.text = reason
-		if board_lock_veil.visible:
-			board_lock_veil.get_parent().move_child(board_lock_veil, board_lock_veil.get_parent().get_child_count() - 2)
 
 
 func _random_kind() -> String:
@@ -554,7 +611,7 @@ func _new_gem(c: Vector2i, kind: String, falling: bool) -> Sprite2D:
 	s.set_meta("kind", kind)
 	s.scale = Vector2.ONE * base
 	s.position = _cell_centre(c)
-	add_child(s)
+	gems_layer.add_child(s)
 	gems[c] = s
 	if falling:
 		var land := s.position
@@ -573,7 +630,7 @@ func _build_runes() -> void:
 	var icons := ["furia", "temerario", "vacia", "vacia"]
 	for i in 4:
 		var x := BOARD_X + i * 164.0
-		var p := _panel(self, Vector2(x, RUNES_Y), Vector2(152, 72), Color(0.12, 0.09, 0.15, 0.85), Color(0.55, 0.45, 0.3, 0.8), 14, 2)
+		var p := _panel(hud_layer, Vector2(x, RUNES_Y), Vector2(152, 72), Color(0.12, 0.09, 0.15, 0.88), Color(0.55, 0.45, 0.3, 0.8), 14, 2)
 		var icon := TextureRect.new()
 		icon.texture = load(RUNES[icons[i]])
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -606,6 +663,8 @@ func _update_runes_ui() -> void:
 			rune_costs[i].text = "Auto %d" % cost
 		else:
 			rune_costs[i].text = "%d mana" % cost
+	rune_names[3].text = "Trucos"
+	rune_costs[3].text = "Pruebas"
 
 
 func _build_header() -> void:
@@ -617,9 +676,9 @@ func _build_header() -> void:
 	plank.patch_margin_bottom = 26
 	plank.position = Vector2(6, 4)
 	plank.size = Vector2(W - 12, 92)
-	add_child(plank)
+	hud_layer.add_child(plank)
 
-	var ring := _panel(self, Vector2(22, 12), Vector2(76, 76), Color(0.9, 0.45, 0.2), Color(0.06, 0.04, 0.07), 38, 3)
+	var ring := _panel(hud_layer, Vector2(22, 12), Vector2(76, 76), Color(0.9, 0.45, 0.2), Color(0.06, 0.04, 0.07), 38, 3)
 	portrait_rect = TextureRect.new()
 	portrait_rect.texture = load("res://assets/ui/retrato_%s.png" % hero_id)
 	portrait_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -628,29 +687,29 @@ func _build_header() -> void:
 	portrait_rect.size = Vector2(68, 68)
 	ring.add_child(portrait_rect)
 
-	_label(self, "♥", Vector2(110, 18), 26, Color(0.95, 0.3, 0.32), 6)
+	_label(hud_layer, "♥", Vector2(110, 18), 26, Color(0.95, 0.3, 0.32), 6)
 	var bar_back := ColorRect.new()
 	bar_back.position = Vector2(142, 26)
-	bar_back.size = Vector2(220, 20)
+	bar_back.size = Vector2(185, 20)
 	bar_back.color = Color(0.25, 0.08, 0.1)
-	add_child(bar_back)
+	hud_layer.add_child(bar_back)
 	hp_ghost = ColorRect.new()
 	hp_ghost.position = bar_back.position
 	hp_ghost.size = bar_back.size
 	hp_ghost.color = Color(1, 0.9, 0.7)
-	add_child(hp_ghost)
+	hud_layer.add_child(hp_ghost)
 	hp_bar = ColorRect.new()
 	hp_bar.position = bar_back.position
 	hp_bar.size = bar_back.size
 	hp_bar.color = Color(0.86, 0.24, 0.26)
-	add_child(hp_bar)
+	hud_layer.add_child(hp_bar)
 	temp_bar = ColorRect.new()
 	temp_bar.position = Vector2(142, 26)
 	temp_bar.size = Vector2(0, 6)
 	temp_bar.color = Color(0.4, 0.75, 1.0)
-	add_child(temp_bar)
+	hud_layer.add_child(temp_bar)
 
-	hp_text = _label(self, "", Vector2(370, 18), 22, Color(1, 0.96, 0.9), 8)
+	hp_text = _label(hud_layer, "", Vector2(334, 18), 20, Color(1, 0.96, 0.9), 8)
 	hp_text.add_theme_font_override("font", serif)
 
 	for i in 12:
@@ -659,20 +718,20 @@ func _build_header() -> void:
 		pip.size = Vector2(14, 14)
 		pip.rotation = PI / 4
 		pip.pivot_offset = Vector2(7, 7)
-		add_child(pip)
+		hud_layer.add_child(pip)
 		mana_pips.append(pip)
 
-	_label(self, "●", Vector2(465, 16), 24, Color(1, 0.78, 0.2), 6)
-	gold_label = _label(self, "", Vector2(495, 16), 24, Color(1, 0.88, 0.5), 8)
+	_panel(hud_layer, Vector2(422, 54), Vector2(22, 22), Color(1.0, 0.78, 0.2), Color(0.45, 0.28, 0.06), 11, 2)
+	gold_label = _label(hud_layer, "", Vector2(450, 50), 20, Color(1, 0.88, 0.5), 8)
 	gold_label.add_theme_font_override("font", serif)
 
-	pace_btn = _label(self, "Turnos" if quiet_mode else "Reloj", Vector2(546, 20), 15, Color(0.95, 0.9, 0.8), 6)
+	pace_btn = _label(hud_layer, "Turnos" if quiet_mode else "Reloj", Vector2(546, 20), 15, Color(0.95, 0.9, 0.8), 6)
 	pace_btn.add_theme_font_override("font", serif)
-	auto_btn = _label(self, "Auto" if auto_play else "Manual", Vector2(624, 20), 15, Color(0.95, 0.9, 0.8), 6)
+	auto_btn = _label(hud_layer, "Auto" if auto_play else "Manual", Vector2(624, 20), 15, Color(0.95, 0.9, 0.8), 6)
 	auto_btn.add_theme_font_override("font", serif)
-	mus_btn = _label(self, "Mus 1", Vector2(546, 52), 15, Color(0.92, 0.86, 0.65), 6)
+	mus_btn = _label(hud_layer, "Mus 1", Vector2(546, 52), 15, Color(0.92, 0.86, 0.65), 6)
 	mus_btn.add_theme_font_override("font", serif)
-	mute_btn = _label(self, "Sfx", Vector2(624, 52), 15, Color(0.85, 0.9, 0.95), 6)
+	mute_btn = _label(hud_layer, "Sfx", Vector2(624, 52), 15, Color(0.85, 0.9, 0.95), 6)
 	mute_btn.add_theme_font_override("font", serif)
 	_refresh_header()
 
@@ -774,6 +833,65 @@ func _build_overlays() -> void:
 	help_body.custom_minimum_size = Vector2(388, 92)
 	help_body.size = Vector2(388, 92)
 
+	# Quick-test cheats panel.
+	cheats_dim = ColorRect.new()
+	cheats_dim.color = Color(0.03, 0.02, 0.06, 0.65)
+	cheats_dim.size = Vector2(W, H)
+	cheats_dim.visible = false
+	overlay_layer.add_child(cheats_dim)
+	cheats_panel = _panel(overlay_layer, Vector2(60, BOARD_Y + 24), Vector2(W - 120, 560), Color(0.1, 0.08, 0.16, 0.97), Color(0.95, 0.8, 0.35), 20, 3)
+	cheats_panel.visible = false
+	var cht := _label(cheats_panel, "Trucos de prueba", Vector2(24, 18), 24, Color(1, 0.9, 0.55), 5)
+	cht.add_theme_font_override("font", serif)
+	var cheat_labels := [
+		"Ir a Mazmorra (Jefe Orco)",
+		"Ir a Oleada 2 (Kobold)",
+		"Cambiar de héroe",
+		"Subir de nivel (+150 PX)",
+		"Curar y llenar maná",
+		"Probar trampas e Impulso",
+		"Cerrar",
+	]
+	for idx in cheat_labels.size():
+		var bw := W - 168
+		var by := 68 + idx * 66
+		var is_close := idx == cheat_labels.size() - 1
+		var btn := _panel(cheats_panel, Vector2(24, by), Vector2(bw, 54), Color(0.32, 0.16, 0.18) if is_close else Color(0.16, 0.14, 0.24), Color(0.95, 0.55, 0.45) if is_close else Color(0.65, 0.78, 0.95), 12, 2)
+		var bl := _label(btn, cheat_labels[idx], Vector2(18, 13), 18, Color(1, 0.95, 0.88), 4)
+		bl.add_theme_font_override("font", serif)
+
+
+func _open_cheats(show_it: bool) -> void:
+	cheats_dim.visible = show_it
+	cheats_panel.visible = show_it
+
+
+func _run_cheat(idx: int) -> void:
+	_open_cheats(false)
+	match idx:
+		0:
+			wave = 3
+			_spawn_wave()
+		1:
+			wave = 2
+			_spawn_wave()
+		2:
+			_show_selector(true)
+		3:
+			_gain_xp(150)
+		4:
+			hp = hp_max
+			mana = max_mana
+			_refresh_header()
+		5:
+			_apply_trap("telarana")
+			_apply_trap("escarcha")
+			temp_hp = 8
+			_refresh_header()
+			fx.exclaim("¡Impulso!", Vector2(W * 0.5, BOARD_Y + 90), [Color(1, 0.9, 0.35), Color(1, 0.6, 0.25), Color(1, 1, 0.8)])
+		6:
+			pass
+
 
 func _show_selector(show_it: bool) -> void:
 	selector_overlay.visible = show_it
@@ -808,9 +926,9 @@ func _apply_levelup(choice: int) -> void:
 
 
 func _refresh_header(animate := false) -> void:
-	var w := 220.0 * hp / maxf(1.0, float(hp_max))
+	var w := 185.0 * hp / maxf(1.0, float(hp_max))
 	hp_bar.size.x = w
-	temp_bar.size.x = minf(220.0, 220.0 * temp_hp / maxf(1.0, float(hp_max)))
+	temp_bar.size.x = minf(185.0, 185.0 * temp_hp / maxf(1.0, float(hp_max)))
 	hp_text.text = ("%d+%d/%d" % [hp, temp_hp, hp_max]) if temp_hp > 0 else ("%d/%d" % [hp, hp_max])
 	if animate:
 		var tw := create_tween()
@@ -875,24 +993,28 @@ func _describe_at(pos: Vector2) -> Array[String]:
 		var hd := Rules.get_hero(hero_id)
 		return ["%s (%s · Nv. %d)" % [hd["name"], hd["class_name"], hero_level],
 			"PG %d/%d · CA %d · Ataque +%d. Pulsa este retrato para cambiar de héroe." % [hp, hp_max, int(hd["ac"]) + bonus_ac, int(hd["attack_bonus"]) + bonus_atk]]
-	if Rect2(108, 12, 340, 40).has_point(pos):
+	if Rect2(108, 12, 390, 40).has_point(pos):
 		var hd := Rules.get_hero(hero_id)
 		return ["Salud y Armadura", "PG actuales: %d/%d (temp. %d). Clase de Armadura: %d." % [hp, hp_max, temp_hp, int(hd["ac"]) + bonus_ac]]
 	if Rect2(140, 52, 270, 34).has_point(pos):
 		return ["Reserva de maná", "Tienes %d/%d de maná. Se recarga combinando gemas violetas." % [mana, max_mana]]
-	if Rect2(462, 12, 85, 42).has_point(pos):
+	if Rect2(416, 48, 120, 38).has_point(pos):
 		return ["Bolsa de oro", "Llevas %d monedas de oro obtenidas en el combate." % gold]
-	if Rect2(552, 12, 66, 36).has_point(pos):
-		return ["Ritmo de combate", "Reloj: barras enemigas por tiempo. Tranquilo: solo avanzan tras tus jugadas."]
+	if Rect2(540, 12, 78, 36).has_point(pos):
+		return ["Ritmo de combate", "Turnos: los enemigos solo avanzan tras tus jugadas. Reloj: barras por tiempo."]
 	if Rect2(618, 12, 86, 34).has_point(pos):
 		return ["Modo Manual / Auto", "Manual: juegas tú. Auto: la maqueta juega sola para mirarla."]
+	if Rect2(540, 46, 78, 34).has_point(pos):
+		return ["Música de batalla", "Pulsa brevemente para cambiar entre las 5 pistas de batalla."]
 	if Rect2(618, 46, 86, 34).has_point(pos):
-		return ["Sonido", "Activa o silencia los efectos de sonido de tablero, dados y golpes."]
+		return ["Sonido", "Activa o silencia la música, las voces y los efectos de sonido."]
 	for i in 4:
 		if Rect2(BOARD_X + i * 164.0, RUNES_Y, 152, 72).has_point(pos):
 			if i < 2:
 				var r: Dictionary = Rules.get_hero(hero_id)["runes"][i]
 				return ["Runa: %s (coste %d mana)" % [r["name"], r["cost"]], r["desc"]]
+			if i == 3:
+				return ["Trucos de prueba", "Abre atajos para probar la mazmorra, el jefe orco, héroes y subida de nivel."]
 			return ["Hueco de runa vacío", "Se desbloquea al subir de nivel en la campaña."]
 	if Rect2(BOARD_X, BOARD_Y, CELL * 8, CELL * 8).has_point(pos):
 		var c := Vector2i(int((pos.x - BOARD_X) / CELL), int((pos.y - BOARD_Y) / CELL))
@@ -941,7 +1063,7 @@ func _process(delta: float) -> void:
 			_set_selected(Vector2i(-1, -1))
 			_show_help_at(hold_pos)
 
-	if selector_overlay.visible or cosme_panel.visible or log_drawer.visible or levelup_panel.visible:
+	if selector_overlay.visible or cosme_panel.visible or log_drawer.visible or levelup_panel.visible or cheats_panel.visible:
 		return
 	_idle_board()
 	if busy or celebrating:
@@ -1025,19 +1147,26 @@ func _input(event: InputEvent) -> void:
 			if help_shown:
 				help_shown = false
 				help_panel.visible = false
+				drag_moved = false
+				return
+			if drag_moved:
+				drag_moved = false
+				return
+			_handle_tap(pos)
 			return
 
 		idle_hint_timer = 0.0
-		hold_active = true
-		hold_timer = 0.45
-		hold_pos = pos
-		help_shown = false
-
 		if levelup_panel.visible:
 			if Rect2(36 + 24, BOARD_Y + 90 + 106, W - 120, 106).has_point(pos):
 				_apply_levelup(0)
 			elif Rect2(36 + 24, BOARD_Y + 90 + 228, W - 120, 106).has_point(pos):
 				_apply_levelup(1)
+			return
+		if cheats_panel.visible:
+			for idx in 7:
+				if Rect2(60 + 24, BOARD_Y + 24 + 68 + idx * 66, W - 168, 54).has_point(pos):
+					_run_cheat(idx)
+					return
 			return
 		if selector_overlay.visible:
 			for i in HERO_ORDER.size():
@@ -1057,75 +1186,30 @@ func _input(event: InputEvent) -> void:
 		if log_drawer.visible:
 			log_drawer.visible = false
 			return
-		if Rect2(14, ARENA_Y + 10, W - 28, 40).has_point(pos):
-			log_drawer.visible = true
-			return
 
-		if busy or celebrating:
-			return
-		if Rect2(22, 12, 76, 76).has_point(pos):
-			_show_selector(true)
-			return
-		if Rect2(540, 12, 78, 36).has_point(pos):
-			quiet_mode = not quiet_mode
-			pace_btn.text = "Turnos" if quiet_mode else "Reloj"
-			return
-		if Rect2(618, 12, 86, 34).has_point(pos):
-			auto_play = not auto_play
-			auto_btn.text = "Auto" if auto_play else "Manual"
-			return
-		if Rect2(540, 46, 78, 34).has_point(pos):
-			sfx.next_music()
-			mus_btn.text = "Mus %d" % (sfx.music_idx + 1)
-			return
-		if Rect2(618, 46, 86, 34).has_point(pos):
-			sfx.set_muted(not sfx.muted)
-			mute_btn.text = "Mudo" if sfx.muted else "Sfx"
-			return
-		if not dying:
-			for i in 2:
-				if Rect2(BOARD_X + i * 164.0, RUNES_Y, 152, 72).has_point(pos):
-					_activate_rune(i)
-					return
-		if pos.y >= ARENA_Y:
-			for i in enemies.size():
-				var e: Combatant = enemies[i]
-				if e.hp > 0 and absf(pos.x - e.position.x) < 72.0 and pos.y >= e.position.y - 250.0 and pos.y <= e.position.y + 24.0:
-					_select_target(i)
-					return
+		hold_active = true
+		hold_timer = 0.45
+		hold_pos = pos
+		help_shown = false
+		drag_moved = false
 		var board_rect := Rect2(BOARD_X, BOARD_Y, CELL * 8, CELL * 8)
-		if board_rect.has_point(pos):
+		if not busy and not celebrating and board_rect.has_point(pos):
 			var c := Vector2i(int((pos.x - BOARD_X) / CELL), int((pos.y - BOARD_Y) / CELL))
-			if traps.has(c) and traps[c]["kind"] == "telarana":
-				sfx.play_web()
-				fx.shake(gems[c], 3.0, 0.15)
-				return
-			if specials.has(c) and selected.x < 0:
-				_set_selected(Vector2i(-1, -1))
-				_trigger_special(c)
-				return
-			if selected.x >= 0:
-				if abs(c.x - selected.x) + abs(c.y - selected.y) == 1:
-					var from := selected
-					_set_selected(Vector2i(-1, -1))
-					_try_swap(from, c)
-					return
-				elif c == selected:
-					_set_selected(Vector2i(-1, -1))
-					return
-			_set_selected(c)
-			drag_from = c
-			drag_start = pos
+			if not (traps.has(c) and traps[c]["kind"] == "telarana"):
+				drag_from = c
+				drag_start = pos
 	elif event is InputEventMouseMotion:
 		if hold_active and (event.position - hold_pos).length() > 16.0:
 			hold_active = false
-		if drag_from.x >= 0 and not help_shown:
+		if drag_from.x >= 0 and not help_shown and not busy and not celebrating:
 			var delta_v: Vector2 = event.position - drag_start
 			if delta_v.length() >= CELL * 0.35:
 				var dir := Vector2i(1 if delta_v.x > 0 else -1, 0) if absf(delta_v.x) > absf(delta_v.y) else Vector2i(0, 1 if delta_v.y > 0 else -1)
 				var nb := drag_from + dir
 				var from := drag_from
 				drag_from = Vector2i(-1, -1)
+				drag_moved = true
+				hold_active = false
 				if nb.x >= 0 and nb.x < 8 and nb.y >= 0 and nb.y < 8:
 					if traps.has(nb) and traps[nb]["kind"] == "telarana":
 						sfx.play_web()
@@ -1135,10 +1219,75 @@ func _input(event: InputEvent) -> void:
 					_try_swap(from, nb)
 
 
+func _handle_tap(pos: Vector2) -> void:
+	if selector_overlay.visible or levelup_panel.visible or cosme_panel.visible or log_drawer.visible or cheats_panel.visible:
+		return
+	if Rect2(14, ARENA_Y + 10, W - 28, 40).has_point(pos):
+		log_drawer.visible = true
+		return
+	if busy or celebrating:
+		return
+	if Rect2(22, 12, 76, 76).has_point(pos):
+		_show_selector(true)
+		return
+	if Rect2(540, 12, 78, 36).has_point(pos):
+		quiet_mode = not quiet_mode
+		pace_btn.text = "Turnos" if quiet_mode else "Reloj"
+		return
+	if Rect2(618, 12, 86, 34).has_point(pos):
+		auto_play = not auto_play
+		auto_btn.text = "Auto" if auto_play else "Manual"
+		return
+	if Rect2(540, 46, 78, 34).has_point(pos):
+		sfx.next_music()
+		mus_btn.text = "Mus %d" % (sfx.music_idx + 1)
+		return
+	if Rect2(618, 46, 86, 34).has_point(pos):
+		sfx.set_muted(not sfx.muted)
+		mute_btn.text = "Mudo" if sfx.muted else "Sfx"
+		return
+	if Rect2(BOARD_X + 3 * 164.0, RUNES_Y, 152, 72).has_point(pos):
+		_open_cheats(true)
+		return
+	if not dying:
+		for i in 2:
+			if Rect2(BOARD_X + i * 164.0, RUNES_Y, 152, 72).has_point(pos):
+				_activate_rune(i)
+				return
+	if pos.y >= ARENA_Y:
+		for i in enemies.size():
+			var e: Combatant = enemies[i]
+			if e.hp > 0 and absf(pos.x - e.position.x) < 72.0 and pos.y >= e.position.y - 250.0 and pos.y <= e.position.y + 24.0:
+				_select_target(i)
+				return
+	var board_rect := Rect2(BOARD_X, BOARD_Y, CELL * 8, CELL * 8)
+	if board_rect.has_point(pos):
+		var c := Vector2i(int((pos.x - BOARD_X) / CELL), int((pos.y - BOARD_Y) / CELL))
+		if traps.has(c) and traps[c]["kind"] == "telarana":
+			sfx.play_web()
+			fx.shake(gems[c], 3.0, 0.15)
+			return
+		if specials.has(c) and selected.x < 0:
+			_set_selected(Vector2i(-1, -1))
+			_trigger_special(c)
+			return
+		if selected.x >= 0:
+			if abs(c.x - selected.x) + abs(c.y - selected.y) == 1:
+				var from := selected
+				_set_selected(Vector2i(-1, -1))
+				_try_swap(from, c)
+				return
+			elif c == selected:
+				_set_selected(Vector2i(-1, -1))
+				return
+		_set_selected(c)
+
+
 func _apply_hero(new_id: String) -> void:
 	hero_id = new_id
 	var hd := Rules.get_hero(hero_id)
 	hero.setup("res://assets/personajes/%s" % hero_id, {"reposo": true, "reposo_parpadeo": false, "ataque": false, "golpe": false, "victoria": false}, hero_h, false)
+	hero.sprite.self_modulate = Color(0.86, 0.84, 0.82) if hero_id == "theobald" else Color.WHITE
 	hero.sprite.animation_looped.connect(_on_hero_looped)
 	portrait_rect.texture = load("res://assets/ui/retrato_%s.png" % hero_id)
 	hp_max = int(hd["hp"]) + (hero_level - 1) * 2
@@ -1901,6 +2050,9 @@ func _defeat(foe: Combatant) -> void:
 	var tw := create_tween()
 	tw.tween_interval(0.75)
 	tw.tween_property(foe, "modulate:a", 0.0, 0.35)
+	if foe.has_meta("shadow"):
+		var sh: Polygon2D = foe.get_meta("shadow")
+		tw.parallel().tween_property(sh, "modulate:a", 0.0, 0.35)
 	await tw.finished
 	if enemies.all(func(e: Combatant): return e.hp == 0):
 		await _victory()
@@ -2041,7 +2193,7 @@ func _place_bomb() -> void:
 	if candidates.is_empty():
 		return
 	var pick: Vector2i = candidates[rng.randi() % candidates.size()]
-	var p := _panel(self, Vector2(BOARD_X, BOARD_Y) + Vector2(pick) * CELL + Vector2(4, 4), Vector2(CELL - 8, CELL - 8), Color(0.85, 0.22, 0.15, 0.38), Color(1.0, 0.55, 0.2, 0.95), 10, 3)
+	var p := _panel(hazards_layer, Vector2(BOARD_X, BOARD_Y) + Vector2(pick) * CELL + Vector2(4, 4), Vector2(CELL - 8, CELL - 8), Color(0.85, 0.22, 0.15, 0.38), Color(1.0, 0.55, 0.2, 0.95), 10, 3)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var lbl := _label(p, "B3", Vector2(20, 16), 24, Color(1, 0.92, 0.55), 5)
 	lbl.add_theme_font_override("font", serif)
@@ -2080,7 +2232,7 @@ func _apply_trap(kind: String) -> void:
 		candidates.erase(pick)
 		var bg := Color(0.45, 0.8, 1.0, 0.38) if kind == "escarcha" else Color(0.95, 0.95, 0.98, 0.25)
 		var bd := Color(0.75, 0.94, 1.0, 0.9) if kind == "escarcha" else Color(0.92, 0.92, 0.96, 0.85)
-		var p := _panel(self, Vector2(BOARD_X, BOARD_Y) + Vector2(pick) * CELL + Vector2(4, 4), Vector2(CELL - 8, CELL - 8), bg, bd, 10, 3)
+		var p := _panel(hazards_layer, Vector2(BOARD_X, BOARD_Y) + Vector2(pick) * CELL + Vector2(4, 4), Vector2(CELL - 8, CELL - 8), bg, bd, 10, 3)
 		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var tr_rect := TextureRect.new()
 		tr_rect.texture = load("res://assets/ui/trampa_%s.png" % kind)
