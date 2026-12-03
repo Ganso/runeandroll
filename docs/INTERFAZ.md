@@ -79,6 +79,17 @@ suelo; 1 la de atrás, 70 px más arriba y al 88 % de escala, dibujada detrás).
 └──────────────────────────────────────┘            └──────────────────────────────────────┘
 ```
 
+### 3.2b Resultado del estudio (03-12-2026)
+
+Capturas de 1 a 4 goblins en 720×1280 y 720×1600 (`--enemigos=N`, `--resolution 720x<alto>`):
+
+- En 16:9 las plaquitas de la fila de atrás quedaban bajo la cinta del registro, y la del cuarto enemigo se cortaba
+  en el borde. Ahora una **pasada de colocación** (`_layout_plates`) las pone sobre la cabeza, pero dentro de la
+  pantalla, por debajo de la cinta y sin pisarse: sube como mucho dos escalones y luego se aparta a un lado. Las
+  plaquitas ya no siguen el balanceo del reposo: quietas se leen mejor.
+- En 20:9 el héroe al 62 % de la arena medía 457 px y la llenaba: **tope de 380 px**.
+- Huecos de 4 enemigos ajustados a (0,56, 0) · (0,81, 0) · (0,68, 1) · (0,91, 1).
+
 ### 3.3 Lo que lleva cada enemigo
 
 Encima de la cabeza, en una **plaquita** de 150×44 que sigue al sprite (con su balanceo de reposo):
@@ -161,7 +172,7 @@ Encima de la cabeza, en una **plaquita** de 150×44 que sigue al sprite (con su 
 |---|---|
 | Héroe animado con contorno por shader | Hecho (P0) |
 | d20 3D | Hecho, sin números en las caras |
-| Gemas | Provisionales (formas vectoriales); siguiente: gemas del pipeline |
-| Fondo de la arena | Provisional; siguiente: Musgoviejo |
-| Enemigos | Siguiente: goblin por el pipeline, para probar los huecos |
-| Motas, impactos, números, sacudida, brillo | Por hacer en la maqueta |
+| Gemas | Hechas por el pipeline (render como Ulf), con barrido de brillo |
+| Fondo de la arena | Musgoviejo, de ComfyUI |
+| Enemigos | Goblin hecho (cinco animaciones con muerte); huecos probados de 1 a 4 en 16:9 y 20:9 |
+| Motas, impactos, números, sacudida, brillo | Hechos en la maqueta (`scripts/ui/fx.gd`, `shaders/brillo_pantalla.gdshader`) |

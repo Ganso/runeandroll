@@ -21,7 +21,8 @@ const COLOURS := {"espada": Color(0.92, 0.3, 0.25), "escudo": Color(0.3, 0.55, 0
 const WEIGHTS := {"espada": 5, "escudo": 2, "pocion": 2, "mana": 2, "oro": 1, "estrella": 1}
 # Enemy slots by count: (x fraction of the width, row: 0 front, 1 back). docs/INTERFAZ.md §3.2.
 const SLOTS := {1: [[0.70, 0]], 2: [[0.62, 0], [0.86, 1]], 3: [[0.58, 0], [0.84, 0], [0.72, 1]],
-		4: [[0.57, 0], [0.83, 0], [0.68, 1], [0.93, 1]]}
+		4: [[0.56, 0], [0.81, 0], [0.68, 1], [0.91, 1]]}
+const HERO_MAX := 380.0     # on tall phones the hero stops growing: at 62 % of a 20:9 arena he filled it
 # Provisional strings: they move to textos/ with P1.
 const TXT := {"impacto": "Espada: d20 (%d) + 5 = %d contra CA 15 → impacto", "fallo": "Espada: d20 (%d) + 5 = %d contra CA 15 → falla",
 		"critico": "Espada: d20 (20) → ¡crítico natural!", "enemigo": "Goblin: d20 (%d) + 4 = %d contra CA 13 → impacto",
@@ -169,7 +170,7 @@ func _build_arena() -> void:
 		arena.add_child(r)
 	var A := H - ARENA_Y
 	var ground := H - 56.0
-	var hero_h := A * 0.62
+	var hero_h := minf(A * 0.62, HERO_MAX)
 	_shadow(Vector2(205, ground), hero_h * 0.42)
 	hero = Combatant.new()
 	arena.add_child(hero)
@@ -204,6 +205,7 @@ func _build_arena() -> void:
 		e.plate_lift = 46.0 * row
 		enemies[i] = e
 	enemies[0].set_targeted(true)
+	_layout_plates()
 	dice = Die3D.new()
 	arena.add_child(dice)
 	dice.position = Vector2(318, ARENA_Y + A * 0.36)
@@ -229,6 +231,34 @@ func _build_arena() -> void:
 	guard_bubble.position = Vector2(205, ground - hero_h * 0.5)
 	guard_bubble.visible = false
 	arena.add_child(guard_bubble)
+
+
+func _layout_plates() -> void:
+	# Plates over the heads, but inside the screen, under the log ribbon and never on top of each other
+	# (docs/INTERFAZ.md §3.3): the 16:9 study had the back row's plates under the ribbon and the fourth one
+	# cut at the right edge.
+	var top := ARENA_Y + 58.0
+	var placed: Array[Rect2] = []
+	var order := enemies.duplicate()
+	order.sort_custom(func(a, b): return a.position.y > b.position.y)      # front row first
+	for e in order:
+		var p: Vector2 = e.default_plate()
+		p.x = clampf(p.x, 8.0, W - 8.0 - Combatant.PLATE_SIZE.x)
+		p.y = maxf(p.y, top)
+		var r := Rect2(p, Combatant.PLATE_SIZE)
+		var tries := 0
+		var ups := 0
+		while tries < 12 and placed.any(func(o: Rect2): return o.grow(4).intersects(r)):
+			# Up first, two steps at most (a plate far above its owner reads as someone else's), then
+			# sideways towards the free side.
+			if ups < 2 and r.position.y - 26 >= top:
+				ups += 1
+				r.position.y -= 26
+			else:
+				r.position.x = clampf(r.position.x + (40.0 if r.get_center().x > W * 0.7 else -40.0), 8.0, W - 8.0 - r.size.x)
+			tries += 1
+		placed.append(r)
+		e.place_plate(r.position)
 
 
 func _shadow(at: Vector2, rx: float) -> void:

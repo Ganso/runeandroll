@@ -21,6 +21,7 @@ var is_enemy := false
 var targeted := false
 var impact_frame := {"ataque": 9}
 var plate_lift := 0.0
+const PLATE_SIZE := Vector2(166, 50)     # the plate with its initiative ring, for the layout pass
 
 var _plate: Control
 var _hp_bar: ColorRect
@@ -105,6 +106,16 @@ func knockback(px: float) -> void:
 	var tw := create_tween()
 	tw.tween_property(sprite, "position", base + Vector2(px, 0), 0.06).set_ease(Tween.EASE_OUT)
 	tw.tween_property(sprite, "position", base, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## The plate's top-left corner in the parent's coordinates (the arena): the layout pass decides it.
+func place_plate(top_left: Vector2) -> void:
+	if _plate:
+		_plate.position = top_left - position
+
+
+func default_plate() -> Vector2:
+	return position + Vector2(-78, -body_height * sprite.scale.y - 70)
 
 
 func set_targeted(on: bool) -> void:
@@ -209,5 +220,5 @@ func _process(_delta: float) -> void:
 	_intent_label.scale = Vector2.ONE * s
 	if _chevron.visible:
 		_chevron.position.y = -34 + 5 * sin(Time.get_ticks_msec() * 0.008)
-	# The plate follows the head through the idle sway.
-	_plate.position.y = -body_height * sprite.scale.y - 74 - plate_lift
+	# The plate stays where the layout put it (place_plate): still plates read calmer than plates that
+	# bob with every breath, and the layout keeps them apart.
