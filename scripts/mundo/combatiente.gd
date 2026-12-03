@@ -34,6 +34,14 @@ var _mat: ShaderMaterial
 
 
 func setup(folder: String, anims: Dictionary, height_px: float, enemy: bool, flip := false) -> void:
+	if is_instance_valid(sprite):
+		remove_child(sprite)
+		sprite.queue_free()
+		sprite = null
+	if is_instance_valid(_plate):
+		remove_child(_plate)
+		_plate.queue_free()
+		_plate = null
 	is_enemy = enemy
 	var frames := SpriteFrames.new()
 	frames.remove_animation("default")

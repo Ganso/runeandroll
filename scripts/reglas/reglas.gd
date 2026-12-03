@@ -75,8 +75,96 @@ const HEROES := {
 }
 
 
+const LEVEL_XP := [0, 0, 100, 250, 450, 700]
+
+const ENEMIES := {
+	"goblin": {
+		"name": "Goblin",
+		"hp": 7,
+		"ac": 13,
+		"atk": 4,
+		"dmg_sides": 6,
+		"dmg_bonus": 1,
+		"intent": "ataque",
+		"xp": 50,
+		"gold": 6,
+		"scale": 1.0,
+		"tint": Color(1.0, 1.0, 1.0),
+		"desc": "Saqueador de Musgoviejo. Ataca con cimitarra (d20+4, 1d6+1).",
+	},
+	"chaman": {
+		"name": "Chamán",
+		"hp": 9,
+		"ac": 12,
+		"atk": 4,
+		"dmg_sides": 4,
+		"dmg_bonus": 1,
+		"intent": "escarcha",
+		"xp": 60,
+		"gold": 8,
+		"scale": 0.98,
+		"tint": Color(0.82, 0.9, 1.18),
+		"desc": "Chamán goblin. Congela gemas del tablero con Escarcha.",
+	},
+	"trampero": {
+		"name": "Trampero",
+		"hp": 8,
+		"ac": 14,
+		"atk": 4,
+		"dmg_sides": 6,
+		"dmg_bonus": 1,
+		"intent": "telarana",
+		"xp": 60,
+		"gold": 8,
+		"scale": 0.98,
+		"tint": Color(1.06, 1.0, 0.8),
+		"desc": "Cazador goblin. Atrapa gemas en telarañas que impiden moverlas.",
+	},
+	"artificiero": {
+		"name": "Artificiero",
+		"hp": 9,
+		"ac": 13,
+		"atk": 4,
+		"dmg_sides": 6,
+		"dmg_bonus": 1,
+		"intent": "bomba",
+		"xp": 70,
+		"gold": 10,
+		"scale": 1.0,
+		"tint": Color(1.16, 0.88, 0.78),
+		"desc": "Zapador goblin. Coloca bombas con mecha de 3 asaltos (2d6).",
+	},
+	"rasca": {
+		"name": "Rasca (Jefe)",
+		"hp": 28,
+		"ac": 15,
+		"atk": 6,
+		"dmg_sides": 8,
+		"dmg_bonus": 3,
+		"intent": "bomba",
+		"xp": 150,
+		"gold": 40,
+		"scale": 1.22,
+		"tint": Color(1.22, 0.84, 0.7),
+		"desc": "Cabecilla goblin del bosque. Golpea duro (1d8+3) y lanza bombas.",
+	},
+}
+
+
 static func get_hero(hero_id: String) -> Dictionary:
 	return HEROES.get(hero_id, HEROES["ulf"])
+
+
+static func get_enemy(enemy_id: String) -> Dictionary:
+	return ENEMIES.get(enemy_id, ENEMIES["goblin"])
+
+
+static func level_for_xp(xp: int) -> int:
+	var lvl := 1
+	for i in range(2, LEVEL_XP.size()):
+		if xp >= LEVEL_XP[i]:
+			lvl = i
+	return lvl
 
 
 static func roll_d20(rng: RandomNumberGenerator, advantage: bool = false, disadvantage: bool = false) -> Dictionary:
@@ -112,8 +200,10 @@ static func resolve_hero_attack(
 	var furia: bool = opts.get("furia", false)
 	var castigo: bool = opts.get("castigo", false)
 	var presa: bool = opts.get("presa", false)
+	var bonus_atk: int = int(opts.get("bonus_atk", 0))
+	var bonus_dmg: int = int(opts.get("bonus_dmg", 0))
 
-	var atk_bonus: int = h["attack_bonus"]
+	var atk_bonus: int = int(h["attack_bonus"]) + bonus_atk
 	var d20 := {"result": 20, "rolls": [20], "natural_20": true, "natural_1": false}
 	var hit := true
 	var crit := forced_crit
@@ -129,8 +219,8 @@ static func resolve_hero_attack(
 	if hit:
 		var dice_mult := 2 if crit else 1
 		var base_roll := roll_dice(rng, h["dmg_count"] * dice_mult, h["dmg_sides"])
-		dmg = base_roll["total"] + h["dmg_bonus"] + extra_gems
-		dmg_parts.append("%dd%d (%d) + %d" % [h["dmg_count"] * dice_mult, h["dmg_sides"], base_roll["total"], h["dmg_bonus"]])
+		dmg = base_roll["total"] + h["dmg_bonus"] + bonus_dmg + extra_gems
+		dmg_parts.append("%dd%d (%d) + %d" % [h["dmg_count"] * dice_mult, h["dmg_sides"], base_roll["total"], int(h["dmg_bonus"]) + bonus_dmg])
 		if extra_gems > 0:
 			dmg_parts.append("+%d gemas" % extra_gems)
 		if furia:
@@ -284,4 +374,13 @@ static func resolve_death_save(rng: RandomNumberGenerator) -> Dictionary:
 		"formula": "Salvación contra muerte: d20 (%d) → %s" % [
 			r, "¡20 natural! Se levanta con 1 PG" if revived else ("éxito" if success else ("pifia (2 fallos)" if r == 1 else "fallo"))
 		],
+	}
+
+
+static func resolve_bomb_damage(rng: RandomNumberGenerator) -> Dictionary:
+	var r := roll_dice(rng, 2, 6)
+	return {
+		"damage": r["total"],
+		"rolls": r["rolls"],
+		"formula": "Bomba: ¡estalla! 2d6 (%s) = %d daño" % [str(r["rolls"]), r["total"]],
 	}

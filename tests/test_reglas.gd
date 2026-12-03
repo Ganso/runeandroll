@@ -17,6 +17,7 @@ func _init() -> void:
 	_test_hero_attack_variants()
 	_test_enemy_attack_and_arcane_shield()
 	_test_heal_and_death_save()
+	_test_progression_and_enemies()
 	if failures > 0:
 		print("TESTS FAILED: %d" % failures)
 		quit(1)
@@ -99,3 +100,21 @@ func _test_heal_and_death_save() -> void:
 		if ds["failures"] == 2:
 			saw_fumble = true
 	_check(saw_revive and saw_fumble, "death saves handle nat 20 and nat 1")
+
+
+func _test_progression_and_enemies() -> void:
+	_check(Rules.level_for_xp(0) == 1, "xp 0 is level 1")
+	_check(Rules.level_for_xp(100) == 2, "xp 100 is level 2")
+	_check(Rules.level_for_xp(700) == 5, "xp 700 is level 5")
+	for eid in ["goblin", "chaman", "trampero", "artificiero", "rasca"]:
+		var ed := Rules.get_enemy(eid)
+		_check(ed["hp"] > 0 and ed["ac"] >= 12, "valid enemy sheet for " + eid)
+	_check(Rules.get_enemy("rasca")["hp"] >= 25, "boss rasca has high hp")
+	var brng := RandomNumberGenerator.new()
+	brng.seed = 12
+	var b := Rules.resolve_bomb_damage(brng)
+	_check(b["damage"] >= 2 and b["damage"] <= 12, "bomb deals 2d6 damage")
+	var arng := RandomNumberGenerator.new()
+	arng.seed = 33
+	var boosted := Rules.resolve_hero_attack(arng, "ulf", 5, 0, {"forced_crit": true, "bonus_atk": 2, "bonus_dmg": 4})
+	_check(boosted["damage"] >= 9, "bonus_dmg adds to hero attack")
