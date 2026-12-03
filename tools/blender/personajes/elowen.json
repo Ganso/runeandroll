@@ -1,0 +1,75 @@
+{
+ "_nota": "Articulaciones en píxeles de elowen_malla_entrada.png (1024×1024). '.R' es la derecha del personaje (izquierda de la imagen, -X).",
+ "imagen": "tools/arte/generado/elowen_malla_entrada.png",
+ "animaciones": "arquera",
+ "mirar": "derecha",
+ "mano_arma": "R",
+ "pelvis": [512, 485],
+ "espina": [512, 425],
+ "pecho": [512, 330],
+ "cuello": [512, 235],
+ "cabeza": [512, 165],
+ "coronilla": [512, 85],
+ "hombro.R": [415, 275],
+ "codo.R": [400, 385],
+ "muneca.R": [382, 480],
+ "mano.R": [378, 525],
+ "hombro.L": [595, 275],
+ "codo.L": [605, 385],
+ "muneca.L": [618, 480],
+ "mano.L": [622, 525],
+ "cadera.R": [460, 525],
+ "rodilla.R": [448, 690],
+ "tobillo.R": [436, 865],
+ "cadera.L": [562, 525],
+ "rodilla.L": [574, 690],
+ "tobillo.L": [586, 865],
+ "arma": {
+  "malla": "tools/arte/generado/arco_elowen_prep.blend",
+  "largo": 1.15,
+  "agarre": 0.5,
+  "agarre_tipo": "arco"
+ },
+ "ojos": [
+  {
+   "centro": [482, 156],
+   "radio": [16, 11],
+   "parpado": [482, 175],
+   "pestana": [30, 22, 18]
+  },
+  {
+   "centro": [532, 156],
+   "radio": [16, 11],
+   "parpado": [532, 175],
+   "pestana": [30, 22, 18]
+  },
+  {
+   "centro": [405, 122],
+   "radio": [6, 6],
+   "parpado": [405, 113],
+   "pestana": [45, 35, 25],
+   "grupo": "halcon"
+  },
+  {
+   "centro": [426, 122],
+   "radio": [6, 6],
+   "parpado": [426, 113],
+   "pestana": [45, 35, 25],
+   "grupo": "halcon"
+  },
+  {
+   "centro": [610, 134],
+   "radio": [6, 6],
+   "parpado": [610, 125],
+   "pestana": [45, 35, 25],
+   "grupo": "halcon2"
+  },
+  {
+   "centro": [632, 134],
+   "radio": [6, 6],
+   "parpado": [632, 125],
+   "pestana": [45, 35, 25],
+   "grupo": "halcon2"
+  }
+ ]
+}

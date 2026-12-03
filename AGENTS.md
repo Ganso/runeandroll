@@ -60,14 +60,17 @@ tools/arte/empaquetar_sprites.py          fotogramas al juego, recortados a la c
 tools/arte/gemas.py · tools/arte/interfaz.py   gemas y piezas de interfaz recortadas de sus renders
 ```
 
-Ficha de cada personaje (`tools/blender/personajes/<x>.json`): articulaciones en píxeles de su imagen de entrada,
-`ojos` (parpadeo), `arma` (`malla`, `largo`, `agarre`, `agarre_tipo`: `perpendicular` como el hacha o `a_lo_largo`
-como el cuchillo), `mano_arma` (la que mira a cámara), `mirar` (`derecha` el héroe, `izquierda` los enemigos) y
-`animaciones` (`barbaro`, `goblin`…: los juegos de poses de `esqueleto.py`). `RR_SOLO=<anim>` renderiza solo esa.
+Ficha de cada personaje (`tools/blender/personajes/<x>.json`): Articulaciones en píxeles de su imagen de entrada,
+`ojos` (parpadeo), `arma` y `arma2` (`malla`, `largo`, `agarre`, `agarre_tipo`: `perpendicular` como el hacha o el
+bastón, `a_lo_largo` como el cuchillo, `arco` para girar la curvatura al frente o `escudo` en el antebrazo),
+`mano_arma` (la que mira a cámara), `mirar` (`derecha` el héroe, `izquierda` los enemigos) y `animaciones`
+(`barbaro`, `paladina`, `mago`, `arquera`, `goblin`: Los juegos de poses de `esqueleto.py`). `RR_SOLO=<anim>`
+renderiza solo esa.
 
-**Maqueta del combate** (`main.tscn` → `scripts/poc/maqueta_combate.gd`): se juega sola. Argumentos tras `--`:
-`--enemigos=1..4`, `--semilla=N`, `--captura=<png> --segundos=<s>`. Piezas: `scripts/ui/fx.gd` (efectos),
-`scripts/mundo/combatiente.gd` (sprite, contorno, plaquita), `scripts/mundo/dado3d.gd` (d20 numerado).
+**Maqueta del combate** (`main.tscn` → `scripts/poc/maqueta_combate.gd`): Se juega sola. Argumentos tras `--`:
+`--heroe=ulf|hildur|theobald|elowen`, `--enemigos=1..4`, `--semilla=N`, `--captura=<png> --segundos=<s>`. Piezas:
+`scripts/ui/fx.gd` (efectos), `scripts/mundo/combatiente.gd` (sprite, contorno, plaquita), `scripts/mundo/dado3d.gd`
+(d20 numerado).
 
 Reglas que salieron de fallos (no repetirlos):
 

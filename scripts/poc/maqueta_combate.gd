@@ -43,6 +43,8 @@ var dice: Die3D
 var gems := {}
 var gem_tex := {}
 var log_label: Label
+const HERO_HP := {"ulf": 14, "hildur": 12, "theobald": 8, "elowen": 11}
+var hero_id := "ulf"
 var hp := 14
 var hp_max := 14
 var mana := 1
@@ -82,6 +84,12 @@ func _ready() -> void:
 			n_enemies = clampi(int(a.get_slice("=", 1)), 1, 4)
 		elif a.begins_with("--semilla="):
 			seed = int(a.get_slice("=", 1))
+		elif a.begins_with("--heroe="):
+			var candidate := a.get_slice("=", 1).to_lower()
+			if HERO_HP.has(candidate):
+				hero_id = candidate
+	hp_max = HERO_HP[hero_id]
+	hp = hp_max
 	rng.seed = seed
 	seed(seed)
 	H = get_viewport_rect().size.y
@@ -202,7 +210,7 @@ func _build_arena() -> void:
 	hero = Combatant.new()
 	arena.add_child(hero)
 	hero.position = Vector2(205, ground)
-	hero.setup("res://assets/personajes/ulf", {"reposo": true, "reposo_parpadeo": false, "ataque": false, "golpe": false, "victoria": false}, hero_h, false)
+	hero.setup("res://assets/personajes/%s" % hero_id, {"reposo": true, "reposo_parpadeo": false, "ataque": false, "golpe": false, "victoria": false}, hero_h, false)
 	hero.sprite.animation_looped.connect(_on_hero_looped)
 	var gob := "res://assets/personajes/goblin"
 	var have_goblin := ResourceLoader.exists(gob + "/reposo/01.png")
@@ -407,7 +415,7 @@ func _build_header() -> void:
 	add_child(plank)
 	var ring := _panel(self, Vector2(22, 12), Vector2(76, 76), Color(0.9, 0.45, 0.2), Color(0.06, 0.04, 0.07), 38, 3)
 	var portrait := TextureRect.new()
-	portrait.texture = load("res://assets/ui/retrato_ulf.png")
+	portrait.texture = load("res://assets/ui/retrato_%s.png" % hero_id)
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	portrait.position = Vector2(4, 4)

@@ -1,0 +1,47 @@
+{
+ "_nota": "Articulaciones en píxeles de theobald_malla_entrada.png (1024×1024). '.R' es la derecha del personaje (izquierda de la imagen, -X).",
+ "imagen": "tools/arte/generado/theobald_malla_entrada.png",
+ "animaciones": "mago",
+ "mirar": "derecha",
+ "mano_arma": "R",
+ "pelvis": [512, 550],
+ "espina": [512, 495],
+ "pecho": [512, 385],
+ "cuello": [512, 295],
+ "cabeza": [512, 195],
+ "coronilla": [512, 95],
+ "hombro.R": [410, 345],
+ "codo.R": [350, 445],
+ "muneca.R": [310, 540],
+ "mano.R": [298, 595],
+ "hombro.L": [615, 345],
+ "codo.L": [655, 445],
+ "muneca.L": [688, 540],
+ "mano.L": [698, 595],
+ "cadera.R": [450, 590],
+ "rodilla.R": [445, 740],
+ "tobillo.R": [435, 865],
+ "cadera.L": [575, 590],
+ "rodilla.L": [580, 740],
+ "tobillo.L": [585, 865],
+ "arma": {
+  "malla": "tools/arte/generado/baston_theobald_prep.blend",
+  "largo": 1.35,
+  "agarre": 0.52,
+  "agarre_tipo": "perpendicular"
+ },
+ "ojos": [
+  {
+   "centro": [478, 173],
+   "radio": [18, 14],
+   "parpado": [478, 158],
+   "pestana": [45, 28, 22]
+  },
+  {
+   "centro": [537, 173],
+   "radio": [18, 14],
+   "parpado": [537, 158],
+   "pestana": [45, 28, 22]
+  }
+ ]
+}

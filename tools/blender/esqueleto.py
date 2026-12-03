@@ -178,6 +178,9 @@ def attach(w, side, name):
         if kind == "a_lo_largo":
             # A knife: along the hand, point down at rest, so a straight arm thrusts it forward.
             rot = Matrix(((0, -1, 0), (-1, 0, 0), (0, 0, -1))).to_4x4()
+        elif kind == "arco":
+            # A bow: 180° around the grip axis so the curved limbs face forward and the string faces back.
+            rot = Matrix(((0, -1, 0), (0, 0, -1), (1, 0, 0))).to_4x4()
         m = Matrix.Translation(grip) @ rot @ Matrix.Translation((0, 0, -w["agarre"] * w["largo"])) @ Matrix.Scale(scale, 4)
     bpy.context.view_layer.update()
     prop.parent = arm

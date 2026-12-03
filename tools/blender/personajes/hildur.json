@@ -1,0 +1,54 @@
+{
+ "_nota": "Articulaciones en píxeles de hildur_malla_entrada.png (1024×1024). '.R' es la derecha del personaje (izquierda de la imagen, -X).",
+ "imagen": "tools/arte/generado/hildur_malla_entrada.png",
+ "animaciones": "paladina",
+ "mirar": "derecha",
+ "mano_arma": "R",
+ "pelvis": [512, 480],
+ "espina": [512, 415],
+ "pecho": [512, 325],
+ "cuello": [512, 225],
+ "cabeza": [512, 165],
+ "coronilla": [512, 95],
+ "hombro.R": [425, 255],
+ "codo.R": [405, 375],
+ "muneca.R": [380, 480],
+ "mano.R": [374, 525],
+ "hombro.L": [595, 255],
+ "codo.L": [610, 375],
+ "muneca.L": [622, 480],
+ "mano.L": [624, 525],
+ "cadera.R": [460, 520],
+ "rodilla.R": [448, 690],
+ "tobillo.R": [436, 865],
+ "cadera.L": [562, 520],
+ "rodilla.L": [574, 690],
+ "tobillo.L": [586, 865],
+ "arma": {
+  "malla": "tools/arte/generado/espada_hildur_prep.blend",
+  "largo": 1.05,
+  "agarre": 0.16,
+  "agarre_tipo": "perpendicular"
+ },
+ "arma2": {
+  "malla": "tools/arte/generado/escudo_hildur_prep.blend",
+  "largo": 0.65,
+  "agarre": 0.5,
+  "agarre_tipo": "escudo",
+  "separacion": 0.16
+ },
+ "ojos": [
+  {
+   "centro": [492, 146],
+   "radio": [14, 10],
+   "parpado": [492, 165],
+   "pestana": [35, 22, 18]
+  },
+  {
+   "centro": [532, 146],
+   "radio": [14, 10],
+   "parpado": [532, 165],
+   "pestana": [35, 22, 18]
+  }
+ ]
+}
