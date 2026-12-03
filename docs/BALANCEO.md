@@ -101,3 +101,26 @@ Al auditar `scripts/poc/maqueta_combate.gd` se detectó que en el modo por **Tur
 
 3. **Dificultad del Jefe Rasca:**
    - En la Guarida (`rasca 58 PG + chaman 18 PG + artificiero 20 PG = 96 PG` totales), incluso un jugador óptimo cae ~50 % de las veces porque las bombas de Artificiero + Rasca se solapan mientras se pica el tablero. Bajar Rasca de `58` a `46 PG` (o llevar solo 1 escolta Goblin junto a Rasca en el Capítulo 1) situaría a Manual Casual en ~50–65 % y a Manual Óptimo en ~75–85 %, manteniendo a Automático por debajo del 2 %.
+
+---
+
+## 5. Resultados verificados tras aplicar los ajustes en `0.5.2` (N=300)
+
+Cambios aplicados en `scripts/reglas/reglas.gd` y `scripts/poc/maqueta_combate.gd`:
+- **Modo Automático:** Llama a `_after_player_turn()` tras cada jugada, cadencia ralentizada a `4.2–5.5 s`, `-1` al ataque, activación de runa reducida al `15 %`, y cuenta atrás de `8 s` en las subidas de nivel para dar margen al jugador antes de elegir `Temple` o `Fuerza` al azar.
+- **Equilibrio de héroes y jefe:** Theobald (`16 PG`, Proyectil `1d3+1`), Elowen (`18 PG`, Presa `+1d6`, Espinas `1d6+1`) y Jefe Rasca (`46 PG`).
+
+| Perfil | Héroe | Oleada 1 % | Campamento % | Jefe Rasca % | Completa Cap. 1 | Duración Cap. 1 |
+|---|---|---:|---:|---:|---:|---:|
+| Automático (`0.5.2`) | Ulf | 90.3% | 30.0% | 0.3% | **0.7%** | 321 s |
+| Automático (`0.5.2`) | Hildur | 87.3% | 17.3% | 0.0% | **0.0%** | 323 s |
+| Automático (`0.5.2`) | Theobald | 86.3% | 26.3% | 0.3% | **0.3%** | 188 s |
+| Automático (`0.5.2`) | Elowen | 67.0% | 5.3% | 0.0% | **0.0%** | 194 s |
+| Manual Casual | Ulf | 99.7% | 89.0% | 30.7% | **47.3%** | 154 s |
+| Manual Casual | Hildur | 98.7% | 83.0% | 12.7% | **34.7%** | 165 s |
+| Manual Casual | Theobald | 97.7% | 68.7% | 10.7% | **15.0%** | 78 s |
+| Manual Casual | Elowen | 97.7% | 58.3% | 4.0% | **7.0%** | 91 s |
+| Manual Óptimo | Ulf | 100.0% | 93.7% | 48.0% | **66.3%** | 109 s |
+| Manual Óptimo | Hildur | 100.0% | 92.3% | 39.7% | **62.3%** | 121 s |
+| Manual Óptimo | Theobald | 99.7% | 88.0% | 29.3% | **34.7%** | 63 s |
+| Manual Óptimo | Elowen | 97.7% | 75.3% | 16.3% | **23.3%** | 73 s |

@@ -9,7 +9,7 @@ const PROFILES := ["auto", "manual_casual", "manual_optimo"]
 const PROFILE_CFG := {
 	"auto": {
 		"label": "Automático (0.5.1 corregido)",
-		"sec_per_move": 4.5,
+		"sec_per_move": 4.8,
 		"sword_prob": 0.18,
 		"heal_prob": 0.17,
 		"mana_prob": 0.17,
@@ -152,8 +152,8 @@ func _run_single_fight(rng: RandomNumberGenerator, hid: String, roster: Array, c
 	var smite_ready := false
 	var mark_left := 0
 	var bonus_atk := (hero_lvl - 1) / 2
-	if profile == "auto" and tuned.has("auto_atk_pen"):
-		bonus_atk += int(tuned["auto_atk_pen"])
+	if profile == "auto":
+		bonus_atk -= 1
 
 	var foes := []
 	for eid in roster:
@@ -197,7 +197,7 @@ func _run_single_fight(rng: RandomNumberGenerator, hid: String, roster: Array, c
 				var p_bonus := 1 + int(tuned.get("proyectil_bonus", 0))
 				for _d in 3:
 					if target["hp"] > 0:
-						target["hp"] = maxi(0, int(target["hp"]) - (rng.randi_range(1, 2) + p_bonus))
+						target["hp"] = maxi(0, int(target["hp"]) - (rng.randi_range(1, 3) + p_bonus))
 			elif hid == "elowen" and mana >= 2 and mark_left == 0:
 				mana -= 2
 				mark_left = 3

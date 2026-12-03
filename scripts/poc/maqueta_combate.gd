@@ -174,6 +174,7 @@ var levelup_panel: Panel
 var levelup_dim: ColorRect
 var levelup_title: Label
 var pending_levelup := 0
+var levelup_auto_timer := 0.0
 var cheats_panel: Panel
 var cheats_dim: ColorRect
 var map_overlay: Control
@@ -459,7 +460,7 @@ func _build_arena() -> void:
 	rib.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	log_label = _label(rib, "Pulsa para ver registro · Mantén apretado para ayuda", Vector2(14, 7), 17, Color(0.14, 0.09, 0.06))
 	wave_label = _label(hud_layer, "Nv. 1 · Ol. 1 · PX 0", Vector2(16, H - 30), 16, Color(1, 1, 1, 0.9), 4)
-	_label(hud_layer, "Rune & Roll · 0.5.1", Vector2(W - 160, H - 30), 15, Color(1, 1, 1, 0.75), 3)
+	_label(hud_layer, "Rune & Roll · 0.5.2", Vector2(W - 160, H - 30), 15, Color(1, 1, 1, 0.75), 3)
 
 	guard_bubble = Sprite2D.new()
 	var bg2 := Gradient.new()
@@ -932,6 +933,7 @@ func _show_selector(show_it: bool) -> void:
 
 func _open_levelup(lvl: int) -> void:
 	pending_levelup = lvl
+	levelup_auto_timer = 8.0 if auto_play else 0.0
 	levelup_title.text = "¡Subes a nivel %d!" % lvl
 	levelup_dim.visible = true
 	levelup_panel.visible = true
@@ -940,6 +942,7 @@ func _open_levelup(lvl: int) -> void:
 func _apply_levelup(choice: int) -> void:
 	hero_level = pending_levelup
 	pending_levelup = 0
+	levelup_auto_timer = 0.0
 	levelup_dim.visible = false
 	levelup_panel.visible = false
 	if choice == 0:
@@ -1095,6 +1098,13 @@ func _process(delta: float) -> void:
 			drag_from = Vector2i(-1, -1)
 			_set_selected(Vector2i(-1, -1))
 			_show_help_at(hold_pos)
+
+	if levelup_panel.visible and auto_play and capture_path == "":
+		levelup_auto_timer -= delta
+		levelup_title.text = "¡Subes a nivel %d! (Auto: %d s)" % [pending_levelup, maxi(1, int(ceil(levelup_auto_timer)))]
+		if levelup_auto_timer <= 0.0:
+			_apply_levelup(rng.randi_range(0, 1))
+			return
 
 	if selector_overlay.visible or cosme_panel.visible or log_drawer.visible or levelup_panel.visible or cheats_panel.visible or map_overlay.visible or event_panel.visible or camp_panel.visible or shop_panel.visible:
 		return
@@ -1426,7 +1436,7 @@ func _activate_rune(slot: int, free := false) -> void:
 				var total := 0
 				var darts: Array[int] = []
 				for d in 3:
-					var dmg := rng.randi_range(1, 2) + 1
+					var dmg := rng.randi_range(1, 3) + 1
 					total += dmg
 					darts.append(dmg)
 					fx.motes(hero.chest_point() + Vector2(30, -30), foe.chest_point(), Color(0.68, 0.45, 1.0), 6)
@@ -1445,7 +1455,7 @@ func _activate_rune(slot: int, free := false) -> void:
 				marked_enemy = foe
 				mark_left = 3
 				fx.burst(foe.chest_point(), Color(0.4, 0.9, 0.45), 18, 220.0)
-				_record_roll("Presa marcada sobre %s (+1d4 durante 3 golpes)" % Rules.get_enemy(foe.get_meta("enemy_id", "goblin"))["name"])
+				_record_roll("Presa marcada sobre %s (+1d6 durante 3 golpes)" % Rules.get_enemy(foe.get_meta("enemy_id", "goblin"))["name"])
 				await get_tree().create_timer(0.35).timeout
 		"espinas":
 			hero.play("ataque")
@@ -1453,7 +1463,7 @@ func _activate_rune(slot: int, free := false) -> void:
 			var hits := 0
 			for e in enemies:
 				if e.hp > 0:
-					var dmg := rng.randi_range(1, 4) + 1
+					var dmg := rng.randi_range(1, 6) + 1
 					hits += dmg
 					fx.burst(e.chest_point(), Color(0.4, 0.85, 0.35), 14, 220.0)
 					e.flash()
@@ -1461,7 +1471,7 @@ func _activate_rune(slot: int, free := false) -> void:
 					e.damage(dmg)
 					fx.number(str(dmg), e.head_point(), Color(0.55, 0.95, 0.45))
 			sfx.play_hit(false)
-			_record_roll("Lluvia de espinas: 1d4+1 a cada enemigo (%d total)" % hits)
+			_record_roll("Lluvia de espinas: 1d6+1 a cada enemigo (%d total)" % hits)
 			await get_tree().create_timer(0.35).timeout
 			for e in enemies:
 				if e.hp == 0 and e.modulate.a > 0.5:
@@ -2051,7 +2061,7 @@ func _hero_attack(from: Vector2, extra_gems := 0, impulse := false, forced_crit 
 		"furia": furia_left > 0,
 		"castigo": smite_ready,
 		"presa": mark_left > 0 and foe == marked_enemy,
-		"bonus_atk": bonus_atk,
+		"bonus_atk": bonus_atk - (1 if auto_play else 0),
 		"bonus_dmg": bonus_dmg,
 	}
 	var res := Rules.resolve_hero_attack(rng, hero_id, int(ed["ac"]), extra_gems, opts)
@@ -2460,13 +2470,14 @@ func _player_move() -> void:
 		var post_runs := _find_matches()
 		if not post_runs.is_empty():
 			await _resolve_runs(post_runs, Vector2i(-1, -1))
-		next_move = rng.randf_range(1.6, 2.4)
+		await _after_player_turn()
+		next_move = rng.randf_range(4.2, 5.5)
 		_set_busy(false)
 		return
 	var kind := _random_kind()
 	var row := rng.randi_range(0, 7)
 	var col := rng.randi_range(0, 5)
-	if mana >= 4 and furia_left == 0 and rng.randf() < 0.55:
+	if mana >= 4 and furia_left == 0 and rng.randf() < 0.15:
 		_set_busy(false)
 		await _activate_rune(0)
 		_set_busy(true, "Resolviendo jugada…")
@@ -2514,7 +2525,8 @@ func _player_move() -> void:
 	var post_runs := _find_matches()
 	if not post_runs.is_empty():
 		await _resolve_runs(post_runs, Vector2i(-1, -1))
-	next_move = rng.randf_range(1.6, 2.6)
+	await _after_player_turn()
+	next_move = rng.randf_range(4.2, 5.5)
 	_set_busy(false)
 
 

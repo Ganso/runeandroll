@@ -41,7 +41,7 @@ const HEROES := {
 	"theobald": {
 		"name": "Theobald",
 		"class_name": "Mago",
-		"hp": 14,
+		"hp": 16,
 		"ac": 12,
 		"attack_bonus": 4,
 		"dmg_count": 1,
@@ -51,14 +51,14 @@ const HEROES := {
 		"con_mod": 2,
 		"max_mana": 12,
 		"runes": [
-			{"id": "proyectil", "name": "Proyectil", "cost": 2, "type": "active", "desc": "3 dardos mágicos de 1d2+1 que nunca fallan"},
+			{"id": "proyectil", "name": "Proyectil", "cost": 2, "type": "active", "desc": "3 dardos mágicos de 1d3+1 que nunca fallan"},
 			{"id": "escudo_arcano", "name": "Escudo", "cost": 1, "type": "reaction", "desc": "Reacción automática (+5 CA) ante un golpe que iba a acertar"},
 		],
 	},
 	"elowen": {
 		"name": "Elowen",
 		"class_name": "Exploradora",
-		"hp": 16,
+		"hp": 18,
 		"ac": 14,
 		"attack_bonus": 4,
 		"dmg_count": 1,
@@ -68,8 +68,8 @@ const HEROES := {
 		"con_mod": 1,
 		"max_mana": 10,
 		"runes": [
-			{"id": "presa", "name": "Presa", "cost": 2, "type": "active", "desc": "Marca al objetivo: +1d4 de daño durante 3 golpes"},
-			{"id": "espinas", "name": "Espinas", "cost": 3, "type": "active", "desc": "Lluvia de espinas: 1d4+1 a todos los enemigos"},
+			{"id": "presa", "name": "Presa", "cost": 2, "type": "active", "desc": "Marca al objetivo: +1d6 de daño durante 3 golpes"},
+			{"id": "espinas", "name": "Espinas", "cost": 3, "type": "active", "desc": "Lluvia de espinas: 1d6+1 a todos los enemigos"},
 		],
 	},
 }
@@ -136,7 +136,7 @@ const ENEMIES := {
 	},
 	"rasca": {
 		"name": "Rasca (Jefe)",
-		"hp": 58,
+		"hp": 46,
 		"ac": 14,
 		"atk": 5,
 		"dmg_sides": 6,
@@ -232,9 +232,9 @@ static func resolve_hero_attack(
 			dmg += smite_roll["total"]
 			dmg_parts.append("+%dd8 (%d) Castigo" % [1 * dice_mult, smite_roll["total"]])
 		if presa:
-			var mark_roll := roll_dice(rng, 1 * dice_mult, 4)
+			var mark_roll := roll_dice(rng, 1 * dice_mult, 6)
 			dmg += mark_roll["total"]
-			dmg_parts.append("+%dd4 (%d) Presa" % [1 * dice_mult, mark_roll["total"]])
+			dmg_parts.append("+%dd6 (%d) Presa" % [1 * dice_mult, mark_roll["total"]])
 
 	var roll_txt := ""
 	if forced_crit:
