@@ -15,7 +15,9 @@ const MUSIC_TRACKS := [
 ]
 
 var muted := false
-var music_idx := 0
+var music_idx := 4
+var _normal_alt := 0
+var _boss_alt := 0
 var _music_started := false
 var _music_player: AudioStreamPlayer
 var _players: Array[AudioStreamPlayer] = []
@@ -64,6 +66,30 @@ func play_music(idx: int) -> void:
 func next_music() -> void:
 	_music_started = true
 	play_music(music_idx + 1)
+
+
+func play_menu_music() -> void:
+	if music_idx == 4 and _music_started and _music_player.stream != null:
+		return
+	music_idx = 4
+	if _music_started:
+		play_music(4)
+
+
+func play_normal_music() -> void:
+	var idx := 2 + _normal_alt
+	_normal_alt = 1 - _normal_alt
+	music_idx = idx
+	if _music_started:
+		play_music(idx)
+
+
+func play_boss_music() -> void:
+	var idx := _boss_alt
+	_boss_alt = 1 - _boss_alt
+	music_idx = idx
+	if _music_started:
+		play_music(idx)
 
 
 func set_muted(flag: bool) -> void:

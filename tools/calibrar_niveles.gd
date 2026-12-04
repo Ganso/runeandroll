@@ -1,9 +1,9 @@
 extends SceneTree
-## Monte Carlo calibrator for CombatLevels (levels 9..68, 3 player profiles x 4 heroes).
+## Monte Carlo calibrator for CombatLevels (levels 1..60, 3 player profiles x 4 heroes).
 ## Run: carga_segura ~/bin/godot-4-fp --headless --path . --script tools/calibrar_niveles.gd
 
 const RUNS := 150
-const SAMPLE_LEVELS := [9, 11, 13, 15, 18, 19, 23, 28, 29, 33, 38, 48, 59, 63, 68]
+const SAMPLE_LEVELS := [1, 3, 5, 7, 10, 11, 15, 18, 20, 25, 30, 40, 50, 60]
 const HEROES := ["ulf", "hildur", "theobald", "elowen"]
 const PROFILES := ["Aleatorio", "Casual", "Optimo"]
 
@@ -43,6 +43,7 @@ func _simulate_one(rng: RandomNumberGenerator, def: Dictionary, hero_id: String,
 	var ac := int(hd["ac"]) + (1 if h_lvl >= 4 else 0)
 	var bonus_atk := 1 if h_lvl >= 4 else 0
 	var bonus_dmg := 1 if h_lvl >= 3 else 0
+	var extra_attack := h_lvl >= 5
 	var guard := 0
 	var furia_left := 0
 	var castigo_ready := false
@@ -106,8 +107,9 @@ func _simulate_one(rng: RandomNumberGenerator, def: Dictionary, hero_id: String,
 				kind = "espada" if rng.randf() < 0.72 else "escudo"
 			if rng.randf() < (0.24 if six_colors else 0.34):
 				extra_gems = 1
-			if rng.randf() < 0.08:
+			if rng.randf() < 0.14:
 				forced_crit = true
+				extra_gems = maxi(extra_gems, 2)
 		else: # Optimo
 			if hp <= int(hp_max * 0.42) and rng.randf() < 0.75:
 				kind = "pocion"
@@ -125,8 +127,9 @@ func _simulate_one(rng: RandomNumberGenerator, def: Dictionary, hero_id: String,
 				extra_gems = 1
 				if rng.randf() < 0.28:
 					extra_gems = 2
-			if rng.randf() < 0.16:
+			if rng.randf() < 0.24:
 				forced_crit = true
+				extra_gems = maxi(extra_gems, 2 if rng.randf() < 0.65 else 3)
 
 		# Frost/webs slightly reduce effective extra gems or waste a turn clearing hazards.
 		if frost > 0 or webs > 0:
@@ -172,45 +175,56 @@ func _simulate_one(rng: RandomNumberGenerator, def: Dictionary, hero_id: String,
 
 		# Resolve gem match.
 		if kind == "espada":
-			var ti := _pick_target(enemies, profile)
-			if ti >= 0:
-				var e: Dictionary = enemies[ti]
-				var res := Rules.resolve_hero_attack(rng, hero_id, int(e["ac"]), extra_gems, {
-					"forced_crit": forced_crit,
-					"furia": furia_left > 0,
-					"castigo": castigo_ready and not forced_crit,
-					"presa": presa_left > 0,
-					"bonus_atk": bonus_atk,
-					"bonus_dmg": bonus_dmg,
-				})
-				if furia_left > 0:
-					furia_left -= 1
-				if castigo_ready and bool(res["hit"]):
-					castigo_ready = false
-				if presa_left > 0 and bool(res["hit"]):
-					presa_left -= 1
-				if bool(res["hit"]):
-					e["hp"] = maxi(0, int(e["hp"]) - int(res["damage"]))
+			var swings := 2 if extra_attack else 1
+			for _sw in swings:
+				var ti := _pick_target(enemies, profile)
+				if ti >= 0:
+					var e: Dictionary = enemies[ti]
+					var res := Rules.resolve_hero_attack(rng, hero_id, int(e["ac"]), extra_gems if _sw == 0 else 0, {
+						"forced_crit": forced_crit if _sw == 0 else false,
+						"furia": furia_left > 0,
+						"castigo": castigo_ready and not (forced_crit and _sw == 0),
+						"presa": presa_left > 0,
+						"bonus_atk": bonus_atk,
+						"bonus_dmg": bonus_dmg,
+					})
+					if furia_left > 0:
+						furia_left -= 1
+					if castigo_ready and bool(res["hit"]):
+						castigo_ready = false
+					if presa_left > 0 and bool(res["hit"]):
+						presa_left -= 1
+					if bool(res["hit"]):
+						e["hp"] = maxi(0, int(e["hp"]) - int(res["damage"]))
 		elif kind == "escudo":
-			guard = mini(3, guard + 1)
-			if extra_gems >= 1:
-				temp_hp = maxi(temp_hp, 2 * extra_gems)
+			guard = mini(3, guard + (2 if forced_crit else 1))
+			if extra_gems >= 1 or forced_crit:
+				temp_hp += extra_gems + (int(hd["hit_die"]) if forced_crit else 0)
 		elif kind == "pocion":
-			var heal := Rules.resolve_heal(rng, hero_id, extra_gems)
+			var heal := Rules.resolve_heal(rng, hero_id, extra_gems, false, forced_crit)
 			hp = mini(hp_max, hp + int(heal["heal"]))
 		elif kind == "mana":
 			mana = mini(max_mana, mana + 3 + extra_gems)
 
-		# Cascade bonus (approx 15% on 6 colors, 24% on 5 colors).
-		var casc_p := 0.14 if six_colors else 0.22
+		# Realistic cascade bonus (~28-36% on 6 colors, ~40% on 5 colors) with advantage (impulso).
+		var casc_p := (0.28 if profile == "Aleatorio" else (0.32 if profile == "Casual" else 0.36)) if six_colors else 0.40
 		if rng.randf() < casc_p:
-			var ti2 := _pick_target(enemies, profile)
-			if ti2 >= 0 and rng.randf() < 0.45:
-				var res2 := Rules.resolve_hero_attack(rng, hero_id, int(enemies[ti2]["ac"]), 0, {
-					"bonus_atk": bonus_atk, "bonus_dmg": bonus_dmg
-				})
-				if bool(res2["hit"]):
-					enemies[ti2]["hp"] = maxi(0, int(enemies[ti2]["hp"]) - int(res2["damage"]))
+			var cr := rng.randf()
+			if cr < 0.42:
+				var ti2 := _pick_target(enemies, profile)
+				if ti2 >= 0:
+					var res2 := Rules.resolve_hero_attack(rng, hero_id, int(enemies[ti2]["ac"]), 0, {
+						"advantage": true, "bonus_atk": bonus_atk, "bonus_dmg": bonus_dmg
+					})
+					if bool(res2["hit"]):
+						enemies[ti2]["hp"] = maxi(0, int(enemies[ti2]["hp"]) - int(res2["damage"]))
+			elif cr < 0.64:
+				var heal2 := Rules.resolve_heal(rng, hero_id, 0, true, false)
+				hp = mini(hp_max, hp + int(heal2["heal"]))
+			elif cr < 0.82:
+				guard = mini(3, guard + 1)
+			else:
+				mana = mini(max_mana, mana + 3)
 
 		# Tick bombs.
 		var next_bombs: Array[int] = []
@@ -272,25 +286,33 @@ func _simulate_one(rng: RandomNumberGenerator, def: Dictionary, hero_id: String,
 func _init() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261204
-	print("| Nivel | Ep | Tag | Forma | Mov | HP Enem | Aleatorio | Casual | Optimo |")
-	print("|---:|---:|---|---|---:|---:|---:|---:|---:|")
+	print("| Nivel | Ep | Tag | Forma | Mov | HP Enem | Aleatorio | Casual | Muerte PG% | Optimo |")
+	print("|---:|---:|---|---|---:|---:|---:|---:|---:|---:|")
 	for lvl in SAMPLE_LEVELS:
 		var def := CombatLevels.generate(lvl)
 		var tot_hp := 0
 		for e in def["enemies"]:
 			tot_hp += int(e["hp"])
 		var rates := {}
+		var casual_hp_deaths := 0
+		var casual_total := 0
 		for prof in PROFILES:
 			var wins := 0
 			var total := 0
 			for h in HEROES:
 				for r in RUNS:
 					total += 1
-					if bool(_simulate_one(rng, def, h, prof)["win"]):
+					var sim := _simulate_one(rng, def, h, prof)
+					if bool(sim["win"]):
 						wins += 1
+					elif prof == "Casual" and str(sim.get("reason", "")) == "hp":
+						casual_hp_deaths += 1
+					if prof == "Casual":
+						casual_total += 1
 			rates[prof] = 100.0 * float(wins) / float(total)
-		print("| %d | %d | %s | %s | %d | %d | %.1f%% | %.1f%% | %.1f%% |" % [
+		var death_pct := 100.0 * float(casual_hp_deaths) / float(maxi(1, casual_total))
+		print("| %d | %d | %s | %s | %d | %d | %.1f%% | %.1f%% | %.1f%% | %.1f%% |" % [
 			lvl, int(def["episode"]) + 1, str(def["tag"]), str(def["shape"]), int(def["moves"]), tot_hp,
-			rates["Aleatorio"], rates["Casual"], rates["Optimo"]
+			rates["Aleatorio"], rates["Casual"], death_pct, rates["Optimo"]
 		])
 	quit(0)

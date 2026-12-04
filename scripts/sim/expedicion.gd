@@ -195,6 +195,7 @@ static func save_state(state: Dictionary, path: String = SAVE_PATH) -> bool:
 	if f == null:
 		return false
 	f.store_string(JSON.stringify(state))
+	f.flush()
 	f.close()
 	return true
 

@@ -149,8 +149,9 @@ var force_tutorial := 0
 var force_forma := ""
 var force_levels := false
 var force_level := 0
+var force_pause := false
 var level_mode := false
-var current_level_num := 9
+var current_level_num := 1
 var current_level_def: Dictionary = {}
 var moves_left := 0
 var moves_max := 0
@@ -163,7 +164,12 @@ var levels_cards: Array[Panel] = []
 var levels_card_nums: Array[Label] = []
 var levels_card_tags: Array[Label] = []
 var levels_card_stars: Array[Label] = []
-var levels_hero_btns: Array[Panel] = []
+var levels_hero_portrait: TextureRect
+var levels_hero_lbl: Label
+var map_hero_portrait: TextureRect
+var map_hero_lbl: Label
+var selector_return_mode := ""
+var last_expedition_mode := false
 var moves_badge: Panel
 var moves_label: Label
 var level_result_dim: ColorRect
@@ -232,8 +238,12 @@ var help_body: Label
 var portrait_rect: TextureRect
 var auto_btn: Label
 var pace_btn: Label
-var mus_btn: Label
 var mute_btn: Label
+var pause_dim: ColorRect
+var pause_panel: Panel
+var cheats_unlocked := false
+var pause_title_taps := 0
+var pause_tap_time := 0.0
 var hero_h := 320.0
 
 var roll_history: Array[String] = []
@@ -305,6 +315,8 @@ func _ready() -> void:
 			force_traps = a.get_slice("=", 1) == "1"
 		elif a.begins_with("--trucos="):
 			force_cheats = a.get_slice("=", 1) == "1"
+			if force_cheats:
+				cheats_unlocked = true
 		elif a.begins_with("--capas="):
 			force_layers = a.get_slice("=", 1) == "1"
 		elif a.begins_with("--mapa="):
@@ -321,6 +333,15 @@ func _ready() -> void:
 			force_levels = a.get_slice("=", 1) == "1"
 		elif a.begins_with("--nivel="):
 			force_level = maxi(CombatLevels.FIRST_PROCEDURAL, int(a.get_slice("=", 1)))
+		elif a.begins_with("--pausa="):
+			force_pause = a.get_slice("=", 1) == "1"
+
+	exp_state = Expedition.load_state()
+	if exp_state.is_empty():
+		exp_state = Expedition.new_run(hero_id)
+	level_progress = CombatLevels.load_progress()
+	if not hero_explicit and level_progress.has("hero_id") and Rules.HEROES.has(str(level_progress["hero_id"])):
+		hero_id = str(level_progress["hero_id"])
 
 	var hd := Rules.get_hero(hero_id)
 	hp_max = hd["hp"]
@@ -381,11 +402,6 @@ func _ready() -> void:
 	fx.font = serif
 	fx_layer.add_child(fx)
 
-	exp_state = Expedition.load_state()
-	if exp_state.is_empty():
-		exp_state = Expedition.new_run(hero_id)
-	level_progress = CombatLevels.load_progress()
-
 	if force_level > 0:
 		_start_procedural_level(force_level)
 	elif force_levels:
@@ -398,12 +414,14 @@ func _ready() -> void:
 		intro.show_logo_static()
 	elif force_title:
 		title_overlay.visible = true
+		sfx.play_menu_music()
 	elif force_map:
 		_open_map(true)
 	elif force_selector:
 		_show_selector(true)
 	elif capture_path == "" and not hero_explicit:
 		title_overlay.visible = true
+		sfx.play_menu_music()
 		intro_active = true
 		var intro := IntroGeeseBumps.new()
 		intro.finished.connect(func(): intro_active = false)
@@ -419,7 +437,11 @@ func _ready() -> void:
 	if force_levelup:
 		_open_levelup(2)
 	if force_cheats:
+		cheats_unlocked = true
+		_update_runes_ui()
 		_open_cheats(true)
+	if force_pause:
+		_open_pause(true)
 	if force_help:
 		_show_help_at(Vector2(W * 0.72, H - 140))
 	if force_layers:
@@ -584,7 +606,7 @@ func _build_arena() -> void:
 	rib.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	log_label = _label(rib, "Pulsa para ver registro · Mantén apretado para ayuda", Vector2(14, 7), 17, Color(0.14, 0.09, 0.06))
 	wave_label = _label(hud_layer, "Nv. 1 · Ol. 1 · PX 0", Vector2(16, H - 30), 16, Color(1, 1, 1, 0.9), 4)
-	_label(hud_layer, "Rune & Roll · 0.8.0", Vector2(W - 160, H - 30), 15, Color(1, 1, 1, 0.75), 3)
+	_label(hud_layer, "Rune & Roll · %s" % str(ProjectSettings.get_setting("application/config/version", "0.8.1")), Vector2(W - 160, H - 30), 15, Color(1, 1, 1, 0.75), 3)
 
 	guard_bubble = Sprite2D.new()
 	var bg2 := Gradient.new()
@@ -928,6 +950,8 @@ func _update_runes_ui() -> void:
 		rune_icons[2].texture = load(RUNES["vacia"])
 	rune_names[3].text = "Trucos"
 	rune_costs[3].text = "Pruebas"
+	if rune_panels.size() > 3:
+		rune_panels[3].visible = cheats_unlocked
 
 
 func _build_header() -> void:
@@ -988,14 +1012,11 @@ func _build_header() -> void:
 	gold_label = _label(hud_layer, "", Vector2(450, 50), 20, Color(1, 0.88, 0.5), 8)
 	gold_label.add_theme_font_override("font", serif)
 
-	pace_btn = _label(hud_layer, "Turnos" if quiet_mode else "Reloj", Vector2(546, 20), 15, Color(0.95, 0.9, 0.8), 6)
-	pace_btn.add_theme_font_override("font", serif)
-	auto_btn = _label(hud_layer, "Auto" if auto_play else "Manual", Vector2(624, 20), 15, Color(0.95, 0.9, 0.8), 6)
-	auto_btn.add_theme_font_override("font", serif)
-	mus_btn = _label(hud_layer, "Mus 1", Vector2(546, 52), 15, Color(0.92, 0.86, 0.65), 6)
-	mus_btn.add_theme_font_override("font", serif)
-	mute_btn = _label(hud_layer, "Sfx", Vector2(624, 52), 15, Color(0.85, 0.9, 0.95), 6)
-	mute_btn.add_theme_font_override("font", serif)
+	var pause_btn := _panel(hud_layer, Vector2(W - 76, 18), Vector2(56, 56), Color(0.14, 0.11, 0.22, 0.94), Color(0.85, 0.68, 0.34), 14, 2)
+	var pause_lbl := _label(pause_btn, "II", Vector2(0, 12), 24, Color(1, 0.9, 0.58), 5)
+	pause_lbl.add_theme_font_override("font", serif)
+	pause_lbl.size = Vector2(56, 32)
+	pause_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	moves_badge = _panel(hud_layer, Vector2(W - 132, RUNES_Y - 46), Vector2(114, 36), Color(0.12, 0.09, 0.18, 0.94), Color(0.95, 0.78, 0.34), 12, 2)
 	moves_badge.visible = false
 	moves_label = _label(moves_badge, "Mov: 14", Vector2(0, 6), 18, Color(1, 0.94, 0.75), 4)
@@ -1105,8 +1126,10 @@ func _build_overlays() -> void:
 	help_body.custom_minimum_size = Vector2(388, 92)
 	help_body.size = Vector2(388, 92)
 
-	var exp_btn := _panel(selector_overlay, Vector2(22, H - 208), Vector2(W - 80, 56), Color(0.16, 0.22, 0.16), Color(0.52, 0.88, 0.56), 14, 2)
-	var exl := _label(exp_btn, "Expedición: La Posada del Musgoviejo (Cap. 1)", Vector2(44, 14), 21, Color(1, 0.95, 0.84), 4)
+	var exp_btn := _panel(selector_overlay, Vector2(22, H - 208), Vector2(W - 80, 56), Color(0.2, 0.14, 0.22), Color(0.85, 0.68, 0.4), 14, 2)
+	var exl := _label(exp_btn, "Volver", Vector2(0, 14), 21, Color(1, 0.95, 0.84), 4)
+	exl.size = Vector2(W - 80, 28)
+	exl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	exl.add_theme_font_override("font", serif)
 
 	# Quick-test cheats panel.
@@ -1140,6 +1163,7 @@ func _build_overlays() -> void:
 	_build_title_overlay()
 	_build_guide_overlay()
 	_build_levels_overlay()
+	_build_pause_overlay()
 
 
 func _open_cheats(show_it: bool) -> void:
@@ -1178,6 +1202,75 @@ func _run_cheat(idx: int) -> void:
 
 func _show_selector(show_it: bool) -> void:
 	selector_overlay.visible = show_it
+	if show_it:
+		sfx.play_menu_music()
+
+
+func _open_hero_selector(return_mode: String) -> void:
+	selector_return_mode = return_mode
+	if overlay_layer != null and selector_overlay != null:
+		overlay_layer.move_child(selector_overlay, -1)
+	_show_selector(true)
+
+
+func _build_pause_overlay() -> void:
+	pause_dim = ColorRect.new()
+	pause_dim.color = Color(0.03, 0.02, 0.06, 0.72)
+	pause_dim.size = Vector2(W, H)
+	pause_dim.visible = false
+	overlay_layer.add_child(pause_dim)
+
+	pause_panel = _panel(overlay_layer, Vector2(80, 290), Vector2(W - 160, 540), Color(0.1, 0.08, 0.16, 0.97), Color(0.95, 0.78, 0.35), 20, 3)
+	pause_panel.visible = false
+	var pt := _label(pause_panel, "Pausa", Vector2(0, 20), 28, Color(1, 0.9, 0.55), 5)
+	pt.add_theme_font_override("font", serif)
+	pt.size = Vector2(W - 160, 48)
+	pt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	var bw := W - 208
+	var labels_out: Array[Label] = []
+	var specs := [
+		["Reanudar", Color(0.16, 0.26, 0.18), Color(0.54, 0.9, 0.58)],
+		["Sonido: Activado", Color(0.16, 0.14, 0.24), Color(0.65, 0.78, 0.95)],
+		["Ritmo: Turnos", Color(0.16, 0.14, 0.24), Color(0.65, 0.78, 0.95)],
+		["Juego: Manual", Color(0.16, 0.14, 0.24), Color(0.65, 0.78, 0.95)],
+		["Reiniciar combate", Color(0.2, 0.15, 0.24), Color(0.88, 0.72, 0.4)],
+		["Salir al menú", Color(0.28, 0.14, 0.16), Color(0.95, 0.52, 0.45)],
+	]
+	for idx in specs.size():
+		var sp: Array = specs[idx]
+		var btn := _panel(pause_panel, Vector2(24, 82 + idx * 70), Vector2(bw, 58), sp[1], sp[2], 14, 2)
+		var bl := _label(btn, str(sp[0]), Vector2(0, 15), 20, Color(1, 0.95, 0.88), 4)
+		bl.add_theme_font_override("font", serif)
+		bl.size = Vector2(bw, 28)
+		bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		labels_out.append(bl)
+	mute_btn = labels_out[1]
+	pace_btn = labels_out[2]
+	auto_btn = labels_out[3]
+	_refresh_pause_labels()
+
+
+func _refresh_pause_labels() -> void:
+	if mute_btn != null:
+		mute_btn.text = "Sonido: Mudo" if sfx.muted else "Sonido: Activado"
+	if pace_btn != null:
+		pace_btn.text = "Ritmo: Turnos" if quiet_mode else "Ritmo: Reloj"
+	if auto_btn != null:
+		auto_btn.text = "Juego: Auto" if auto_play else "Juego: Manual"
+
+
+func _open_pause(show_it: bool) -> void:
+	if pause_panel == null:
+		return
+	if show_it:
+		pause_title_taps = 0
+		pause_tap_time = 0.0
+		_refresh_pause_labels()
+		overlay_layer.move_child(pause_dim, -1)
+		overlay_layer.move_child(pause_panel, -1)
+	pause_dim.visible = show_it
+	pause_panel.visible = show_it
 
 
 func _open_levelup(lvl: int) -> void:
@@ -1225,6 +1318,13 @@ func _apply_levelup(choice: int) -> void:
 		if hero_level >= 5:
 			extra_attack = true
 		_record_roll("Nivel %d (Fuerza): +1 ataque, +1 daño%s." % [hero_level, " y Ataque extra" if hero_level >= 5 else ""])
+	if expedition_active:
+		exp_state["hero_id"] = hero_id
+		exp_state["level"] = hero_level
+		exp_state["xp"] = xp
+		exp_state["hp"] = hp
+		exp_state["max_hp"] = hp_max
+		Expedition.save_state(exp_state)
 	sfx.play_victory()
 	sfx.play_hero_victory()
 	_refresh_header()
@@ -1317,11 +1417,11 @@ func _describe_at(pos: Vector2) -> Array[String]:
 		return ["Ritmo de combate", "Turnos: los enemigos solo avanzan tras tus jugadas. Reloj: barras por tiempo."]
 	if Rect2(618, 12, 86, 34).has_point(pos):
 		return ["Modo Manual / Auto", "Manual: juegas tú. Auto: la maqueta juega sola para mirarla."]
-	if Rect2(540, 46, 78, 34).has_point(pos):
-		return ["Música de batalla", "Pulsa brevemente para cambiar entre las 5 pistas de batalla."]
-	if Rect2(618, 46, 86, 34).has_point(pos):
-		return ["Sonido", "Activa o silencia la música, las voces y los efectos de sonido."]
+	if Rect2(W - 84, 12, 70, 68).has_point(pos):
+		return ["Pausa", "Abre el menú de pausa para configurar el sonido, el ritmo, el modo automático o salir."]
 	for i in 4:
+		if i == 3 and not cheats_unlocked:
+			continue
 		if Rect2(BOARD_X + i * 164.0, RUNES_Y, 152, 72).has_point(pos):
 			if i < 2:
 				var r: Dictionary = Rules.get_hero(hero_id)["runes"][i]
@@ -1385,7 +1485,7 @@ func _process(delta: float) -> void:
 			_apply_levelup(rng.randi_range(0, 1))
 			return
 
-	if title_overlay.visible or selector_overlay.visible or cosme_panel.visible or log_drawer.visible or levelup_panel.visible or cheats_panel.visible or map_overlay.visible or event_panel.visible or camp_panel.visible or shop_panel.visible or (tut_card_panel != null and tut_card_panel.visible) or (levels_overlay != null and levels_overlay.visible) or (level_result_panel != null and level_result_panel.visible):
+	if title_overlay.visible or selector_overlay.visible or cosme_panel.visible or log_drawer.visible or levelup_panel.visible or cheats_panel.visible or map_overlay.visible or event_panel.visible or camp_panel.visible or shop_panel.visible or (tut_card_panel != null and tut_card_panel.visible) or (levels_overlay != null and levels_overlay.visible) or (level_result_panel != null and level_result_panel.visible) or (pause_panel != null and pause_panel.visible):
 		return
 	_idle_board()
 	if guide_overlay != null and guide_overlay.visible:
@@ -1501,22 +1601,104 @@ func _input(event: InputEvent) -> void:
 				_on_tut_card_skip()
 				return
 			return
+		if pause_panel != null and pause_panel.visible:
+			if Rect2(80, 290, W - 160, 72).has_point(pos):
+				var now_s := float(Time.get_ticks_msec()) / 1000.0
+				if now_s - pause_tap_time > 2.5:
+					pause_title_taps = 0
+				pause_tap_time = now_s
+				pause_title_taps += 1
+				if pause_title_taps >= 5:
+					pause_title_taps = 0
+					cheats_unlocked = true
+					_update_runes_ui()
+					sfx.play_victory()
+					_open_pause(false)
+					_open_cheats(true)
+				return
+			for idx in 6:
+				if Rect2(80 + 24, 290 + 82 + idx * 70, W - 208, 58).has_point(pos):
+					match idx:
+						0:
+							_open_pause(false)
+						1:
+							sfx.set_muted(not sfx.muted)
+							_refresh_pause_labels()
+						2:
+							quiet_mode = not quiet_mode
+							_refresh_pause_labels()
+						3:
+							auto_play = not auto_play
+							_refresh_pause_labels()
+						4:
+							_open_pause(false)
+							_retry_combat()
+						5:
+							_open_pause(false)
+							if not level_progress.is_empty():
+								CombatLevels.save_progress(level_progress)
+							if not exp_state.is_empty():
+								Expedition.save_state(exp_state)
+							expedition_active = false
+							if level_mode:
+								_open_levels(true)
+							elif last_expedition_mode:
+								_open_map(true)
+							else:
+								title_overlay.visible = true
+								sfx.play_menu_music()
+					return
+			return
 		if title_overlay.visible:
 			if Rect2(90, 500, W - 180, 70).has_point(pos):
 				title_overlay.visible = false
-				_start_tutorial_intro()
+				_open_hero_selector("tutorial")
 				return
 			if Rect2(90, 588, W - 180, 70).has_point(pos):
 				title_overlay.visible = false
-				_open_map(true)
+				_open_hero_selector("expedition")
 				return
 			if Rect2(90, 676, W - 180, 70).has_point(pos):
 				title_overlay.visible = false
-				_open_levels(true)
+				_open_hero_selector("levels")
 				return
 			if Rect2(140, H - 76, W - 280, 48).has_point(pos):
 				OS.shell_open("https://www.geesebumps.com")
 				return
+			return
+		if selector_overlay.visible:
+			if Rect2(18 + 22, 104 + H - 208, W - 80, 56).has_point(pos):
+				_show_selector(false)
+				if not (levels_overlay != null and levels_overlay.visible) and not map_overlay.visible:
+					title_overlay.visible = true
+					sfx.play_menu_music()
+				selector_return_mode = ""
+				return
+			for i in HERO_ORDER.size():
+				var col := i % 2
+				var row := i / 2
+				var rect := Rect2(18 + 22 + col * 330, 104 + 104 + row * 338, 314, 320)
+				if rect.has_point(pos):
+					_apply_hero(HERO_ORDER[i])
+					level_progress["hero_id"] = hero_id
+					CombatLevels.save_progress(level_progress)
+					exp_state["hero_id"] = hero_id
+					Expedition.save_state(exp_state)
+					_show_selector(false)
+					var mode := selector_return_mode
+					selector_return_mode = ""
+					if mode == "tutorial":
+						_start_tutorial_intro()
+					elif mode == "expedition":
+						_open_map(true)
+					elif mode == "levels":
+						_open_levels(true)
+					else:
+						if levels_overlay != null and levels_overlay.visible:
+							_refresh_levels_overlay()
+						if map_overlay != null and map_overlay.visible:
+							_refresh_map()
+					return
 			return
 		if level_result_panel != null and level_result_panel.visible:
 			if Rect2(70 + 24, BOARD_Y + 80 + 224, (W - 188) * 0.5 - 8, 56).has_point(pos):
@@ -1531,12 +1713,9 @@ func _input(event: InputEvent) -> void:
 				return
 			return
 		if levels_overlay != null and levels_overlay.visible:
-			for hi in HERO_ORDER.size():
-				var hx := 28.0 + hi * 168.0
-				if Rect2(hx, 92, 158, 52).has_point(pos):
-					_apply_hero(HERO_ORDER[hi])
-					_refresh_levels_overlay()
-					return
+			if Rect2(28, 86, W - 56, 62).has_point(pos):
+				_open_hero_selector("levels")
+				return
 			if Rect2(28, 160, 88, 46).has_point(pos):
 				levels_ep = maxi(0, levels_ep - 1)
 				_refresh_levels_overlay()
@@ -1580,6 +1759,9 @@ func _input(event: InputEvent) -> void:
 				_on_shop_continue()
 			return
 		if map_overlay.visible:
+			if Rect2(24 + W - 48 - 220, 24 + 14, 204, 62).has_point(pos):
+				_open_hero_selector("expedition")
+				return
 			for idx in map_node_panels.size():
 				if Rect2(34, 188 + idx * 136, W - 68, 120).has_point(pos):
 					_enter_map_node(idx)
@@ -1595,20 +1777,6 @@ func _input(event: InputEvent) -> void:
 			for idx in 8:
 				if Rect2(60 + 24, BOARD_Y + 8 + 66 + idx * 66, W - 168, 54).has_point(pos):
 					_run_cheat(idx)
-					return
-			return
-		if selector_overlay.visible:
-			if Rect2(18 + 22, 104 + H - 208, W - 80, 56).has_point(pos):
-				_show_selector(false)
-				_open_map(true)
-				return
-			for i in HERO_ORDER.size():
-				var col := i % 2
-				var row := i / 2
-				var rect := Rect2(18 + 22 + col * 330, 104 + 104 + row * 338, 314, 320)
-				if rect.has_point(pos):
-					_apply_hero(HERO_ORDER[i])
-					_show_selector(false)
 					return
 			return
 		if cosme_panel.visible:
@@ -1667,26 +1835,10 @@ func _handle_tap(pos: Vector2) -> void:
 		return
 	if busy or celebrating:
 		return
-	if Rect2(22, 12, 76, 76).has_point(pos):
-		_show_selector(true)
+	if Rect2(W - 84, 12, 70, 68).has_point(pos):
+		_open_pause(true)
 		return
-	if Rect2(540, 12, 78, 36).has_point(pos):
-		quiet_mode = not quiet_mode
-		pace_btn.text = "Turnos" if quiet_mode else "Reloj"
-		return
-	if Rect2(618, 12, 86, 34).has_point(pos):
-		auto_play = not auto_play
-		auto_btn.text = "Auto" if auto_play else "Manual"
-		return
-	if Rect2(540, 46, 78, 34).has_point(pos):
-		sfx.next_music()
-		mus_btn.text = "Mus %d" % (sfx.music_idx + 1)
-		return
-	if Rect2(618, 46, 86, 34).has_point(pos):
-		sfx.set_muted(not sfx.muted)
-		mute_btn.text = "Mudo" if sfx.muted else "Sfx"
-		return
-	if Rect2(BOARD_X + 3 * 164.0, RUNES_Y, 152, 72).has_point(pos):
+	if cheats_unlocked and Rect2(BOARD_X + 3 * 164.0, RUNES_Y, 152, 72).has_point(pos):
 		_open_cheats(true)
 		return
 	if not dying:
@@ -2506,8 +2658,14 @@ func _fire_destino(c: Vector2i, kind: String) -> void:
 
 func _gain_xp(amount: int) -> void:
 	xp += amount
-	if tutorial_active and not bool(BoardShapes.tutorial_step(tutorial_step).get("permite_nivel", false)):
-		xp = mini(xp, Rules.LEVEL_XP[2] - 10)
+	if level_mode:
+		_refresh_header()
+		return
+	if tutorial_active:
+		if not bool(BoardShapes.tutorial_step(tutorial_step).get("permite_nivel", false)):
+			xp = mini(xp, Rules.LEVEL_XP[2] - 10)
+		elif hero_level == 1:
+			xp = maxi(xp, Rules.LEVEL_XP[2])
 	var new_lvl := Rules.level_for_xp(xp)
 	_refresh_header()
 	if new_lvl > hero_level and capture_path == "":
@@ -2695,6 +2853,13 @@ func _victory() -> void:
 		return
 	celebrating = true
 	_set_busy(true, "¡Victoria!")
+	if expedition_active:
+		exp_state["hero_id"] = hero_id
+		exp_state["level"] = hero_level
+		exp_state["xp"] = xp
+		exp_state["hp"] = hp
+		exp_state["max_hp"] = hp_max
+		Expedition.save_state(exp_state)
 	sfx.play_victory()
 	sfx.play_hero_victory()
 	_record_roll("¡Victoria en la oleada %d!" % wave)
@@ -2772,6 +2937,13 @@ func _update_arena_bg() -> void:
 
 func _spawn_wave() -> void:
 	_update_arena_bg()
+	var menu_open := (title_overlay != null and title_overlay.visible) or (levels_overlay != null and levels_overlay.visible) or (map_overlay != null and map_overlay.visible) or (selector_overlay != null and selector_overlay.visible)
+	if not menu_open:
+		var is_boss_wave := (str(current_level_def.get("tag", "")) == "jefe") if level_mode else _wave_roster(wave).has("rasca")
+		if is_boss_wave:
+			sfx.play_boss_music()
+		else:
+			sfx.play_normal_music()
 	for c in traps.keys():
 		_clear_cell_hazards(c)
 	for c in bombs.keys():
@@ -3324,6 +3496,17 @@ func _build_map_overlays() -> void:
 	_label(hdr, "Capítulo 1: El Sendero de los Goblins", Vector2(22, 54), 18, Color(0.88, 0.85, 0.78))
 	map_status_lbl = _label(hdr, "", Vector2(22, 88), 18, Color(0.98, 0.86, 0.52), 3)
 
+	var map_hero_btn := _panel(hdr, Vector2(W - 48 - 220, 14), Vector2(204, 62), Color(0.16, 0.13, 0.25), Color(0.85, 0.68, 0.34), 12, 2)
+	map_hero_portrait = TextureRect.new()
+	map_hero_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	map_hero_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	map_hero_portrait.position = Vector2(8, 8)
+	map_hero_portrait.size = Vector2(46, 46)
+	map_hero_btn.add_child(map_hero_portrait)
+	map_hero_lbl = _label(map_hero_btn, "", Vector2(62, 10), 17, Color(1, 0.94, 0.8), 4)
+	map_hero_lbl.add_theme_font_override("font", serif)
+	_label(map_hero_btn, "Cambiar ▸", Vector2(62, 36), 13, Color(1, 0.84, 0.38), 3)
+
 	var nodes := Expedition.chapter_nodes()
 	map_node_panels.clear()
 	map_node_titles.clear()
@@ -3396,11 +3579,16 @@ func _build_map_overlays() -> void:
 func _open_map(show_it: bool) -> void:
 	map_overlay.visible = show_it
 	if show_it:
+		sfx.play_menu_music()
 		_refresh_map()
 
 
 func _refresh_map() -> void:
 	var hd := Rules.get_hero(hero_id)
+	if map_hero_portrait != null:
+		map_hero_portrait.texture = load("res://assets/ui/retrato_%s.png" % hero_id)
+	if map_hero_lbl != null:
+		map_hero_lbl.text = str(hd["name"])
 	var base_max := int(hd["hp"]) + (hero_level - 1) * 2 + int(exp_state.get("bonus_max_hp", 0))
 	if int(exp_state.get("hp", -1)) <= 0:
 		exp_state["hp"] = base_max
@@ -3457,7 +3645,11 @@ func _enter_map_node(idx: int) -> void:
 	var node := Expedition.current_node(exp_state)
 	if node.is_empty():
 		return
+	if exp_state.has("hero_id") and Rules.HEROES.has(str(exp_state["hero_id"])) and str(exp_state["hero_id"]) != hero_id:
+		_apply_hero(str(exp_state["hero_id"]))
 	var hd := Rules.get_hero(hero_id)
+	xp = int(exp_state.get("xp", xp))
+	hero_level = maxi(1, int(exp_state.get("level", hero_level)))
 	bonus_dmg = int(exp_state.get("bonus_damage", 0))
 	hp_max = int(hd["hp"]) + (hero_level - 1) * 2 + int(exp_state.get("bonus_max_hp", 0))
 	if int(exp_state.get("hp", -1)) > 0:
@@ -3466,6 +3658,7 @@ func _enter_map_node(idx: int) -> void:
 	match str(node["type"]):
 		"combate", "elite", "jefe":
 			expedition_active = true
+			last_expedition_mode = true
 			wave = int(node.get("wave_base", 1))
 			n_enemies = int(node.get("enemies", 3))
 			_open_map(false)
@@ -3744,7 +3937,7 @@ func _start_tutorial_step(step_num: int) -> void:
 	if title_overlay != null:
 		title_overlay.visible = false
 	quiet_mode = true
-	pace_btn.text = "Turnos"
+	_refresh_pause_labels()
 	wave = step_num
 	var st := BoardShapes.tutorial_step(step_num)
 	var tr: Array = st.get("enemigos", ["goblin"])
@@ -4084,15 +4277,18 @@ func _build_levels_overlay() -> void:
 	levels_stars_lbl.size = Vector2(152, 34)
 	levels_stars_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
-	levels_hero_btns.clear()
-	for i in HERO_ORDER.size():
-		var hid: String = HERO_ORDER[i]
-		var hx := 28.0 + i * 168.0
-		var hb := _panel(levels_overlay, Vector2(hx, 92), Vector2(158, 52), Color(0.14, 0.11, 0.2), Color(0.55, 0.48, 0.35), 12, 2)
-		var hl := _label(hb, Rules.get_hero(hid)["name"], Vector2(0, 12), 20, Color(0.95, 0.92, 0.84), 3)
-		hl.size = Vector2(158, 28)
-		hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		levels_hero_btns.append(hb)
+	var hero_badge := _panel(levels_overlay, Vector2(28, 86), Vector2(W - 56, 62), Color(0.15, 0.12, 0.24), Color(0.85, 0.68, 0.34), 14, 2)
+	levels_hero_portrait = TextureRect.new()
+	levels_hero_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	levels_hero_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	levels_hero_portrait.position = Vector2(8, 7)
+	levels_hero_portrait.size = Vector2(48, 48)
+	hero_badge.add_child(levels_hero_portrait)
+	levels_hero_lbl = _label(hero_badge, "", Vector2(68, 16), 21, Color(1, 0.95, 0.85), 4)
+	levels_hero_lbl.add_theme_font_override("font", serif)
+	var chg_lbl := _label(hero_badge, "Cambiar héroe ▸", Vector2(W - 56 - 210, 18), 16, Color(1, 0.84, 0.38), 3)
+	chg_lbl.size = Vector2(194, 26)
+	chg_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 	var prev_b := _panel(levels_overlay, Vector2(28, 160), Vector2(88, 46), Color(0.16, 0.13, 0.24), Color(0.75, 0.65, 0.42), 12, 2)
 	var lp := _label(prev_b, "< Ep.", Vector2(0, 10), 18, Color(1, 0.92, 0.7), 3)
@@ -4167,6 +4363,7 @@ func _open_levels(show_it: bool) -> void:
 	if levels_overlay == null:
 		return
 	if show_it:
+		sfx.play_menu_music()
 		var unlocked_until := int(level_progress.get("unlocked_until", CombatLevels.FIRST_PROCEDURAL))
 		levels_ep = CombatLevels.episode_index(unlocked_until)
 		_refresh_levels_overlay()
@@ -4176,11 +4373,11 @@ func _open_levels(show_it: bool) -> void:
 func _refresh_levels_overlay() -> void:
 	levels_title_lbl.text = "Ep. %d: %s" % [levels_ep + 1, CombatLevels.episode_name(levels_ep)]
 	levels_stars_lbl.text = "★ %d" % CombatLevels.total_stars(level_progress)
-	for i in HERO_ORDER.size():
-		var sb: StyleBoxFlat = levels_hero_btns[i].get_theme_stylebox("panel")
-		var active: bool = HERO_ORDER[i] == hero_id
-		sb.border_color = Color(1, 0.84, 0.35) if active else Color(0.45, 0.4, 0.52)
-		sb.bg_color = Color(0.24, 0.18, 0.32) if active else Color(0.13, 0.1, 0.19)
+	var hd := Rules.get_hero(hero_id)
+	if levels_hero_portrait != null:
+		levels_hero_portrait.texture = load("res://assets/ui/retrato_%s.png" % hero_id)
+	if levels_hero_lbl != null:
+		levels_hero_lbl.text = "%s · %s" % [hd["name"], hd["class_name"]]
 
 	var unlocked_until := int(level_progress.get("unlocked_until", CombatLevels.FIRST_PROCEDURAL))
 	var stars_dict: Dictionary = level_progress.get("stars", {})
@@ -4214,6 +4411,7 @@ func _refresh_levels_overlay() -> void:
 func _start_procedural_level(n: int) -> void:
 	tutorial_active = false
 	expedition_active = false
+	last_expedition_mode = false
 	if guide_overlay != null:
 		guide_overlay.visible = false
 	level_mode = true
@@ -4222,9 +4420,11 @@ func _start_procedural_level(n: int) -> void:
 	moves_max = int(current_level_def["moves"])
 	moves_left = moves_max
 	quiet_mode = true
-	pace_btn.text = "Turnos"
+	_refresh_pause_labels()
 	wave = current_level_num
 	hero_level = int(current_level_def.get("hero_level", 1))
+	xp = Rules.LEVEL_XP[hero_level]
+	pending_levelup = 0
 	var hd := Rules.get_hero(hero_id)
 	hp_max = int(hd["hp"]) + (hero_level - 1) * 2
 	hp = hp_max
@@ -4234,9 +4434,13 @@ func _start_procedural_level(n: int) -> void:
 	bonus_atk = 1 if hero_level >= 4 else 0
 	bonus_dmg = 1 if hero_level >= 3 else 0
 	bonus_ac = 1 if hero_level >= 4 else 0
-	if hero_level >= 3 and subclass_rune.is_empty():
+	extra_attack = hero_level >= 5
+	hero_subclass = ""
+	subclass_rune = {}
+	if hero_level >= 3:
 		var subs := Rules.get_subclasses(hero_id)
 		if not subs.is_empty():
+			hero_subclass = str(subs[0]["id"])
 			subclass_rune = subs[0]["rune"]
 	_update_moves_badge()
 	_spawn_wave()
@@ -4255,3 +4459,11 @@ func _show_level_result(stars: int) -> void:
 	level_result_info.text = "Movimientos sobrantes: %d / %d · PG: %d / %d" % [moves_left, moves_max, hp, hp_max]
 	level_result_dim.visible = true
 	level_result_panel.visible = true
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if not level_progress.is_empty():
+			CombatLevels.save_progress(level_progress)
+		if not exp_state.is_empty():
+			Expedition.save_state(exp_state)

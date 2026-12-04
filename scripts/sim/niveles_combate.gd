@@ -1,9 +1,9 @@
 class_name CombatLevels
 extends RefCounted
-## Procedural Candy Crush-style combat levels starting right after the 8-step tutorial (N >= 9).
+## Procedural Candy Crush-style combat levels starting at level 1 (N >= 1).
 ## Each level N is 100% deterministic from its seed and uses a sawtooth episode curve (10 levels/episode).
 
-const FIRST_PROCEDURAL := 9
+const FIRST_PROCEDURAL := 1
 const EPISODE := 10
 const SEED_K := 1000003
 const SEED_ADD := 17
@@ -66,20 +66,20 @@ static func shape_for_level(n: int) -> String:
 
 static func _enemy_pool(n: int) -> Array[String]:
 	var pool: Array[String] = ["goblin", "arana", "trampero", "chaman"]
-	if n >= 13:
+	if n >= 5:
 		pool.append("esqueleto")
-	if n >= 15:
+	if n >= 7:
 		pool.append("artificiero")
 	return pool
 
 
-static func _scaled_enemy(eid: String, hp_mult: float, atk_bonus: int, dmg_bonus: int) -> Dictionary:
+static func _scaled_enemy(eid: String, hp_mult: float, ac_bonus: int, atk_bonus: int, dmg_bonus: int) -> Dictionary:
 	var base := Rules.get_enemy(eid)
 	return {
 		"id": eid,
 		"name": str(base["name"]),
 		"hp": maxi(10, int(round(float(base["hp"]) * hp_mult))),
-		"ac": int(base["ac"]) + (1 if hp_mult >= 1.35 else 0),
+		"ac": int(base["ac"]) + ac_bonus,
 		"atk": int(base["atk"]) + atk_bonus,
 		"dmg_sides": int(base["dmg_sides"]),
 		"dmg_bonus": int(base["dmg_bonus"]) + dmg_bonus,
@@ -97,51 +97,46 @@ static func generate(n: int) -> Dictionary:
 
 	var shape := shape_for_level(lvl)
 	var colors := 5 if (t == "respiro" and ep == 0) else 6
-	var hero_level := clampi(1 + ep, 1, 5)
+	var hero_level := clampi(1 + (ep / 2), 1, 5)
 
-	# Enemy roster & scaling tuned against Monte Carlo multi-profile simulation.
-	var hp_mult := clampf(0.80 + 0.22 * d + 0.03 * float(ep), 0.78, 1.22)
-	var atk_bonus := 1 if ep >= 3 else 0
-	var dmg_bonus := 1 if (d >= 0.85 or ep >= 2) else 0
+	# Enemy roster & scaling tuned against realistic Monte Carlo multi-profile simulation.
+	var hp_mult := 1.00 + 0.42 * log(1.0 + float(lvl - 1) / 8.0) + 0.16 * d
+	var ac_bonus := mini(2, (lvl - 1) / 18)
+	var atk_bonus := mini(3, (lvl - 1) / 14 + (1 if t == "jefe" and lvl >= 20 else 0))
+	var dmg_bonus := mini(3, (lvl - 1) / 14 + (1 if (t == "dificil" or t == "jefe") and lvl >= 15 else 0))
 
-	var count := 2
-	if t == "respiro":
-		count = 2 if ep < 2 else 3
-	elif t == "normal":
-		count = 2 if (ep == 0 and lvl < 13) else 3
-	elif t == "dificil":
-		count = 3
-	elif t == "jefe":
-		count = 2 if ep == 0 else 3
+	var count := 3
+	if (lvl <= 4 and (t == "respiro" or t == "normal")) or t == "jefe":
+		count = 2
 
 	var pool := _enemy_pool(lvl)
 	var enemies_out: Array[Dictionary] = []
 	if t == "jefe":
-		enemies_out.append(_scaled_enemy("rasca", clampf(hp_mult * 0.82, 0.74, 1.08), atk_bonus, dmg_bonus))
+		enemies_out.append(_scaled_enemy("rasca", hp_mult * 0.86, ac_bonus, atk_bonus, mini(2, dmg_bonus)))
 		for i in range(1, count):
 			var eid: String = pool[rng.randi_range(0, pool.size() - 1)]
-			enemies_out.append(_scaled_enemy(eid, hp_mult, atk_bonus, dmg_bonus))
+			enemies_out.append(_scaled_enemy(eid, hp_mult, ac_bonus, atk_bonus, dmg_bonus))
 	else:
 		for i in count:
 			var eid: String = pool[rng.randi_range(0, pool.size() - 1)]
-			enemies_out.append(_scaled_enemy(eid, hp_mult, atk_bonus, dmg_bonus))
+			enemies_out.append(_scaled_enemy(eid, hp_mult, ac_bonus, atk_bonus, dmg_bonus))
 
-	# Total enemy HP determines the base move budget (~2.55 dmg/move average with 6 colors).
+	# Total enemy HP determines the base move budget (~3.45 dmg/move average with cascades & power-ups).
 	var total_hp := 0
 	for ed in enemies_out:
 		total_hp += int(ed["hp"])
-	var slack: float = {"respiro": 1.26, "normal": 1.04, "dificil": 0.92, "jefe": 0.96}.get(t, 1.0)
-	var moves := clampi(int(round((float(total_hp) / 2.55) * slack)), 14, 38)
-	var init_step := clampf(0.32 + 0.08 * d + 0.01 * float(ep), 0.32, 0.42)
+	var slack: float = {"respiro": 1.18, "normal": 1.02, "dificil": 0.92, "jefe": 0.98}.get(t, 1.0)
+	var moves := clampi(int(round((float(total_hp) / 3.45) * slack)), 14, 44)
+	var init_step := clampf(0.32 + 0.04 * log(1.0 + float(lvl - 1) / 8.0) + 0.03 * d, 0.32, 0.46)
 
 	var init_frost := 0
 	var init_webs := 0
 	var init_bombs := 0
-	if lvl >= 11:
-		init_frost = clampi(1 + int(floor(2.2 * d)), 1, 4)
-	if lvl >= 13:
-		init_webs = clampi(1 + int(floor(1.8 * d)), 1, 3)
-	if lvl >= 15 and (t == "dificil" or t == "jefe" or rng.randf() < 0.45):
+	if lvl >= 3:
+		init_frost = clampi(1 + int(floor(2.4 * d)), 1, 5)
+	if lvl >= 5:
+		init_webs = clampi(1 + int(floor(2.0 * d)), 1, 4)
+	if lvl >= 7 and (t == "dificil" or t == "jefe" or rng.randf() < 0.45):
 		init_bombs = 1 if d < 0.75 else 2
 
 	return {
@@ -159,7 +154,7 @@ static func generate(n: int) -> Dictionary:
 		"init_frost": init_frost,
 		"init_webs": init_webs,
 		"init_bombs": init_bombs,
-		"bomb_fuse": 4 if d < 0.7 else 3,
+		"bomb_fuse": 4 if lvl < 11 else 3,
 		"bg": "mazmorra" if (t == "jefe" or ep >= 2) else "musgoviejo",
 	}
 
@@ -175,13 +170,31 @@ static func calc_stars(moves_left: int, moves_max: int, hp: int, hp_max: int) ->
 
 
 static func default_progress() -> Dictionary:
-	return {"unlocked_until": FIRST_PROCEDURAL, "stars": {}}
+	return {"v": 2, "unlocked_until": FIRST_PROCEDURAL, "stars": {}}
 
 
-static func load_progress() -> Dictionary:
-	if not FileAccess.file_exists(SAVE_PATH):
+static func migrate_progress(d: Dictionary) -> Dictionary:
+	if int(d.get("v", 1)) >= 2:
+		return d
+	var old_un := int(d.get("unlocked_until", 9))
+	d["unlocked_until"] = maxi(FIRST_PROCEDURAL, old_un - 8)
+	var old_stars: Dictionary = d.get("stars", {}) if (d.get("stars") is Dictionary) else {}
+	var new_stars := {}
+	for k in old_stars.keys():
+		var kn := int(str(k))
+		if kn >= 9:
+			new_stars[str(kn - 8)] = int(old_stars[k])
+		elif kn >= 1:
+			new_stars[str(kn)] = int(old_stars[k])
+	d["stars"] = new_stars
+	d["v"] = 2
+	return d
+
+
+static func load_progress(path: String = SAVE_PATH) -> Dictionary:
+	if not FileAccess.file_exists(path):
 		return default_progress()
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if not (parsed is Dictionary):
 		return default_progress()
 	var d: Dictionary = parsed
@@ -189,13 +202,20 @@ static func load_progress() -> Dictionary:
 		d["unlocked_until"] = FIRST_PROCEDURAL
 	if not (d.get("stars") is Dictionary):
 		d["stars"] = {}
+	if int(d.get("v", 1)) < 2:
+		d = migrate_progress(d)
+		save_progress(d, path)
 	return d
 
 
-static func save_progress(state: Dictionary) -> void:
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(state, "\t"))
+static func save_progress(state: Dictionary, path: String = SAVE_PATH) -> bool:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(JSON.stringify(state, "\t"))
+	f.flush()
+	f.close()
+	return true
 
 
 static func record_victory(state: Dictionary, n: int, stars: int) -> Dictionary:

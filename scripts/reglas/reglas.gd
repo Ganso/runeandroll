@@ -75,7 +75,7 @@ const HEROES := {
 }
 
 
-const LEVEL_XP := [0, 0, 100, 250, 450, 700]
+const LEVEL_XP := [0, 0, 260, 650, 1200, 2000]
 
 const ENEMIES := {
 	"goblin": {

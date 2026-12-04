@@ -1,55 +1,39 @@
-# Estudio de Balanceo: Modo Combate por Niveles (`0.8.0`)
+# Balanceo del modo Combate por niveles (0.8.1)
 
-**Fecha:** 04-12-2026  
-**Generador:** [niveles_combate.gd](file:///home/ganso/codigo/runeandroll/scripts/sim/niveles_combate.gd) (`CombatLevels`)  
-**Herramienta:** [calibrar_niveles.gd](file:///home/ganso/codigo/runeandroll/tools/calibrar_niveles.gd) (`N = 150` simulaciones por héroe × perfil × nivel = `600` partidas por nivel y perfil)
+## Objetivo de diseño
+El modo **Combate por niveles** funciona como una campaña casual tipo *Candy Crush* justo después de los 8 pasos del tutorial, empezando en el **Nivel 1** (`CombatLevels.FIRST_PROCEDURAL = 1`) y organizado en episodios infinitos de 10 niveles con curva en diente de sierra (`respiro`, `normal`, `dificil`, `jefe`).
 
----
+Respecto a la versión 0.8.0 (que resultaba demasiado permisiva en los primeros 30 niveles), en la **0.8.1** se ha reforzado la progresión:
+- **Numeración desde el Nivel 1**: Se resta 8 a todos los niveles y se migran automáticamente las partidas guardadas previas (`v: 1` -> `v: 2`).
+- **Subida de nivel del héroe más lenta**:
+  - En tabla de reglas (`Rules.LEVEL_XP`): `[0, 0, 260, 650, 1200, 2000]` (antes `[0, 0, 100, 250, 450, 700]`).
+  - En Combate por niveles: `hero_level = clampi(1 + (ep / 2), 1, 5)`, es decir, el héroe sube 1 nivel cada 20 niveles procedurales (2 episodios) y no puede farmear PX dentro de un nivel para adelantarse.
+- **Escalado logarítmico de enemigos sin techo artificial**:
+  - `hp_mult = 1.00 + 0.42 * log(1.0 + (lvl - 1) / 8.0) + 0.16 * d` (en niveles 15–20 alcanza ~1.7×–2.0× la vida base de 0.8.0, con 3 enemigos desde el nivel 5 en adelante).
+  - Escalado progresivo de CA (`+1` cada 18 niveles, máx. `+2`), ataque (`+1` cada 14 niveles), bonificador de daño (`+1` cada 14 niveles y `+1` extra en difíciles/jefes desde nivel 15) e iniciativa (`0.32` a `0.46`).
+  - Trampas desde el nivel 3 (`escarcha`), telarañas desde el nivel 5 y bombas desde el nivel 7.
 
-## 1. Diseño de progresión (estilo Dulce Voltaje)
+## Simulador Monte Carlo realista (`tools/calibrar_niveles.gd`)
+Se evaluaron **600 partidas por nivel y perfil** (`N = 150` por cada uno de los 4 héroes: Ulf, Hildur, Theobald y Elowen) modelando cascadas realistas (~28–40 % con ventaja por impulso), creación y detonación de potenciadores (crítico + gemas extra), runas tácticas y el seguimiento específico de derrotas por PG (`Muerte PG%`):
 
-A partir del final del tutorial de 8 pasos (**Nivel 9** en adelante), el modo **Combate por niveles** genera niveles infinitos deterministas por semilla (`n * 1000003 + 17`) en episodios de **10 niveles**:
+| Nivel | Ep | Tag | Forma | Mov | HP Enem | Aleatorio | Casual | Muerte PG% | Óptimo |
+|---:|---:|---|---|---:|---:|---:|---:|---:|---:|
+| 1 | 1 | respiro | esquinas | 14 | 36 | 34.0% | 89.0% | 0.0% | 98.5% |
+| 3 | 1 | normal | escudo | 14 | 37 | 21.7% | 78.5% | 0.0% | 97.3% |
+| 5 | 1 | dificil | cruz | 15 | 58 | 1.2% | 37.5% | 1.0% | 80.2% |
+| 7 | 1 | normal | esquinas | 18 | 62 | 4.5% | 54.2% | 4.0% | 89.7% |
+| 10 | 1 | jefe | hueco | 22 | 76 | 0.3% | 33.7% | 35.7% | 86.3% |
+| 11 | 2 | respiro | esquinas | 26 | 75 | 5.3% | 56.8% | 29.5% | 95.7% |
+| 15 | 2 | dificil | cuadro8 | 19 | 73 | 0.5% | 19.0% | 42.8% | 73.5% |
+| 18 | 2 | dificil | reloj | 22 | 82 | 0.3% | 17.5% | 63.5% | 57.8% |
+| 20 | 2 | jefe | pilares | 26 | 93 | 0.0% | 5.3% | 89.5% | 38.3% |
+| 25 | 3 | dificil | cuadro8 | 24 | 91 | 0.0% | 7.3% | 77.7% | 60.5% |
+| 30 | 3 | jefe | cruz | 30 | 105 | 0.0% | 1.7% | 97.0% | 17.3% |
+| 40 | 4 | jefe | hueco | 30 | 105 | 0.0% | 0.8% | 97.8% | 17.0% |
+| 50 | 5 | jefe | reloj | 33 | 115 | 0.0% | 1.2% | 97.7% | 22.8% |
+| 60 | 6 | jefe | escudo | 33 | 115 | 0.0% | 1.5% | 97.7% | 22.3% |
 
-- **Curva en diente de sierra por episodio (`idx = (n - 9) % 10`)**:
-  - `idx == 0` → **Respiro** (inicio accesible del episodio, 5 colores en el Ep. 1).
-  - `idx in [4, 7]` → **Difícil** (pico táctico con más trampas/bombas y límite de movimientos ajustado).
-  - `idx == 9` → **Jefe** (siempre incluye a **Rasca** con escoltas, fase 2 y bombas).
-  - Resto → **Normal**.
-- **Desbloqueo progresivo con todos los enemigos actuales**:
-  - `Nivel 9+`: Goblin, Araña, Trampero, Chamán y rotación de las formas de tablero sin repetir consecutivas.
-  - `Nivel 11+`: Trampas iniciales de **Escarcha**.
-  - `Nivel 13+`: **Esqueleto** (con reanimación) y **Telarañas** iniciales.
-  - `Nivel 15+`: **Artificiero** y **Bombas** iniciales con mecha.
-  - `Nivel 18, 28, 38…`: **Jefe Rasca**.
-- **Por qué ya no es trivial**: Se añade **límite de movimientos** (`14–33` según la vida rival y la etiqueta del nivel), avance de iniciativa enemiga por turno (`init_step = 0.32–0.42`) y trampas iniciales, obligando a priorizar objetivos, desactivar bombas y gestionar Escudos/Pociones/Runas.
-
----
-
-## 2. Hallazgo durante la calibración (`Antes` vs `Después`)
-
-- **Primera pasada (`total_hp / 4.3` movimientos, `hp_mult` lineal sin tope):** En tablero de 6 colores el daño medio real por jugada es ~`2.55` (no `4.3`), por lo que a partir del nivel 18 incluso el bot `Óptimo` caía al `0 %–14 %` por falta de movimientos.
-- **Ajuste aplicado:** Presupuesto de movimientos calibrado sobre `total_hp / 2.55 * holgura` (`1.26` respiro, `1.04` normal, `0.92` difícil, `0.96` jefe), escalado asintótico de `hp_mult` (`0.78..1.22`) y cadencia enemiga `0.32..0.42`.
-
----
-
-## 3. Resultados finales verificados (N = 600 por perfil y nivel)
-
-| Nivel | Ep. | Etiqueta | Forma | Mov. | PG Enem. | Aleatorio | Casual | Óptimo |
-|---:|---:|---|---|---:|---:|---:|---:|---:|
-| 9 | 1 | `respiro` | `esquinas` | 14 | 28 | 33.5 % | **79.2 %** | **96.3 %** |
-| 11 | 1 | `normal` | `esquinas` | 14 | 30 | 22.3 % | **71.3 %** | **93.0 %** |
-| 13 | 1 | `dificil` | `puente` | 16 | 43 | 7.0 % | **37.7 %** | **75.3 %** |
-| 15 | 1 | `normal` | `cuadro8` | 16 | 40 | 9.8 % | **48.8 %** | **86.8 %** |
-| 18 | 1 | `jefe` | `reloj` | 19 | 50 | 2.5 % | **15.7 %** | **74.0 %** |
-| 19 | 2 | `respiro` | `esquinas` | 15 | 30 | 32.5 % | **81.8 %** | **96.5 %** |
-| 23 | 2 | `dificil` | `hueco` | 20 | 55 | 1.7 % | **17.7 %** | **74.2 %** |
-| 28 | 2 | `jefe` | `escudo` | 27 | 72 | 0.0 % | **5.0 %** | **53.7 %** |
-| 29 | 3 | `respiro` | `pilares` | 25 | 50 | 18.8 % | **65.5 %** | **94.8 %** |
-| 33 | 3 | `dificil` | `pilares` | 18 | 50 | 6.8 % | **36.7 %** | **84.2 %** |
-| 38 | 3 | `jefe` | `escudo` | 29 | 76 | 0.2 % | **4.0 %** | **43.3 %** |
-| 48 | 4 | `jefe` | `cuadro8` | 31 | 82 | 0.5 % | **4.7 %** | **42.8 %** |
-| 59 | 6 | `respiro` | `hueco` | 31 | 62 | 20.0 % | **59.5 %** | **89.2 %** |
-| 63 | 6 | `dificil` | `hueco` | 22 | 62 | 5.0 % | **27.2 %** | **82.7 %** |
-| 68 | 6 | `jefe` | `esquinas` | 33 | 87 | 0.2 % | **3.2 %** | **38.2 %** |
-
-**Conclusión:** Jugar al azar fracasa (`0–7 %` en niveles difíciles/jefes), un jugador casual avanza con ritmo cómodo en respiros/normales (`49–82 %`) y siente presión real en picos difíciles, y jugar tácticamente (objetivos prioritarios, bombas, runas y combos de 4+) logra un **38 %–96 %** estable incluso en el episodio 6.
+## Conclusiones
+1. **Curva de peligro real en PG**: Mientras los primeros 5 niveles sirven de entrada cómoda, desde el jefe del Episodio 1 (Nivel 10, `35.7 %` muertes por PG en perfil Casual) y especialmente en el Episodio 2 (Niveles 15–20, `42.8 %` a `89.5 %` de muertes por PG en Casual), sobrevivir exige usar escudos, pociones y runas con criterio.
+2. **Doble exigencia en Niveles 15–20**: En comparación con la versión 0.8.0 (donde Casual ganaba ~30–40 % en difíciles sin apenas riesgo de muerte por PG), en 0.8.1 el perfil Casual cae al `17.5–19.0 %` en difíciles y `5.3 %` en el jefe del Nivel 20, manteniendo al jugador Óptimo en `38.3–73.5 %`.
+3. **Diferenciación de perfiles**: Un jugador aleatorio queda por debajo del `1 %` desde el Nivel 5 (`0.0 %` a partir del Nivel 20).

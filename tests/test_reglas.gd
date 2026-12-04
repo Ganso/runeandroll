@@ -106,8 +106,9 @@ func _test_heal_and_death_save() -> void:
 
 func _test_progression_and_enemies() -> void:
 	_check(Rules.level_for_xp(0) == 1, "xp 0 is level 1")
-	_check(Rules.level_for_xp(100) == 2, "xp 100 is level 2")
-	_check(Rules.level_for_xp(700) == 5, "xp 700 is level 5")
+	_check(Rules.level_for_xp(259) == 1, "xp 259 is still level 1")
+	_check(Rules.level_for_xp(260) == 2, "xp 260 is level 2")
+	_check(Rules.level_for_xp(2000) == 5, "xp 2000 is level 5")
 	for eid in ["goblin", "chaman", "trampero", "artificiero", "rasca"]:
 		var ed := Rules.get_enemy(eid)
 		_check(ed["hp"] > 0 and ed["ac"] >= 12, "valid enemy sheet for " + eid)
