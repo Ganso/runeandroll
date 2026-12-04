@@ -1595,7 +1595,7 @@ func _handle_tap(pos: Vector2) -> void:
 			return
 		if specials.has(c) and selected.x < 0:
 			var tgt := _current_guide_targets()
-			var is_guide_swap := tgt.size() >= 3 and tgt[0] == "swap" and (c == tgt[1] or c == tgt[2])
+			var is_guide_swap: bool = tgt.size() >= 3 and str(tgt[0]) == "swap" and (c == tgt[1] or c == tgt[2])
 			if not is_guide_swap:
 				if not _guide_allows_special_tap(c):
 					return
