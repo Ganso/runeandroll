@@ -1282,10 +1282,12 @@ func _describe_at(pos: Vector2) -> Array[String]:
 		if Rect2(BOARD_X + i * 164.0, RUNES_Y, 152, 72).has_point(pos):
 			if i < 2:
 				var r: Dictionary = Rules.get_hero(hero_id)["runes"][i]
-				return ["Runa: %s (coste %d mana)" % [r["name"], r["cost"]], r["desc"]]
-			if i == 3:
-				return ["Trucos de prueba", "Abre atajos para probar la mazmorra, el jefe orco, héroes y subida de nivel."]
-			return ["Hueco de runa vacío", "Se desbloquea al subir de nivel en la campaña."]
+				return ["Runa: %s (coste %d maná)" % [r["name"], r["cost"]], r["desc"]]
+			if i == 2:
+				if not subclass_rune.is_empty():
+					return ["Runa de subclase: %s (coste %d maná)" % [subclass_rune["name"], subclass_rune["cost"]], subclass_rune["desc"]]
+				return ["Hueco de runa vacío", "Se desbloquea al elegir subclase en el nivel 3."]
+			return ["Trucos de prueba", "Abre atajos para probar la mazmorra, el jefe orco, héroes y subida de nivel."]
 	var help_c := _pos_to_cell(pos)
 	if help_c.x >= 0 and gems.has(help_c):
 		var c := help_c
