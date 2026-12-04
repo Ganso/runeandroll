@@ -1,0 +1,128 @@
+{
+  "_doc": "Tutorial paso a paso de Rune & Roll (5 pasos progresivos de 5x5 a 8x8).",
+  "lista": [
+    {
+      "n": 1,
+      "titulo": "Paso 1: Tu primer ataque",
+      "forma": "mini5",
+      "colores": 4,
+      "enemigos": ["goblin"],
+      "hp_enemigo": 10,
+      "preset": [
+        "........",
+        "........",
+        "...c....",
+        "...a....",
+        ".cabac..",
+        "...c....",
+        "...b....",
+        "........"
+      ],
+      "guia": [
+        {
+          "de": [3, 3],
+          "a": [3, 4],
+          "texto": "Desliza la Espada hacia abajo para alinear 3 y lanzar tu dado de 20 caras."
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "titulo": "Paso 2: Línea de 4 (Filo)",
+      "forma": "mini6x5",
+      "colores": 5,
+      "enemigos": ["goblin"],
+      "hp_enemigo": 12,
+      "preset": [
+        "........",
+        "...c....",
+        "...a....",
+        ".cabaac.",
+        "...c....",
+        "...b....",
+        "........",
+        "........"
+      ],
+      "guia": [
+        {
+          "de": [3, 2],
+          "a": [3, 3],
+          "texto": "Alinea 4 Espadas para forjar un potenciador Filo en el tablero."
+        },
+        {
+          "toca": "nuevo",
+          "texto": "Pulsa el Filo brillante para barrer toda la fila con crítico automático."
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "titulo": "Paso 3: Forma en L (Estallido)",
+      "forma": "mini6",
+      "colores": 5,
+      "enemigos": ["goblin", "arana"],
+      "hp_enemigo": 12,
+      "preset": [
+        "........",
+        "...c....",
+        "...d....",
+        "...a....",
+        ".aabac..",
+        "...a....",
+        "...a....",
+        "........"
+      ],
+      "guia": [
+        {
+          "de": [3, 3],
+          "a": [3, 4],
+          "texto": "Forma una L con 5 Espadas para crear un Estallido explosivo."
+        },
+        {
+          "toca": "nuevo",
+          "texto": "Pulsa el Estallido para detonar 3×3 gemas y limpiar telarañas."
+        }
+      ]
+    },
+    {
+      "n": 4,
+      "titulo": "Paso 4: Línea de 5 (Dado del Destino)",
+      "forma": "mini7",
+      "colores": 6,
+      "enemigos": ["goblin", "artificiero"],
+      "hp_enemigo": 14,
+      "preset": [
+        "........",
+        "........",
+        "....c...",
+        "....a...",
+        ".caabaac",
+        "....d...",
+        "....b...",
+        "........"
+      ],
+      "guia": [
+        {
+          "de": [4, 3],
+          "a": [4, 4],
+          "texto": "Alinea 5 Espadas seguidas para invocar un Dado del Destino."
+        },
+        {
+          "de": "nuevo",
+          "a": "abajo",
+          "texto": "Combina el Dado del Destino con la gema de abajo para despejar todo su color."
+        }
+      ]
+    },
+    {
+      "n": 5,
+      "titulo": "Paso 5: Tablero con esquinas",
+      "forma": "esquinas",
+      "colores": 6,
+      "enemigos": ["goblin", "arana"],
+      "hp_enemigo": 14,
+      "preset": [],
+      "guia": []
+    }
+  ]
+}

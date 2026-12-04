@@ -23,6 +23,7 @@ jugando (la ética de Notrunner).
 | **Interfaz, efectos y colocación del combate** | [docs/INTERFAZ.md](docs/INTERFAZ.md) |
 | **Presentación del concepto** | `docs/presentacion/` (PDF generado por `tools/presentacion/construir.py`) |
 | **Motor match-3 de origen** | `~/codigo/notrunner/scripts/sim/m3/` y `~/codigo/notrunner/docs/versiones/DULCE_VOLTAJE.md` |
+| **Tableros con formas y tutorial (0.7.0)** | `data/formas.json`, `data/tutorial.json`, `scripts/sim/formas.gd` |
 
 ## 2. Entorno
 

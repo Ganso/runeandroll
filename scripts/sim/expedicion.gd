@@ -12,6 +12,7 @@ const CHAPTER_1 := [
 		"subtitle": "Goblin y araña gigante en el sendero",
 		"enemies": 2,
 		"roster": ["goblin", "arana"],
+		"forma": "esquinas",
 		"boss": false,
 		"wave_base": 1,
 	},
@@ -33,6 +34,7 @@ const CHAPTER_1 := [
 		"subtitle": "Esqueleto, kobold artificiero y araña",
 		"enemies": 3,
 		"roster": ["esqueleto", "artificiero", "arana"],
+		"forma": "pilares",
 		"boss": false,
 		"wave_base": 2,
 	},
@@ -56,6 +58,7 @@ const CHAPTER_1 := [
 		"subtitle": "El orco jefe aguarda con guardia ósea",
 		"enemies": 3,
 		"roster": ["rasca", "esqueleto", "artificiero"],
+		"forma": "puente",
 		"boss": true,
 		"wave_base": 3,
 	},
@@ -80,6 +83,7 @@ static func new_run(hero_id: String = "ulf") -> Dictionary:
 		"level": 1,
 		"bonus_damage": 0,
 		"bonus_max_hp": 0,
+		"tutorial_done": false,
 		"victory": false,
 	}
 
