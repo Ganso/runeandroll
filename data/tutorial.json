@@ -1,5 +1,5 @@
 {
-  "_doc": "Tutorial paso a paso de Rune & Roll (6 pasos progresivos de 5x5 a 8x8).",
+  "_doc": "Tutorial paso a paso de Rune & Roll (8 pasos progresivos de 5x5 a 8x8).",
   "lista": [
     {
       "n": 1,
@@ -23,10 +23,10 @@
         {
           "de": [3, 3],
           "a": [3, 4],
-          "texto": "Desliza la Espada hacia abajo para alinear 3 y lanzar tu dado de 20 caras."
+          "texto": "Solo las Espadas (rojas) atacan. Desliza esta Espada para alinear 3 y lanzar tu dado d20."
         }
       ],
-      "texto_libre": "Al jugar, el tablero se oscurece mientras se resuelve todo hasta que no queden grupos de 3. ¡Derrota al goblin!"
+      "texto_libre": "Al jugar, el tablero se oscurece hasta que no queden grupos de 3. Sigue alineando Espadas (rojas) para derrotar al goblin."
     },
     {
       "n": 2,
@@ -34,7 +34,7 @@
       "forma": "mini5",
       "colores": 4,
       "enemigos": ["goblin"],
-      "hp_enemigo": 10,
+      "hp_enemigo": 12,
       "espera": "cascada",
       "preset": [
         "........",
@@ -50,10 +50,10 @@
         {
           "de": [4, 4],
           "a": [4, 5],
-          "texto": "Alinea 3 Escudos para provocar una cascada: al caer las gemas se forman 3 Espadas y ganas ¡Impulso!"
+          "texto": "Los Escudos te defienden. Alinea 3 para crear una cascada de Espadas y activar ¡Impulso! (tiras 2d20 y te quedas el mayor)."
         }
       ],
-      "texto_libre": "¡Impulso! Cada cascada da ventaja (tiras 2d20) y la jugada sigue oscurecida hasta que no queden grupos de 3."
+      "texto_libre": "¡Impulso! Las cascadas dan ventaja (2d20, eliges el mayor) y mejoran curas. Usa Espadas para vencer al goblin."
     },
     {
       "n": 3,
@@ -61,7 +61,7 @@
       "forma": "mini6x5",
       "colores": 5,
       "enemigos": ["goblin"],
-      "hp_enemigo": 12,
+      "hp_enemigo": 22,
       "espera": "filo",
       "preset": [
         "........",
@@ -84,7 +84,7 @@
           "texto": "Pulsa el Filo brillante (<>) para barrer toda la fila con crítico automático."
         }
       ],
-      "texto_libre": "¡Bien hecho! Sigue alineando gemas hasta derrotar al goblin."
+      "texto_libre": "¡Bien hecho! Sigue alineando Espadas (rojas) para derrotar al goblin."
     },
     {
       "n": 4,
@@ -92,7 +92,7 @@
       "forma": "mini6",
       "colores": 5,
       "enemigos": ["goblin", "arana"],
-      "hp_enemigo": 12,
+      "hp_enemigo": 16,
       "espera": "estallido",
       "preset": [
         "........",
@@ -115,7 +115,7 @@
           "texto": "Pulsa el Estallido (*) para detonar 3×3 gemas y limpiar telarañas."
         }
       ],
-      "texto_libre": "Usa tus ataques y potenciadores para derrotar a ambos enemigos."
+      "texto_libre": "Alinea Espadas y potenciadores para derrotar a ambos enemigos."
     },
     {
       "n": 5,
@@ -123,7 +123,7 @@
       "forma": "mini7",
       "colores": 6,
       "enemigos": ["goblin", "artificiero"],
-      "hp_enemigo": 14,
+      "hp_enemigo": 18,
       "espera": "destino",
       "preset": [
         "........",
@@ -147,18 +147,80 @@
           "texto": "Desliza el Dado del Destino hacia la gema de abajo para despejar todo su color."
         }
       ],
-      "texto_libre": "¡Excelente! Derrota a los enemigos para pasar al último reto."
+      "texto_libre": "¡Excelente! Derrota a los enemigos alineando Espadas."
     },
     {
       "n": 6,
-      "titulo": "Paso 6: Tablero con esquinas",
+      "titulo": "Paso 6: Maná y Runas de héroe",
+      "forma": "mini6",
+      "colores": 5,
+      "enemigos": ["goblin", "arana"],
+      "hp_enemigo": 16,
+      "mana_inicial": 2,
+      "espera": "match3",
+      "preset": [
+        "........",
+        ".bcedcb.",
+        ".ceabec.",
+        ".ebdaed.",
+        ".cdbdac.",
+        ".abcebd.",
+        ".ceabce.",
+        "........"
+      ],
+      "guia": [
+        {
+          "de": [3, 3],
+          "a": [3, 4],
+          "texto": "Alinea 3 gemas de Maná (moradas) para cargar las runas de {heroe}. Cada héroe tiene sus propias runas."
+        },
+        {
+          "runa": 0,
+          "texto": "Pulsa tu 1.ª runa: {runa1}. (Tu 2.ª runa es {runa2}.)"
+        }
+      ],
+      "texto_libre": "Cada héroe tiene runas únicas (mantén pulsada una runa para verla). ¡Usa Espadas para vencer!"
+    },
+    {
+      "n": 7,
+      "titulo": "Paso 7: Estrellas y Subida de nivel",
+      "forma": "mini6",
+      "colores": 6,
+      "enemigos": ["goblin"],
+      "hp_enemigo": 14,
+      "xp_inicial": 90,
+      "permite_nivel": true,
+      "espera": "match3",
+      "preset": [
+        "........",
+        ".bcdfcb.",
+        ".cfabfc.",
+        ".fbefad.",
+        ".cebefc.",
+        ".abcfbd.",
+        ".cfabcf.",
+        "........"
+      ],
+      "guia": [
+        {
+          "de": [3, 3],
+          "a": [3, 4],
+          "texto": "Alinea 3 Estrellas para ganar PX y subir a nivel 2: elegirás una mejora permanente (Temple o Fuerza)."
+        }
+      ],
+      "texto_libre": "¡Subiste de nivel! Usa tus nuevas estadísticas y Espadas (rojas) para derrotar al goblin."
+    },
+    {
+      "n": 8,
+      "titulo": "Paso 8: Jefe Rasca (Tablero con esquinas)",
       "forma": "esquinas",
       "colores": 6,
-      "enemigos": ["goblin", "arana"],
-      "hp_enemigo": 14,
+      "enemigos": ["rasca"],
+      "hp_enemigo": 22,
+      "permite_nivel": true,
       "preset": [],
       "guia": [],
-      "texto_libre": "Tablero con esquinas: usa cascadas con Impulso y potenciadores para vencer."
+      "texto_libre": "¡Jefe Rasca! Combina Espadas, Impulso, potenciadores y tus runas para vencer y terminar el tutorial."
     }
   ]
 }

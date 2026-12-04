@@ -5,7 +5,7 @@ extends Node2D
 ##
 ##   godot --path . -- [--heroe=ulf|hildur|theobald|elowen] [--enemigos=1..4] [--oleada=N]
 ##                     [--captura=<png> --segundos=<s>] [--semilla=<n>] [--selector=1] [--subida=1] [--ayuda=1]
-##                     [--tutorial=1..6] [--forma=<nombre>]
+##                     [--tutorial=1..8] [--forma=<nombre>]
 
 const W := 720.0
 const SHINE := preload("res://shaders/brillo_gema.gdshader")
@@ -1578,6 +1578,8 @@ func _handle_tap(pos: Vector2) -> void:
 		var active_slots := 3 if not subclass_rune.is_empty() else 2
 		for i in active_slots:
 			if Rect2(BOARD_X + i * 164.0, RUNES_Y, 152, 72).has_point(pos):
+				if not _guide_allows_rune(i):
+					return
 				_activate_rune(i)
 				return
 	if pos.y >= ARENA_Y:
@@ -1648,6 +1650,7 @@ func _select_target(idx: int) -> void:
 # --- Runes --------------------------------------------------------------------------------------------------
 
 func _activate_rune(slot: int, free := false) -> void:
+	var tut_step_before := tutorial_step
 	var r: Dictionary = subclass_rune if slot == 2 else Rules.get_hero(hero_id)["runes"][slot]
 	if r.is_empty():
 		return
@@ -1659,6 +1662,8 @@ func _activate_rune(slot: int, free := false) -> void:
 		reckless = not reckless
 		sfx.play_cast()
 		_refresh_header()
+		if tutorial_active and tutorial_step == tut_step_before and _guide_expects_rune(slot):
+			_advance_guide()
 		return
 	if mana < cost:
 		return
@@ -1670,6 +1675,8 @@ func _activate_rune(slot: int, free := false) -> void:
 		sfx.play_cast()
 		fx.burst(rune_icons[slot].get_global_rect().get_center(), Color(1, 0.85, 0.3), 18, 260.0, 0.5)
 		_refresh_header()
+		if tutorial_active and tutorial_step == tut_step_before and _guide_expects_rune(slot):
+			_advance_guide()
 		return
 
 	_set_busy(true, "Lanzando %s…" % r["name"])
@@ -1809,6 +1816,8 @@ func _activate_rune(slot: int, free := false) -> void:
 			fx.burst(hero.chest_point(), COLOURS["pocion"], 20, 240.0)
 			_record_roll("Bálsamo del bosque: +8 PG y limpia trampa.")
 	_set_busy(false)
+	if tutorial_active and tutorial_step == tut_step_before and _guide_expects_rune(slot):
+		_advance_guide()
 
 
 func _cast_furia_fx() -> void:
@@ -1947,6 +1956,7 @@ func _shuffle_board() -> void:
 
 func _try_swap(a: Vector2i, b: Vector2i) -> void:
 	var tut_step_before := tutorial_step
+	var wave_before := wave
 	_set_busy(true, "Resolviendo jugada…")
 	sfx.play_swap()
 	var ga: Sprite2D = gems[a]
@@ -1957,6 +1967,8 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 	tw.tween_property(ga, "position", _cell_centre(b), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(gb, "position", _cell_centre(a), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	await tw.finished
+	if wave != wave_before or tutorial_step != tut_step_before or not gems.has(a) or not gems.has(b) or not is_instance_valid(ga) or not is_instance_valid(gb):
+		return
 	_swap_cell_data(a, b)
 
 	# Combo of two adjacent power-ups!
@@ -1964,9 +1976,13 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 		ga.remove_meta("busy")
 		gb.remove_meta("busy")
 		await _fire_combo(a, b)
+		if wave != wave_before or tutorial_step != tut_step_before:
+			return
 		var post_runs := _find_matches()
 		if not post_runs.is_empty():
 			await _resolve_runs(post_runs, Vector2i(-1, -1))
+		if wave != wave_before or tutorial_step != tut_step_before:
+			return
 		await _after_player_turn()
 		_set_busy(false)
 		if tutorial_active and tutorial_step == tut_step_before:
@@ -1981,9 +1997,13 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 		ga.remove_meta("busy")
 		gb.remove_meta("busy")
 		await _fire_destino(dcell, target_kind)
+		if wave != wave_before or tutorial_step != tut_step_before:
+			return
 		var post_runs := _find_matches()
 		if not post_runs.is_empty():
 			await _resolve_runs(post_runs, Vector2i(-1, -1))
+		if wave != wave_before or tutorial_step != tut_step_before:
+			return
 		await _after_player_turn()
 		_set_busy(false)
 		if tutorial_active and tutorial_step == tut_step_before:
@@ -2005,6 +2025,8 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 	ga.remove_meta("busy")
 	gb.remove_meta("busy")
 	await _resolve_runs(runs, b)
+	if wave != wave_before or tutorial_step != tut_step_before:
+		return
 	await _after_player_turn()
 	_set_busy(false)
 	if tutorial_active and tutorial_step == tut_step_before:
@@ -2079,6 +2101,8 @@ func _attach_special_badge(c: Vector2i, stype: String) -> void:
 
 
 func _resolve_runs(runs: Array, focus: Vector2i) -> void:
+	var wave_before := wave
+	var tut_step_before := tutorial_step
 	var cascade := 0
 	while not runs.is_empty() and cascade < 25:
 		cascade += 1
@@ -2153,6 +2177,8 @@ func _resolve_runs(runs: Array, focus: Vector2i) -> void:
 		var extra_gems: int = maxi(0, cleared.size() - 3)
 		last_cells = primary_cells
 		await _resolve(primary_kind, _cell_centre(primary_cells[1]), extra_gems, cascade >= 2, false)
+		if wave != wave_before or tutorial_step != tut_step_before:
+			return
 
 		for sg in triggered_sprites:
 			if not is_instance_valid(sg):
@@ -2160,6 +2186,8 @@ func _resolve_runs(runs: Array, focus: Vector2i) -> void:
 			for sc in specials.keys():
 				if gems.get(sc) == sg:
 					await _fire_special_cell(sc)
+					if wave != wave_before or tutorial_step != tut_step_before:
+						return
 					break
 
 		runs = _find_matches()
@@ -2204,11 +2232,16 @@ func _collapse_and_refill() -> void:
 
 func _trigger_special(c: Vector2i) -> void:
 	var tut_step_before := tutorial_step
+	var wave_before := wave
 	_set_busy(true, "Activando potenciador…")
 	await _fire_special_cell(c)
+	if wave != wave_before or tutorial_step != tut_step_before:
+		return
 	var runs := _find_matches()
 	if not runs.is_empty():
 		await _resolve_runs(runs, Vector2i(-1, -1))
+	if wave != wave_before or tutorial_step != tut_step_before:
+		return
 	await _after_player_turn()
 	_set_busy(false)
 	if tutorial_active and tutorial_step == tut_step_before:
@@ -2342,6 +2375,8 @@ func _fire_destino(c: Vector2i, kind: String) -> void:
 
 func _gain_xp(amount: int) -> void:
 	xp += amount
+	if tutorial_active and not bool(BoardShapes.tutorial_step(tutorial_step).get("permite_nivel", false)):
+		xp = mini(xp, Rules.LEVEL_XP[2] - 10)
 	var new_lvl := Rules.level_for_xp(xp)
 	_refresh_header()
 	if new_lvl > hero_level and capture_path == "":
@@ -2456,7 +2491,7 @@ func _hero_attack(from: Vector2, extra_gems := 0, impulse := false, forced_crit 
 		return
 
 	var crit: bool = res["crit"]
-	var dmg: int = res["damage"]
+	var dmg: int = _clamp_tutorial_lethal(foe, res["damage"])
 	if furia_left > 0:
 		furia_left -= 1
 		if furia_left == 0 and aura != null:
@@ -2525,6 +2560,8 @@ func _defeat(foe: Combatant) -> void:
 
 
 func _victory() -> void:
+	if celebrating:
+		return
 	celebrating = true
 	_set_busy(true, "¡Victoria!")
 	sfx.play_victory()
@@ -2580,7 +2617,8 @@ func _victory() -> void:
 func _update_arena_bg() -> void:
 	if not is_instance_valid(arena_bg):
 		return
-	var bg_path := "res://assets/fondos/arena_mazmorra.png" if (wave % 3 == 0 and ResourceLoader.exists("res://assets/fondos/arena_mazmorra.png")) else "res://assets/fondos/arena_musgoviejo.png"
+	var is_boss_bg: bool = _wave_roster(wave).has("rasca") or (not tutorial_active and wave % 3 == 0)
+	var bg_path := "res://assets/fondos/arena_mazmorra.png" if (is_boss_bg and ResourceLoader.exists("res://assets/fondos/arena_mazmorra.png")) else "res://assets/fondos/arena_musgoviejo.png"
 	if not ResourceLoader.exists(bg_path):
 		bg_path = "res://assets/fondos/musgoviejo.png"
 	if not ResourceLoader.exists(bg_path):
@@ -2611,10 +2649,15 @@ func _spawn_wave() -> void:
 	for i in enemies.size():
 		_configure_enemy(i, roster[i % roster.size()])
 		if tutorial_active and i < roster.size():
+			enemies[i].visible = true
+			if enemies[i].has_meta("shadow"):
+				var sh_on: Polygon2D = enemies[i].get_meta("shadow")
+				sh_on.visible = true
 			var hp_cap := int(BoardShapes.tutorial_step(tutorial_step).get("hp_enemigo", 0))
 			if hp_cap > 0:
 				enemies[i].hp_max = hp_cap
 				enemies[i].hp = hp_cap
+				enemies[i].damage(0)
 		elif tutorial_active and i >= roster.size():
 			enemies[i].hp = 0
 			enemies[i].visible = false
@@ -2629,7 +2672,7 @@ func _spawn_wave() -> void:
 	_layout_plates()
 	_select_target(0)
 	_refresh_header()
-	if wave % 3 == 0:
+	if roster.has("rasca"):
 		fx.exclaim("¡Jefe: Rasca!", Vector2(W / 2, ARENA_Y + 120), [Color(1, 0.45, 0.25), Color(1, 0.85, 0.3)])
 	if not roster.is_empty():
 		sfx.play_enemy_taunt(roster[0])
@@ -3333,10 +3376,10 @@ func _build_guide_overlay() -> void:
 	guide_arrow_head.color = Color(1, 0.88, 0.32, 0.98)
 	guide_overlay.add_child(guide_arrow_head)
 
-	guide_pill = _panel(guide_overlay, Vector2(44, BOARD_Y - 12), Vector2(W - 88, 64), Color(0.09, 0.07, 0.14, 0.94), Color(0.95, 0.78, 0.34), 14, 2)
+	guide_pill = _panel(guide_overlay, Vector2(36, BOARD_Y - 14), Vector2(W - 72, 76), Color(0.09, 0.07, 0.14, 0.94), Color(0.95, 0.78, 0.34), 14, 2)
 	guide_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	guide_pill_lbl = _label(guide_pill, "", Vector2(12, 4), 16, Color(1, 0.95, 0.84), 3)
-	guide_pill_lbl.size = Vector2(W - 112, 56)
+	guide_pill_lbl = _label(guide_pill, "", Vector2(12, 4), 15, Color(1, 0.95, 0.84), 3)
+	guide_pill_lbl.size = Vector2(W - 96, 68)
 	guide_pill_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	guide_pill_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	guide_pill_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -3355,6 +3398,10 @@ func _start_tutorial_step(step_num: int) -> void:
 	tutorial_active = true
 	tutorial_step = step_num
 	expedition_active = false
+	if map_overlay != null:
+		map_overlay.visible = false
+	if title_overlay != null:
+		title_overlay.visible = false
 	quiet_mode = true
 	pace_btn.text = "Turnos"
 	wave = step_num
@@ -3362,11 +3409,23 @@ func _start_tutorial_step(step_num: int) -> void:
 	var tr: Array = st.get("enemigos", ["goblin"])
 	n_enemies = maxi(1, tr.size())
 	var hd := Rules.get_hero(hero_id)
-	hp_max = int(hd["hp"])
+	if step_num == 1:
+		xp = 0
+		hero_level = 1
+		pending_levelup = 0
+		bonus_atk = 0
+		bonus_dmg = 0
+		extra_attack = false
+		subclass_rune = {}
+		hp_max = int(hd["hp"])
 	hp = hp_max
 	temp_hp = 0
 	guard = 0
-	mana = 1
+	mana = int(step_data.get("mana_inicial", 1))
+	if step_data.has("xp_inicial"):
+		xp = int(step_data["xp_inicial"])
+		hero_level = 1
+		pending_levelup = 0
 	guide_steps = step_data.get("guia", []).duplicate(true)
 	guide_idx = 0
 	_apply_board_shape(str(step_data.get("forma", "mini5")), int(step_data.get("colores", 4)), step_data.get("preset", []))
@@ -3376,10 +3435,38 @@ func _start_tutorial_step(step_num: int) -> void:
 	_refresh_guide_overlay()
 
 
+func _clamp_tutorial_lethal(foe: Combatant, dmg: int) -> int:
+	# Never let the setup move of a multi-part tutorial step kill the last enemy before testing the forged power-up/rune.
+	if tutorial_active and guide_idx < guide_steps.size() - 1:
+		var others_alive := 0
+		for e in enemies:
+			if e != foe and e.hp > 0:
+				others_alive += 1
+		if others_alive == 0 and foe.hp - dmg <= 0:
+			return maxi(0, foe.hp - 1)
+	return dmg
+
+
+func _format_guide_text(raw: String) -> String:
+	var hd := Rules.get_hero(hero_id)
+	var rlist: Array = hd.get("runes", [])
+	var r1_txt := ""
+	var r2_txt := ""
+	if rlist.size() >= 1:
+		var r1: Dictionary = rlist[0]
+		r1_txt = "%s (%d Maná: %s)" % [str(r1["name"]), int(r1["cost"]), str(r1["desc"])]
+	if rlist.size() >= 2:
+		var r2: Dictionary = rlist[1]
+		r2_txt = "%s (%d Maná: %s)" % [str(r2["name"]), int(r2["cost"]), str(r2["desc"])]
+	return raw.replace("{heroe}", str(hd.get("name", hero_id))).replace("{runa1}", r1_txt).replace("{runa2}", r2_txt)
+
+
 func _current_guide_targets() -> Array:
 	if not tutorial_active or guide_idx >= guide_steps.size():
 		return []
 	var st: Dictionary = guide_steps[guide_idx]
+	if st.has("runa"):
+		return ["rune", int(st["runa"])]
 	if st.has("toca") or st.has("tocar"):
 		var t_raw: Variant = st.get("toca", st.get("tocar"))
 		if typeof(t_raw) == TYPE_STRING and str(t_raw) == "nuevo":
@@ -3435,7 +3522,19 @@ func _guide_allows_special_tap(c: Vector2i) -> bool:
 	var tgt := _current_guide_targets()
 	if tgt.is_empty():
 		return true
-	return tgt[0] == "tap" and c == tgt[1]
+	return str(tgt[0]) == "tap" and c == tgt[1]
+
+
+func _guide_allows_rune(slot: int) -> bool:
+	var tgt := _current_guide_targets()
+	if tgt.is_empty():
+		return true
+	return str(tgt[0]) == "rune" and int(tgt[1]) == slot
+
+
+func _guide_expects_rune(slot: int) -> bool:
+	var tgt := _current_guide_targets()
+	return not tgt.is_empty() and str(tgt[0]) == "rune" and int(tgt[1]) == slot
 
 
 func _advance_guide() -> void:
@@ -3488,20 +3587,22 @@ func _refresh_guide_overlay() -> void:
 		guide_hl_b.visible = false
 		guide_arrow.visible = false
 		guide_arrow_head.visible = false
-		var free_txt := str(step_data.get("texto_libre", ""))
+		var free_txt := _format_guide_text(str(step_data.get("texto_libre", "")))
 		if free_txt == "":
 			free_txt = "%s. ¡Derrota al enemigo para continuar!" % str(step_data.get("titulo", ""))
 		guide_pill_lbl.text = "Paso %d/%d: %s" % [tutorial_step, total_steps, free_txt]
 		return
 
 	var st: Dictionary = guide_steps[guide_idx]
-	guide_pill_lbl.text = "Paso %d/%d: %s" % [tutorial_step, total_steps, str(st.get("texto", step_data.get("titulo", "")))]
+	guide_pill_lbl.text = "Paso %d/%d: %s" % [tutorial_step, total_steps, _format_guide_text(str(st.get("texto", step_data.get("titulo", ""))))]
 	var tgt := _current_guide_targets()
+	var is_rune_tgt: bool = not tgt.is_empty() and str(tgt[0]) == "rune"
 	var keep := {}
-	if tgt.size() >= 2:
-		keep[tgt[1]] = true
-	if tgt.size() >= 3:
-		keep[tgt[2]] = true
+	if not is_rune_tgt:
+		if tgt.size() >= 2:
+			keep[tgt[1]] = true
+		if tgt.size() >= 3:
+			keep[tgt[2]] = true
 
 	if not tgt.is_empty():
 		for c in active_cells.keys():
@@ -3515,6 +3616,16 @@ func _refresh_guide_overlay() -> void:
 			guide_overlay.add_child(dim)
 			guide_overlay.move_child(dim, 0)
 			guide_dim_rects.append(dim)
+
+	if is_rune_tgt:
+		var rslot: int = int(tgt[1])
+		guide_hl_a.visible = true
+		guide_hl_a.position = Vector2(BOARD_X + rslot * 164.0 - 4, RUNES_Y - 4)
+		guide_hl_a.size = Vector2(160, 80)
+		guide_hl_b.visible = false
+		guide_arrow.visible = false
+		guide_arrow_head.visible = false
+		return
 
 	if tgt.size() >= 2:
 		var ca: Vector2i = tgt[1]

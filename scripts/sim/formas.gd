@@ -159,8 +159,8 @@ static func validate_all() -> Array[String]:
 		if cells.size() < 25:
 			errs.append("Forma %s tiene menos de 25 casillas (%d)" % [name, cells.size()])
 	var steps := tutorial_steps()
-	if steps.size() != 6:
-		errs.append("Tutorial debe tener 6 pasos (tiene %d)" % steps.size())
+	if steps.size() != 8:
+		errs.append("Tutorial debe tener 8 pasos (tiene %d)" % steps.size())
 	for i in steps.size():
 		var st: Dictionary = steps[i]
 		if int(st.get("n", 0)) != i + 1:
@@ -172,6 +172,11 @@ static func validate_all() -> Array[String]:
 		var cells := active_cells(shape_name)
 		var preset: Array = st.get("preset", [])
 		var guia: Array = st.get("guia", [])
+		for g_item in guia:
+			if g_item.has("runa"):
+				var r_slot := int(g_item["runa"])
+				if r_slot < 0 or r_slot > 1:
+					errs.append("Paso %s: runa fuera de rango (%d)" % [str(st.get("n")), r_slot])
 		if guia.is_empty():
 			continue
 		var first: Dictionary = guia[0]
