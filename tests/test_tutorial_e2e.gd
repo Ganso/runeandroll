@@ -89,7 +89,12 @@ func _run_all() -> void:
 		game.rng.seed = s
 		seed(s)
 		game._apply_hero(hid)
-		game._start_tutorial_step(1)
+		game._start_tutorial_intro()
+		await process_frame
+		if not game.tut_card_panel.visible or not game.tut_card_is_intro:
+			_fail("[%s] Intro RPG card did not open on _start_tutorial_intro()" % hid)
+			return
+		game._on_tut_card_ok()
 		await process_frame
 
 		for step_num in range(1, total_steps + 1):
@@ -116,9 +121,13 @@ func _run_all() -> void:
 				if str(foe.get_meta("enemy_id", "")) == "rasca":
 					found_rasca = true
 				visible_alive += 1
-			if step_num == 8 and not found_rasca:
-				_fail("[%s step 8] Boss Rasca did not spawn!" % hid)
-				return
+			if step_num == 8:
+				if not found_rasca:
+					_fail("[%s step 8] Boss Rasca did not spawn!" % hid)
+					return
+				if game.enemies[0].hp_max < 36:
+					_fail("[%s step 8] Expected Rasca hp_max >= 36, got %d" % [hid, game.enemies[0].hp_max])
+					return
 
 			# 3. Execute every guided action in order.
 			var guia: Array = st.get("guia", [])
@@ -131,6 +140,23 @@ func _run_all() -> void:
 					_fail("[%s step %d guide %d] Empty guide targets!" % [hid, step_num, gi])
 					return
 				var kind_t := str(tgt[0])
+				if kind_t == "card":
+					if not game.tut_card_panel.visible:
+						_fail("[%s step %d guide %d] Tutorial card did not open!" % [hid, step_num, gi])
+						return
+					if step_num == 6:
+						var r0_name: String = str(Rules.get_hero(hid)["runes"][0]["name"])
+						var r1_name: String = str(Rules.get_hero(hid)["runes"][1]["name"])
+						if not game.tut_card_body.text.contains(r0_name) or not game.tut_card_body.text.contains(r1_name):
+							_fail("[%s step 6] Rune card missing hero rune names (%s, %s)" % [hid, r0_name, r1_name])
+							return
+					if step_num == 5 and bool(guia[gi].get("soltar_bomba", false)):
+						if game.bombs.is_empty():
+							_fail("[%s step 5] Expected Artificer bomb on board for bomb card!" % hid)
+							return
+					game._on_tut_card_ok()
+					await process_frame
+					continue
 				if kind_t == "swap":
 					var a: Vector2i = tgt[1]
 					var b: Vector2i = tgt[2]
@@ -149,10 +175,6 @@ func _run_all() -> void:
 					game._trigger_special(c)
 				elif kind_t == "rune":
 					var slot := int(tgt[1])
-					var rname: String = str(Rules.get_hero(hid)["runes"][slot]["name"])
-					if not game.guide_pill_lbl.text.contains(rname):
-						_fail("[%s step %d] Rune guide text missing hero rune name '%s': %s" % [hid, step_num, rname, game.guide_pill_lbl.text])
-						return
 					if not game._guide_allows_rune(slot):
 						_fail("[%s step %d] _guide_allows_rune rejected slot %d" % [hid, step_num, slot])
 						return
@@ -164,6 +186,11 @@ func _run_all() -> void:
 				if not await _wait_idle(game):
 					_fail("[%s step %d guide %d] Timed out waiting for idle" % [hid, step_num, gi])
 					return
+
+				if step_num == 5 and bool(guia[gi].get("desactivar_bomba", false)):
+					if not game.bombs.is_empty():
+						_fail("[%s step 5] Guided bomb defusal did not clear the bomb!" % hid)
+						return
 
 				# If another guided action remains in this step, at least one visible enemy MUST still be alive!
 				if gi < guia.size() - 1:

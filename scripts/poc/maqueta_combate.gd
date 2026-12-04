@@ -147,11 +147,14 @@ var force_intro := false
 var force_title := false
 var force_tutorial := 0
 var force_forma := ""
+var intro_active := false
 var tutorial_active := false
 var tutorial_step := 0
 var guide_steps: Array = []
 var guide_idx := 0
 var last_special_cell := Vector2i(-1, -1)
+var bomb_guide_from := Vector2i(-1, -1)
+var bomb_guide_to := Vector2i(-1, -1)
 var guide_overlay: Control
 var guide_dim_rects: Array[ColorRect] = []
 var guide_hl_a: Panel
@@ -161,6 +164,15 @@ var guide_arrow_head: Polygon2D
 var guide_pill: Panel
 var guide_pill_lbl: Label
 var guide_skip_btn: Panel
+var tut_card_dim: ColorRect
+var tut_card_panel: Panel
+var tut_card_title: Label
+var tut_card_body: Label
+var tut_card_btn_ok: Panel
+var tut_card_btn_ok_lbl: Label
+var tut_card_btn_skip: Panel
+var tut_card_is_intro := false
+var tut_card_bomb_dropped := false
 var guide_pulse_t := 0.0
 var expedition_active := false
 var exp_state: Dictionary = {}
@@ -359,7 +371,9 @@ func _ready() -> void:
 		_show_selector(true)
 	elif capture_path == "" and not hero_explicit:
 		title_overlay.visible = true
+		intro_active = true
 		var intro := IntroGeeseBumps.new()
+		intro.finished.connect(func(): intro_active = false)
 		add_child(intro)
 		intro.play()
 	if capture_path != "":
@@ -1326,7 +1340,7 @@ func _process(delta: float) -> void:
 			_apply_levelup(rng.randi_range(0, 1))
 			return
 
-	if title_overlay.visible or selector_overlay.visible or cosme_panel.visible or log_drawer.visible or levelup_panel.visible or cheats_panel.visible or map_overlay.visible or event_panel.visible or camp_panel.visible or shop_panel.visible:
+	if title_overlay.visible or selector_overlay.visible or cosme_panel.visible or log_drawer.visible or levelup_panel.visible or cheats_panel.visible or map_overlay.visible or event_panel.visible or camp_panel.visible or shop_panel.visible or (tut_card_panel != null and tut_card_panel.visible):
 		return
 	_idle_board()
 	if guide_overlay != null and guide_overlay.visible:
@@ -1405,6 +1419,8 @@ func _set_selected(c: Vector2i) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if intro_active:
+		return
 	if not (event is InputEventMouseButton or event is InputEventMouseMotion):
 		return
 	if event is InputEventMouseButton and event.pressed:
@@ -1432,18 +1448,26 @@ func _input(event: InputEvent) -> void:
 			elif Rect2(36 + 24, BOARD_Y + 90 + 228, W - 120, 106).has_point(pos):
 				_apply_levelup(1)
 			return
+		if tut_card_panel != null and tut_card_panel.visible:
+			if Rect2(tut_card_panel.position + tut_card_btn_ok.position, tut_card_btn_ok.size).has_point(pos):
+				_on_tut_card_ok()
+				return
+			if tut_card_btn_skip.visible and Rect2(tut_card_panel.position + tut_card_btn_skip.position, tut_card_btn_skip.size).has_point(pos):
+				_on_tut_card_skip()
+				return
+			return
 		if title_overlay.visible:
 			if Rect2(90, 500, W - 180, 70).has_point(pos):
 				title_overlay.visible = false
-				_open_map(true)
+				_start_tutorial_intro()
 				return
 			if Rect2(90, 588, W - 180, 70).has_point(pos):
 				title_overlay.visible = false
-				_show_selector(true)
+				_open_map(true)
 				return
 			if Rect2(90, 676, W - 180, 70).has_point(pos):
 				title_overlay.visible = false
-				_start_tutorial_step(1)
+				_show_selector(true)
 				return
 			if Rect2(140, H - 76, W - 280, 48).has_point(pos):
 				OS.shell_open("https://www.geesebumps.com")
@@ -1541,6 +1565,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _handle_tap(pos: Vector2) -> void:
+	if intro_active or (tut_card_panel != null and tut_card_panel.visible):
+		return
 	if title_overlay.visible or selector_overlay.visible or levelup_panel.visible or cosme_panel.visible or log_drawer.visible or cheats_panel.visible or map_overlay.visible or event_panel.visible or camp_panel.visible or shop_panel.visible:
 		return
 	if guide_overlay != null and guide_overlay.visible and guide_skip_btn != null:
@@ -1679,7 +1705,8 @@ func _activate_rune(slot: int, free := false) -> void:
 			_advance_guide()
 		return
 
-	_set_busy(true, "Lanzando %s…" % r["name"])
+	if not free:
+		_set_busy(true, "Lanzando %s…" % r["name"])
 	mana -= cost
 	_refresh_header()
 	var icon := rune_icons[slot]
@@ -1815,9 +1842,10 @@ func _activate_rune(slot: int, free := false) -> void:
 			sfx.play_heal()
 			fx.burst(hero.chest_point(), COLOURS["pocion"], 20, 240.0)
 			_record_roll("Bálsamo del bosque: +8 PG y limpia trampa.")
-	_set_busy(false)
 	if tutorial_active and tutorial_step == tut_step_before and _guide_expects_rune(slot):
-		_advance_guide()
+		guide_idx += 1
+	if not free:
+		_set_busy(false)
 
 
 func _cast_furia_fx() -> void:
@@ -1984,9 +2012,9 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 		if wave != wave_before or tutorial_step != tut_step_before:
 			return
 		await _after_player_turn()
-		_set_busy(false)
 		if tutorial_active and tutorial_step == tut_step_before:
-			_advance_guide()
+			guide_idx += 1
+		_set_busy(false)
 		return
 
 	# Swapping a Dado del Destino with any neighbor clears all gems of that neighbor's kind.
@@ -2005,9 +2033,9 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 		if wave != wave_before or tutorial_step != tut_step_before:
 			return
 		await _after_player_turn()
-		_set_busy(false)
 		if tutorial_active and tutorial_step == tut_step_before:
-			_advance_guide()
+			guide_idx += 1
+		_set_busy(false)
 		return
 
 	var runs := _find_matches()
@@ -2028,9 +2056,9 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 	if wave != wave_before or tutorial_step != tut_step_before:
 		return
 	await _after_player_turn()
-	_set_busy(false)
 	if tutorial_active and tutorial_step == tut_step_before:
-		_advance_guide()
+		guide_idx += 1
+	_set_busy(false)
 
 
 func _swap_cell_data(a: Vector2i, b: Vector2i) -> void:
@@ -2243,9 +2271,9 @@ func _trigger_special(c: Vector2i) -> void:
 	if wave != wave_before or tutorial_step != tut_step_before:
 		return
 	await _after_player_turn()
-	_set_busy(false)
 	if tutorial_active and tutorial_step == tut_step_before:
-		_advance_guide()
+		guide_idx += 1
+	_set_busy(false)
 
 
 func _fire_combo(a: Vector2i, b: Vector2i) -> void:
@@ -2781,12 +2809,92 @@ func _place_bomb() -> void:
 	if candidates.is_empty():
 		return
 	var pick: Vector2i = candidates[rng.randi() % candidates.size()]
+	_place_bomb_at(pick, 3)
+
+
+func _place_bomb_at(pick: Vector2i, turns := 3) -> void:
+	if not gems.has(pick):
+		return
+	if bombs.has(pick):
+		_clear_cell_hazards(pick)
 	var p := _panel(hazards_layer, Vector2(board_ox, board_oy) + Vector2(pick) * cell_px + Vector2(4, 4), Vector2(cell_px - 8, cell_px - 8), Color(0.85, 0.22, 0.15, 0.38), Color(1.0, 0.55, 0.2, 0.95), 10, 3)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var lbl := _label(p, "B3", Vector2(20, 16), 24, Color(1, 0.92, 0.55), 5)
+	var lbl := _label(p, "B%d" % turns, Vector2(20, 16), 24, Color(1, 0.92, 0.55), 5)
 	lbl.add_theme_font_override("font", serif)
-	bombs[pick] = {"turns": 3, "node": p, "label": lbl}
+	bombs[pick] = {"turns": turns, "node": p, "label": lbl}
 	fx.burst(_cell_centre(pick), Color(1, 0.5, 0.2), 10, 180.0, 0.35)
+
+
+func _set_gem_kind(c: Vector2i, kind: String) -> void:
+	if not gems.has(c):
+		return
+	var g: Sprite2D = gems[c]
+	g.texture = gem_tex[kind]
+	g.set_meta("kind", kind)
+
+
+func _setup_tutorial_bomb() -> void:
+	# Deterministically prepare a 3-match defusal around (3,4) with a bomb on (2,4),
+	# ensuring zero pre-existing matches on the board before the player swaps (3,3) -> (3,4).
+	var target_k := "pocion"
+	var swap_k := "escudo"
+	var alt_a := "mana"
+	var alt_b := "oro"
+	var c_bomb := Vector2i(2, 4)
+	var c_mid := Vector2i(3, 4)
+	var c_right := Vector2i(4, 4)
+	var c_top := Vector2i(3, 3)
+	# Clear any hazards/specials on the 4 core cells so the swap is always valid.
+	for cc: Vector2i in [c_bomb, c_mid, c_right, c_top]:
+		_clear_cell_hazards(cc)
+		if specials.has(cc):
+			specials.erase(cc)
+		if special_badges.has(cc):
+			if is_instance_valid(special_badges[cc]):
+				special_badges[cc].queue_free()
+			special_badges.erase(cc)
+	_set_gem_kind(c_bomb, target_k)
+	_set_gem_kind(c_right, target_k)
+	_set_gem_kind(c_top, target_k)
+	_set_gem_kind(c_mid, swap_k)
+	# Ensure immediate neighbors don't accidentally form a 3-in-a-row with the prepared gems.
+	var guard_cells := {
+		Vector2i(1, 4): alt_a,
+		Vector2i(5, 4): alt_b,
+		Vector2i(2, 3): alt_b,
+		Vector2i(2, 5): alt_a,
+		Vector2i(4, 3): alt_a,
+		Vector2i(4, 5): alt_b,
+		Vector2i(3, 2): alt_b,
+		Vector2i(3, 5): alt_a,
+	}
+	for gc: Vector2i in guard_cells.keys():
+		if gems.has(gc):
+			var cur_k: String = gems[gc].get_meta("kind")
+			if cur_k == target_k or cur_k == swap_k:
+				_set_gem_kind(gc, guard_cells[gc])
+	# If any accidental match still exists elsewhere, resolve its middle gem safely.
+	for _it in 8:
+		var pre := _find_matches()
+		if pre.is_empty():
+			break
+		for r in pre:
+			var r_cells: Array = r["cells"]
+			for rc: Vector2i in r_cells:
+				if rc != c_bomb and rc != c_mid and rc != c_right and rc != c_top:
+					var rk: String = gems[rc].get_meta("kind")
+					var next_k := alt_a if rk != alt_a else alt_b
+					if next_k == target_k or next_k == swap_k:
+						next_k = "estrella"
+					_set_gem_kind(rc, next_k)
+					break
+	_place_bomb_at(c_bomb, 3)
+	for e in enemies:
+		if str(e.get_meta("enemy_id", "")) == "artificiero":
+			e.initiative = 0.0
+	sfx.play_enemy_taunt("artificiero")
+	bomb_guide_from = c_top
+	bomb_guide_to = c_mid
 
 
 func _tick_bombs() -> void:
@@ -3329,23 +3437,23 @@ func _build_title_overlay() -> void:
 	sub_t.size = Vector2(W - 112, 36)
 	sub_t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-	var btn_exp := _panel(title_overlay, Vector2(90, 500), Vector2(W - 180, 70), Color(0.16, 0.24, 0.18, 0.96), Color(0.54, 0.9, 0.58), 16, 3)
+	var btn_tut := _panel(title_overlay, Vector2(90, 500), Vector2(W - 180, 70), Color(0.24, 0.18, 0.1, 0.96), Color(0.95, 0.78, 0.34), 16, 3)
+	var ltut := _label(btn_tut, "Tutorial paso a paso", Vector2(0, 18), 24, Color(1, 0.94, 0.8), 5)
+	ltut.add_theme_font_override("font", serif)
+	ltut.size = Vector2(W - 180, 34)
+	ltut.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	var btn_exp := _panel(title_overlay, Vector2(90, 588), Vector2(W - 180, 70), Color(0.16, 0.24, 0.18, 0.96), Color(0.54, 0.9, 0.58), 16, 3)
 	var lexp := _label(btn_exp, "Expedición (Cap. 1)", Vector2(0, 18), 24, Color(1, 0.96, 0.88), 5)
 	lexp.add_theme_font_override("font", serif)
 	lexp.size = Vector2(W - 180, 34)
 	lexp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-	var btn_free := _panel(title_overlay, Vector2(90, 588), Vector2(W - 180, 70), Color(0.16, 0.14, 0.24, 0.96), Color(0.68, 0.8, 0.96), 16, 3)
+	var btn_free := _panel(title_overlay, Vector2(90, 676), Vector2(W - 180, 70), Color(0.16, 0.14, 0.24, 0.96), Color(0.68, 0.8, 0.96), 16, 3)
 	var lfree := _label(btn_free, "Combate libre", Vector2(0, 18), 24, Color(0.94, 0.96, 1.0), 5)
 	lfree.add_theme_font_override("font", serif)
 	lfree.size = Vector2(W - 180, 34)
 	lfree.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-
-	var btn_tut := _panel(title_overlay, Vector2(90, 676), Vector2(W - 180, 70), Color(0.24, 0.18, 0.1, 0.96), Color(0.95, 0.78, 0.34), 16, 3)
-	var ltut := _label(btn_tut, "Tutorial paso a paso", Vector2(0, 18), 24, Color(1, 0.94, 0.8), 5)
-	ltut.add_theme_font_override("font", serif)
-	ltut.size = Vector2(W - 180, 34)
-	ltut.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	var btn_copy := _panel(title_overlay, Vector2(140, H - 76), Vector2(W - 280, 48), Color(0.08, 0.06, 0.12, 0.85), Color(0.75, 0.64, 0.38, 0.85), 14, 2)
 	var lcopy := _label(btn_copy, "(C) GeeseBumps.com 2026", Vector2(0, 11), 19, Color(0.96, 0.88, 0.66), 3)
@@ -3390,6 +3498,82 @@ func _build_guide_overlay() -> void:
 	lskip.size = Vector2(176, 26)
 	lskip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
+	tut_card_dim = ColorRect.new()
+	tut_card_dim.size = Vector2(W, H)
+	tut_card_dim.color = Color(0.03, 0.02, 0.07, 0.72)
+	tut_card_dim.visible = false
+	overlay_layer.add_child(tut_card_dim)
+
+	tut_card_panel = _panel(overlay_layer, Vector2(44, 210), Vector2(W - 88, 560), Color(0.1, 0.08, 0.16, 0.97), Color(0.95, 0.78, 0.34), 20, 3)
+	tut_card_panel.visible = false
+	tut_card_title = _label(tut_card_panel, "", Vector2(24, 24), 28, Color(1, 0.9, 0.56), 5)
+	tut_card_title.add_theme_font_override("font", serif)
+	tut_card_title.size = Vector2(W - 136, 44)
+	tut_card_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	tut_card_body = _label(tut_card_panel, "", Vector2(28, 84), 19, Color(0.96, 0.94, 0.88), 3)
+	tut_card_body.size = Vector2(W - 144, 360)
+	tut_card_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tut_card_body.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+
+	tut_card_btn_ok = _panel(tut_card_panel, Vector2(64, 468), Vector2(W - 216, 60), Color(0.24, 0.18, 0.1, 0.98), Color(0.95, 0.78, 0.34), 14, 3)
+	tut_card_btn_ok_lbl = _label(tut_card_btn_ok, "Continuar", Vector2(0, 15), 22, Color(1, 0.95, 0.82), 4)
+	tut_card_btn_ok_lbl.add_theme_font_override("font", serif)
+	tut_card_btn_ok_lbl.size = Vector2(W - 216, 32)
+	tut_card_btn_ok_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	tut_card_btn_skip = _panel(tut_card_panel, Vector2(144, 538), Vector2(W - 376, 42), Color(0.14, 0.11, 0.2, 0.92), Color(0.75, 0.65, 0.48), 12, 2)
+	tut_card_btn_skip.visible = false
+	var ltskip := _label(tut_card_btn_skip, "Saltar tutorial", Vector2(0, 9), 17, Color(0.92, 0.88, 0.8), 3)
+	ltskip.size = Vector2(W - 376, 26)
+	ltskip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
+func _show_tut_card(title_txt: String, paragraphs: Array, is_intro := false) -> void:
+	var joined := ""
+	for pi in paragraphs.size():
+		if pi > 0:
+			joined += "\n\n"
+		joined += _format_guide_text(str(paragraphs[pi]))
+	tut_card_is_intro = is_intro
+	tut_card_title.text = _format_guide_text(title_txt)
+	tut_card_body.text = joined
+	tut_card_btn_ok_lbl.text = "Empezar tutorial" if is_intro else "Continuar"
+	tut_card_btn_skip.visible = is_intro
+	tut_card_panel.size.y = 602 if is_intro else 554
+	tut_card_dim.visible = true
+	tut_card_panel.visible = true
+
+
+func _hide_tut_card() -> void:
+	if tut_card_dim != null:
+		tut_card_dim.visible = false
+	if tut_card_panel != null:
+		tut_card_panel.visible = false
+	tut_card_is_intro = false
+
+
+func _start_tutorial_intro() -> void:
+	var intro_data := BoardShapes.tutorial_intro()
+	if intro_data.is_empty():
+		_start_tutorial_step(1)
+		return
+	_show_tut_card(str(intro_data.get("titulo", "Bienvenido a Rune & Roll")), intro_data.get("parrafos", []), true)
+
+
+func _on_tut_card_ok() -> void:
+	var was_intro := tut_card_is_intro
+	_hide_tut_card()
+	if was_intro:
+		_start_tutorial_step(1)
+	elif tutorial_active:
+		_advance_guide()
+
+
+func _on_tut_card_skip() -> void:
+	_hide_tut_card()
+	_skip_tutorial()
+
 
 func _start_tutorial_step(step_num: int) -> void:
 	var step_data := BoardShapes.tutorial_step(step_num)
@@ -3428,6 +3612,10 @@ func _start_tutorial_step(step_num: int) -> void:
 		pending_levelup = 0
 	guide_steps = step_data.get("guia", []).duplicate(true)
 	guide_idx = 0
+	bomb_guide_from = Vector2i(-1, -1)
+	bomb_guide_to = Vector2i(-1, -1)
+	tut_card_bomb_dropped = false
+	_hide_tut_card()
 	_apply_board_shape(str(step_data.get("forma", "mini5")), int(step_data.get("colores", 4)), step_data.get("preset", []))
 	_spawn_wave()
 	_refresh_header()
@@ -3465,6 +3653,12 @@ func _current_guide_targets() -> Array:
 	if not tutorial_active or guide_idx >= guide_steps.size():
 		return []
 	var st: Dictionary = guide_steps[guide_idx]
+	if bool(st.get("tarjeta", false)):
+		return ["card"]
+	if bool(st.get("desactivar_bomba", false)):
+		if bomb_guide_from.x >= 0 and bomb_guide_to.x >= 0 and active_cells.has(bomb_guide_from) and active_cells.has(bomb_guide_to):
+			return ["swap", bomb_guide_from, bomb_guide_to]
+		return []
 	if st.has("runa"):
 		return ["rune", int(st["runa"])]
 	if st.has("toca") or st.has("tocar"):
@@ -3594,6 +3788,18 @@ func _refresh_guide_overlay() -> void:
 		return
 
 	var st: Dictionary = guide_steps[guide_idx]
+	if bool(st.get("tarjeta", false)):
+		guide_hl_a.visible = false
+		guide_hl_b.visible = false
+		guide_arrow.visible = false
+		guide_arrow_head.visible = false
+		guide_pill_lbl.text = "Paso %d/%d: %s" % [tutorial_step, total_steps, str(st.get("titulo", step_data.get("titulo", "")))]
+		if bool(st.get("soltar_bomba", false)) and not tut_card_bomb_dropped:
+			tut_card_bomb_dropped = true
+			_setup_tutorial_bomb()
+		if tut_card_panel != null and not tut_card_panel.visible:
+			_show_tut_card(str(st.get("titulo", step_data.get("titulo", ""))), st.get("parrafos", []), false)
+		return
 	guide_pill_lbl.text = "Paso %d/%d: %s" % [tutorial_step, total_steps, _format_guide_text(str(st.get("texto", step_data.get("titulo", ""))))]
 	var tgt := _current_guide_targets()
 	var is_rune_tgt: bool = not tgt.is_empty() and str(tgt[0]) == "rune"

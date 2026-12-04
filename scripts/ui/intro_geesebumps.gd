@@ -1,11 +1,14 @@
 class_name IntroGeeseBumps
 extends CanvasLayer
 ## Reusable GeeseBumps splash sequence: Black -> White -> Logo -> White -> Black -> Game.
+## Any key press or click skips the splash cleanly without passing input through to the menu.
 
 signal finished
 
 var _bg: ColorRect
 var _logo: TextureRect
+var _tw: Tween
+var _done := false
 
 
 func _ready() -> void:
@@ -31,6 +34,31 @@ func _ready() -> void:
 	add_child(_logo)
 
 
+func _input(event: InputEvent) -> void:
+	if _done:
+		return
+	var is_skip := false
+	if event is InputEventKey and event.pressed and not event.echo:
+		is_skip = true
+	elif event is InputEventMouseButton and event.pressed:
+		is_skip = true
+	elif event is InputEventScreenTouch and event.pressed:
+		is_skip = true
+	if is_skip:
+		get_viewport().set_input_as_handled()
+		_finish()
+
+
+func _finish() -> void:
+	if _done:
+		return
+	_done = true
+	if _tw != null and _tw.is_valid():
+		_tw.kill()
+	finished.emit()
+	queue_free()
+
+
 func show_logo_static() -> void:
 	_bg.color = Color(1.0, 1.0, 1.0, 1.0)
 	_logo.modulate.a = 1.0
@@ -41,15 +69,12 @@ func play() -> void:
 	_bg.color = Color(0.0, 0.0, 0.0, 1.0)
 	_logo.modulate.a = 0.0
 	_logo.scale = Vector2(0.95, 0.95)
-	var tw := create_tween()
-	tw.tween_property(_bg, "color", Color(1.0, 1.0, 1.0, 1.0), 0.55).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(_logo, "modulate:a", 1.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(_logo, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_interval(1.20)
-	tw.tween_property(_logo, "modulate:a", 0.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.tween_property(_bg, "color", Color(0.0, 0.0, 0.0, 1.0), 0.50).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(_bg, "modulate:a", 0.0, 0.40).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_callback(func():
-		finished.emit()
-		queue_free()
-	)
+	_tw = create_tween()
+	_tw.tween_property(_bg, "color", Color(1.0, 1.0, 1.0, 1.0), 0.55).set_trans(Tween.TRANS_SINE)
+	_tw.tween_property(_logo, "modulate:a", 1.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_tw.parallel().tween_property(_logo, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_tw.tween_interval(1.20)
+	_tw.tween_property(_logo, "modulate:a", 0.0, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_tw.tween_property(_bg, "color", Color(0.0, 0.0, 0.0, 1.0), 0.50).set_trans(Tween.TRANS_SINE)
+	_tw.tween_property(_bg, "modulate:a", 0.0, 0.40).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_tw.tween_callback(_finish)

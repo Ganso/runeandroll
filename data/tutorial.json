@@ -1,5 +1,13 @@
 {
   "_doc": "Tutorial paso a paso de Rune & Roll (8 pasos progresivos de 5x5 a 8x8).",
+  "intro": {
+    "titulo": "Bienvenido a Rune & Roll",
+    "parrafos": [
+      "Este juego combina un tablero de gemas con reglas de rol de tablero.",
+      "Los dados que verás en pantalla mostrarán cada paso del combate: Si aciertas un golpe, cuánto daño haces o si logras esquivar un ataque.",
+      "Si no sabes qué significan expresiones como 1d6, CA o ventaja, o simplemente prefieres ignorar los números, no pasa nada: Puedes jugar y disfrutar del combate con total normalidad alineando gemas."
+    ]
+  },
   "lista": [
     {
       "n": 1,
@@ -7,7 +15,7 @@
       "forma": "mini5",
       "colores": 4,
       "enemigos": ["goblin"],
-      "hp_enemigo": 10,
+      "hp_enemigo": 12,
       "espera": "match3",
       "preset": [
         "........",
@@ -23,10 +31,19 @@
         {
           "de": [3, 3],
           "a": [3, 4],
-          "texto": "Solo las Espadas (rojas) atacan. Desliza esta Espada para lanzar el dado d20: d20 + ataque vs CA del enemigo decide si aciertas."
+          "texto": "Solo las Espadas (rojas) hacen daño. Desliza esta Espada hacia abajo para alinear 3 y lanzar tu primer ataque."
+        },
+        {
+          "tarjeta": true,
+          "titulo": "Los dados y la jugada",
+          "parrafos": [
+            "El dado de 20 caras (d20) dirá si aciertas: Un 20 es un crítico (acierta siempre y dobla el daño), un 1 es una pifia (fallo automático) y, en los valores intermedios, se suma tu bono de ataque al resultado del dado; si iguala o supera la Clase de Armadura (CA) del enemigo, el golpe entra.",
+            "Pulsando en el registro de la barra inferior te aparecerán todos los detalles de cada tirada.",
+            "Mientras se resuelve una jugada, el tablero se oscurece: Hay que esperar a que terminen todos los ataques y caigan las gemas hasta que no queden grupos de 3 en pantalla."
+          ]
         }
       ],
-      "texto_libre": "El d20 muestra si aciertas (d20+ataque vs CA; 20 = crítico, 1 = pifia; pulsa el registro abajo). El tablero se oscurece hasta resolver todos los grupos de 3. ¡Alinea Espadas!"
+      "texto_libre": "Sigue alineando Espadas (rojas) para derrotar al goblin."
     },
     {
       "n": 2,
@@ -34,7 +51,7 @@
       "forma": "mini5",
       "colores": 4,
       "enemigos": ["goblin"],
-      "hp_enemigo": 12,
+      "hp_enemigo": 14,
       "espera": "cascada",
       "preset": [
         "........",
@@ -50,10 +67,19 @@
         {
           "de": [4, 4],
           "a": [4, 5],
-          "texto": "Los Escudos te defienden. Alinea 3 para crear una cascada de Espadas y activar ¡Impulso! (tiras 2d20 y te quedas el mayor)."
+          "texto": "Los Escudos (azules) te defienden. Alinea estos 3 Escudos para provocar una cascada con las Espadas de arriba."
+        },
+        {
+          "tarjeta": true,
+          "titulo": "¡Impulso por cascada!",
+          "parrafos": [
+            "Cuando al caer las gemas se forman nuevos grupos de 3 automáticamente, se produce una cascada y ganas ¡Impulso!",
+            "Con Impulso atacas con ventaja: Lanzas dos dados de 20 caras y te quedas con el resultado más alto. Además, las curaciones con Pociones también recuperan más vida.",
+            "Por eso el tablero sigue oscurecido hasta que no queda ningún grupo de 3 por resolver."
+          ]
         }
       ],
-      "texto_libre": "¡Impulso! Las cascadas dan ventaja (2d20, eliges el mayor) y mejoran curas. Usa Espadas para vencer al goblin."
+      "texto_libre": "Aprovecha las cascadas y alinea Espadas para derrotar al goblin."
     },
     {
       "n": 3,
@@ -61,7 +87,7 @@
       "forma": "mini6x5",
       "colores": 5,
       "enemigos": ["goblin"],
-      "hp_enemigo": 22,
+      "hp_enemigo": 24,
       "espera": "filo",
       "preset": [
         "........",
@@ -81,10 +107,10 @@
         },
         {
           "toca": "nuevo",
-          "texto": "Pulsa el Filo brillante (<>) para barrer toda la fila con crítico automático."
+          "texto": "Pulsa el Filo brillante (<>) para barrer toda la fila con un golpe crítico automático."
         }
       ],
-      "texto_libre": "¡Bien hecho! Sigue alineando Espadas (rojas) para derrotar al goblin."
+      "texto_libre": "¡Bien hecho! Sigue alineando Espadas para derrotar al goblin."
     },
     {
       "n": 4,
@@ -92,7 +118,7 @@
       "forma": "mini6",
       "colores": 5,
       "enemigos": ["goblin", "arana"],
-      "hp_enemigo": 16,
+      "hp_enemigo": 18,
       "espera": "estallido",
       "preset": [
         "........",
@@ -112,18 +138,26 @@
         },
         {
           "toca": "nuevo",
-          "texto": "Pulsa el Estallido (*) para detonar 3×3 gemas y limpiar telarañas."
+          "texto": "Pulsa el Estallido (*) para detonar un área de 3×3 gemas y limpiar telarañas."
+        },
+        {
+          "tarjeta": true,
+          "titulo": "Elegir objetivo",
+          "parrafos": [
+            "Cuando hay varios enemigos en pantalla, puedes pulsar directamente sobre cualquiera de ellos en la parte inferior para marcarlo como tu objetivo.",
+            "Elegir bien a quién atacar es muy útil: Conviene derrotar primero a los enemigos más molestos, como la Araña, antes de que llenen el tablero de telarañas."
+          ]
         }
       ],
-      "texto_libre": "Pulsa sobre cualquier enemigo abajo para elegir objetivo: conviene derrotar antes a la Araña para evitar sus telarañas."
+      "texto_libre": "Pulsa sobre el enemigo que quieras priorizar y alinea Espadas para vencer."
     },
     {
       "n": 5,
-      "titulo": "Paso 5: Línea de 5 (Dado del Destino)",
+      "titulo": "Paso 5: Dado del Destino y Bombas",
       "forma": "mini7",
       "colores": 6,
       "enemigos": ["goblin", "artificiero"],
-      "hp_enemigo": 18,
+      "hp_enemigo": 20,
       "espera": "destino",
       "preset": [
         "........",
@@ -144,10 +178,23 @@
         {
           "de": "nuevo",
           "a": "abajo",
-          "texto": "Desliza el Dado del Destino hacia la gema de abajo para despejar todo su color."
+          "texto": "Desliza el Dado del Destino hacia la gema de abajo para despejar todas las gemas de ese color."
+        },
+        {
+          "tarjeta": true,
+          "soltar_bomba": true,
+          "titulo": "¡Bomba del Artificiero!",
+          "parrafos": [
+            "¡Cuidado! El Artificiero acaba de soltar una bomba sobre una gema del tablero.",
+            "El número sobre la bomba indica cuántos turnos faltan para que explote y te haga daño. Para desactivarla, solo tienes que incluir esa gema en un grupo de 3 antes de que el contador llegue a 0."
+          ]
+        },
+        {
+          "desactivar_bomba": true,
+          "texto": "Desliza esta gema para formar un grupo de 3 con la bomba y desactivarla."
         }
       ],
-      "texto_libre": "Pulsa al Artificiero abajo para cambiar de objetivo y acabar con él antes de que plante bombas. ¡Alinea Espadas!"
+      "texto_libre": "¡Bomba desactivada! Selecciona al Artificiero abajo si quieres acabar con él antes de que suelte más."
     },
     {
       "n": 6,
@@ -155,7 +202,7 @@
       "forma": "mini6",
       "colores": 5,
       "enemigos": ["goblin", "arana"],
-      "hp_enemigo": 16,
+      "hp_enemigo": 18,
       "mana_inicial": 2,
       "espera": "match3",
       "preset": [
@@ -172,14 +219,23 @@
         {
           "de": [3, 3],
           "a": [3, 4],
-          "texto": "Alinea 3 gemas de Maná (moradas) para cargar las runas de {heroe}. Cada héroe tiene sus propias runas."
+          "texto": "Alinea 3 gemas de Maná (moradas) para cargar las runas de {heroe}."
+        },
+        {
+          "tarjeta": true,
+          "titulo": "Runas de {heroe}",
+          "parrafos": [
+            "Las gemas de Maná cargan las runas de la franja inferior. Cada héroe del juego tiene sus propias runas únicas.",
+            "Las runas de {heroe} son:\n• {runa1}\n• {runa2}",
+            "En cualquier combate puedes mantener pulsada una runa (o cualquier gema o enemigo) para consultar su ayuda."
+          ]
         },
         {
           "runa": 0,
-          "texto": "Pulsa tu 1.ª runa: {runa1}. (Tu 2.ª runa es {runa2}.)"
+          "texto": "Pulsa tu 1.ª runa iluminada abajo para activarla."
         }
       ],
-      "texto_libre": "Cada héroe tiene runas únicas (mantén pulsada una runa para verla). ¡Usa Espadas para vencer!"
+      "texto_libre": "Combina tus runas con Espadas para derrotar a ambos enemigos."
     },
     {
       "n": 7,
@@ -187,7 +243,7 @@
       "forma": "mini6",
       "colores": 6,
       "enemigos": ["goblin"],
-      "hp_enemigo": 14,
+      "hp_enemigo": 16,
       "xp_inicial": 90,
       "permite_nivel": true,
       "espera": "match3",
@@ -205,22 +261,39 @@
         {
           "de": [3, 3],
           "a": [3, 4],
-          "texto": "Alinea 3 Estrellas para ganar PX y subir a nivel 2: elegirás una mejora permanente (Temple o Fuerza)."
+          "texto": "Alinea 3 Estrellas para ganar experiencia (PX) y subir a nivel 2."
+        },
+        {
+          "tarjeta": true,
+          "titulo": "Experiencia y Subida de nivel",
+          "parrafos": [
+            "Las Estrellas te otorgan puntos de experiencia (PX). Cuando llenas la barra, tu héroe sube de nivel.",
+            "Al subir de nivel podrás elegir una mejora permanente para el resto de la expedición, como más vida y armadura (Temple) o más ataque y daño (Fuerza)."
+          ]
         }
       ],
-      "texto_libre": "¡Subiste de nivel! Usa tus nuevas estadísticas y Espadas (rojas) para derrotar al goblin."
+      "texto_libre": "¡Ya eres nivel 2! Usa tus nuevas mejoras y alinea Espadas para derrotar al goblin."
     },
     {
       "n": 8,
-      "titulo": "Paso 8: Jefe Rasca (Tablero con esquinas)",
+      "titulo": "Paso 8: Jefe Rasca",
       "forma": "esquinas",
       "colores": 6,
       "enemigos": ["rasca"],
-      "hp_enemigo": 22,
+      "hp_enemigo": 36,
       "permite_nivel": true,
       "preset": [],
-      "guia": [],
-      "texto_libre": "¡Jefe Rasca! Combina Espadas, Impulso, potenciadores y tus runas para vencer y terminar el tutorial."
+      "guia": [
+        {
+          "tarjeta": true,
+          "titulo": "¡Jefe Rasca!",
+          "parrafos": [
+            "Último reto del tutorial: El Jefe Rasca te espera en un tablero con esquinas recortadas.",
+            "Pon en práctica todo lo aprendido: Espadas para atacar, cascadas con Impulso, potenciadores y las runas de {heroe}."
+          ]
+        }
+      ],
+      "texto_libre": "¡Derrota al Jefe Rasca para completar el tutorial!"
     }
   ]
 }
