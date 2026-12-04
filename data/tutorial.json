@@ -23,10 +23,10 @@
         {
           "de": [3, 3],
           "a": [3, 4],
-          "texto": "Solo las Espadas (rojas) atacan. Desliza esta Espada para alinear 3 y lanzar tu dado d20."
+          "texto": "Solo las Espadas (rojas) atacan. Desliza esta Espada para lanzar el dado d20: d20 + ataque vs CA del enemigo decide si aciertas."
         }
       ],
-      "texto_libre": "Al jugar, el tablero se oscurece hasta que no queden grupos de 3. Sigue alineando Espadas (rojas) para derrotar al goblin."
+      "texto_libre": "El d20 muestra si aciertas (d20+ataque vs CA; 20 = crítico, 1 = pifia; pulsa el registro abajo). El tablero se oscurece hasta resolver todos los grupos de 3. ¡Alinea Espadas!"
     },
     {
       "n": 2,
