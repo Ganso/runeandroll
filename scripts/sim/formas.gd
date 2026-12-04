@@ -98,6 +98,60 @@ static func pick_wave_shape(wave: int, prev_shape: String = "") -> String:
 	return chosen
 
 
+static func _find_grid_runs(grid: Dictionary) -> Array:
+	var runs := []
+	for r in 8:
+		var c := 0
+		while c < 8:
+			if not grid.has(Vector2i(c, r)):
+				c += 1
+				continue
+			var k: String = grid[Vector2i(c, r)]
+			var end := c + 1
+			while end < 8 and grid.has(Vector2i(end, r)) and grid[Vector2i(end, r)] == k:
+				end += 1
+			if end - c >= 3:
+				var cells: Array[Vector2i] = []
+				for x in range(c, end):
+					cells.append(Vector2i(x, r))
+				runs.append({"kind": k, "cells": cells, "dir": "h"})
+			c = end
+	for c in 8:
+		var r := 0
+		while r < 8:
+			if not grid.has(Vector2i(c, r)):
+				r += 1
+				continue
+			var k: String = grid[Vector2i(c, r)]
+			var end := r + 1
+			while end < 8 and grid.has(Vector2i(c, end)) and grid[Vector2i(c, end)] == k:
+				end += 1
+			if end - r >= 3:
+				var cells: Array[Vector2i] = []
+				for y in range(r, end):
+					cells.append(Vector2i(c, y))
+				runs.append({"kind": k, "cells": cells, "dir": "v"})
+			r = end
+	return runs
+
+
+static func _collapse_grid(grid: Dictionary, active: Dictionary) -> Dictionary:
+	var out := {}
+	for x in 8:
+		var active_ys: Array[int] = []
+		for y in range(7, -1, -1):
+			if active.has(Vector2i(x, y)):
+				active_ys.append(y)
+		var write_idx := 0
+		for y in active_ys:
+			var src := Vector2i(x, y)
+			if grid.has(src):
+				var dst := Vector2i(x, active_ys[write_idx])
+				out[dst] = grid[src]
+				write_idx += 1
+	return out
+
+
 static func validate_all() -> Array[String]:
 	var errs: Array[String] = []
 	for name in shapes().keys():
@@ -105,9 +159,12 @@ static func validate_all() -> Array[String]:
 		if cells.size() < 25:
 			errs.append("Forma %s tiene menos de 25 casillas (%d)" % [name, cells.size()])
 	var steps := tutorial_steps()
-	if steps.size() != 5:
-		errs.append("Tutorial debe tener 5 pasos (tiene %d)" % steps.size())
-	for st in steps:
+	if steps.size() != 6:
+		errs.append("Tutorial debe tener 6 pasos (tiene %d)" % steps.size())
+	for i in steps.size():
+		var st: Dictionary = steps[i]
+		if int(st.get("n", 0)) != i + 1:
+			errs.append("Paso %d tiene n=%s (esperado %d)" % [i + 1, str(st.get("n")), i + 1])
 		var shape_name := str(st.get("forma", ""))
 		if not shapes().has(shape_name):
 			errs.append("Paso %s usa forma inexistente: %s" % [str(st.get("n")), shape_name])
@@ -126,7 +183,7 @@ static func validate_all() -> Array[String]:
 			errs.append("Paso %s: casillas guía fuera de la forma %s" % [str(st.get("n")), shape_name])
 		if absi(p_de.x - p_a.x) + absi(p_de.y - p_a.y) != 1:
 			errs.append("Paso %s: de->a no son adyacentes" % str(st.get("n")))
-		# Verify preset letters fit active cells and swapping p_de <-> p_a produces a 3+ match.
+		# Verify preset letters fit active cells and have zero initial matches.
 		var grid := {}
 		for y in mini(8, preset.size()):
 			var row := str(preset[y])
@@ -136,23 +193,69 @@ static func validate_all() -> Array[String]:
 					if not cells.has(Vector2i(x, y)):
 						errs.append("Paso %s: preset (%d,%d) fuera de forma" % [str(st.get("n")), x, y])
 					grid[Vector2i(x, y)] = ch
+		if not _find_grid_runs(grid).is_empty():
+			errs.append("Paso %s: el preset ya tiene grupos de 3+ antes de mover" % str(st.get("n")))
+			continue
 		var va: String = grid.get(p_de, "")
 		var vb: String = grid.get(p_a, "")
 		grid[p_de] = vb
 		grid[p_a] = va
-		var has_match := false
-		for dir: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
-			var run := 1
-			var cur: Vector2i = p_a + dir
-			while grid.get(cur, "") == va and va != "":
-				run += 1
-				cur += dir
-			cur = p_a - dir
-			while grid.get(cur, "") == va and va != "":
-				run += 1
-				cur -= dir
-			if run >= 3:
-				has_match = true
-		if not has_match:
+		var runs := _find_grid_runs(grid)
+		if runs.is_empty():
 			errs.append("Paso %s: el movimiento guiado no forma línea de 3+" % str(st.get("n")))
+			continue
+		var expected := str(st.get("espera", ""))
+		if expected == "":
+			continue
+		var cleared := {}
+		var h_cells := {}
+		var v_cells := {}
+		var spawn_cell := Vector2i(-1, -1)
+		var max_len := 0
+		for r in runs:
+			var r_cells: Array = r["cells"]
+			max_len = maxi(max_len, r_cells.size())
+			for c in r_cells:
+				cleared[c] = r["kind"]
+				if r["dir"] == "h":
+					h_cells[c] = r["kind"]
+				else:
+					v_cells[c] = r["kind"]
+		var has_lt := false
+		for c in h_cells:
+			if v_cells.has(c) and h_cells[c] == v_cells[c]:
+				has_lt = true
+				spawn_cell = c
+				break
+		if expected == "match3":
+			if max_len != 3 or has_lt:
+				errs.append("Paso %s: se esperaba match3 simple" % str(st.get("n")))
+		elif expected == "cascada":
+			var after_clear := grid.duplicate()
+			for c in cleared.keys():
+				after_clear.erase(c)
+			var dropped := _collapse_grid(after_clear, cells)
+			if _find_grid_runs(dropped).is_empty():
+				errs.append("Paso %s: se esperaba cascada tras el primer grupo pero no hay segundo grupo" % str(st.get("n")))
+		elif expected in ["filo", "estallido", "destino"]:
+			if expected == "filo" and (max_len != 4 or has_lt):
+				errs.append("Paso %s: se esperaba línea de 4 para Filo" % str(st.get("n")))
+			elif expected == "estallido" and not has_lt:
+				errs.append("Paso %s: se esperaba intersección en L/T para Estallido" % str(st.get("n")))
+			elif expected == "destino" and max_len < 5:
+				errs.append("Paso %s: se esperaba línea de 5+ para Dado del Destino" % str(st.get("n")))
+			if spawn_cell.x < 0:
+				for r in runs:
+					var r_cells: Array = r["cells"]
+					if (expected == "destino" and r_cells.size() >= 5) or (expected == "filo" and r_cells.size() == 4):
+						spawn_cell = p_a if r_cells.has(p_a) else r_cells[2 if expected == "destino" else 1]
+						break
+			var after_clear := grid.duplicate()
+			for c in cleared.keys():
+				if c != spawn_cell:
+					after_clear.erase(c)
+			var dropped := _collapse_grid(after_clear, cells)
+			for r in _find_grid_runs(dropped):
+				if r["cells"].has(spawn_cell):
+					errs.append("Paso %s: cascada accidental consume el potenciador recién creado" % str(st.get("n")))
 	return errs

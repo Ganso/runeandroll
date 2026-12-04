@@ -5,7 +5,7 @@ extends Node2D
 ##
 ##   godot --path . -- [--heroe=ulf|hildur|theobald|elowen] [--enemigos=1..4] [--oleada=N]
 ##                     [--captura=<png> --segundos=<s>] [--semilla=<n>] [--selector=1] [--subida=1] [--ayuda=1]
-##                     [--tutorial=1..5] [--forma=<nombre>]
+##                     [--tutorial=1..6] [--forma=<nombre>]
 
 const W := 720.0
 const SHINE := preload("res://shaders/brillo_gema.gdshader")
@@ -278,7 +278,7 @@ func _ready() -> void:
 		elif a.begins_with("--portada="):
 			force_title = a.get_slice("=", 1) == "1"
 		elif a.begins_with("--tutorial="):
-			force_tutorial = clampi(int(a.get_slice("=", 1)), 1, 5)
+			force_tutorial = clampi(int(a.get_slice("=", 1)), 1, BoardShapes.tutorial_steps().size())
 		elif a.begins_with("--forma="):
 			force_forma = a.get_slice("=", 1)
 
@@ -736,6 +736,7 @@ func _apply_board_shape(shape_name: String, colors_count: int = 6, preset: Array
 			cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			board_cells_node.add_child(cell)
 
+	# Pass 1: place explicit preset cells so random fills can avoid matching them.
 	for r in 8:
 		for c in 8:
 			var p := Vector2i(c, r)
@@ -746,15 +747,27 @@ func _apply_board_shape(shape_name: String, colors_count: int = 6, preset: Array
 				var row_str := str(preset[r])
 				if c < row_str.length():
 					kind = BoardShapes.letter_to_kind(row_str[c])
-			if kind == "":
+			if kind != "":
+				_new_gem(p, kind, false)
+
+	# Pass 2: fill remaining active cells without creating 3-in-a-row with neighbors.
+	for r in 8:
+		for c in 8:
+			var p := Vector2i(c, r)
+			if not active_cells.has(p) or gems.has(p):
+				continue
+			var kind := _random_kind()
+			var guard_loops := 0
+			while guard_loops < 24 and (
+				(gems.has(Vector2i(c - 1, r)) and gems.has(Vector2i(c - 2, r)) and gems[Vector2i(c - 1, r)].get_meta("kind") == kind and gems[Vector2i(c - 2, r)].get_meta("kind") == kind)
+				or (gems.has(Vector2i(c + 1, r)) and gems.has(Vector2i(c + 2, r)) and gems[Vector2i(c + 1, r)].get_meta("kind") == kind and gems[Vector2i(c + 2, r)].get_meta("kind") == kind)
+				or (gems.has(Vector2i(c - 1, r)) and gems.has(Vector2i(c + 1, r)) and gems[Vector2i(c - 1, r)].get_meta("kind") == kind and gems[Vector2i(c + 1, r)].get_meta("kind") == kind)
+				or (gems.has(Vector2i(c, r - 1)) and gems.has(Vector2i(c, r - 2)) and gems[Vector2i(c, r - 1)].get_meta("kind") == kind and gems[Vector2i(c, r - 2)].get_meta("kind") == kind)
+				or (gems.has(Vector2i(c, r + 1)) and gems.has(Vector2i(c, r + 2)) and gems[Vector2i(c, r + 1)].get_meta("kind") == kind and gems[Vector2i(c, r + 2)].get_meta("kind") == kind)
+				or (gems.has(Vector2i(c, r - 1)) and gems.has(Vector2i(c, r + 1)) and gems[Vector2i(c, r - 1)].get_meta("kind") == kind and gems[Vector2i(c, r + 1)].get_meta("kind") == kind)
+			):
 				kind = _random_kind()
-				var guard_loops := 0
-				while guard_loops < 24 and (
-					(gems.has(Vector2i(c - 1, r)) and gems.has(Vector2i(c - 2, r)) and gems[Vector2i(c - 1, r)].get_meta("kind") == kind and gems[Vector2i(c - 2, r)].get_meta("kind") == kind)
-					or (gems.has(Vector2i(c, r - 1)) and gems.has(Vector2i(c, r - 2)) and gems[Vector2i(c, r - 1)].get_meta("kind") == kind and gems[Vector2i(c, r - 2)].get_meta("kind") == kind)
-				):
-					kind = _random_kind()
-					guard_loops += 1
+				guard_loops += 1
 			_new_gem(p, kind, false)
 
 
@@ -766,6 +779,7 @@ func _set_busy(state: bool, reason := "Resolviendo jugada...") -> void:
 			board_lock_label.text = "¡Victoria!"
 		else:
 			board_lock_label.text = reason
+	_refresh_guide_overlay()
 
 
 func _random_kind() -> String:
@@ -1580,11 +1594,14 @@ func _handle_tap(pos: Vector2) -> void:
 			fx.shake(gems[c], 3.0, 0.15)
 			return
 		if specials.has(c) and selected.x < 0:
-			if not _guide_allows_special_tap(c):
+			var tgt := _current_guide_targets()
+			var is_guide_swap := tgt.size() >= 3 and tgt[0] == "swap" and (c == tgt[1] or c == tgt[2])
+			if not is_guide_swap:
+				if not _guide_allows_special_tap(c):
+					return
+				_set_selected(Vector2i(-1, -1))
+				_trigger_special(c)
 				return
-			_set_selected(Vector2i(-1, -1))
-			_trigger_special(c)
-			return
 		if selected.x >= 0:
 			if abs(c.x - selected.x) + abs(c.y - selected.y) == 1:
 				var from := selected
@@ -1929,6 +1946,7 @@ func _shuffle_board() -> void:
 
 
 func _try_swap(a: Vector2i, b: Vector2i) -> void:
+	var tut_step_before := tutorial_step
 	_set_busy(true, "Resolviendo jugada…")
 	sfx.play_swap()
 	var ga: Sprite2D = gems[a]
@@ -1946,12 +1964,13 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 		ga.remove_meta("busy")
 		gb.remove_meta("busy")
 		await _fire_combo(a, b)
-		_advance_guide()
 		var post_runs := _find_matches()
 		if not post_runs.is_empty():
 			await _resolve_runs(post_runs, Vector2i(-1, -1))
 		await _after_player_turn()
 		_set_busy(false)
+		if tutorial_active and tutorial_step == tut_step_before:
+			_advance_guide()
 		return
 
 	# Swapping a Dado del Destino with any neighbor clears all gems of that neighbor's kind.
@@ -1962,12 +1981,13 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 		ga.remove_meta("busy")
 		gb.remove_meta("busy")
 		await _fire_destino(dcell, target_kind)
-		_advance_guide()
 		var post_runs := _find_matches()
 		if not post_runs.is_empty():
 			await _resolve_runs(post_runs, Vector2i(-1, -1))
 		await _after_player_turn()
 		_set_busy(false)
+		if tutorial_active and tutorial_step == tut_step_before:
+			_advance_guide()
 		return
 
 	var runs := _find_matches()
@@ -1984,10 +2004,11 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 		return
 	ga.remove_meta("busy")
 	gb.remove_meta("busy")
-	_advance_guide()
 	await _resolve_runs(runs, b)
 	await _after_player_turn()
 	_set_busy(false)
+	if tutorial_active and tutorial_step == tut_step_before:
+		_advance_guide()
 
 
 func _swap_cell_data(a: Vector2i, b: Vector2i) -> void:
@@ -2164,6 +2185,8 @@ func _collapse_and_refill() -> void:
 					if specials.has(src):
 						specials[dst] = specials[src]
 						specials.erase(src)
+						if last_special_cell == src:
+							last_special_cell = dst
 					if special_badges.has(src):
 						special_badges[dst] = special_badges[src]
 						special_badges.erase(src)
@@ -2180,14 +2203,16 @@ func _collapse_and_refill() -> void:
 
 
 func _trigger_special(c: Vector2i) -> void:
+	var tut_step_before := tutorial_step
 	_set_busy(true, "Activando potenciador…")
-	_advance_guide()
 	await _fire_special_cell(c)
 	var runs := _find_matches()
 	if not runs.is_empty():
 		await _resolve_runs(runs, Vector2i(-1, -1))
 	await _after_player_turn()
 	_set_busy(false)
+	if tutorial_active and tutorial_step == tut_step_before:
+		_advance_guide()
 
 
 func _fire_combo(a: Vector2i, b: Vector2i) -> void:
@@ -2510,7 +2535,7 @@ func _victory() -> void:
 	fx.confetti(Rect2(0, ARENA_Y - 40, W, H - ARENA_Y), 90, COLOURS.values())
 	await get_tree().create_timer(2.8).timeout
 	if tutorial_active:
-		if tutorial_step < 5:
+		if tutorial_step < BoardShapes.tutorial_steps().size():
 			var next_step := tutorial_step + 1
 			hero.play("reposo")
 			celebrating = false
@@ -3308,10 +3333,10 @@ func _build_guide_overlay() -> void:
 	guide_arrow_head.color = Color(1, 0.88, 0.32, 0.98)
 	guide_overlay.add_child(guide_arrow_head)
 
-	guide_pill = _panel(guide_overlay, Vector2(44, BOARD_Y - 12), Vector2(W - 88, 56), Color(0.09, 0.07, 0.14, 0.94), Color(0.95, 0.78, 0.34), 14, 2)
+	guide_pill = _panel(guide_overlay, Vector2(44, BOARD_Y - 12), Vector2(W - 88, 64), Color(0.09, 0.07, 0.14, 0.94), Color(0.95, 0.78, 0.34), 14, 2)
 	guide_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	guide_pill_lbl = _label(guide_pill, "", Vector2(14, 8), 18, Color(1, 0.95, 0.84), 3)
-	guide_pill_lbl.size = Vector2(W - 116, 40)
+	guide_pill_lbl = _label(guide_pill, "", Vector2(12, 4), 16, Color(1, 0.95, 0.84), 3)
+	guide_pill_lbl.size = Vector2(W - 112, 56)
 	guide_pill_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	guide_pill_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	guide_pill_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -3347,7 +3372,7 @@ func _start_tutorial_step(step_num: int) -> void:
 	_apply_board_shape(str(step_data.get("forma", "mini5")), int(step_data.get("colores", 4)), step_data.get("preset", []))
 	_spawn_wave()
 	_refresh_header()
-	_record_roll("Tutorial %d/5: %s" % [step_num, str(step_data.get("titulo", ""))])
+	_record_roll("Tutorial %d/%d: %s" % [step_num, BoardShapes.tutorial_steps().size(), str(step_data.get("titulo", ""))])
 	_refresh_guide_overlay()
 
 
@@ -3442,17 +3467,35 @@ func _refresh_guide_overlay() -> void:
 		guide_overlay.visible = false
 		return
 	var step_data := BoardShapes.tutorial_step(tutorial_step)
+	var total_steps := BoardShapes.tutorial_steps().size()
 	guide_overlay.visible = true
+	if busy or celebrating:
+		guide_hl_a.visible = false
+		guide_hl_b.visible = false
+		guide_arrow.visible = false
+		guide_arrow_head.visible = false
+		if celebrating:
+			guide_pill_lbl.text = "¡Paso %d/%d completado!" % [tutorial_step, total_steps]
+		elif tutorial_step <= 2:
+			guide_pill_lbl.text = "Resolviendo jugada… El tablero se oscurece hasta que no queden grupos de 3."
+		else:
+			guide_pill_lbl.text = "Resolviendo jugada… Espera a que terminen todas las cascadas."
+		return
+	while guide_idx < guide_steps.size() and _current_guide_targets().is_empty():
+		guide_idx += 1
 	if guide_idx >= guide_steps.size():
 		guide_hl_a.visible = false
 		guide_hl_b.visible = false
 		guide_arrow.visible = false
 		guide_arrow_head.visible = false
-		guide_pill_lbl.text = "Paso %d/5: %s. ¡Derrota al enemigo para continuar!" % [tutorial_step, str(step_data.get("titulo", ""))]
+		var free_txt := str(step_data.get("texto_libre", ""))
+		if free_txt == "":
+			free_txt = "%s. ¡Derrota al enemigo para continuar!" % str(step_data.get("titulo", ""))
+		guide_pill_lbl.text = "Paso %d/%d: %s" % [tutorial_step, total_steps, free_txt]
 		return
 
 	var st: Dictionary = guide_steps[guide_idx]
-	guide_pill_lbl.text = "Paso %d/5: %s" % [tutorial_step, str(st.get("texto", step_data.get("titulo", "")))]
+	guide_pill_lbl.text = "Paso %d/%d: %s" % [tutorial_step, total_steps, str(st.get("texto", step_data.get("titulo", "")))]
 	var tgt := _current_guide_targets()
 	var keep := {}
 	if tgt.size() >= 2:
@@ -3460,17 +3503,18 @@ func _refresh_guide_overlay() -> void:
 	if tgt.size() >= 3:
 		keep[tgt[2]] = true
 
-	for c in active_cells.keys():
-		if keep.has(c):
-			continue
-		var dim := ColorRect.new()
-		dim.position = Vector2(board_ox + c.x * cell_px, board_oy + c.y * cell_px)
-		dim.size = Vector2(cell_px, cell_px)
-		dim.color = Color(0.03, 0.02, 0.07, 0.56)
-		dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		guide_overlay.add_child(dim)
-		guide_overlay.move_child(dim, 0)
-		guide_dim_rects.append(dim)
+	if not tgt.is_empty():
+		for c in active_cells.keys():
+			if keep.has(c):
+				continue
+			var dim := ColorRect.new()
+			dim.position = Vector2(board_ox + c.x * cell_px, board_oy + c.y * cell_px)
+			dim.size = Vector2(cell_px, cell_px)
+			dim.color = Color(0.03, 0.02, 0.07, 0.56)
+			dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			guide_overlay.add_child(dim)
+			guide_overlay.move_child(dim, 0)
+			guide_dim_rects.append(dim)
 
 	if tgt.size() >= 2:
 		var ca: Vector2i = tgt[1]

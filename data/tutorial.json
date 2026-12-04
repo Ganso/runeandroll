@@ -1,5 +1,5 @@
 {
-  "_doc": "Tutorial paso a paso de Rune & Roll (5 pasos progresivos de 5x5 a 8x8).",
+  "_doc": "Tutorial paso a paso de Rune & Roll (6 pasos progresivos de 5x5 a 8x8).",
   "lista": [
     {
       "n": 1,
@@ -8,14 +8,15 @@
       "colores": 4,
       "enemigos": ["goblin"],
       "hp_enemigo": 10,
+      "espera": "match3",
       "preset": [
         "........",
         "........",
-        "...c....",
-        "...a....",
-        ".cabac..",
-        "...c....",
-        "...b....",
+        ".bcdcb..",
+        ".cdadc..",
+        ".babab..",
+        ".dcdcd..",
+        ".cbdbc..",
         "........"
       ],
       "guia": [
@@ -24,22 +25,51 @@
           "a": [3, 4],
           "texto": "Desliza la Espada hacia abajo para alinear 3 y lanzar tu dado de 20 caras."
         }
-      ]
+      ],
+      "texto_libre": "Al jugar, el tablero se oscurece mientras se resuelve todo hasta que no queden grupos de 3. ¡Derrota al goblin!"
     },
     {
       "n": 2,
-      "titulo": "Paso 2: Línea de 4 (Filo)",
+      "titulo": "Paso 2: Cascadas e Impulso",
+      "forma": "mini5",
+      "colores": 4,
+      "enemigos": ["goblin"],
+      "hp_enemigo": 10,
+      "espera": "cascada",
+      "preset": [
+        "........",
+        "........",
+        ".cdcbd..",
+        ".dbcdc..",
+        ".cdabc..",
+        ".aabdb..",
+        ".dcdcd..",
+        "........"
+      ],
+      "guia": [
+        {
+          "de": [4, 4],
+          "a": [4, 5],
+          "texto": "Alinea 3 Escudos para provocar una cascada: al caer las gemas se forman 3 Espadas y ganas ¡Impulso!"
+        }
+      ],
+      "texto_libre": "¡Impulso! Cada cascada da ventaja (tiras 2d20) y la jugada sigue oscurecida hasta que no queden grupos de 3."
+    },
+    {
+      "n": 3,
+      "titulo": "Paso 3: Línea de 4 (Filo)",
       "forma": "mini6x5",
       "colores": 5,
       "enemigos": ["goblin"],
       "hp_enemigo": 12,
+      "espera": "filo",
       "preset": [
         "........",
-        "...c....",
-        "...a....",
+        ".ebcdbe.",
+        ".dcaedc.",
         ".cabaac.",
-        "...c....",
-        "...b....",
+        ".edcbde.",
+        ".bcedcb.",
         "........",
         "........"
       ],
@@ -47,82 +77,88 @@
         {
           "de": [3, 2],
           "a": [3, 3],
-          "texto": "Alinea 4 Espadas para forjar un potenciador Filo en el tablero."
+          "texto": "Alinea 4 Espadas seguidas para forjar un potenciador Filo (<>) en el tablero."
         },
         {
           "toca": "nuevo",
-          "texto": "Pulsa el Filo brillante para barrer toda la fila con crítico automático."
+          "texto": "Pulsa el Filo brillante (<>) para barrer toda la fila con crítico automático."
         }
-      ]
+      ],
+      "texto_libre": "¡Bien hecho! Sigue alineando gemas hasta derrotar al goblin."
     },
     {
-      "n": 3,
-      "titulo": "Paso 3: Forma en L (Estallido)",
+      "n": 4,
+      "titulo": "Paso 4: Forma en L (Estallido)",
       "forma": "mini6",
       "colores": 5,
       "enemigos": ["goblin", "arana"],
       "hp_enemigo": 12,
+      "espera": "estallido",
       "preset": [
         "........",
-        "...c....",
-        "...d....",
-        "...a....",
-        ".aabac..",
-        "...a....",
-        "...a....",
+        ".bcedcb.",
+        ".deacde.",
+        ".cbabec.",
+        ".eabaad.",
+        ".dcedcb.",
+        ".cbdebe.",
         "........"
       ],
       "guia": [
         {
-          "de": [3, 3],
+          "de": [2, 4],
           "a": [3, 4],
-          "texto": "Forma una L con 5 Espadas para crear un Estallido explosivo."
+          "texto": "Desliza la Espada a la derecha para formar una L de 5 Espadas y crear un Estallido (*)."
         },
         {
           "toca": "nuevo",
-          "texto": "Pulsa el Estallido para detonar 3×3 gemas y limpiar telarañas."
+          "texto": "Pulsa el Estallido (*) para detonar 3×3 gemas y limpiar telarañas."
         }
-      ]
+      ],
+      "texto_libre": "Usa tus ataques y potenciadores para derrotar a ambos enemigos."
     },
     {
-      "n": 4,
-      "titulo": "Paso 4: Línea de 5 (Dado del Destino)",
+      "n": 5,
+      "titulo": "Paso 5: Línea de 5 (Dado del Destino)",
       "forma": "mini7",
       "colores": 6,
       "enemigos": ["goblin", "artificiero"],
       "hp_enemigo": 14,
+      "espera": "destino",
       "preset": [
         "........",
-        "........",
-        "....c...",
-        "....a...",
+        ".bcdefbc",
+        ".defbcde",
+        ".fbcafbd",
         ".caabaac",
-        "....d...",
-        "....b...",
-        "........"
+        ".edfdcef",
+        ".cbfebdc",
+        ".dfcebfd"
       ],
       "guia": [
         {
           "de": [4, 3],
           "a": [4, 4],
-          "texto": "Alinea 5 Espadas seguidas para invocar un Dado del Destino."
+          "texto": "Alinea 5 Espadas seguidas para invocar un Dado del Destino (20)."
         },
         {
           "de": "nuevo",
           "a": "abajo",
-          "texto": "Combina el Dado del Destino con la gema de abajo para despejar todo su color."
+          "texto": "Desliza el Dado del Destino hacia la gema de abajo para despejar todo su color."
         }
-      ]
+      ],
+      "texto_libre": "¡Excelente! Derrota a los enemigos para pasar al último reto."
     },
     {
-      "n": 5,
-      "titulo": "Paso 5: Tablero con esquinas",
+      "n": 6,
+      "titulo": "Paso 6: Tablero con esquinas",
       "forma": "esquinas",
       "colores": 6,
       "enemigos": ["goblin", "arana"],
       "hp_enemigo": 14,
       "preset": [],
-      "guia": []
+      "guia": [],
+      "texto_libre": "Tablero con esquinas: usa cascadas con Impulso y potenciadores para vencer."
     }
   ]
 }
