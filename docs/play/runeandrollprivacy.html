@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Policy · Rune &amp; Roll</title>
+<style>
+  :root {
+    --texto: #1a1a1a;
+    --suave: #5a5f66;
+    --borde: #e3e6ea;
+    --fondo: #ffffff;
+    --acento: #b8860b;
+    --destacado: #fdf9ee;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 2.5rem 1.25rem 4rem;
+    font: 17px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--texto);
+    background: var(--fondo);
+  }
+  main { max-width: 44rem; margin: 0 auto; }
+  h1 { font-size: 1.9rem; line-height: 1.25; margin: 0 0 .35rem; }
+  h2 { font-size: 1.25rem; margin: 2.2rem 0 .6rem; }
+  .fecha { color: var(--suave); font-size: .95rem; margin: 0 0 1.5rem; }
+  .lang-switch { display: flex; gap: .5rem; margin-bottom: 2rem; }
+  .lang-btn {
+    border: 1px solid var(--borde);
+    background: var(--fondo);
+    color: var(--texto);
+    padding: .4rem .9rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: .95rem;
+    font-weight: 600;
+  }
+  .lang-btn.active { background: var(--acento); color: #ffffff; border-color: var(--acento); }
+  p, li { margin: .6rem 0; }
+  ul { padding-left: 1.3rem; }
+  a { color: var(--acento); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .resumen {
+    background: var(--destacado);
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    padding: 1.1rem 1.3rem;
+    margin: 1.5rem 0 2rem;
+  }
+  .resumen p { margin: .4rem 0; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .95rem; }
+  th, td { text-align: left; padding: .55rem .6rem; border-bottom: 1px solid var(--borde); vertical-align: top; }
+  th { font-weight: 600; }
+  footer { margin-top: 3rem; padding-top: 1.2rem; border-top: 1px solid var(--borde); color: var(--suave); font-size: .9rem; }
+  code { background: #f2f4f5; padding: .1rem .35rem; border-radius: 4px; font-size: .9em; }
+  @media (prefers-color-scheme: dark) {
+    :root { --texto: #e8eaed; --suave: #9aa0a6; --borde: #33383d; --fondo: #14121b; --acento: #eab308; --destacado: #1d1a27; }
+    code { background: #23202d; }
+    .lang-btn.active { color: #14121b; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<div class="lang-switch">
+  <button class="lang-btn active" id="btn-en" onclick="setLang('en')">English</button>
+  <button class="lang-btn" id="btn-es" onclick="setLang('es')">Español</button>
+</div>
+
+<div id="content-en">
+  <h1>Privacy Policy · Rune &amp; Roll</h1>
+  <p class="fecha">Last updated: December 4, 2026</p>
+
+  <div class="resumen">
+    <p><strong>In summary: Rune &amp; Roll collects zero personal data.</strong></p>
+    <p>There are no user accounts, no ads, no trackers, no in-app purchases, and no third-party analytics. The Android package does not even request the <code>INTERNET</code> permission. Your progress is saved strictly on your local device.</p>
+  </div>
+
+  <p><strong>Rune &amp; Roll</strong> is an independent match-3 dungeon RPG developed by <strong>GeeseBumps</strong> (Javier Prieto). This privacy policy covers the official Android package <code>com.geesebumps.runeandroll</code> distributed via Google Play and itch.io.</p>
+
+  <h2>Data Stored and Location</h2>
+  <p>All gameplay information — expedition progress, hero unlocks, combat settings, and dice history — is stored <strong>strictly inside the private local storage of your device</strong> (<code>user://</code>). Neither the developer nor any third party has access to it.</p>
+
+  <table>
+    <tr><th>Data</th><th>Storage Location</th><th>Leaves Device?</th></tr>
+    <tr><td>Expedition progress &amp; tutorial state</td><td>Private app sandbox storage</td><td>No</td></tr>
+    <tr><td>Audio and gameplay settings</td><td>Private app sandbox storage</td><td>No</td></tr>
+  </table>
+
+  <p>If you have enabled standard Android Auto Backup, your operating system may include the local save in your encrypted Google Drive backup. This process is managed entirely by Android and is subject to Google's privacy policy. You can disable Auto Backup at any time in your Android system settings.</p>
+
+  <h2>Personal Information</h2>
+  <p><strong>Rune &amp; Roll does not collect, store, or transmit any personal data.</strong> There is no sign-in, no advertising, no telemetry, no third-party SDKs, and zero network activity.</p>
+
+  <h2>Device Permissions</h2>
+  <p>Rune &amp; Roll requests <strong>zero permissions</strong>. The Android manifest contains no sensitive permissions (including <code>android.permission.INTERNET</code>, <code>ACCESS_FINE_LOCATION</code>, <code>CAMERA</code>, or <code>RECORD_AUDIO</code>).</p>
+
+  <h2>Contact</h2>
+  <p>If you have any questions about this policy, contact Javier Prieto at <a href="mailto:javi@ganso.org">javi@ganso.org</a>.</p>
+</div>
+
+<div id="content-es" style="display:none">
+  <h1>Política de privacidad · Rune &amp; Roll</h1>
+  <p class="fecha">Última actualización: 4 de diciembre de 2026</p>
+
+  <div class="resumen">
+    <p><strong>En resumen: Rune &amp; Roll no recoge ningún dato personal.</strong></p>
+    <p>No hay cuentas de usuario, ni anuncios, ni rastreadores, ni compras dentro de la aplicación, ni analíticas de terceros. El paquete de Android ni siquiera solicita el permiso <code>INTERNET</code>. Tu progreso se guarda únicamente en tu dispositivo.</p>
+  </div>
+
+  <p><strong>Rune &amp; Roll</strong> es un juego de rol y match-3 desarrollado por <strong>GeeseBumps</strong> (Javier Prieto). Esta política cubre el paquete oficial de Android <code>com.geesebumps.runeandroll</code> distribuido en Google Play e itch.io.</p>
+
+  <h2>Datos almacenados y ubicación</h2>
+  <p>Toda la información de partida — progreso de la expedición, estado del tutorial y ajustes — se guarda <strong>únicamente en el almacenamiento privado de tu dispositivo</strong> (<code>user://</code>). Ni el desarrollador ni terceros tienen acceso a ella.</p>
+
+  <table>
+    <tr><th>Dato</th><th>Ubicación</th><th>¿Sale del dispositivo?</th></tr>
+    <tr><td>Progreso de expedición y tutorial</td><td>Almacenamiento privado de la app</td><td>No</td></tr>
+    <tr><td>Ajustes de audio y juego</td><td>Almacenamiento privado de la app</td><td>No</td></tr>
+  </table>
+
+  <p>Si tienes activada la copia de seguridad automática de Android (Auto Backup), el sistema operativo puede incluir la partida en tu copia cifrada de Google Drive. Este proceso lo gestiona íntegramente Android según la política de privacidad de Google y puedes desactivarlo en los ajustes del sistema.</p>
+
+  <h2>Información personal</h2>
+  <p><strong>Rune &amp; Roll no recoge, almacena ni transmite ningún dato personal.</strong> No hay inicio de sesión, ni publicidad, ni telemetría, ni SDKs de terceros, ni tráfico de red.</p>
+
+  <h2>Permisos del dispositivo</h2>
+  <p>Rune &amp; Roll solicita <strong>cero permisos</strong>. El manifiesto de Android no incluye ningún permiso (ni siquiera <code>android.permission.INTERNET</code>, ubicación, cámara o micrófono).</p>
+
+  <h2>Contacto</h2>
+  <p>Para cualquier consulta sobre esta política, puedes escribir a Javier Prieto en <a href="mailto:javi@ganso.org">javi@ganso.org</a>.</p>
+</div>
+
+<footer>GeeseBumps · <a href="https://www.geesebumps.com">geesebumps.com</a></footer>
+</main>
+<script>
+function setLang(lang) {
+  document.getElementById('content-en').style.display = lang === 'en' ? '' : 'none';
+  document.getElementById('content-es').style.display = lang === 'es' ? '' : 'none';
+  document.getElementById('btn-en').classList.toggle('active', lang === 'en');
+  document.getElementById('btn-es').classList.toggle('active', lang === 'es');
+}
+</script>
+</body>
+</html>

@@ -2,3 +2,4 @@
 tools/arte/generado/
 __pycache__/
 build/
+android/build/

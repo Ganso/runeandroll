@@ -3430,12 +3430,15 @@ func _build_title_overlay() -> void:
 	scrim.color = Color(0.05, 0.04, 0.09, 0.52)
 	title_overlay.add_child(scrim)
 
-	var logo_box := _panel(title_overlay, Vector2(56, 200), Vector2(W - 112, 230), Color(0.09, 0.07, 0.14, 0.84), Color(0.95, 0.78, 0.34), 24, 3)
-	var main_t := _label(logo_box, "RUNE & ROLL", Vector2(0, 44), 62, Color(1, 0.9, 0.54), 8)
-	main_t.add_theme_font_override("font", serif)
-	main_t.size = Vector2(W - 112, 82)
-	main_t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var sub_t := _label(logo_box, "Un match-3 de dados y mazmorras", Vector2(0, 146), 22, Color(0.92, 0.9, 0.86), 4)
+	var logo_box := _panel(title_overlay, Vector2(56, 180), Vector2(W - 112, 240), Color(0.09, 0.07, 0.14, 0.84), Color(0.95, 0.78, 0.34), 24, 3)
+	var logo_tex := TextureRect.new()
+	logo_tex.texture = load("res://assets/marca/logo.png")
+	logo_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo_tex.position = Vector2(24, 22)
+	logo_tex.size = Vector2(W - 160, 134)
+	logo_box.add_child(logo_tex)
+	var sub_t := _label(logo_box, "Un match-3 de dados y mazmorras", Vector2(0, 174), 22, Color(0.92, 0.9, 0.86), 4)
 	sub_t.size = Vector2(W - 112, 36)
 	sub_t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
