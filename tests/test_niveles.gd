@@ -69,5 +69,36 @@ func _init() -> void:
 		quit(1)
 		return
 
-	print("ALL COMBAT LEVELS TESTS PASSED (levels 1..60, 6 episodes, v2 migration)")
+	# 5) Combat Levels shop & reset_progress checks.
+	var sh_state := CombatLevels.default_progress()
+	sh_state["gold"] = 100
+	var cat := CombatLevels.shop_catalog(sh_state)
+	if cat.size() != 4:
+		push_error("Expected 4 shop items, got %d" % cat.size())
+		quit(1)
+		return
+	var r1 := CombatLevels.buy_shop_item(sh_state, "hp", tmp_path)
+	if not bool(r1["ok"]) or int(sh_state["gold"]) != 60 or int(sh_state["shop"]["bonus_hp"]) != 2:
+		push_error("Shop hp purchase mismatch: " + str(r1) + " state=" + str(sh_state))
+		quit(1)
+		return
+	var r2 := CombatLevels.buy_shop_item(sh_state, "dmg", tmp_path)
+	if not bool(r2["ok"]) or int(sh_state["gold"]) != 0 or int(sh_state["shop"]["bonus_dmg"]) != 1:
+		push_error("Shop dmg purchase mismatch: " + str(r2) + " state=" + str(sh_state))
+		quit(1)
+		return
+	var r3 := CombatLevels.buy_shop_item(sh_state, "moves", tmp_path)
+	if bool(r3["ok"]):
+		push_error("Expected insufficient gold failure")
+		quit(1)
+		return
+	var rst := CombatLevels.reset_progress(tmp_path)
+	if FileAccess.file_exists(tmp_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp_path))
+	if int(rst["unlocked_until"]) != 1 or int(rst["gold"]) != 0 or int(rst["shop"]["bonus_hp"]) != 0:
+		push_error("reset_progress mismatch: " + str(rst))
+		quit(1)
+		return
+
+	print("ALL COMBAT LEVELS TESTS PASSED (levels 1..60, 6 episodes, v2 migration, shop, reset)")
 	quit(0)

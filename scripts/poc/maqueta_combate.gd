@@ -150,6 +150,8 @@ var force_forma := ""
 var force_levels := false
 var force_level := 0
 var force_pause := false
+var force_levels_shop := false
+var force_reset := false
 var level_mode := false
 var current_level_num := 1
 var current_level_def: Dictionary = {}
@@ -177,6 +179,15 @@ var level_result_panel: Panel
 var level_result_title: Label
 var level_result_stars: Label
 var level_result_info: Label
+var level_result_next_lbl: Label
+var levels_shop_btn_lbl: Label
+var levels_shop_dim: ColorRect
+var levels_shop_panel: Panel
+var levels_shop_gold_lbl: Label
+var levels_shop_item_lbls: Array[Label] = []
+var levels_shop_after_victory := false
+var reset_dim: ColorRect
+var reset_panel: Panel
 var intro_active := false
 var tutorial_active := false
 var tutorial_step := 0
@@ -335,6 +346,10 @@ func _ready() -> void:
 			force_level = maxi(CombatLevels.FIRST_PROCEDURAL, int(a.get_slice("=", 1)))
 		elif a.begins_with("--pausa="):
 			force_pause = a.get_slice("=", 1) == "1"
+		elif a.begins_with("--tienda_niveles="):
+			force_levels_shop = a.get_slice("=", 1) == "1"
+		elif a.begins_with("--reiniciar="):
+			force_reset = a.get_slice("=", 1) == "1"
 
 	exp_state = Expedition.load_state()
 	if exp_state.is_empty():
@@ -442,6 +457,10 @@ func _ready() -> void:
 		_open_cheats(true)
 	if force_pause:
 		_open_pause(true)
+	if force_levels_shop:
+		_open_levels_shop(true, false)
+	if force_reset:
+		_open_reset_confirm(true)
 	if force_help:
 		_show_help_at(Vector2(W * 0.72, H - 140))
 	if force_layers:
@@ -1485,7 +1504,7 @@ func _process(delta: float) -> void:
 			_apply_levelup(rng.randi_range(0, 1))
 			return
 
-	if title_overlay.visible or selector_overlay.visible or cosme_panel.visible or log_drawer.visible or levelup_panel.visible or cheats_panel.visible or map_overlay.visible or event_panel.visible or camp_panel.visible or shop_panel.visible or (tut_card_panel != null and tut_card_panel.visible) or (levels_overlay != null and levels_overlay.visible) or (level_result_panel != null and level_result_panel.visible) or (pause_panel != null and pause_panel.visible):
+	if title_overlay.visible or selector_overlay.visible or cosme_panel.visible or log_drawer.visible or levelup_panel.visible or cheats_panel.visible or map_overlay.visible or event_panel.visible or camp_panel.visible or shop_panel.visible or (tut_card_panel != null and tut_card_panel.visible) or (levels_overlay != null and levels_overlay.visible) or (level_result_panel != null and level_result_panel.visible) or (pause_panel != null and pause_panel.visible) or (levels_shop_panel != null and levels_shop_panel.visible) or (reset_panel != null and reset_panel.visible):
 		return
 	_idle_board()
 	if guide_overlay != null and guide_overlay.visible:
@@ -1601,6 +1620,25 @@ func _input(event: InputEvent) -> void:
 				_on_tut_card_skip()
 				return
 			return
+		if reset_panel != null and reset_panel.visible:
+			var rbw := (W - 188) * 0.5 - 8
+			if Rect2(70 + 24, BOARD_Y + 120 + 204, rbw, 56).has_point(pos):
+				_confirm_reset_progress()
+				return
+			if Rect2(70 + 24 + rbw + 16, BOARD_Y + 120 + 204, rbw, 56).has_point(pos):
+				_open_reset_confirm(false)
+				return
+			return
+		if levels_shop_panel != null and levels_shop_panel.visible:
+			var cat := CombatLevels.shop_catalog(level_progress)
+			for idx in cat.size():
+				if Rect2(40 + 24, BOARD_Y + 10 + 104 + idx * 92, W - 128, 80).has_point(pos):
+					_on_levels_shop_buy(str(cat[idx]["id"]))
+					return
+			if Rect2(40 + 40, BOARD_Y + 10 + 482, W - 160, 56).has_point(pos):
+				_close_levels_shop()
+				return
+			return
 		if pause_panel != null and pause_panel.visible:
 			if Rect2(80, 290, W - 160, 72).has_point(pos):
 				var now_s := float(Time.get_ticks_msec()) / 1000.0
@@ -1662,6 +1700,9 @@ func _input(event: InputEvent) -> void:
 				title_overlay.visible = false
 				_open_hero_selector("levels")
 				return
+			if Rect2(120, 764, W - 240, 54).has_point(pos):
+				_open_reset_confirm(true)
+				return
 			if Rect2(140, H - 76, W - 280, 48).has_point(pos):
 				OS.shell_open("https://www.geesebumps.com")
 				return
@@ -1704,7 +1745,10 @@ func _input(event: InputEvent) -> void:
 			if Rect2(70 + 24, BOARD_Y + 80 + 224, (W - 188) * 0.5 - 8, 56).has_point(pos):
 				level_result_dim.visible = false
 				level_result_panel.visible = false
-				_start_procedural_level(current_level_num + 1)
+				if str(current_level_def.get("tag", "")) == "jefe":
+					_open_levels_shop(true, true)
+				else:
+					_start_procedural_level(current_level_num + 1)
 				return
 			if Rect2(70 + 24 + (W - 188) * 0.5 + 8, BOARD_Y + 80 + 224, (W - 188) * 0.5 - 8, 56).has_point(pos):
 				level_result_dim.visible = false
@@ -1736,9 +1780,14 @@ func _input(event: InputEvent) -> void:
 						_open_levels(false)
 						_start_procedural_level(lvl_n)
 					return
-			if Rect2(180, H - 84, W - 360, 52).has_point(pos):
+			var lhw := (W - 72) * 0.5
+			if Rect2(28, H - 84, lhw, 52).has_point(pos):
+				_open_levels_shop(true, false)
+				return
+			if Rect2(44 + lhw, H - 84, lhw, 52).has_point(pos):
 				_open_levels(false)
 				title_overlay.visible = true
+				sfx.play_menu_music()
 				return
 			return
 		if event_panel.visible:
@@ -1763,7 +1812,7 @@ func _input(event: InputEvent) -> void:
 				_open_hero_selector("expedition")
 				return
 			for idx in map_node_panels.size():
-				if Rect2(34, 188 + idx * 136, W - 68, 120).has_point(pos):
+				if Rect2(34, 264 + idx * 126, W - 68, 112).has_point(pos):
 					_enter_map_node(idx)
 					return
 			if Rect2(34, H - 94, (W - 84) * 0.5, 58).has_point(pos):
@@ -2834,7 +2883,7 @@ func _defeat(foe: Combatant) -> void:
 		await get_tree().create_timer(0.25, true, false, true).timeout
 		Engine.time_scale = 1.0
 	foe.play("muerte")
-	sfx.play_enemy_death()
+	sfx.play_enemy_death(str(foe.get_meta("enemy_id", "goblin")))
 	var tw := create_tween()
 	tw.tween_interval(0.75)
 	tw.tween_property(foe, "modulate:a", 0.0, 0.35)
@@ -2887,6 +2936,7 @@ func _victory() -> void:
 		_open_map(true)
 		return
 	if level_mode:
+		level_progress["gold"] = gold
 		var stars := CombatLevels.calc_stars(moves_left, moves_max, hp, hp_max)
 		CombatLevels.record_victory(level_progress, current_level_num, stars)
 		hero.play("reposo")
@@ -3057,7 +3107,7 @@ func _enemy_act(e: Combatant) -> void:
 	dice.position = Vector2((hero.position.x + e.position.x) * 0.5 - Die3D.SIZE * 0.5, ARENA_Y + (H - ARENA_Y) * 0.3)
 	e.play("ataque")
 	sfx.play_dice()
-	sfx.play_enemy_attack()
+	sfx.play_enemy_attack(str(e.get_meta("enemy_id", "goblin")))
 	var lunge := create_tween()
 	lunge.tween_property(e.sprite, "position:x", e.sprite.position.x - 60, 0.18).set_ease(Tween.EASE_OUT)
 	lunge.tween_property(e.sprite, "position:x", e.sprite.position.x, 0.3)
@@ -3507,6 +3557,14 @@ func _build_map_overlays() -> void:
 	map_hero_lbl.add_theme_font_override("font", serif)
 	_label(map_hero_btn, "Cambiar ▸", Vector2(62, 36), 13, Color(1, 0.84, 0.38), 3)
 
+	var notice := _panel(map_overlay, Vector2(24, 172), Vector2(W - 48, 78), Color(0.18, 0.13, 0.08, 0.95), Color(0.95, 0.72, 0.25), 14, 2)
+	var nt_hdr := _label(notice, "MODO HISTORIA EN FASE TEMPRANA DE DESARROLLO", Vector2(18, 10), 15, Color(1, 0.84, 0.32), 4)
+	nt_hdr.add_theme_font_override("font", serif)
+	var nt_body := _label(notice, "Esta expedición es un adelanto inicial (Capítulo 1). Queda mucho contenido, capítulos y mecánicas por desarrollar.", Vector2(18, 34), 13, Color(0.95, 0.9, 0.8))
+	nt_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	nt_body.custom_minimum_size = Vector2(W - 84, 38)
+	nt_body.size = Vector2(W - 84, 38)
+
 	var nodes := Expedition.chapter_nodes()
 	map_node_panels.clear()
 	map_node_titles.clear()
@@ -3514,13 +3572,13 @@ func _build_map_overlays() -> void:
 	map_node_badges.clear()
 	for i in nodes.size():
 		var nd: Dictionary = nodes[i]
-		var card := _panel(map_overlay, Vector2(34, 188 + i * 136), Vector2(W - 68, 120), Color(0.13, 0.1, 0.19, 0.92), Color(0.55, 0.45, 0.3), 16, 2)
-		var nt := _label(card, "%d. %s" % [i + 1, nd["title"]], Vector2(20, 16), 22, Color(1, 0.92, 0.72), 4)
+		var card := _panel(map_overlay, Vector2(34, 264 + i * 126), Vector2(W - 68, 112), Color(0.13, 0.1, 0.19, 0.92), Color(0.55, 0.45, 0.3), 16, 2)
+		var nt := _label(card, "%d. %s" % [i + 1, nd["title"]], Vector2(20, 14), 21, Color(1, 0.92, 0.72), 4)
 		nt.add_theme_font_override("font", serif)
-		var ns := _label(card, nd["subtitle"], Vector2(20, 52), 16, Color(0.86, 0.84, 0.82))
+		var ns := _label(card, nd["subtitle"], Vector2(20, 48), 15, Color(0.86, 0.84, 0.82))
 		ns.size = Vector2(W - 260, 46)
 		ns.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		var nb := _label(card, "", Vector2(W - 220, 42), 17, Color(1, 0.88, 0.45), 3)
+		var nb := _label(card, "", Vector2(W - 220, 38), 17, Color(1, 0.88, 0.45), 3)
 		map_node_panels.append(card)
 		map_node_titles.append(nt)
 		map_node_subs.append(ns)
@@ -3793,17 +3851,28 @@ func _build_title_overlay() -> void:
 	ltut.size = Vector2(W - 180, 34)
 	ltut.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-	var btn_exp := _panel(title_overlay, Vector2(90, 588), Vector2(W - 180, 70), Color(0.16, 0.24, 0.18, 0.96), Color(0.54, 0.9, 0.58), 16, 3)
-	var lexp := _label(btn_exp, "Expedición (Cap. 1)", Vector2(0, 18), 24, Color(1, 0.96, 0.88), 5)
+	var btn_exp := _panel(title_overlay, Vector2(90, 588), Vector2(W - 180, 70), Color(0.16, 0.24, 0.18, 0.96), Color(0.95, 0.72, 0.25), 16, 3)
+	var lexp := _label(btn_exp, "Modo Historia · Expedición", Vector2(0, 10), 22, Color(1, 0.96, 0.88), 5)
 	lexp.add_theme_font_override("font", serif)
-	lexp.size = Vector2(W - 180, 34)
+	lexp.size = Vector2(W - 180, 30)
 	lexp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var lexp_sub := _label(btn_exp, "EN DESARROLLO · Fase temprana (Cap. 1)", Vector2(0, 40), 13, Color(1, 0.84, 0.34), 3)
+	lexp_sub.size = Vector2(W - 180, 22)
+	lexp_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	var btn_free := _panel(title_overlay, Vector2(90, 676), Vector2(W - 180, 70), Color(0.16, 0.14, 0.24, 0.96), Color(0.68, 0.8, 0.96), 16, 3)
 	var lfree := _label(btn_free, "Combate por niveles", Vector2(0, 18), 24, Color(0.94, 0.96, 1.0), 5)
 	lfree.add_theme_font_override("font", serif)
 	lfree.size = Vector2(W - 180, 34)
 	lfree.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	var btn_reset := _panel(title_overlay, Vector2(120, 764), Vector2(W - 240, 54), Color(0.24, 0.12, 0.14, 0.95), Color(0.92, 0.45, 0.42), 14, 2)
+	var lrst := _label(btn_reset, "Reiniciar progreso", Vector2(0, 13), 19, Color(1, 0.9, 0.86), 4)
+	lrst.add_theme_font_override("font", serif)
+	lrst.size = Vector2(W - 240, 28)
+	lrst.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	_build_reset_overlay()
 
 	var btn_copy := _panel(title_overlay, Vector2(140, H - 76), Vector2(W - 280, 48), Color(0.08, 0.06, 0.12, 0.85), Color(0.75, 0.64, 0.38, 0.85), 14, 2)
 	var lcopy := _label(btn_copy, "(C) GeeseBumps.com 2026", Vector2(0, 11), 19, Color(0.96, 0.88, 0.66), 3)
@@ -4320,10 +4389,18 @@ func _build_levels_overlay() -> void:
 		levels_card_tags.append(ltag)
 		levels_card_stars.append(lstar)
 
-	var back_b := _panel(levels_overlay, Vector2(180, H - 84), Vector2(W - 360, 52), Color(0.2, 0.14, 0.22), Color(0.85, 0.68, 0.4), 14, 2)
+	var lhw := (W - 72) * 0.5
+	var shop_b := _panel(levels_overlay, Vector2(28, H - 84), Vector2(lhw, 52), Color(0.18, 0.24, 0.16), Color(0.95, 0.78, 0.34), 14, 2)
+	levels_shop_btn_lbl = _label(shop_b, "Tienda · 0 oro", Vector2(0, 13), 20, Color(1, 0.92, 0.65), 4)
+	levels_shop_btn_lbl.size = Vector2(lhw, 28)
+	levels_shop_btn_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	var back_b := _panel(levels_overlay, Vector2(44 + lhw, H - 84), Vector2(lhw, 52), Color(0.2, 0.14, 0.22), Color(0.85, 0.68, 0.4), 14, 2)
 	var lb := _label(back_b, "Volver a portada", Vector2(0, 13), 20, Color(1, 0.94, 0.84), 4)
-	lb.size = Vector2(W - 360, 28)
+	lb.size = Vector2(lhw, 28)
 	lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	_build_levels_shop_overlay()
 
 	level_result_dim = ColorRect.new()
 	level_result_dim.size = Vector2(W, H)
@@ -4349,9 +4426,9 @@ func _build_levels_overlay() -> void:
 
 	var bw := (W - 188) * 0.5 - 8
 	var btn_next := _panel(level_result_panel, Vector2(24, 224), Vector2(bw, 56), Color(0.16, 0.26, 0.18), Color(0.54, 0.9, 0.58), 14, 2)
-	var lnx := _label(btn_next, "Siguiente nivel", Vector2(0, 15), 20, Color(1, 0.96, 0.88), 4)
-	lnx.size = Vector2(bw, 28)
-	lnx.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	level_result_next_lbl = _label(btn_next, "Siguiente nivel", Vector2(0, 15), 20, Color(1, 0.96, 0.88), 4)
+	level_result_next_lbl.size = Vector2(bw, 28)
+	level_result_next_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	var btn_map := _panel(level_result_panel, Vector2(24 + bw + 16, 224), Vector2(bw, 56), Color(0.16, 0.14, 0.26), Color(0.7, 0.8, 0.95), 14, 2)
 	var lmp := _label(btn_map, "Mapa de niveles", Vector2(0, 15), 20, Color(0.94, 0.96, 1.0), 4)
@@ -4378,6 +4455,8 @@ func _refresh_levels_overlay() -> void:
 		levels_hero_portrait.texture = load("res://assets/ui/retrato_%s.png" % hero_id)
 	if levels_hero_lbl != null:
 		levels_hero_lbl.text = "%s · %s" % [hd["name"], hd["class_name"]]
+	if levels_shop_btn_lbl != null:
+		levels_shop_btn_lbl.text = "Tienda · %d oro" % int(level_progress.get("gold", 0))
 
 	var unlocked_until := int(level_progress.get("unlocked_until", CombatLevels.FIRST_PROCEDURAL))
 	var stars_dict: Dictionary = level_progress.get("stars", {})
@@ -4417,7 +4496,9 @@ func _start_procedural_level(n: int) -> void:
 	level_mode = true
 	current_level_num = maxi(CombatLevels.FIRST_PROCEDURAL, n)
 	current_level_def = CombatLevels.generate(current_level_num)
-	moves_max = int(current_level_def["moves"])
+	var sh: Dictionary = level_progress.get("shop", CombatLevels.default_shop())
+	gold = int(level_progress.get("gold", 0))
+	moves_max = int(current_level_def["moves"]) + int(sh.get("bonus_moves", 0))
 	moves_left = moves_max
 	quiet_mode = true
 	_refresh_pause_labels()
@@ -4426,13 +4507,13 @@ func _start_procedural_level(n: int) -> void:
 	xp = Rules.LEVEL_XP[hero_level]
 	pending_levelup = 0
 	var hd := Rules.get_hero(hero_id)
-	hp_max = int(hd["hp"]) + (hero_level - 1) * 2
+	hp_max = int(hd["hp"]) + (hero_level - 1) * 2 + int(sh.get("bonus_hp", 0))
 	hp = hp_max
 	temp_hp = 0
 	guard = 0
-	mana = 2
+	mana = mini(max_mana, 2 + int(sh.get("bonus_mana", 0)))
 	bonus_atk = 1 if hero_level >= 4 else 0
-	bonus_dmg = 1 if hero_level >= 3 else 0
+	bonus_dmg = (1 if hero_level >= 3 else 0) + int(sh.get("bonus_dmg", 0))
 	bonus_ac = 1 if hero_level >= 4 else 0
 	extra_attack = hero_level >= 5
 	hero_subclass = ""
@@ -4457,8 +4538,135 @@ func _show_level_result(stars: int) -> void:
 	level_result_title.text = "¡Nivel %d completado!" % current_level_num
 	level_result_stars.text = st_txt
 	level_result_info.text = "Movimientos sobrantes: %d / %d · PG: %d / %d" % [moves_left, moves_max, hp, hp_max]
+	if level_result_next_lbl != null:
+		level_result_next_lbl.text = "Tienda del bloque" if str(current_level_def.get("tag", "")) == "jefe" else "Siguiente nivel"
 	level_result_dim.visible = true
 	level_result_panel.visible = true
+
+
+func _build_levels_shop_overlay() -> void:
+	levels_shop_dim = ColorRect.new()
+	levels_shop_dim.color = Color(0.03, 0.02, 0.06, 0.72)
+	levels_shop_dim.size = Vector2(W, H)
+	levels_shop_dim.visible = false
+	overlay_layer.add_child(levels_shop_dim)
+
+	levels_shop_panel = _panel(overlay_layer, Vector2(40, BOARD_Y + 10), Vector2(W - 80, 560), Color(0.1, 0.08, 0.16, 0.98), Color(0.95, 0.78, 0.34), 20, 3)
+	levels_shop_panel.visible = false
+	var sht := _label(levels_shop_panel, "Tienda de Aventureros", Vector2(26, 18), 26, Color(1, 0.9, 0.56), 5)
+	sht.add_theme_font_override("font", serif)
+	levels_shop_gold_lbl = _label(levels_shop_panel, "", Vector2(26, 56), 19, Color(1, 0.86, 0.42), 3)
+	levels_shop_item_lbls.clear()
+	for idx in 4:
+		var sb := _panel(levels_shop_panel, Vector2(24, 104 + idx * 92), Vector2(W - 128, 80), Color(0.16, 0.14, 0.24), Color(0.65, 0.78, 0.95), 14, 2)
+		var sl := _label(sb, "", Vector2(18, 10), 17, Color(1, 0.95, 0.88), 3)
+		sl.size = Vector2(W - 164, 60)
+		sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		levels_shop_item_lbls.append(sl)
+	var scb := _panel(levels_shop_panel, Vector2(40, 482), Vector2(W - 160, 56), Color(0.18, 0.24, 0.18), Color(0.55, 0.9, 0.58), 14, 2)
+	var scl := _label(scb, "Continuar", Vector2(0, 14), 20, Color(1, 0.96, 0.88), 4)
+	scl.size = Vector2(W - 160, 28)
+	scl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	scl.add_theme_font_override("font", serif)
+
+
+func _open_levels_shop(show_it: bool, after_victory := false) -> void:
+	if levels_shop_panel == null:
+		return
+	levels_shop_after_victory = after_victory
+	if show_it:
+		_refresh_levels_shop()
+		overlay_layer.move_child(levels_shop_dim, -1)
+		overlay_layer.move_child(levels_shop_panel, -1)
+	levels_shop_dim.visible = show_it
+	levels_shop_panel.visible = show_it
+
+
+func _refresh_levels_shop(note := "") -> void:
+	var cur_gold := int(level_progress.get("gold", 0))
+	levels_shop_gold_lbl.text = "Oro disponible: %d%s" % [cur_gold, (" · " + note) if note != "" else ""]
+	var cat := CombatLevels.shop_catalog(level_progress)
+	for i in mini(cat.size(), levels_shop_item_lbls.size()):
+		var it: Dictionary = cat[i]
+		var price_txt := "MÁXIMO" if bool(it["maxed"]) else "%d oro" % int(it["cost"])
+		levels_shop_item_lbls[i].text = "%s (%s)\n%s" % [str(it["name"]), price_txt, str(it["desc"])]
+
+
+func _on_levels_shop_buy(item_id: String) -> void:
+	var res := CombatLevels.buy_shop_item(level_progress, item_id)
+	if bool(res["ok"]):
+		sfx.play_coin()
+		gold = int(level_progress.get("gold", 0))
+		_refresh_header()
+		_refresh_levels_overlay()
+		_refresh_levels_shop("¡Mejora comprada!")
+	else:
+		_refresh_levels_shop(str(res["reason"]))
+
+
+func _close_levels_shop() -> void:
+	_open_levels_shop(false)
+	_refresh_levels_overlay()
+	if levels_shop_after_victory:
+		levels_shop_after_victory = false
+		_start_procedural_level(current_level_num + 1)
+
+
+func _build_reset_overlay() -> void:
+	reset_dim = ColorRect.new()
+	reset_dim.color = Color(0.03, 0.02, 0.06, 0.76)
+	reset_dim.size = Vector2(W, H)
+	reset_dim.visible = false
+	overlay_layer.add_child(reset_dim)
+
+	reset_panel = _panel(overlay_layer, Vector2(70, BOARD_Y + 120), Vector2(W - 140, 286), Color(0.11, 0.08, 0.16, 0.98), Color(0.95, 0.45, 0.42), 20, 3)
+	reset_panel.visible = false
+	var rt := _label(reset_panel, "¿Reiniciar todo el progreso?", Vector2(20, 22), 25, Color(1, 0.88, 0.56), 5)
+	rt.add_theme_font_override("font", serif)
+	rt.size = Vector2(W - 180, 36)
+	rt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var rb := _label(reset_panel, "Se borrarán todos los niveles desbloqueados, estrellas, mejoras de tienda, oro y la partida actual de Expedición.", Vector2(24, 74), 18, Color(0.92, 0.9, 0.88), 3)
+	rb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rb.custom_minimum_size = Vector2(W - 188, 110)
+	rb.size = Vector2(W - 188, 110)
+	rb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	var rbw := (W - 188) * 0.5 - 8
+	var btn_yes := _panel(reset_panel, Vector2(24, 204), Vector2(rbw, 56), Color(0.32, 0.13, 0.15), Color(0.95, 0.45, 0.42), 14, 2)
+	var ly := _label(btn_yes, "Sí, reiniciar", Vector2(0, 15), 20, Color(1, 0.94, 0.9), 4)
+	ly.size = Vector2(rbw, 28)
+	ly.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var btn_no := _panel(reset_panel, Vector2(24 + rbw + 16, 204), Vector2(rbw, 56), Color(0.16, 0.14, 0.26), Color(0.7, 0.8, 0.95), 14, 2)
+	var ln := _label(btn_no, "Cancelar", Vector2(0, 15), 20, Color(0.94, 0.96, 1.0), 4)
+	ln.size = Vector2(rbw, 28)
+	ln.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
+func _open_reset_confirm(show_it: bool) -> void:
+	if reset_panel == null:
+		return
+	if show_it:
+		overlay_layer.move_child(reset_dim, -1)
+		overlay_layer.move_child(reset_panel, -1)
+	reset_dim.visible = show_it
+	reset_panel.visible = show_it
+
+
+func _confirm_reset_progress() -> void:
+	_open_reset_confirm(false)
+	level_progress = CombatLevels.reset_progress()
+	Expedition.clear_save()
+	exp_state = Expedition.new_run(hero_id)
+	Expedition.save_state(exp_state)
+	gold = 0
+	xp = 0
+	hero_level = 1
+	_refresh_header()
+	if levels_overlay != null:
+		_refresh_levels_overlay()
+	if map_overlay != null:
+		_refresh_map()
+	sfx.play_defeat()
 
 
 func _notification(what: int) -> void:

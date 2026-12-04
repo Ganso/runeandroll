@@ -27,6 +27,7 @@ OS_ = "L" if WS == "R" else "R"
 WSIGN = -1 if WS == "R" else 1          # Y rotation sign that opens that arm outwards
 
 bpy.ops.wm.open_mainfile(filepath=os.path.abspath(PREP))
+toon.toon_material("toon")
 body = bpy.data.objects["personaje"]
 body.rotation_mode = "XYZ"
 body.rotation_euler = (0, 0, 0)

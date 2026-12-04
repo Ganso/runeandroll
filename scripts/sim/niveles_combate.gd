@@ -169,8 +169,12 @@ static func calc_stars(moves_left: int, moves_max: int, hp: int, hp_max: int) ->
 	return 1
 
 
+static func default_shop() -> Dictionary:
+	return {"bonus_hp": 0, "bonus_dmg": 0, "bonus_moves": 0, "bonus_mana": 0}
+
+
 static func default_progress() -> Dictionary:
-	return {"v": 2, "unlocked_until": FIRST_PROCEDURAL, "stars": {}}
+	return {"v": 2, "unlocked_until": FIRST_PROCEDURAL, "stars": {}, "gold": 0, "shop": default_shop()}
 
 
 static func migrate_progress(d: Dictionary) -> Dictionary:
@@ -202,6 +206,17 @@ static func load_progress(path: String = SAVE_PATH) -> Dictionary:
 		d["unlocked_until"] = FIRST_PROCEDURAL
 	if not (d.get("stars") is Dictionary):
 		d["stars"] = {}
+	if not d.has("gold"):
+		d["gold"] = 0
+	var sh: Variant = d.get("shop", {})
+	var base_sh := default_shop()
+	if not (sh is Dictionary):
+		d["shop"] = base_sh
+	else:
+		for sk in base_sh.keys():
+			if not sh.has(sk):
+				sh[sk] = base_sh[sk]
+		d["shop"] = sh
 	if int(d.get("v", 1)) < 2:
 		d = migrate_progress(d)
 		save_progress(d, path)
@@ -234,3 +249,80 @@ static func total_stars(state: Dictionary) -> int:
 	for k in stars_dict.keys():
 		total += int(stars_dict[k])
 	return total
+
+
+static func shop_catalog(state: Dictionary) -> Array[Dictionary]:
+	var sh: Dictionary = state.get("shop", default_shop())
+	var cur_hp := int(sh.get("bonus_hp", 0))
+	var cur_dmg := int(sh.get("bonus_dmg", 0))
+	var cur_mov := int(sh.get("bonus_moves", 0))
+	var cur_mana := int(sh.get("bonus_mana", 0))
+	var t_hp := cur_hp / 2
+	return [
+		{
+			"id": "hp",
+			"name": "Coraza rúnica (+2 PG máx.)",
+			"desc": "Aumenta la vida máxima de tus héroes (%d/10)." % cur_hp,
+			"cost": 40 + t_hp * 35,
+			"maxed": cur_hp >= 10,
+		},
+		{
+			"id": "dmg",
+			"name": "Filo afilado (+1 daño)",
+			"desc": "Tus ataques con Espadas suman daño permanente (%d/3)." % cur_dmg,
+			"cost": 60 + cur_dmg * 55,
+			"maxed": cur_dmg >= 3,
+		},
+		{
+			"id": "moves",
+			"name": "Botas de agilidad (+1 mov.)",
+			"desc": "Cada nivel empieza con movimientos extra (%d/4)." % cur_mov,
+			"cost": 50 + cur_mov * 45,
+			"maxed": cur_mov >= 4,
+		},
+		{
+			"id": "mana",
+			"name": "Amuleto arcano (+1 maná inicial)",
+			"desc": "Empiezas cada nivel con más maná disponible (%d/4)." % cur_mana,
+			"cost": 45 + cur_mana * 40,
+			"maxed": cur_mana >= 4,
+		},
+	]
+
+
+static func buy_shop_item(state: Dictionary, item_id: String, path: String = SAVE_PATH) -> Dictionary:
+	var sh: Dictionary = state.get("shop", default_shop())
+	if not (state.get("shop") is Dictionary):
+		sh = default_shop()
+	var item := {}
+	for it in shop_catalog(state):
+		if str(it["id"]) == item_id:
+			item = it
+			break
+	if item.is_empty():
+		return {"ok": false, "reason": "Artículo desconocido"}
+	if bool(item["maxed"]):
+		return {"ok": false, "reason": "Mejora al máximo"}
+	var cost := int(item["cost"])
+	var g := int(state.get("gold", 0))
+	if g < cost:
+		return {"ok": false, "reason": "Oro insuficiente (%d/%d)" % [g, cost]}
+	state["gold"] = g - cost
+	match item_id:
+		"hp":
+			sh["bonus_hp"] = mini(10, int(sh.get("bonus_hp", 0)) + 2)
+		"dmg":
+			sh["bonus_dmg"] = mini(3, int(sh.get("bonus_dmg", 0)) + 1)
+		"moves":
+			sh["bonus_moves"] = mini(4, int(sh.get("bonus_moves", 0)) + 1)
+		"mana":
+			sh["bonus_mana"] = mini(4, int(sh.get("bonus_mana", 0)) + 1)
+	state["shop"] = sh
+	save_progress(state, path)
+	return {"ok": true, "reason": "Comprado"}
+
+
+static func reset_progress(path: String = SAVE_PATH) -> Dictionary:
+	var fresh := default_progress()
+	save_progress(fresh, path)
+	return fresh

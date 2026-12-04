@@ -271,14 +271,22 @@ func play_hero_victory() -> void:
 func play_enemy_taunt(eid: String = "goblin") -> void:
 	if eid == "artificiero":
 		_play_voice("voz_kobold_burla.wav", -6.0)
+	elif eid == "arana":
+		_play_voice("voz_arana_burla.wav", -5.0)
 	else:
 		var idx := (Time.get_ticks_msec() % 2) + 1
 		_play_voice("voz_goblin_burla_%d.wav" % idx, -6.0)
 
 
-func play_enemy_attack() -> void:
-	_play_voice("voz_goblin_ataque.wav", -6.0)
+func play_enemy_attack(eid: String = "goblin") -> void:
+	if eid == "arana":
+		_play_voice("voz_arana_ataque.wav", -5.0)
+	else:
+		_play_voice("voz_goblin_ataque.wav", -6.0)
 
 
-func play_enemy_death() -> void:
-	_play_voice("voz_goblin_muerte.wav", -5.0)
+func play_enemy_death(eid: String = "goblin") -> void:
+	if eid == "arana":
+		_play_voice("voz_arana_muerte.wav", -4.0)
+	else:
+		_play_voice("voz_goblin_muerte.wav", -5.0)
