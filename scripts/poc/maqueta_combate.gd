@@ -147,6 +147,30 @@ var force_intro := false
 var force_title := false
 var force_tutorial := 0
 var force_forma := ""
+var force_levels := false
+var force_level := 0
+var level_mode := false
+var current_level_num := 9
+var current_level_def: Dictionary = {}
+var moves_left := 0
+var moves_max := 0
+var level_progress: Dictionary = {}
+var levels_overlay: Control
+var levels_ep := 0
+var levels_title_lbl: Label
+var levels_stars_lbl: Label
+var levels_cards: Array[Panel] = []
+var levels_card_nums: Array[Label] = []
+var levels_card_tags: Array[Label] = []
+var levels_card_stars: Array[Label] = []
+var levels_hero_btns: Array[Panel] = []
+var moves_badge: Panel
+var moves_label: Label
+var level_result_dim: ColorRect
+var level_result_panel: Panel
+var level_result_title: Label
+var level_result_stars: Label
+var level_result_info: Label
 var intro_active := false
 var tutorial_active := false
 var tutorial_step := 0
@@ -293,6 +317,10 @@ func _ready() -> void:
 			force_tutorial = clampi(int(a.get_slice("=", 1)), 1, BoardShapes.tutorial_steps().size())
 		elif a.begins_with("--forma="):
 			force_forma = a.get_slice("=", 1)
+		elif a.begins_with("--niveles="):
+			force_levels = a.get_slice("=", 1) == "1"
+		elif a.begins_with("--nivel="):
+			force_level = maxi(CombatLevels.FIRST_PROCEDURAL, int(a.get_slice("=", 1)))
 
 	var hd := Rules.get_hero(hero_id)
 	hp_max = hd["hp"]
@@ -356,8 +384,13 @@ func _ready() -> void:
 	exp_state = Expedition.load_state()
 	if exp_state.is_empty():
 		exp_state = Expedition.new_run(hero_id)
+	level_progress = CombatLevels.load_progress()
 
-	if force_tutorial > 0:
+	if force_level > 0:
+		_start_procedural_level(force_level)
+	elif force_levels:
+		_open_levels(true)
+	elif force_tutorial > 0:
 		_start_tutorial_step(force_tutorial)
 	elif force_intro:
 		var intro := IntroGeeseBumps.new()
@@ -551,7 +584,7 @@ func _build_arena() -> void:
 	rib.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	log_label = _label(rib, "Pulsa para ver registro · Mantén apretado para ayuda", Vector2(14, 7), 17, Color(0.14, 0.09, 0.06))
 	wave_label = _label(hud_layer, "Nv. 1 · Ol. 1 · PX 0", Vector2(16, H - 30), 16, Color(1, 1, 1, 0.9), 4)
-	_label(hud_layer, "Rune & Roll · 0.7.1", Vector2(W - 160, H - 30), 15, Color(1, 1, 1, 0.75), 3)
+	_label(hud_layer, "Rune & Roll · 0.8.0", Vector2(W - 160, H - 30), 15, Color(1, 1, 1, 0.75), 3)
 
 	guard_bubble = Sprite2D.new()
 	var bg2 := Gradient.new()
@@ -596,6 +629,10 @@ func _configure_enemy(idx: int, eid: String) -> void:
 	e.intent = ed["intent"]
 	e.hp_max = int(ed["hp"]) + maxi(0, (wave - 1) / 3) * 4
 	e.hp = e.hp_max
+	e.set_meta("ac", int(ed["ac"]))
+	e.set_meta("atk", int(ed["atk"]))
+	e.set_meta("dmg_sides", int(ed["dmg_sides"]))
+	e.set_meta("dmg_bonus", int(ed["dmg_bonus"]))
 	e.modulate.a = 1.0
 	if e.has_meta("shadow"):
 		var sh: Polygon2D = e.get_meta("shadow")
@@ -959,6 +996,11 @@ func _build_header() -> void:
 	mus_btn.add_theme_font_override("font", serif)
 	mute_btn = _label(hud_layer, "Sfx", Vector2(624, 52), 15, Color(0.85, 0.9, 0.95), 6)
 	mute_btn.add_theme_font_override("font", serif)
+	moves_badge = _panel(hud_layer, Vector2(W - 132, RUNES_Y - 46), Vector2(114, 36), Color(0.12, 0.09, 0.18, 0.94), Color(0.95, 0.78, 0.34), 12, 2)
+	moves_badge.visible = false
+	moves_label = _label(moves_badge, "Mov: 14", Vector2(0, 6), 18, Color(1, 0.94, 0.75), 4)
+	moves_label.size = Vector2(114, 24)
+	moves_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_refresh_header()
 
 
@@ -1097,6 +1139,7 @@ func _build_overlays() -> void:
 	_build_map_overlays()
 	_build_title_overlay()
 	_build_guide_overlay()
+	_build_levels_overlay()
 
 
 func _open_cheats(show_it: bool) -> void:
@@ -1342,7 +1385,7 @@ func _process(delta: float) -> void:
 			_apply_levelup(rng.randi_range(0, 1))
 			return
 
-	if title_overlay.visible or selector_overlay.visible or cosme_panel.visible or log_drawer.visible or levelup_panel.visible or cheats_panel.visible or map_overlay.visible or event_panel.visible or camp_panel.visible or shop_panel.visible or (tut_card_panel != null and tut_card_panel.visible):
+	if title_overlay.visible or selector_overlay.visible or cosme_panel.visible or log_drawer.visible or levelup_panel.visible or cheats_panel.visible or map_overlay.visible or event_panel.visible or camp_panel.visible or shop_panel.visible or (tut_card_panel != null and tut_card_panel.visible) or (levels_overlay != null and levels_overlay.visible) or (level_result_panel != null and level_result_panel.visible):
 		return
 	_idle_board()
 	if guide_overlay != null and guide_overlay.visible:
@@ -1469,10 +1512,54 @@ func _input(event: InputEvent) -> void:
 				return
 			if Rect2(90, 676, W - 180, 70).has_point(pos):
 				title_overlay.visible = false
-				_show_selector(true)
+				_open_levels(true)
 				return
 			if Rect2(140, H - 76, W - 280, 48).has_point(pos):
 				OS.shell_open("https://www.geesebumps.com")
+				return
+			return
+		if level_result_panel != null and level_result_panel.visible:
+			if Rect2(70 + 24, BOARD_Y + 80 + 224, (W - 188) * 0.5 - 8, 56).has_point(pos):
+				level_result_dim.visible = false
+				level_result_panel.visible = false
+				_start_procedural_level(current_level_num + 1)
+				return
+			if Rect2(70 + 24 + (W - 188) * 0.5 + 8, BOARD_Y + 80 + 224, (W - 188) * 0.5 - 8, 56).has_point(pos):
+				level_result_dim.visible = false
+				level_result_panel.visible = false
+				_open_levels(true)
+				return
+			return
+		if levels_overlay != null and levels_overlay.visible:
+			for hi in HERO_ORDER.size():
+				var hx := 28.0 + hi * 168.0
+				if Rect2(hx, 92, 158, 52).has_point(pos):
+					_apply_hero(HERO_ORDER[hi])
+					_refresh_levels_overlay()
+					return
+			if Rect2(28, 160, 88, 46).has_point(pos):
+				levels_ep = maxi(0, levels_ep - 1)
+				_refresh_levels_overlay()
+				return
+			if Rect2(W - 116, 160, 88, 46).has_point(pos):
+				levels_ep += 1
+				_refresh_levels_overlay()
+				return
+			var unlocked_until := int(level_progress.get("unlocked_until", CombatLevels.FIRST_PROCEDURAL))
+			for idx in levels_cards.size():
+				var col := idx % 2
+				var row := idx / 2
+				var rx := 28.0 + col * 336.0
+				var ry := 228.0 + row * 172.0
+				if Rect2(rx, ry, 326, 156).has_point(pos):
+					var lvl_n := CombatLevels.FIRST_PROCEDURAL + levels_ep * CombatLevels.EPISODE + idx
+					if lvl_n <= unlocked_until:
+						_open_levels(false)
+						_start_procedural_level(lvl_n)
+					return
+			if Rect2(180, H - 84, W - 360, 52).has_point(pos):
+				_open_levels(false)
+				title_overlay.visible = true
 				return
 			return
 		if event_panel.visible:
@@ -1569,7 +1656,7 @@ func _input(event: InputEvent) -> void:
 func _handle_tap(pos: Vector2) -> void:
 	if intro_active or (tut_card_panel != null and tut_card_panel.visible):
 		return
-	if title_overlay.visible or selector_overlay.visible or levelup_panel.visible or cosme_panel.visible or log_drawer.visible or cheats_panel.visible or map_overlay.visible or event_panel.visible or camp_panel.visible or shop_panel.visible:
+	if title_overlay.visible or selector_overlay.visible or levelup_panel.visible or cosme_panel.visible or log_drawer.visible or cheats_panel.visible or map_overlay.visible or event_panel.visible or camp_panel.visible or shop_panel.visible or (levels_overlay != null and levels_overlay.visible) or (level_result_panel != null and level_result_panel.visible):
 		return
 	if guide_overlay != null and guide_overlay.visible and guide_skip_btn != null:
 		if Rect2(guide_skip_btn.position, guide_skip_btn.size).has_point(pos):
@@ -2091,10 +2178,24 @@ func _swap_cell_data(a: Vector2i, b: Vector2i) -> void:
 
 func _after_player_turn() -> void:
 	if quiet_mode:
+		var step := float(current_level_def.get("init_step", 0.34)) if level_mode else 0.34
 		for e in enemies:
 			if e.hp > 0:
-				e.initiative += 0.34
+				e.initiative += step
 		await _tick_bombs()
+	if level_mode:
+		moves_left = maxi(0, moves_left - 1)
+		_update_moves_badge()
+		var any_alive := false
+		for e in enemies:
+			if e.hp > 0:
+				any_alive = true
+				break
+		if moves_left <= 0 and any_alive and not dying and not celebrating:
+			sfx.play_defeat()
+			_record_roll("¡Sin movimientos en el nivel %d!" % current_level_num)
+			cosme_dim.visible = true
+			cosme_panel.visible = true
 
 
 func _clear_cell_hazards(c: Vector2i) -> void:
@@ -2501,7 +2602,7 @@ func _hero_attack(from: Vector2, extra_gems := 0, impulse := false, forced_crit 
 		"bonus_atk": bonus_atk - (1 if auto_play else 0),
 		"bonus_dmg": bonus_dmg,
 	}
-	var res := Rules.resolve_hero_attack(rng, hero_id, int(ed["ac"]), extra_gems, opts)
+	var res := Rules.resolve_hero_attack(rng, hero_id, int(foe.get_meta("ac", int(ed["ac"]))), extra_gems, opts)
 	if not forced_crit:
 		sfx.play_dice()
 		dice.position = Vector2((hero.position.x + foe.position.x) * 0.5 - Die3D.SIZE * 0.5, ARENA_Y + (H - ARENA_Y) * 0.3)
@@ -2620,6 +2721,15 @@ func _victory() -> void:
 		_refresh_header()
 		_open_map(true)
 		return
+	if level_mode:
+		var stars := CombatLevels.calc_stars(moves_left, moves_max, hp, hp_max)
+		CombatLevels.record_victory(level_progress, current_level_num, stars)
+		hero.play("reposo")
+		celebrating = false
+		_set_busy(false)
+		_refresh_header()
+		_show_level_result(stars)
+		return
 	if expedition_active:
 		gold += 8
 		exp_state["hero_id"] = hero_id
@@ -2647,7 +2757,7 @@ func _victory() -> void:
 func _update_arena_bg() -> void:
 	if not is_instance_valid(arena_bg):
 		return
-	var is_boss_bg: bool = _wave_roster(wave).has("rasca") or (not tutorial_active and wave % 3 == 0)
+	var is_boss_bg: bool = (bool(current_level_def.get("bg", "") == "mazmorra") if level_mode else (_wave_roster(wave).has("rasca") or (not tutorial_active and wave % 3 == 0)))
 	var bg_path := "res://assets/fondos/arena_mazmorra.png" if (is_boss_bg and ResourceLoader.exists("res://assets/fondos/arena_mazmorra.png")) else "res://assets/fondos/arena_musgoviejo.png"
 	if not ResourceLoader.exists(bg_path):
 		bg_path = "res://assets/fondos/musgoviejo.png"
@@ -2666,6 +2776,44 @@ func _spawn_wave() -> void:
 		_clear_cell_hazards(c)
 	for c in bombs.keys():
 		_clear_cell_hazards(c)
+	if level_mode and not current_level_def.is_empty():
+		var target_shape := str(current_level_def.get("shape", "cuadro8"))
+		var target_colors := int(current_level_def.get("colors", 6))
+		_apply_board_shape(target_shape, target_colors)
+		var l_enemies: Array = current_level_def.get("enemies", [])
+		for i in enemies.size():
+			if i < l_enemies.size():
+				var ed_lvl: Dictionary = l_enemies[i]
+				_configure_enemy(i, str(ed_lvl["id"]))
+				enemies[i].visible = true
+				if enemies[i].has_meta("shadow"):
+					var sh_lvl: Polygon2D = enemies[i].get_meta("shadow")
+					sh_lvl.visible = true
+				enemies[i].hp_max = int(ed_lvl["hp"])
+				enemies[i].hp = enemies[i].hp_max
+				enemies[i].set_meta("ac", int(ed_lvl["ac"]))
+				enemies[i].set_meta("atk", int(ed_lvl["atk"]))
+				enemies[i].set_meta("dmg_sides", int(ed_lvl["dmg_sides"]))
+				enemies[i].set_meta("dmg_bonus", int(ed_lvl["dmg_bonus"]))
+				enemies[i].damage(0)
+			else:
+				enemies[i].hp = 0
+				enemies[i].visible = false
+				if enemies[i].has_meta("shadow"):
+					var sh_off: Polygon2D = enemies[i].get_meta("shadow")
+					sh_off.visible = false
+		_layout_plates()
+		_select_target(0)
+		_refresh_header()
+		for _f in int(current_level_def.get("init_frost", 0)):
+			_apply_single_hazard("escarcha")
+		for _w in int(current_level_def.get("init_webs", 0)):
+			_apply_single_hazard("telarana")
+		for _b in int(current_level_def.get("init_bombs", 0)):
+			_place_bomb()
+		if str(current_level_def.get("tag", "")) == "jefe":
+			fx.exclaim("¡Jefe: Rasca!", Vector2(W / 2, ARENA_Y + 120), [Color(1, 0.45, 0.25), Color(1, 0.85, 0.3)])
+		return
 	if not tutorial_active and force_forma == "":
 		var target_shape := current_shape
 		if expedition_active:
@@ -2720,15 +2868,16 @@ func _enemy_act(e: Combatant) -> void:
 		e.sprite.self_modulate = Color(1.35, 0.72, 0.68)
 		fx.exclaim("¡Furia de Rasca!", e.head_point(), [Color(1, 0.35, 0.2), Color(1, 0.85, 0.3)])
 		_record_roll("¡Rasca entra en Fase 2 (+1 ataque y daño)!")
-	var e_atk := int(ed["atk"]) + (1 if (eid == "rasca" and rasca_phase2) else 0)
-	var e_dmg_bonus := int(ed["dmg_bonus"]) + (1 if (eid == "rasca" and rasca_phase2) else 0)
+	var e_atk := int(e.get_meta("atk", int(ed["atk"]))) + (1 if (eid == "rasca" and rasca_phase2) else 0)
+	var e_dmg_bonus := int(e.get_meta("dmg_bonus", int(ed["dmg_bonus"]))) + (1 if (eid == "rasca" and rasca_phase2) else 0)
+	var e_dmg_sides := int(e.get_meta("dmg_sides", int(ed["dmg_sides"])))
 	var opts := {
 		"advantage": reckless,
 		"disadvantage": guard > 0,
 		"resistance": furia_left > 0,
 		"arcane_shield_ready": hero_id == "theobald" and mana >= 1,
 	}
-	var res := Rules.resolve_enemy_attack(rng, ed["name"], e_atk, int(ed["dmg_sides"]), e_dmg_bonus, int(hd["ac"]) + bonus_ac, opts)
+	var res := Rules.resolve_enemy_attack(rng, ed["name"], e_atk, e_dmg_sides, e_dmg_bonus, int(hd["ac"]) + bonus_ac, opts)
 	if eid == "rasca" and rasca_phase2:
 		rasca_lair_counter += 1
 		if rasca_lair_counter % 2 == 0:
@@ -3006,6 +3155,9 @@ func _retry_combat() -> void:
 	guard = 0
 	furia_left = 0
 	smite_ready = false
+	if level_mode:
+		_start_procedural_level(current_level_num)
+		return
 	_spawn_wave()
 	_refresh_header()
 
@@ -3455,7 +3607,7 @@ func _build_title_overlay() -> void:
 	lexp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	var btn_free := _panel(title_overlay, Vector2(90, 676), Vector2(W - 180, 70), Color(0.16, 0.14, 0.24, 0.96), Color(0.68, 0.8, 0.96), 16, 3)
-	var lfree := _label(btn_free, "Combate libre", Vector2(0, 18), 24, Color(0.94, 0.96, 1.0), 5)
+	var lfree := _label(btn_free, "Combate por niveles", Vector2(0, 18), 24, Color(0.94, 0.96, 1.0), 5)
 	lfree.add_theme_font_override("font", serif)
 	lfree.size = Vector2(W - 180, 34)
 	lfree.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -3772,6 +3924,8 @@ func _refresh_guide_overlay() -> void:
 		guide_hl_b.visible = false
 		guide_arrow.visible = false
 		guide_arrow_head.visible = false
+
+
 		if celebrating:
 			guide_pill_lbl.text = "¡Paso %d/%d completado!" % [tutorial_step, total_steps]
 		elif tutorial_step <= 2:
@@ -3786,6 +3940,8 @@ func _refresh_guide_overlay() -> void:
 		guide_hl_b.visible = false
 		guide_arrow.visible = false
 		guide_arrow_head.visible = false
+
+
 		var free_txt := _format_guide_text(str(step_data.get("texto_libre", "")))
 		if free_txt == "":
 			free_txt = "%s. ¡Derrota al enemigo para continuar!" % str(step_data.get("titulo", ""))
@@ -3798,6 +3954,8 @@ func _refresh_guide_overlay() -> void:
 		guide_hl_b.visible = false
 		guide_arrow.visible = false
 		guide_arrow_head.visible = false
+
+
 		guide_pill_lbl.text = "Paso %d/%d: %s" % [tutorial_step, total_steps, str(st.get("titulo", step_data.get("titulo", "")))]
 		if bool(st.get("soltar_bomba", false)) and not tut_card_bomb_dropped:
 			tut_card_bomb_dropped = true
@@ -3836,6 +3994,8 @@ func _refresh_guide_overlay() -> void:
 		guide_hl_b.visible = false
 		guide_arrow.visible = false
 		guide_arrow_head.visible = false
+
+
 		return
 
 	if tgt.size() >= 2:
@@ -3865,3 +4025,233 @@ func _refresh_guide_overlay() -> void:
 		guide_hl_b.visible = false
 		guide_arrow.visible = false
 		guide_arrow_head.visible = false
+
+
+# --- Candy Crush Procedural Levels Mode ---------------------------------------------------------------------
+
+func _apply_single_hazard(kind: String) -> void:
+	var candidates: Array[Vector2i] = []
+	for c in gems.keys():
+		if not traps.has(c) and not bombs.has(c) and not specials.has(c):
+			candidates.append(c)
+	if candidates.is_empty():
+		return
+	var pick: Vector2i = candidates[rng.randi() % candidates.size()]
+	var bg := Color(0.45, 0.8, 1.0, 0.38) if kind == "escarcha" else Color(0.95, 0.95, 0.98, 0.25)
+	var bd := Color(0.75, 0.94, 1.0, 0.9) if kind == "escarcha" else Color(0.92, 0.92, 0.96, 0.85)
+	var p := _panel(hazards_layer, Vector2(board_ox, board_oy) + Vector2(pick) * cell_px + Vector2(4, 4), Vector2(cell_px - 8, cell_px - 8), bg, bd, 10, 3)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tr_rect := TextureRect.new()
+	tr_rect.texture = load("res://assets/ui/trampa_%s.png" % kind)
+	tr_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr_rect.stretch_mode = TextureRect.STRETCH_SCALE
+	tr_rect.position = Vector2(2, 2)
+	tr_rect.size = Vector2(cell_px - 12, cell_px - 12)
+	tr_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(tr_rect)
+	traps[pick] = {"kind": kind, "node": p}
+
+
+func _update_moves_badge() -> void:
+	if moves_badge == null or moves_label == null:
+		return
+	moves_badge.visible = level_mode
+	if not level_mode:
+		return
+	moves_label.text = "Mov: %d" % moves_left
+	var col := Color(1, 0.94, 0.75)
+	if moves_left <= 2:
+		col = Color(1.0, 0.42, 0.38)
+	elif moves_left <= 5:
+		col = Color(1.0, 0.78, 0.32)
+	moves_label.add_theme_color_override("font_color", col)
+
+
+func _build_levels_overlay() -> void:
+	levels_overlay = Control.new()
+	levels_overlay.size = Vector2(W, H)
+	levels_overlay.visible = false
+	overlay_layer.add_child(levels_overlay)
+
+	var bg := ColorRect.new()
+	bg.size = Vector2(W, H)
+	bg.color = Color(0.06, 0.05, 0.11, 0.96)
+	levels_overlay.add_child(bg)
+
+	levels_title_lbl = _label(levels_overlay, "Combate por niveles", Vector2(28, 24), 28, Color(1, 0.9, 0.52), 5)
+	levels_title_lbl.add_theme_font_override("font", serif)
+	levels_stars_lbl = _label(levels_overlay, "★ 0", Vector2(W - 180, 28), 24, Color(1, 0.86, 0.34), 4)
+	levels_stars_lbl.size = Vector2(152, 34)
+	levels_stars_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+
+	levels_hero_btns.clear()
+	for i in HERO_ORDER.size():
+		var hid: String = HERO_ORDER[i]
+		var hx := 28.0 + i * 168.0
+		var hb := _panel(levels_overlay, Vector2(hx, 92), Vector2(158, 52), Color(0.14, 0.11, 0.2), Color(0.55, 0.48, 0.35), 12, 2)
+		var hl := _label(hb, Rules.get_hero(hid)["name"], Vector2(0, 12), 20, Color(0.95, 0.92, 0.84), 3)
+		hl.size = Vector2(158, 28)
+		hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		levels_hero_btns.append(hb)
+
+	var prev_b := _panel(levels_overlay, Vector2(28, 160), Vector2(88, 46), Color(0.16, 0.13, 0.24), Color(0.75, 0.65, 0.42), 12, 2)
+	var lp := _label(prev_b, "< Ep.", Vector2(0, 10), 18, Color(1, 0.92, 0.7), 3)
+	lp.size = Vector2(88, 26)
+	lp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	var next_b := _panel(levels_overlay, Vector2(W - 116, 160), Vector2(88, 46), Color(0.16, 0.13, 0.24), Color(0.75, 0.65, 0.42), 12, 2)
+	var ln := _label(next_b, "Ep. >", Vector2(0, 10), 18, Color(1, 0.92, 0.7), 3)
+	ln.size = Vector2(88, 26)
+	ln.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	levels_cards.clear()
+	levels_card_nums.clear()
+	levels_card_tags.clear()
+	levels_card_stars.clear()
+	for idx in 10:
+		var col := idx % 2
+		var row := idx / 2
+		var rx := 28.0 + col * 336.0
+		var ry := 228.0 + row * 172.0
+		var card := _panel(levels_overlay, Vector2(rx, ry), Vector2(326, 156), Color(0.14, 0.11, 0.22), Color(0.65, 0.55, 0.35), 16, 3)
+		var lnum := _label(card, "Nivel 9", Vector2(16, 14), 24, Color(1, 0.94, 0.8), 4)
+		lnum.add_theme_font_override("font", serif)
+		var ltag := _label(card, "Respiro · 14 mov.", Vector2(16, 56), 17, Color(0.84, 0.88, 0.94), 3)
+		var lstar := _label(card, "☆☆☆", Vector2(16, 98), 26, Color(1, 0.85, 0.32), 4)
+		levels_overlay.add_child(card) if card.get_parent() != levels_overlay else null
+		levels_cards.append(card)
+		levels_card_nums.append(lnum)
+		levels_card_tags.append(ltag)
+		levels_card_stars.append(lstar)
+
+	var back_b := _panel(levels_overlay, Vector2(180, H - 84), Vector2(W - 360, 52), Color(0.2, 0.14, 0.22), Color(0.85, 0.68, 0.4), 14, 2)
+	var lb := _label(back_b, "Volver a portada", Vector2(0, 13), 20, Color(1, 0.94, 0.84), 4)
+	lb.size = Vector2(W - 360, 28)
+	lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	level_result_dim = ColorRect.new()
+	level_result_dim.size = Vector2(W, H)
+	level_result_dim.color = Color(0.03, 0.02, 0.06, 0.72)
+	level_result_dim.visible = false
+	overlay_layer.add_child(level_result_dim)
+
+	level_result_panel = _panel(overlay_layer, Vector2(70, BOARD_Y + 80), Vector2(W - 140, 310), Color(0.11, 0.08, 0.17, 0.98), Color(0.95, 0.78, 0.34), 20, 3)
+	level_result_panel.visible = false
+	level_result_title = _label(level_result_panel, "¡Nivel completado!", Vector2(20, 24), 28, Color(1, 0.9, 0.54), 5)
+	level_result_title.add_theme_font_override("font", serif)
+	level_result_title.size = Vector2(W - 180, 40)
+	level_result_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	level_result_stars = _label(level_result_panel, "★★★", Vector2(20, 78), 46, Color(1, 0.86, 0.32), 6)
+	level_result_stars.size = Vector2(W - 180, 62)
+	level_result_stars.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	level_result_info = _label(level_result_panel, "", Vector2(20, 152), 18, Color(0.9, 0.9, 0.92), 3)
+	level_result_info.size = Vector2(W - 180, 54)
+	level_result_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	level_result_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+	var bw := (W - 188) * 0.5 - 8
+	var btn_next := _panel(level_result_panel, Vector2(24, 224), Vector2(bw, 56), Color(0.16, 0.26, 0.18), Color(0.54, 0.9, 0.58), 14, 2)
+	var lnx := _label(btn_next, "Siguiente nivel", Vector2(0, 15), 20, Color(1, 0.96, 0.88), 4)
+	lnx.size = Vector2(bw, 28)
+	lnx.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	var btn_map := _panel(level_result_panel, Vector2(24 + bw + 16, 224), Vector2(bw, 56), Color(0.16, 0.14, 0.26), Color(0.7, 0.8, 0.95), 14, 2)
+	var lmp := _label(btn_map, "Mapa de niveles", Vector2(0, 15), 20, Color(0.94, 0.96, 1.0), 4)
+	lmp.size = Vector2(bw, 28)
+	lmp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
+func _open_levels(show_it: bool) -> void:
+	if levels_overlay == null:
+		return
+	if show_it:
+		var unlocked_until := int(level_progress.get("unlocked_until", CombatLevels.FIRST_PROCEDURAL))
+		levels_ep = CombatLevels.episode_index(unlocked_until)
+		_refresh_levels_overlay()
+	levels_overlay.visible = show_it
+
+
+func _refresh_levels_overlay() -> void:
+	levels_title_lbl.text = "Ep. %d: %s" % [levels_ep + 1, CombatLevels.episode_name(levels_ep)]
+	levels_stars_lbl.text = "★ %d" % CombatLevels.total_stars(level_progress)
+	for i in HERO_ORDER.size():
+		var sb: StyleBoxFlat = levels_hero_btns[i].get_theme_stylebox("panel")
+		var active: bool = HERO_ORDER[i] == hero_id
+		sb.border_color = Color(1, 0.84, 0.35) if active else Color(0.45, 0.4, 0.52)
+		sb.bg_color = Color(0.24, 0.18, 0.32) if active else Color(0.13, 0.1, 0.19)
+
+	var unlocked_until := int(level_progress.get("unlocked_until", CombatLevels.FIRST_PROCEDURAL))
+	var stars_dict: Dictionary = level_progress.get("stars", {})
+	var tag_names := {"respiro": "Respiro", "normal": "Normal", "dificil": "Difícil", "jefe": "Jefe Rasca"}
+	var tag_cols := {
+		"respiro": Color(0.42, 0.85, 0.56),
+		"normal": Color(0.55, 0.72, 0.95),
+		"dificil": Color(0.95, 0.58, 0.28),
+		"jefe": Color(0.95, 0.34, 0.34),
+	}
+	for idx in 10:
+		var lvl_n := CombatLevels.FIRST_PROCEDURAL + levels_ep * CombatLevels.EPISODE + idx
+		var def := CombatLevels.generate(lvl_n)
+		var locked := lvl_n > unlocked_until
+		var t := str(def["tag"])
+		var sb: StyleBoxFlat = levels_cards[idx].get_theme_stylebox("panel")
+		sb.border_color = Color(0.32, 0.3, 0.38) if locked else tag_cols.get(t, Color(0.7, 0.7, 0.8))
+		sb.bg_color = Color(0.1, 0.08, 0.14, 0.8) if locked else Color(0.16, 0.13, 0.25, 0.96)
+		levels_card_nums[idx].text = "Nivel %d" % lvl_n
+		levels_card_nums[idx].modulate.a = 0.45 if locked else 1.0
+		levels_card_tags[idx].text = "Bloqueado" if locked else ("%s · %d mov · %s" % [tag_names.get(t, t), int(def["moves"]), str(def["shape"])])
+		levels_card_tags[idx].modulate.a = 0.45 if locked else 1.0
+		var earned := int(stars_dict.get(str(lvl_n), 0))
+		var st_txt := ""
+		for s in 3:
+			st_txt += "★" if s < earned else "☆"
+		levels_card_stars[idx].text = st_txt
+		levels_card_stars[idx].modulate.a = 0.25 if locked else 1.0
+
+
+func _start_procedural_level(n: int) -> void:
+	tutorial_active = false
+	expedition_active = false
+	if guide_overlay != null:
+		guide_overlay.visible = false
+	level_mode = true
+	current_level_num = maxi(CombatLevels.FIRST_PROCEDURAL, n)
+	current_level_def = CombatLevels.generate(current_level_num)
+	moves_max = int(current_level_def["moves"])
+	moves_left = moves_max
+	quiet_mode = true
+	pace_btn.text = "Turnos"
+	wave = current_level_num
+	hero_level = int(current_level_def.get("hero_level", 1))
+	var hd := Rules.get_hero(hero_id)
+	hp_max = int(hd["hp"]) + (hero_level - 1) * 2
+	hp = hp_max
+	temp_hp = 0
+	guard = 0
+	mana = 2
+	bonus_atk = 1 if hero_level >= 4 else 0
+	bonus_dmg = 1 if hero_level >= 3 else 0
+	bonus_ac = 1 if hero_level >= 4 else 0
+	if hero_level >= 3 and subclass_rune.is_empty():
+		var subs := Rules.get_subclasses(hero_id)
+		if not subs.is_empty():
+			subclass_rune = subs[0]["rune"]
+	_update_moves_badge()
+	_spawn_wave()
+	_refresh_header()
+	_record_roll("Nivel %d (%s) · %d movimientos · %s" % [
+		current_level_num, str(current_level_def["episode_name"]), moves_max, str(current_level_def["tag"]).capitalize()
+	])
+
+
+func _show_level_result(stars: int) -> void:
+	var st_txt := ""
+	for s in 3:
+		st_txt += "★" if s < stars else "☆"
+	level_result_title.text = "¡Nivel %d completado!" % current_level_num
+	level_result_stars.text = st_txt
+	level_result_info.text = "Movimientos sobrantes: %d / %d · PG: %d / %d" % [moves_left, moves_max, hp, hp_max]
+	level_result_dim.visible = true
+	level_result_panel.visible = true
