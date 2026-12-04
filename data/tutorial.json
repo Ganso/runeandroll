@@ -115,7 +115,7 @@
           "texto": "Pulsa el Estallido (*) para detonar 3×3 gemas y limpiar telarañas."
         }
       ],
-      "texto_libre": "Alinea Espadas y potenciadores para derrotar a ambos enemigos."
+      "texto_libre": "Pulsa sobre cualquier enemigo abajo para elegir objetivo: conviene derrotar antes a la Araña para evitar sus telarañas."
     },
     {
       "n": 5,
@@ -147,7 +147,7 @@
           "texto": "Desliza el Dado del Destino hacia la gema de abajo para despejar todo su color."
         }
       ],
-      "texto_libre": "¡Excelente! Derrota a los enemigos alineando Espadas."
+      "texto_libre": "Pulsa al Artificiero abajo para cambiar de objetivo y acabar con él antes de que plante bombas. ¡Alinea Espadas!"
     },
     {
       "n": 6,
