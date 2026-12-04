@@ -4573,8 +4573,8 @@ func _build_levels_shop_overlay() -> void:
 func _open_levels_shop(show_it: bool, after_victory := false) -> void:
 	if levels_shop_panel == null:
 		return
-	levels_shop_after_victory = after_victory
 	if show_it:
+		levels_shop_after_victory = after_victory
 		_refresh_levels_shop()
 		overlay_layer.move_child(levels_shop_dim, -1)
 		overlay_layer.move_child(levels_shop_panel, -1)
@@ -4605,10 +4605,11 @@ func _on_levels_shop_buy(item_id: String) -> void:
 
 
 func _close_levels_shop() -> void:
+	var should_advance := levels_shop_after_victory
+	levels_shop_after_victory = false
 	_open_levels_shop(false)
 	_refresh_levels_overlay()
-	if levels_shop_after_victory:
-		levels_shop_after_victory = false
+	if should_advance:
 		_start_procedural_level(current_level_num + 1)
 
 

@@ -227,6 +227,9 @@ func play_web() -> void:
 func play_victory() -> void:
 	_play_asset("m3_victoria.wav", "victory", func(): return _tone(523.25, 783.99, 0.32, "tri", 0.32), -5.0)
 
+func play_coin() -> void:
+	_play_asset("m3_estrella.wav", "coin", func(): return _tone(880.0, 1320.0, 0.14, "tri", 0.28), -6.0)
+
 
 func play_defeat() -> void:
 	_play_asset("m3_derrota.wav", "defeat", func(): return _tone(260.0, 130.0, 0.4, "sine", 0.28), -5.0)
