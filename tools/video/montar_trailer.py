@@ -25,20 +25,26 @@ GB_LOGO = os.path.join(ROOT, "assets", "ui", "geesebumps_logo.png")
 BG_INN = os.path.join(ROOT, "assets", "fondos", "posada_musgoviejo.png")
 
 CLIPS = [
-    ("c1_combat", 150, ["--heroe=ulf", "--idioma=en"],
+    ("c1_boosters", 240, ["--heroe=ulf", "--potenciadores=1", "--auto=1", "--semilla=11", "--idioma=en"],
      "REAL D20 COMBAT", "IN A MATCH-3 RPG",
-     ["Match gems above, roll real dice below", "4 heroes with unique active & ultimate runes", "Every roll logged transparently on screen"]),
-    ("c2_stages", 180, ["--nivel=1", "--idioma=en"],
+     ["Match gems above, roll real d20 dice below", "Trigger Edge, Blast & Fate Die boosters", "Every roll logged transparently on screen"]),
+    ("c2_stages", 270, ["--nivel=1", "--auto=1", "--semilla=22", "--idioma=en"],
      "NO ADS · NO LIVES", "100% OFFLINE",
      ["Zero energy timers or paid boosters", "60 Combat Stages across 6 themed episodes", "Automatic HP relief if you ever get stuck"]),
-    ("c3_boss", 180, ["--heroe=hildur", "--nivel_heroe=5", "--oleada=3", "--idioma=en"],
+    ("c3_hildur_boss", 270, ["--heroe=hildur", "--nivel_heroe=5", "--oleada=3", "--auto=1", "--semilla=33", "--idioma=en"],
      "4 HEROES · 16 RUNES", "EPIC BOSS FIGHTS",
-     ["Unlock Lv. 3 subclass & Lv. 5 ultimate runes", "Graphic Edge, Blast & Fate Die boosters", "Clear frost traps, cobwebs, and bombs"]),
-    ("c4_story", 150, ["--mapa=1", "--idioma=en"],
+     ["Unlock Lv. 3 subclass & Lv. 5 ultimate runes", "Paladin Smite, Lay Hands & Sun Aura", "Battle Boss Scratch & dungeon raiders"]),
+    ("c4_theobald", 240, ["--heroe=theobald", "--nivel_heroe=5", "--oleada=2", "--auto=1", "--semilla=44", "--idioma=en"],
+     "SPELLS, BOMBS", "& BOARD HAZARDS",
+     ["Cast Magic Missile, Ward & Fireball", "Clear frost traps, cobwebs, and bombs", "Tactical cascades grant Momentum advantage"]),
+    ("c5_elowen", 240, ["--heroe=elowen", "--nivel_heroe=5", "--forma=puente", "--auto=1", "--semilla=55", "--idioma=en"],
+     "12 BOARD SHAPES", "60 COMBAT STAGES",
+     ["Bridges, pillars, corners, shields & crosses", "Level up Fortitude or Might every run", "Choose target priority in multi-enemy fights"]),
+    ("c6_story", 150, ["--mapa=1", "--idioma=en"],
      "STORY MODE CH. 1", "& 9-STEP TUTORIAL",
      ["Branching map of Oldmoss Forest", "Skill-check events, campfires & Brom's stall", "Learn cascades, bombs & 0 HP Death Saves"]),
-    ("c5_pace", 150, ["--niveles=1", "--idioma=en"],
-     "PLAY AT YOUR PACE", "FREE EVERYWHERE",
+    ("c7_pace", 150, ["--niveles=1", "--idioma=en"],
+     "PLAY AT YOUR PACE", "TURN, CLOCK OR AUTO",
      ["Turn-based, Clock pace, or Auto-play", "Quick Guide (?) & long-press tooltips", "English & Spanish included"]),
 ]
 
@@ -251,7 +257,7 @@ def compose_video() -> None:
     os.makedirs(os.path.dirname(SHEET_PNG), exist_ok=True)
     run([
         "ffmpeg", "-y", "-i", OUT_MP4,
-        "-vf", "fps=9/35,scale=640:360,tile=3x3",
+        "-vf", f"fps=9/{max(1.0, total_dur):.2f},scale=640:360,tile=3x3",
         "-frames:v", "1", SHEET_PNG
     ])
 

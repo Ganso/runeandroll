@@ -154,6 +154,7 @@ var clock := 0.0
 var capture_path := ""
 var capture_at := 0.0
 var force_selector := false
+var force_auto := false
 var force_levelup := false
 var force_help := false
 var force_quick_help := false
@@ -396,6 +397,8 @@ func _ready() -> void:
 			force_dialogue = a.get_slice("=", 1)
 		elif a.begins_with("--idioma="):
 			I18n.set_lang(a.get_slice("=", 1), false)
+		elif a.begins_with("--auto="):
+			force_auto = a.get_slice("=", 1) == "1"
 
 	exp_state = Expedition.load_state()
 	if exp_state.is_empty():
@@ -408,7 +411,10 @@ func _ready() -> void:
 	hp_max = hd["hp"]
 	hp = hp_max
 	max_mana = hd["max_mana"]
-	auto_play = capture_path != ""
+	auto_play = capture_path != "" or force_auto
+	if force_auto:
+		quiet_mode = false
+		next_move = 0.25
 	rng.seed = seed
 	seed(seed)
 	H = get_viewport_rect().size.y
@@ -538,7 +544,8 @@ func _ready() -> void:
 				specials[c] = bt
 				_attach_special_badge(c, bt)
 				bi += 1
-		_set_busy(true, I18n.pick("Resolviendo jugada...", "Resolving move..."))
+		if not force_auto:
+			_set_busy(true, I18n.pick("Resolviendo jugada...", "Resolving move..."))
 		fx.exclaim(I18n.pick("¡Impulso!", "Momentum!"), Vector2(W * 0.5, BOARD_Y + 90), [Color(1, 0.9, 0.35), Color(1, 0.6, 0.25), Color(1, 1, 0.8)])
 		if enemies.size() >= 3:
 			var dead_e: Combatant = enemies[2]
