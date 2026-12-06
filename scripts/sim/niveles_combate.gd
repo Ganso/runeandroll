@@ -18,6 +18,14 @@ const EPISODE_NAMES := [
 	"Bastión de Rasca",
 ]
 
+const EPISODE_NAMES_EN := [
+	"Oldmoss Trails",
+	"Cobweb Woods",
+	"Kobold Forge",
+	"Bone Crypt",
+	"Scratch's Bastion",
+]
+
 
 static func level_seed(n: int) -> int:
 	return n * SEED_K + SEED_ADD
@@ -29,8 +37,20 @@ static func episode_index(n: int) -> int:
 
 static func episode_name(ep: int) -> String:
 	if ep >= 0 and ep < EPISODE_NAMES.size():
-		return EPISODE_NAMES[ep]
-	return "Mazmorra Infinita %d" % (ep + 1)
+		return EPISODE_NAMES_EN[ep] if I18n.is_en() else EPISODE_NAMES[ep]
+	return I18n.pick("Mazmorra Infinita %d", "Endless Dungeon %d") % (ep + 1)
+
+
+static func tag_label(t: String) -> String:
+	match t:
+		"respiro":
+			return I18n.pick("Respiro", "Breather")
+		"dificil":
+			return I18n.pick("Difícil", "Hard")
+		"jefe":
+			return I18n.pick("Jefe", "Boss")
+		_:
+			return "Normal"
 
 
 static func tag(n: int) -> String:
@@ -402,29 +422,29 @@ static func shop_catalog(state: Dictionary) -> Array[Dictionary]:
 	return [
 		{
 			"id": "hp",
-			"name": "Coraza rúnica (+2 PG máx.)",
-			"desc": "Aumenta la vida máxima de tus héroes (%d/10)." % cur_hp,
+			"name": I18n.pick("Coraza rúnica (+2 PG máx.)", "Runic Breastplate (+2 max HP)"),
+			"desc": I18n.pick("Aumenta la vida máxima de tus héroes (%d/10).", "Raises your heroes' maximum health (%d/10).") % cur_hp,
 			"cost": 40 + t_hp * 35,
 			"maxed": cur_hp >= 10,
 		},
 		{
 			"id": "dmg",
-			"name": "Filo afilado (+1 daño)",
-			"desc": "Tus ataques con Espadas suman daño permanente (%d/3)." % cur_dmg,
+			"name": I18n.pick("Filo afilado (+1 daño)", "Honed Edge (+1 dmg)"),
+			"desc": I18n.pick("Tus ataques con Espadas suman daño permanente (%d/3).", "Your Sword matches deal permanent extra damage (%d/3).") % cur_dmg,
 			"cost": 60 + cur_dmg * 55,
 			"maxed": cur_dmg >= 3,
 		},
 		{
 			"id": "moves",
-			"name": "Botas de agilidad (+1 mov.)",
-			"desc": "Cada nivel empieza con movimientos extra (%d/4)." % cur_mov,
+			"name": I18n.pick("Botas de agilidad (+1 mov.)", "Boots of Agility (+1 move)"),
+			"desc": I18n.pick("Cada nivel empieza con movimientos extra (%d/4).", "Each stage starts with extra moves (%d/4).") % cur_mov,
 			"cost": 50 + cur_mov * 45,
 			"maxed": cur_mov >= 4,
 		},
 		{
 			"id": "mana",
-			"name": "Amuleto arcano (+1 maná inicial)",
-			"desc": "Empiezas cada nivel con más maná disponible (%d/4)." % cur_mana,
+			"name": I18n.pick("Amuleto arcano (+1 maná inicial)", "Arcane Charm (+1 start mana)"),
+			"desc": I18n.pick("Empiezas cada nivel con más maná disponible (%d/4).", "Start each stage with more mana ready (%d/4).") % cur_mana,
 			"cost": 45 + cur_mana * 40,
 			"maxed": cur_mana >= 4,
 		},
@@ -441,13 +461,13 @@ static func buy_shop_item(state: Dictionary, item_id: String, path: String = SAV
 			item = it
 			break
 	if item.is_empty():
-		return {"ok": false, "reason": "Artículo desconocido"}
+		return {"ok": false, "reason": I18n.pick("Artículo desconocido", "Unknown item")}
 	if bool(item["maxed"]):
-		return {"ok": false, "reason": "Mejora al máximo"}
+		return {"ok": false, "reason": I18n.pick("Mejora al máximo", "Maxed out")}
 	var cost := int(item["cost"])
 	var g := int(state.get("gold", 0))
 	if g < cost:
-		return {"ok": false, "reason": "Oro insuficiente (%d/%d)" % [g, cost]}
+		return {"ok": false, "reason": I18n.pick("Oro insuficiente (%d/%d)", "Not enough gold (%d/%d)") % [g, cost]}
 	state["gold"] = g - cost
 	match item_id:
 		"hp":
@@ -460,7 +480,7 @@ static func buy_shop_item(state: Dictionary, item_id: String, path: String = SAV
 			sh["bonus_mana"] = mini(4, int(sh.get("bonus_mana", 0)) + 1)
 	state["shop"] = sh
 	save_progress(state, path)
-	return {"ok": true, "reason": "Comprado"}
+	return {"ok": true, "reason": I18n.pick("Comprado", "Purchased")}
 
 
 static func reset_progress(path: String = SAVE_PATH) -> Dictionary:

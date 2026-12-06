@@ -263,6 +263,7 @@ var hold_pos := Vector2.ZERO
 var help_shown := false
 var help_panel: Panel
 var help_title: Label
+var lang_btn: Label
 var help_body: Label
 
 var portrait_rect: TextureRect
@@ -379,6 +380,8 @@ func _ready() -> void:
 			force_reset = a.get_slice("=", 1) == "1"
 		elif a.begins_with("--dialogo="):
 			force_dialogue = a.get_slice("=", 1)
+		elif a.begins_with("--idioma="):
+			I18n.set_lang(a.get_slice("=", 1), false)
 
 	exp_state = Expedition.load_state()
 	if exp_state.is_empty():
@@ -507,8 +510,8 @@ func _ready() -> void:
 			ultimate_rune = Rules.get_ultimate_rune(hero_id)
 		mana = max_mana
 		_refresh_header()
-		_set_busy(true, "Resolviendo jugada...")
-		fx.exclaim("¡Impulso!", Vector2(W * 0.5, BOARD_Y + 90), [Color(1, 0.9, 0.35), Color(1, 0.6, 0.25), Color(1, 1, 0.8)])
+		_set_busy(true, I18n.pick("Resolviendo jugada...", "Resolving move..."))
+		fx.exclaim(I18n.pick("¡Impulso!", "Momentum!"), Vector2(W * 0.5, BOARD_Y + 90), [Color(1, 0.9, 0.35), Color(1, 0.6, 0.25), Color(1, 1, 0.8)])
 		if enemies.size() >= 3:
 			var dead_e: Combatant = enemies[2]
 			dead_e.hp = 0
@@ -664,7 +667,7 @@ func _build_arena() -> void:
 
 	var rib := _panel(hud_layer, Vector2(14, ARENA_Y + 10), Vector2(W - 28, 40), Color(0.92, 0.87, 0.76, 0.95), Color(0.42, 0.3, 0.2), 10, 2)
 	rib.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	log_label = _label(rib, "Pulsa para ver registro · Mantén apretado para ayuda", Vector2(14, 7), 17, Color(0.14, 0.09, 0.06))
+	log_label = _label(rib, I18n.t("pista_ayuda"), Vector2(14, 7), 17, Color(0.14, 0.09, 0.06))
 	wave_label = _label(hud_layer, "Nv. 1 · Ol. 1 · PX 0", Vector2(16, H - 30), 16, Color(1, 1, 1, 0.9), 4)
 	_label(hud_layer, "Rune & Roll · %s" % str(ProjectSettings.get_setting("application/config/version", "0.8.1")), Vector2(W - 160, H - 30), 15, Color(1, 1, 1, 0.75), 3)
 
@@ -1006,9 +1009,9 @@ func _update_runes_ui() -> void:
 		_fit_rune_name(rune_names[i], str(r["name"]))
 		var cost: int = r["cost"]
 		if r["type"] == "toggle":
-			rune_costs[i].text = "Activo" if reckless else "Pulsa"
+			rune_costs[i].text = (I18n.pick("Activo", "Active")) if reckless else (I18n.pick("Pulsa", "Tap"))
 		elif r["type"] == "charge":
-			rune_costs[i].text = "Listo" if smite_ready else "%d mana" % cost
+			rune_costs[i].text = (I18n.pick("Listo", "Ready")) if smite_ready else ("%d mana" % cost)
 		elif r["type"] == "reaction":
 			rune_costs[i].text = "Auto %d" % cost
 		else:
@@ -1026,8 +1029,8 @@ func _update_runes_ui() -> void:
 		rune_costs[3].text = "%d mana" % int(ultimate_rune["cost"])
 		rune_icons[3].texture = load(RUNES["furia"])
 	else:
-		_fit_rune_name(rune_names[3], "Nv. 5")
-		rune_costs[3].text = "Bloq."
+		_fit_rune_name(rune_names[3], I18n.pick("Nv. 5", "Lv. 5"))
+		rune_costs[3].text = I18n.pick("Bloq.", "Lock")
 		rune_icons[3].texture = load(RUNES["vacia"])
 	if rune_panels.size() > 3:
 		rune_panels[3].visible = true
@@ -1114,7 +1117,7 @@ func _build_header() -> void:
 	pause_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	moves_badge = _panel(hud_layer, Vector2(W - 132, RUNES_Y - 46), Vector2(114, 36), Color(0.12, 0.09, 0.18, 0.94), Color(0.95, 0.78, 0.34), 12, 2)
 	moves_badge.visible = false
-	moves_label = _label(moves_badge, "Mov: 14", Vector2(0, 6), 18, Color(1, 0.94, 0.75), 4)
+	moves_label = _label(moves_badge, I18n.pick("Mov: 14", "Moves: 14"), Vector2(0, 6), 17, Color(1, 0.94, 0.75), 4)
 	moves_label.size = Vector2(114, 24)
 	moves_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_refresh_header()
@@ -1130,7 +1133,7 @@ func _build_overlays() -> void:
 
 	log_drawer = _panel(overlay_layer, Vector2(24, BOARD_Y + 40), Vector2(W - 48, 420), Color(0.1, 0.08, 0.14, 0.95), Color(0.75, 0.6, 0.35), 16, 3)
 	log_drawer.visible = false
-	var title := _label(log_drawer, "Registro de tiradas (pulsa para cerrar)", Vector2(20, 14), 20, Color(1, 0.88, 0.55), 4)
+	var title := _label(log_drawer, I18n.pick("Registro de tiradas (pulsa para cerrar)", "Roll log (tap to close)"), Vector2(20, 14), 20, Color(1, 0.88, 0.55), 4)
 	title.add_theme_font_override("font", serif)
 	log_drawer_text = _label(log_drawer, "", Vector2(20, 52), 16, Color(0.95, 0.92, 0.86))
 	log_drawer_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1152,15 +1155,15 @@ func _build_overlays() -> void:
 	cosme_img.position = Vector2(4, 4)
 	cosme_img.size = Vector2(96, 96)
 	cosme_frame.add_child(cosme_img)
-	var ct := _label(cosme_panel, "Cosme · Bardo narrador", Vector2(140, 22), 20, Color(1, 0.9, 0.6), 4)
+	var ct := _label(cosme_panel, I18n.pick("Cosme · Bardo narrador", "Cosmo · Storyteller bard"), Vector2(140, 22), 20, Color(1, 0.9, 0.6), 4)
 	ct.add_theme_font_override("font", serif)
-	cosme_quote_lbl = _label(cosme_panel, "«¡Espera, espera! Así no rimaba la estrofa... Volvamos a empezar.»", Vector2(140, 56), 17, Color(0.95, 0.93, 0.88), 3)
+	cosme_quote_lbl = _label(cosme_panel, I18n.pick("«¡Espera, espera! Así no rimaba la estrofa... Volvamos a empezar.»", "\"Wait, wait! That verse did not rhyme at all... Let us start over.\""), Vector2(140, 56), 17, Color(0.95, 0.93, 0.88), 3)
 	cosme_quote_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cosme_quote_lbl.custom_minimum_size = Vector2(W - 96 - 160, 84)
 	cosme_quote_lbl.size = Vector2(W - 96 - 160, 84)
-	_label(cosme_panel, "Conservas el oro y los PX. En el próximo intento los enemigos tendrán menos PG.", Vector2(24, 152), 15, Color(0.84, 0.82, 0.78))
+	_label(cosme_panel, I18n.pick("Conservas el oro y los PX. En el próximo intento los enemigos tendrán menos PG.", "You keep your gold and XP. On the next try enemies will have less HP."), Vector2(24, 152), 14, Color(0.84, 0.82, 0.78))
 	var retry_btn := _panel(cosme_panel, Vector2(140, 206), Vector2(W - 96 - 280, 56), Color(0.72, 0.26, 0.22), Color(1, 0.85, 0.45), 12, 3)
-	var rl := _label(retry_btn, "Reintentar combate", Vector2(0, 14), 20, Color(1, 0.96, 0.9), 4)
+	var rl := _label(retry_btn, I18n.pick("Reintentar combate", "Retry battle"), Vector2(0, 14), 20, Color(1, 0.96, 0.9), 4)
 	rl.add_theme_font_override("font", serif)
 	rl.size = Vector2(W - 96 - 280, 28)
 	rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1190,11 +1193,11 @@ func _build_overlays() -> void:
 	dialogue_body_lbl.custom_minimum_size = Vector2(W - 48 - 200, 128)
 	dialogue_body_lbl.size = Vector2(W - 48 - 200, 128)
 	var skip_btn := _panel(dialogue_panel, Vector2(W - 48 - 110, 14), Vector2(94, 34), Color(0.18, 0.14, 0.24), Color(0.68, 0.62, 0.78), 10, 2)
-	var skip_lbl := _label(skip_btn, "Saltar", Vector2(0, 6), 15, Color(0.92, 0.9, 0.96), 3)
+	var skip_lbl := _label(skip_btn, I18n.pick("Saltar", "Skip"), Vector2(0, 6), 15, Color(0.92, 0.9, 0.96), 3)
 	skip_lbl.size = Vector2(94, 22)
 	skip_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var next_btn := _panel(dialogue_panel, Vector2(W - 48 - 196, 214), Vector2(178, 48), Color(0.18, 0.26, 0.18), Color(0.55, 0.9, 0.58), 12, 2)
-	dialogue_next_lbl = _label(next_btn, "Siguiente", Vector2(0, 11), 19, Color(1, 0.96, 0.88), 4)
+	dialogue_next_lbl = _label(next_btn, I18n.pick("Siguiente", "Next"), Vector2(0, 11), 19, Color(1, 0.96, 0.88), 4)
 	dialogue_next_lbl.size = Vector2(178, 26)
 	dialogue_next_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
@@ -1206,28 +1209,28 @@ func _build_overlays() -> void:
 	overlay_layer.add_child(levelup_dim)
 	levelup_panel = _panel(overlay_layer, Vector2(36, BOARD_Y + 90), Vector2(W - 72, 360), Color(0.1, 0.08, 0.16, 0.97), Color(1, 0.82, 0.35), 20, 3)
 	levelup_panel.visible = false
-	levelup_title = _label(levelup_panel, "¡Subes a nivel 2!", Vector2(28, 22), 26, Color(1, 0.9, 0.55), 5)
+	levelup_title = _label(levelup_panel, I18n.pick("¡Subes a nivel 2!", "Level 2 reached!"), Vector2(28, 22), 26, Color(1, 0.9, 0.55), 5)
 	levelup_title.add_theme_font_override("font", serif)
-	_label(levelup_panel, "Elige una mejora permanente para esta partida:", Vector2(28, 62), 17, Color(0.88, 0.86, 0.82))
+	_label(levelup_panel, I18n.pick("Elige una mejora permanente para esta partida:", "Choose a permanent upgrade for this run:"), Vector2(28, 62), 17, Color(0.88, 0.86, 0.82))
 	var opt_a := _panel(levelup_panel, Vector2(24, 106), Vector2(W - 120, 106), Color(0.16, 0.14, 0.24), Color(0.45, 0.82, 0.55), 14, 2)
-	levelup_opt_a_title = _label(opt_a, "Temple", Vector2(20, 14), 22, Color(0.55, 1.0, 0.65), 4)
+	levelup_opt_a_title = _label(opt_a, I18n.pick("Temple", "Fortitude"), Vector2(20, 14), 22, Color(0.55, 1.0, 0.65), 4)
 	levelup_opt_a_title.add_theme_font_override("font", serif)
-	levelup_opt_a_desc = _label(opt_a, "+4 PG máximos, curación completa y +1 CA.", Vector2(20, 52), 17, Color(0.92, 0.92, 0.95))
+	levelup_opt_a_desc = _label(opt_a, I18n.pick("+4 PG máximos, curación completa y +1 CA.", "+4 max HP, full heal and +1 AC."), Vector2(20, 52), 17, Color(0.92, 0.92, 0.95))
 	levelup_opt_a_desc.size = Vector2(W - 160, 48)
 	levelup_opt_a_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var opt_b := _panel(levelup_panel, Vector2(24, 228), Vector2(W - 120, 106), Color(0.18, 0.12, 0.2), Color(0.95, 0.55, 0.35), 14, 2)
-	levelup_opt_b_title = _label(opt_b, "Fuerza", Vector2(20, 14), 22, Color(1.0, 0.72, 0.45), 4)
+	levelup_opt_b_title = _label(opt_b, I18n.pick("Fuerza", "Might"), Vector2(20, 14), 22, Color(1.0, 0.72, 0.45), 4)
 	levelup_opt_b_title.add_theme_font_override("font", serif)
-	levelup_opt_b_desc = _label(opt_b, "+1 al ataque y +1 al daño (en nivel 5: Ataque extra).", Vector2(20, 52), 17, Color(0.92, 0.92, 0.95))
+	levelup_opt_b_desc = _label(opt_b, I18n.pick("+1 al ataque y +1 al daño (en nivel 5: Ataque extra).", "+1 attack and +1 damage (level 5: Extra Attack)."), Vector2(20, 52), 17, Color(0.92, 0.92, 0.95))
 	levelup_opt_b_desc.size = Vector2(W - 160, 48)
 	levelup_opt_b_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 	# Hero selector overlay.
 	selector_overlay = _panel(overlay_layer, Vector2(18, 104), Vector2(W - 36, H - 128), Color(0.09, 0.07, 0.13, 0.96), Color(0.85, 0.68, 0.34), 20, 3)
 	selector_overlay.visible = false
-	var st := _label(selector_overlay, "Elige a tu héroe", Vector2(24, 20), 28, Color(1, 0.9, 0.58), 6)
+	var st := _label(selector_overlay, I18n.pick("Elige a tu héroe", "Choose your hero"), Vector2(24, 20), 28, Color(1, 0.9, 0.58), 6)
 	st.add_theme_font_override("font", serif)
-	_label(selector_overlay, "Pulsa una tarjeta para empezar el combate en Musgoviejo.", Vector2(24, 58), 17, Color(0.88, 0.85, 0.8))
+	_label(selector_overlay, I18n.pick("Pulsa una tarjeta para empezar el combate en Musgoviejo.", "Tap a card to begin battle in Oldmoss."), Vector2(24, 58), 17, Color(0.88, 0.85, 0.8))
 
 	for i in HERO_ORDER.size():
 		var hid: String = HERO_ORDER[i]
@@ -1246,7 +1249,7 @@ func _build_overlays() -> void:
 		card.add_child(pr)
 		var nl := _label(card, "%s\n%s" % [hd["name"], hd["class_name"]], Vector2(116, 22), 21, Color(1, 0.95, 0.85), 4)
 		nl.add_theme_font_override("font", serif)
-		_label(card, "PG %d · CA %d · Ataque +%d" % [hd["hp"], hd["ac"], hd["attack_bonus"]], Vector2(16, 118), 16, Color(0.9, 0.82, 0.65))
+		_label(card, I18n.pick("PG %d · CA %d · Ataque +%d", "HP %d · AC %d · Attack +%d") % [hd["hp"], hd["ac"], hd["attack_bonus"]], Vector2(16, 118), 16, Color(0.9, 0.82, 0.65))
 		var r0: Dictionary = hd["runes"][0]
 		var r1: Dictionary = hd["runes"][1]
 		var desc := _label(card, "- %s: %s\n\n- %s: %s" % [r0["name"], r0["desc"], r1["name"], r1["desc"]], Vector2(16, 150), 14, Color(0.84, 0.86, 0.9))
@@ -1266,7 +1269,7 @@ func _build_overlays() -> void:
 	help_body.size = Vector2(388, 92)
 
 	var exp_btn := _panel(selector_overlay, Vector2(22, H - 208), Vector2(W - 80, 56), Color(0.2, 0.14, 0.22), Color(0.85, 0.68, 0.4), 14, 2)
-	var exl := _label(exp_btn, "Volver", Vector2(0, 14), 21, Color(1, 0.95, 0.84), 4)
+	var exl := _label(exp_btn, I18n.pick("Volver", "Back"), Vector2(0, 14), 21, Color(1, 0.95, 0.84), 4)
 	exl.size = Vector2(W - 80, 28)
 	exl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	exl.add_theme_font_override("font", serif)
@@ -1279,17 +1282,17 @@ func _build_overlays() -> void:
 	overlay_layer.add_child(cheats_dim)
 	cheats_panel = _panel(overlay_layer, Vector2(60, BOARD_Y + 8), Vector2(W - 120, 620), Color(0.1, 0.08, 0.16, 0.97), Color(0.95, 0.8, 0.35), 20, 3)
 	cheats_panel.visible = false
-	var cht := _label(cheats_panel, "Trucos de prueba", Vector2(24, 18), 24, Color(1, 0.9, 0.55), 5)
+	var cht := _label(cheats_panel, I18n.pick("Trucos de prueba", "Debug cheats"), Vector2(24, 18), 24, Color(1, 0.9, 0.55), 5)
 	cht.add_theme_font_override("font", serif)
 	var cheat_labels := [
-		"Ir a Mazmorra (Jefe Orco)",
-		"Ir a Oleada 2 (Kobold)",
-		"Cambiar de héroe",
-		"Subir de nivel (+150 PX)",
-		"Curar y llenar maná",
-		"Probar trampas e Impulso",
-		"Mapa de Musgoviejo (Cap. 1)",
-		"Cerrar",
+		I18n.pick("Ir a Mazmorra (Jefe Orco)", "Jump to Dungeon (Orc Boss)"),
+		I18n.pick("Ir a Oleada 2 (Kobold)", "Jump to Wave 2 (Kobold)"),
+		I18n.pick("Cambiar de héroe", "Switch hero"),
+		I18n.pick("Subir de nivel (+150 PX)", "Level up (+150 XP)"),
+		I18n.pick("Curar y llenar maná", "Full heal and mana"),
+		I18n.pick("Probar trampas e Impulso", "Test traps & Momentum"),
+		I18n.pick("Mapa de Musgoviejo (Cap. 1)", "Oldmoss Map (Ch. 1)"),
+		I18n.pick("Cerrar", "Close"),
 	]
 	for idx in cheat_labels.size():
 		var bw := W - 168
@@ -1332,7 +1335,7 @@ func _run_cheat(idx: int) -> void:
 			_apply_trap("escarcha")
 			temp_hp = 8
 			_refresh_header()
-			fx.exclaim("¡Impulso!", Vector2(W * 0.5, BOARD_Y + 90), [Color(1, 0.9, 0.35), Color(1, 0.6, 0.25), Color(1, 1, 0.8)])
+			fx.exclaim(I18n.pick("¡Impulso!", "Momentum!"), Vector2(W * 0.5, BOARD_Y + 90), [Color(1, 0.9, 0.35), Color(1, 0.6, 0.25), Color(1, 1, 0.8)])
 		6:
 			_open_map(true)
 		7:
@@ -1359,9 +1362,9 @@ func _build_pause_overlay() -> void:
 	pause_dim.visible = false
 	overlay_layer.add_child(pause_dim)
 
-	pause_panel = _panel(overlay_layer, Vector2(80, 290), Vector2(W - 160, 540), Color(0.1, 0.08, 0.16, 0.97), Color(0.95, 0.78, 0.35), 20, 3)
+	pause_panel = _panel(overlay_layer, Vector2(80, 255), Vector2(W - 160, 610), Color(0.1, 0.08, 0.16, 0.97), Color(0.95, 0.78, 0.35), 20, 3)
 	pause_panel.visible = false
-	var pt := _label(pause_panel, "Pausa", Vector2(0, 20), 28, Color(1, 0.9, 0.55), 5)
+	var pt := _label(pause_panel, I18n.pick("Pausa", "Pause"), Vector2(0, 20), 28, Color(1, 0.9, 0.55), 5)
 	pt.add_theme_font_override("font", serif)
 	pt.size = Vector2(W - 160, 48)
 	pt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1369,12 +1372,13 @@ func _build_pause_overlay() -> void:
 	var bw := W - 208
 	var labels_out: Array[Label] = []
 	var specs := [
-		["Reanudar", Color(0.16, 0.26, 0.18), Color(0.54, 0.9, 0.58)],
-		["Sonido: Activado", Color(0.16, 0.14, 0.24), Color(0.65, 0.78, 0.95)],
-		["Ritmo: Turnos", Color(0.16, 0.14, 0.24), Color(0.65, 0.78, 0.95)],
-		["Juego: Manual", Color(0.16, 0.14, 0.24), Color(0.65, 0.78, 0.95)],
-		["Reiniciar combate", Color(0.2, 0.15, 0.24), Color(0.88, 0.72, 0.4)],
-		["Salir al menú", Color(0.28, 0.14, 0.16), Color(0.95, 0.52, 0.45)],
+		[I18n.pick("Reanudar", "Resume"), Color(0.16, 0.26, 0.18), Color(0.54, 0.9, 0.58)],
+		[I18n.pick("Sonido: Activado", "Sound: On"), Color(0.16, 0.14, 0.24), Color(0.65, 0.78, 0.95)],
+		[I18n.pick("Ritmo: Turnos", "Pace: Turns"), Color(0.16, 0.14, 0.24), Color(0.65, 0.78, 0.95)],
+		[I18n.pick("Juego: Manual", "Mode: Manual"), Color(0.16, 0.14, 0.24), Color(0.65, 0.78, 0.95)],
+		[I18n.pick("Idioma: Español", "Language: English"), Color(0.16, 0.14, 0.24), Color(0.65, 0.78, 0.95)],
+		[I18n.pick("Reiniciar combate", "Restart battle"), Color(0.2, 0.15, 0.24), Color(0.88, 0.72, 0.4)],
+		[I18n.pick("Salir al menú", "Back to menu"), Color(0.28, 0.14, 0.16), Color(0.95, 0.52, 0.45)],
 	]
 	for idx in specs.size():
 		var sp: Array = specs[idx]
@@ -1387,16 +1391,19 @@ func _build_pause_overlay() -> void:
 	mute_btn = labels_out[1]
 	pace_btn = labels_out[2]
 	auto_btn = labels_out[3]
+	lang_btn = labels_out[4]
 	_refresh_pause_labels()
 
 
 func _refresh_pause_labels() -> void:
 	if mute_btn != null:
-		mute_btn.text = "Sonido: Mudo" if sfx.muted else "Sonido: Activado"
+		mute_btn.text = I18n.pick("Sonido: Mudo", "Sound: Muted") if sfx.muted else I18n.pick("Sonido: Activado", "Sound: On")
 	if pace_btn != null:
-		pace_btn.text = "Ritmo: Turnos" if quiet_mode else "Ritmo: Reloj"
+		pace_btn.text = I18n.pick("Ritmo: Turnos", "Pace: Turns") if quiet_mode else I18n.pick("Ritmo: Reloj", "Pace: Timed")
 	if auto_btn != null:
-		auto_btn.text = "Juego: Auto" if auto_play else "Juego: Manual"
+		auto_btn.text = I18n.pick("Juego: Auto", "Mode: Auto") if auto_play else I18n.pick("Juego: Manual", "Mode: Manual")
+	if lang_btn != null:
+		lang_btn.text = I18n.pick("Idioma: Español", "Language: English")
 
 
 func _open_pause(show_it: bool) -> void:
@@ -1417,17 +1424,17 @@ func _open_levelup(lvl: int) -> void:
 	levelup_auto_timer = 8.0 if auto_play else 0.0
 	if lvl == 3 and hero_subclass == "":
 		var subs := Rules.get_subclasses(hero_id)
-		levelup_title.text = "¡Nivel 3! Elige subclase"
+		levelup_title.text = I18n.pick("¡Nivel 3! Elige subclase", "Level 3! Choose a subclass")
 		levelup_opt_a_title.text = subs[0]["name"]
 		levelup_opt_a_desc.text = subs[0]["rune"]["desc"]
 		levelup_opt_b_title.text = subs[1]["name"]
 		levelup_opt_b_desc.text = subs[1]["rune"]["desc"]
 	else:
-		levelup_title.text = "¡Subes a nivel %d!" % lvl
-		levelup_opt_a_title.text = "Temple"
-		levelup_opt_a_desc.text = "+4 PG máximos, curación completa y +1 CA."
-		levelup_opt_b_title.text = "Fuerza"
-		levelup_opt_b_desc.text = "+1 al ataque y +1 al daño (en nivel 5: Ataque extra)."
+		levelup_title.text = I18n.pick("¡Subes a nivel %d!", "Level %d reached!") % lvl
+		levelup_opt_a_title.text = I18n.pick("Temple", "Fortitude")
+		levelup_opt_a_desc.text = I18n.pick("+4 PG máximos, curación completa y +1 CA.", "+4 max HP, full heal and +1 AC.")
+		levelup_opt_b_title.text = I18n.pick("Fuerza", "Might")
+		levelup_opt_b_desc.text = I18n.pick("+1 al ataque y +1 al daño (en nivel 5: Ataque extra).", "+1 attack and +1 damage (level 5: Extra Attack).")
 	levelup_dim.visible = true
 	levelup_panel.visible = true
 
@@ -1519,11 +1526,11 @@ func _refresh_header(animate := false) -> void:
 	if level_mode:
 		var next_xp := CombatLevels.next_level_xp(hero_level)
 		if next_xp > 0:
-			wave_label.text = "Nv. %d · Nivel %d · PX %d/%d" % [hero_level, current_level_num, xp, next_xp]
+			wave_label.text = I18n.pick("Nv. %d · Nivel %d · PX %d/%d", "Lv. %d · Stage %d · XP %d/%d") % [hero_level, current_level_num, xp, next_xp]
 		else:
-			wave_label.text = "Nv. %d (Máx.) · Nivel %d" % [hero_level, current_level_num]
+			wave_label.text = I18n.pick("Nv. %d (Máx.) · Nivel %d", "Lv. %d (Max) · Stage %d") % [hero_level, current_level_num]
 	else:
-		wave_label.text = "Nv. %d · Ol. %d · PX %d" % [hero_level, wave, xp]
+		wave_label.text = I18n.pick("Nv. %d · Ol. %d · PX %d", "Lv. %d · Wave %d · XP %d") % [hero_level, wave, xp]
 
 	if xp_label != null:
 		var xp_table: Array = CombatLevels.LEVEL_XP if level_mode else Rules.LEVEL_XP
@@ -1533,13 +1540,13 @@ func _refresh_header(animate := false) -> void:
 			var remaining := maxi(0, next_xp_hud - xp)
 			var span := maxi(1, next_xp_hud - cur_floor)
 			var ratio := clampf(float(xp - cur_floor) / float(span), 0.0, 1.0)
-			xp_label.text = "Nv. %d · %d/%d PX" % [hero_level, xp, next_xp_hud]
+			xp_label.text = I18n.pick("Nv. %d · %d/%d PX", "Lv. %d · %d/%d XP") % [hero_level, xp, next_xp_hud]
 			xp_bar_fill.size.x = 212.0 * ratio
-			xp_rem_label.text = "Faltan %d PX" % remaining
+			xp_rem_label.text = I18n.pick("Faltan %d PX", "%d XP left") % remaining
 		else:
-			xp_label.text = "Nv. %d · %d PX (Máx.)" % [hero_level, xp]
+			xp_label.text = I18n.pick("Nv. %d · %d PX (Máx.)", "Lv. %d · %d XP (Max)") % [hero_level, xp]
 			xp_bar_fill.size.x = 212.0
-			xp_rem_label.text = "Nivel máx."
+			xp_rem_label.text = I18n.pick("Nivel máx.", "Max level")
 
 	var runes: Array = Rules.get_hero(hero_id)["runes"]
 	for i in 2:
@@ -1606,61 +1613,73 @@ func _show_help_at(pos: Vector2) -> void:
 	help_panel.visible = true
 
 
+func _gem_help(k: String) -> Array:
+	if not I18n.is_en():
+		return GEM_HELP[k]
+	match k:
+		"espada": return ["Sword (Attack)", "Rolls d20 + attack vs target AC. Matches of 4+ add +1 damage per extra gem."]
+		"escudo": return ["Shield (Guard)", "Grants 1 guard charge (max 3): next enemy attack rolls with disadvantage. 4+ grant temp HP."]
+		"pocion": return ["Potion (Heal)", "Restores hit die + CON. When dying, revives you immediately."]
+		"mana": return ["Mana", "Charges +3 mana (+1 per extra gem) to cast bottom-bar runes."]
+		"oro": return ["Gold", "Adds gold coins to your battle pouch."]
+		_: return ["Star (XP)", "Grants experience to level up and choose upgrades."]
+
+
 func _describe_at(pos: Vector2) -> Array[String]:
 	if Rect2(22, 12, 76, 76).has_point(pos):
 		var hd := Rules.get_hero(hero_id)
-		return ["%s (%s · Nv. %d)" % [hd["name"], hd["class_name"], hero_level],
-			"PG %d/%d · CA %d · Ataque +%d. Pulsa este retrato para cambiar de héroe." % [hp, hp_max, int(hd["ac"]) + bonus_ac, int(hd["attack_bonus"]) + bonus_atk]]
+		return [I18n.pick("%s (%s · Nv. %d)", "%s (%s · Lv. %d)") % [hd["name"], hd["class_name"], hero_level],
+			I18n.pick("PG %d/%d · CA %d · Ataque +%d. Pulsa este retrato para cambiar de héroe.", "HP %d/%d · AC %d · Attack +%d. Tap this portrait to switch hero.") % [hp, hp_max, int(hd["ac"]) + bonus_ac, int(hd["attack_bonus"]) + bonus_atk]]
 	if Rect2(422, 10, 212, 38).has_point(pos):
 		var xp_table: Array = CombatLevels.LEVEL_XP if level_mode else Rules.LEVEL_XP
 		var next_xp_h: int = xp_table[hero_level + 1] if hero_level + 1 < xp_table.size() else 0
 		if next_xp_h > 0:
-			return ["Experiencia (Nv. %d)" % hero_level, "Llevas %d PX. Te faltan %d PX para subir a nivel %d." % [xp, maxi(0, next_xp_h - xp), hero_level + 1]]
-		return ["Experiencia (Nv. %d)" % hero_level, "Llevas %d PX. Has alcanzado el nivel máximo." % xp]
+			return [I18n.pick("Experiencia (Nv. %d)", "Experience (Lv. %d)") % hero_level, I18n.pick("Llevas %d PX. Te faltan %d PX para subir a nivel %d.", "You have %d XP. %d XP left to reach level %d.") % [xp, maxi(0, next_xp_h - xp), hero_level + 1]]
+		return [I18n.pick("Experiencia (Nv. %d)", "Experience (Lv. %d)") % hero_level, I18n.pick("Llevas %d PX. Has alcanzado el nivel máximo.", "You have %d XP. Maximum level reached.") % xp]
 	if Rect2(108, 12, 306, 40).has_point(pos):
 		var hd := Rules.get_hero(hero_id)
-		return ["Salud y Armadura", "PG actuales: %d/%d (temp. %d). Clase de Armadura: %d." % [hp, hp_max, temp_hp, int(hd["ac"]) + bonus_ac]]
+		return [I18n.pick("Salud y Armadura", "Health & Armor"), I18n.pick("PG actuales: %d/%d (temp. %d). Clase de Armadura: %d.", "Current HP: %d/%d (temp %d). Armor Class: %d.") % [hp, hp_max, temp_hp, int(hd["ac"]) + bonus_ac]]
 	if Rect2(140, 52, 270, 34).has_point(pos):
-		return ["Reserva de maná", "Tienes %d/%d de maná. Se recarga combinando gemas violetas." % [mana, max_mana]]
+		return [I18n.pick("Reserva de maná", "Mana Pool"), I18n.pick("Tienes %d/%d de maná. Se recarga combinando gemas violetas.", "You have %d/%d mana. Recharges by matching purple gems.") % [mana, max_mana]]
 	if Rect2(416, 48, 88, 38).has_point(pos):
-		return ["Bolsa de oro", "Llevas %d monedas de oro obtenidas en el combate." % gold]
+		return [I18n.pick("Bolsa de oro", "Gold Pouch"), I18n.pick("Llevas %d monedas de oro obtenidas en el combate.", "You carry %d gold coins earned in battle.") % gold]
 	if Rect2(540, 12, 78, 36).has_point(pos):
-		return ["Ritmo de combate", "Turnos: los enemigos solo avanzan tras tus jugadas. Reloj: barras por tiempo."]
+		return [I18n.pick("Ritmo de combate", "Combat Pace"), I18n.pick("Turnos: los enemigos solo avanzan tras tus jugadas. Reloj: barras por tiempo.", "Turns: enemies advance only after your moves. Timed: real-time bars.")]
 	if Rect2(618, 12, 86, 34).has_point(pos):
-		return ["Modo Manual / Auto", "Manual: juegas tú. Auto: la maqueta juega sola para mirarla."]
+		return [I18n.pick("Modo Manual / Auto", "Manual / Auto Mode"), I18n.pick("Manual: juegas tú. Auto: la maqueta juega sola para mirarla.", "Manual: you play. Auto: the game plays automatically.")]
 	if Rect2(W - 84, 12, 70, 68).has_point(pos):
-		return ["Pausa", "Abre el menú de pausa para configurar el sonido, el ritmo, el modo automático o salir."]
+		return [I18n.pick("Pausa", "Pause"), I18n.pick("Abre el menú de pausa para configurar el sonido, el ritmo, el modo automático o salir.", "Opens the pause menu for sound, pace, language, auto mode or exit.")]
 	for i in 4:
 		if Rect2(BOARD_X + i * 164.0, RUNES_Y, 152, 72).has_point(pos):
 			if i < 2:
 				var r: Dictionary = Rules.get_hero(hero_id)["runes"][i]
-				return ["Runa: %s (coste %d maná)" % [r["name"], r["cost"]], r["desc"]]
+				return [I18n.pick("Runa: %s (coste %d maná)", "Rune: %s (cost %d mana)") % [r["name"], r["cost"]], r["desc"]]
 			if i == 2:
 				if not subclass_rune.is_empty():
-					return ["Runa de subclase: %s (coste %d maná)" % [subclass_rune["name"], subclass_rune["cost"]], subclass_rune["desc"]]
-				return ["Hueco de runa vacío", "Se desbloquea al elegir subclase en el nivel 3."]
+					return [I18n.pick("Runa de subclase: %s (coste %d maná)", "Subclass rune: %s (cost %d mana)") % [subclass_rune["name"], subclass_rune["cost"]], subclass_rune["desc"]]
+				return [I18n.pick("Hueco de runa vacío", "Empty rune slot"), I18n.pick("Se desbloquea al elegir subclase en el nivel 3.", "Unlocks when choosing a subclass at level 3.")]
 			if not ultimate_rune.is_empty():
-				return ["Runa definitiva: %s (coste %d maná)" % [ultimate_rune["name"], ultimate_rune["cost"]], ultimate_rune["desc"]]
-			return ["Hueco de runa definitiva", "Se desbloquea automáticamente al alcanzar el nivel 5."]
+				return [I18n.pick("Runa definitiva: %s (coste %d maná)", "Ultimate rune: %s (cost %d mana)") % [ultimate_rune["name"], ultimate_rune["cost"]], ultimate_rune["desc"]]
+			return [I18n.pick("Hueco de runa definitiva", "Ultimate rune slot"), I18n.pick("Se desbloquea automáticamente al alcanzar el nivel 5.", "Unlocks automatically upon reaching level 5.")]
 	var help_c := _pos_to_cell(pos)
 	if help_c.x >= 0 and gems.has(help_c):
 		var c := help_c
 		var k: String = gems[c].get_meta("kind")
-		var base_h: Array = GEM_HELP[k]
+		var base_h: Array = _gem_help(k)
 		var extra := ""
 		if specials.has(c):
 			match specials[c]:
-				"filo_h": extra += "\n• Potenciador Filo horizontal: barre su fila con crítico."
-				"filo_v": extra += "\n• Potenciador Filo vertical: barre su columna con crítico."
-				"estallido": extra += "\n• Potenciador Estallido: limpia un área 3×3 con crítico."
-				"destino": extra += "\n• Dado del Destino: limpia todas las gemas de un tipo."
+				"filo_h": extra += I18n.pick("\n• Potenciador Filo horizontal: barre su fila con crítico.", "\n• Horizontal Edge booster: sweeps its row with a crit.")
+				"filo_v": extra += I18n.pick("\n• Potenciador Filo vertical: barre su columna con crítico.", "\n• Vertical Edge booster: sweeps its column with a crit.")
+				"estallido": extra += I18n.pick("\n• Potenciador Estallido: limpia un área 3×3 con crítico.", "\n• Blast booster: clears a 3x3 area with a crit.")
+				"destino": extra += I18n.pick("\n• Dado del Destino: limpia todas las gemas de un tipo.", "\n• Fate Die: clears all gems of one kind.")
 		if traps.has(c):
-			extra += "\n• Trampa de Escarcha: combina la gema para romper el hielo." if traps[c]["kind"] == "escarcha" else "\n• Telaraña: bloquea el arrastre; libérala combinándola."
+			extra += (I18n.pick("\n• Trampa de Escarcha: combina la gema para romper el hielo.", "\n• Frost Trap: match the gem to shatter the ice.")) if traps[c]["kind"] == "escarcha" else (I18n.pick("\n• Telaraña: bloquea el arrastre; libérala combinándola.", "\n• Cobweb: blocks dragging; free it by matching."))
 		if bombs.has(c):
-			extra += "\n• Bomba (%d asaltos): explota por 2d6 si llega a 0. Combínala para desactivarla." % bombs[c]["turns"]
+			extra += I18n.pick("\n• Bomba (%d asaltos): explota por 2d6 si llega a 0. Combínala para desactivarla.", "\n• Bomb (%d turns): explodes at 0. Match it to defuse.") % bombs[c]["turns"]
 		return [base_h[0], base_h[1] + extra]
 	if Rect2(14, ARENA_Y + 10, W - 28, 40).has_point(pos):
-		return ["Registro de tiradas", "Pulsa brevemente esta cinta para abrir las últimas 12 tiradas del combate."]
+		return [I18n.pick("Registro de tiradas", "Roll log"), I18n.pick("Pulsa brevemente esta cinta para abrir las últimas 12 tiradas del combate.", "Tap this bar briefly to inspect the last 12 combat rolls.")]
 	if pos.y >= ARENA_Y:
 		for e in enemies:
 			if e.hp > 0 and absf(pos.x - e.position.x) < 76.0 and pos.y >= e.position.y - 260.0 and pos.y <= e.position.y + 24.0:
@@ -1839,7 +1858,7 @@ func _input(event: InputEvent) -> void:
 				return
 			return
 		if pause_panel != null and pause_panel.visible:
-			if Rect2(80, 290, W - 160, 72).has_point(pos):
+			if Rect2(80, 255, W - 160, 72).has_point(pos):
 				var now_s := float(Time.get_ticks_msec()) / 1000.0
 				if now_s - pause_tap_time > 2.5:
 					pause_title_taps = 0
@@ -1853,8 +1872,8 @@ func _input(event: InputEvent) -> void:
 					_open_pause(false)
 					_open_cheats(true)
 				return
-			for idx in 6:
-				if Rect2(80 + 24, 290 + 82 + idx * 70, W - 208, 58).has_point(pos):
+			for idx in 7:
+				if Rect2(80 + 24, 255 + 82 + idx * 70, W - 208, 58).has_point(pos):
 					match idx:
 						0:
 							_open_pause(false)
@@ -1868,9 +1887,12 @@ func _input(event: InputEvent) -> void:
 							auto_play = not auto_play
 							_refresh_pause_labels()
 						4:
+							I18n.set_lang("es" if I18n.is_en() else "en", true)
+							get_tree().reload_current_scene()
+						5:
 							_open_pause(false)
 							_retry_combat()
-						5:
+						6:
 							_open_pause(false)
 							if not level_progress.is_empty():
 								CombatLevels.save_progress(level_progress)
@@ -1887,6 +1909,10 @@ func _input(event: InputEvent) -> void:
 					return
 			return
 		if title_overlay.visible:
+			if Rect2(W - 144, 24, 120, 44).has_point(pos):
+				I18n.set_lang("es" if I18n.is_en() else "en", true)
+				get_tree().reload_current_scene()
+				return
 			if Rect2(90, 500, W - 180, 70).has_point(pos):
 				title_overlay.visible = false
 				_open_hero_selector("tutorial")
@@ -2014,7 +2040,7 @@ func _input(event: InputEvent) -> void:
 					if avail.has(idx):
 						sfx.play_map_step()
 						exp_state["node_index"] = idx
-	retry_losses = 0
+						retry_losses = 0
 						_enter_map_node(idx)
 					return
 			var mhw := (W - 64) * 0.5
@@ -2202,7 +2228,7 @@ func _activate_rune(slot: int, free := false) -> void:
 		return
 
 	if not free:
-		_set_busy(true, "Lanzando %s…" % r["name"])
+		_set_busy(true, I18n.pick("Lanzando %s…", "Casting %s…") % r["name"])
 	mana -= cost
 	_refresh_header()
 	var icon := rune_icons[slot]
@@ -2440,7 +2466,7 @@ func _activate_rune(slot: int, free := false) -> void:
 func _cast_furia_fx() -> void:
 	furia_left = 3
 	fx.burst(rune_icons[0].get_global_rect().get_center(), Color(1, 0.35, 0.2), 22, 300.0, 0.55)
-	fx.exclaim("¡Furia!", Vector2(W / 2, ARENA_Y + 110), [Color(1, 0.4, 0.25), Color(1, 0.75, 0.3), Color(1, 0.2, 0.15)])
+	fx.exclaim(I18n.pick("¡Furia!", "Rage!"), Vector2(W / 2, ARENA_Y + 110), [Color(1, 0.4, 0.25), Color(1, 0.75, 0.3), Color(1, 0.2, 0.15)])
 	if aura == null:
 		var g := Gradient.new()
 		g.set_color(0, Color(1, 0.3, 0.15, 0.55))
@@ -2549,9 +2575,9 @@ func _pulse_hint(pair: Array[Vector2i]) -> void:
 
 
 func _shuffle_board() -> void:
-	_set_busy(true, "Barajando tablero…")
+	_set_busy(true, I18n.pick("Barajando tablero…", "Shuffling board…"))
 	sfx.play_shuffle()
-	fx.exclaim("¡Tablero barajado!", Vector2(W / 2, BOARD_Y + CELL * 4), [Color(1, 0.88, 0.4), Color(0.65, 0.85, 1.0)])
+	fx.exclaim(I18n.pick("¡Tablero barajado!", "Board shuffled!"), Vector2(W / 2, BOARD_Y + CELL * 4), [Color(1, 0.88, 0.4), Color(0.65, 0.85, 1.0)])
 	for r in 8:
 		for c in 8:
 			var p := Vector2i(c, r)
@@ -2574,7 +2600,7 @@ func _shuffle_board() -> void:
 func _try_swap(a: Vector2i, b: Vector2i) -> void:
 	var tut_step_before := tutorial_step
 	var wave_before := wave
-	_set_busy(true, "Resolviendo jugada…")
+	_set_busy(true, I18n.pick("Resolviendo jugada…", "Resolving move…"))
 	sfx.play_swap()
 	var ga: Sprite2D = gems[a]
 	var gb: Sprite2D = gems[b]
@@ -2742,7 +2768,7 @@ func _resolve_runs(runs: Array, focus: Vector2i) -> void:
 		cascade += 1
 		sfx.play_match(cascade)
 		if cascade == 2:
-			fx.exclaim("¡Impulso!", Vector2(W / 2, BOARD_Y + CELL * 3.5), [Color(1, 0.88, 0.35), Color(0.95, 0.55, 0.25)])
+			fx.exclaim(I18n.pick("¡Impulso!", "Momentum!"), Vector2(W / 2, BOARD_Y + CELL * 3.5), [Color(1, 0.88, 0.35), Color(0.95, 0.55, 0.25)])
 
 		var cleared := {}
 		var spawn_specials := {}
@@ -2867,7 +2893,7 @@ func _collapse_and_refill() -> void:
 func _trigger_special(c: Vector2i) -> void:
 	var tut_step_before := tutorial_step
 	var wave_before := wave
-	_set_busy(true, "Activando potenciador…")
+	_set_busy(true, I18n.pick("Activando potenciador…", "Activating booster…"))
 	await _fire_special_cell(c)
 	if wave != wave_before or tutorial_step != tut_step_before:
 		return
@@ -2919,7 +2945,7 @@ func _fire_combo(a: Vector2i, b: Vector2i) -> void:
 		cells.append(k)
 	sfx.play_powerup()
 	_glow_cells(cells, Color(1, 0.85, 0.35), 2.4)
-	fx.exclaim("¡Combo!", Vector2(W / 2, BOARD_Y + CELL * 3.5), [Color(1, 0.9, 0.3), Color(1, 0.5, 0.25)])
+	fx.exclaim(I18n.pick("¡Combo!", "Combo!"), Vector2(W / 2, BOARD_Y + CELL * 3.5), [Color(1, 0.9, 0.3), Color(1, 0.5, 0.25)])
 	await _sweep_cells(cells, kind, _cell_centre(b))
 
 
@@ -2990,7 +3016,7 @@ func _fire_destino(c: Vector2i, kind: String) -> void:
 		if p != c and gems[p].get_meta("kind") == kind:
 			targets.append(p)
 	_glow_cells(targets, Color(1, 0.88, 0.35), 2.4)
-	fx.exclaim("¡Dado del Destino!", Vector2(W / 2, BOARD_Y + CELL * 3.5), [Color(1, 0.9, 0.3), Color(1, 0.6, 0.2)])
+	fx.exclaim(I18n.pick("¡Dado del Destino!", "Fate Die!"), Vector2(W / 2, BOARD_Y + CELL * 3.5), [Color(1, 0.9, 0.3), Color(1, 0.6, 0.2)])
 	for p in targets:
 		_clear_cell_hazards(p)
 		if gems.has(p):
@@ -3165,7 +3191,7 @@ func _hero_attack(from: Vector2, extra_gems := 0, impulse := false, forced_crit 
 	foe.damage(dmg)
 	fx.number(str(dmg), foe.head_point(), Color(1, 0.86, 0.3) if crit else Color(1, 0.97, 0.9), crit, "¡Crítico!" if crit else "")
 	if crit:
-		fx.exclaim("¡Crítico!", Vector2(W / 2, ARENA_Y + 120), [Color(1, 0.85, 0.3), Color(1, 0.6, 0.2), Color(1, 1, 0.7)])
+		fx.exclaim(I18n.pick("¡Crítico!", "Critical!"), Vector2(W / 2, ARENA_Y + 120), [Color(1, 0.85, 0.3), Color(1, 0.6, 0.2), Color(1, 1, 0.7)])
 		_glow_cells(last_cells, Color(1, 0.8, 0.3), 1.4)
 	if foe.hp == 0:
 		if foe.get_meta("enemy_id", "") == "esqueleto" and not crit and not bool(foe.get_meta("revived", false)):
@@ -3174,7 +3200,7 @@ func _hero_attack(from: Vector2, extra_gems := 0, impulse := false, forced_crit 
 			foe.damage(0)
 			foe.play("golpe")
 			sfx.play_skeleton_bones()
-			fx.exclaim("¡Reanimado!", foe.head_point(), [Color(0.85, 0.9, 1.0), Color(0.55, 0.75, 0.95)])
+			fx.exclaim(I18n.pick("¡Reanimado!", "Reanimated!"), foe.head_point(), [Color(0.85, 0.9, 1.0), Color(0.55, 0.75, 0.95)])
 			_record_roll("¡El Esqueleto se reanima con 6 PG!")
 		else:
 			await _defeat(foe)
@@ -3209,7 +3235,7 @@ func _victory() -> void:
 		return
 	celebrating = true
 	retry_losses = 0
-	_set_busy(true, "¡Victoria!")
+	_set_busy(true, I18n.pick("¡Victoria!", "Victory!"))
 	if expedition_active:
 		exp_state["hero_id"] = hero_id
 		exp_state["level"] = hero_level
@@ -3219,9 +3245,9 @@ func _victory() -> void:
 		Expedition.save_state(exp_state)
 	sfx.play_victory()
 	sfx.play_hero_victory()
-	_record_roll("¡Victoria en la oleada %d!" % wave)
+	_record_roll(I18n.pick("¡Victoria en la oleada %d!", "Victory on wave %d!") % wave)
 	hero.play("victoria")
-	fx.exclaim("¡Victoria!", Vector2(W / 2, ARENA_Y + 130), [Color(1, 0.85, 0.3), Color(0.45, 1.0, 0.5), Color(0.6, 0.8, 1.0)])
+	fx.exclaim(I18n.pick("¡Victoria!", "Victory!"), Vector2(W / 2, ARENA_Y + 130), [Color(1, 0.85, 0.3), Color(0.45, 1.0, 0.5), Color(0.6, 0.8, 1.0)])
 	fx.confetti(Rect2(0, ARENA_Y - 40, W, H - ARENA_Y), 90, COLOURS.values())
 	await get_tree().create_timer(2.8).timeout
 	if tutorial_active:
@@ -3361,9 +3387,9 @@ func _spawn_wave() -> void:
 		for _b in int(current_level_def.get("init_bombs", 0)):
 			_place_bomb()
 		if str(current_level_def.get("tag", "")) == "jefe":
-			fx.exclaim("¡Jefe: Rasca!", Vector2(W / 2, ARENA_Y + 120), [Color(1, 0.45, 0.25), Color(1, 0.85, 0.3)])
+			fx.exclaim(I18n.pick("¡Jefe: Rasca!", "Boss: Scratch!"), Vector2(W / 2, ARENA_Y + 120), [Color(1, 0.45, 0.25), Color(1, 0.85, 0.3)])
 		if hp_assist < 0.999:
-			_record_roll("Ánimo de Cosme: Enemigos debilitados (-%d %% PG) tras tu último intento." % int(round((1.0 - hp_assist) * 100.0)))
+			_record_roll(I18n.pick("Ánimo de Cosme: Enemigos debilitados (-%d %% PG) tras tu último intento.", "Cosmo's Cheer: Enemies weakened (-%d%% HP) after your last try.") % int(round((1.0 - hp_assist) * 100.0)))
 		return
 	if not tutorial_active and force_forma == "":
 		var target_shape := current_shape
@@ -3406,9 +3432,9 @@ func _spawn_wave() -> void:
 	_select_target(0)
 	_refresh_header()
 	if not tutorial_active and hp_assist < 0.999:
-		_record_roll("Ánimo de Cosme: Enemigos debilitados (-%d %% PG) tras tu último intento." % int(round((1.0 - hp_assist) * 100.0)))
+		_record_roll(I18n.pick("Ánimo de Cosme: Enemigos debilitados (-%d %% PG) tras tu último intento.", "Cosmo's Cheer: Enemies weakened (-%d%% HP) after your last try.") % int(round((1.0 - hp_assist) * 100.0)))
 	if roster.has("rasca"):
-		fx.exclaim("¡Jefe: Rasca!", Vector2(W / 2, ARENA_Y + 120), [Color(1, 0.45, 0.25), Color(1, 0.85, 0.3)])
+		fx.exclaim(I18n.pick("¡Jefe: Rasca!", "Boss: Scratch!"), Vector2(W / 2, ARENA_Y + 120), [Color(1, 0.45, 0.25), Color(1, 0.85, 0.3)])
 	if not roster.is_empty():
 		sfx.play_enemy_taunt(roster[0])
 
@@ -3416,14 +3442,14 @@ func _spawn_wave() -> void:
 # --- Enemy Actions, Traps, Bombs & Death Saves --------------------------------------------------------------
 
 func _enemy_act(e: Combatant) -> void:
-	_set_busy(true, "Acción enemiga…")
+	_set_busy(true, I18n.pick("Acción enemiga…", "Enemy action…"))
 	var hd := Rules.get_hero(hero_id)
 	var eid: String = e.get_meta("enemy_id", "goblin")
 	var ed := Rules.get_enemy(eid)
 	if eid == "rasca" and e.hp <= e.hp_max / 2 and not rasca_phase2:
 		rasca_phase2 = true
 		e.sprite.self_modulate = Color(1.35, 0.72, 0.68)
-		fx.exclaim("¡Furia de Rasca!", e.head_point(), [Color(1, 0.35, 0.2), Color(1, 0.85, 0.3)])
+		fx.exclaim(I18n.pick("¡Furia de Rasca!", "Scratch's Fury!"), e.head_point(), [Color(1, 0.35, 0.2), Color(1, 0.85, 0.3)])
 		_record_roll("¡Rasca entra en Fase 2 (+1 ataque y daño)!")
 	var e_atk := int(e.get_meta("atk", int(ed["atk"]))) + (1 if (eid == "rasca" and rasca_phase2) else 0)
 	var e_dmg_bonus := int(e.get_meta("dmg_bonus", int(ed["dmg_bonus"]))) + (1 if (eid == "rasca" and rasca_phase2) else 0)
@@ -3678,7 +3704,7 @@ func _refresh_death_pips() -> void:
 
 
 func _run_death_save() -> void:
-	_set_busy(true, "Salvación contra muerte…")
+	_set_busy(true, I18n.pick("Salvación contra muerte…", "Death saving throw…"))
 	var res := Rules.resolve_death_save(rng)
 	sfx.play_dice()
 	dice.position = Vector2(290, ARENA_Y + 90)
@@ -3765,7 +3791,7 @@ func _destination(kind: String) -> Vector2:
 
 
 func _player_move() -> void:
-	_set_busy(true, "Resolviendo jugada…")
+	_set_busy(true, I18n.pick("Resolviendo jugada…", "Resolving move…"))
 	if not specials.is_empty():
 		var sc: Vector2i = specials.keys()[0]
 		await _fire_special_cell(sc)
@@ -3796,7 +3822,7 @@ func _player_move_legacy_unused() -> void:
 	if mana >= 4 and furia_left == 0 and rng.randf() < 0.15:
 		_set_busy(false)
 		await _activate_rune(0)
-		_set_busy(true, "Resolviendo jugada…")
+		_set_busy(true, I18n.pick("Resolviendo jugada…", "Resolving move…"))
 	var cells: Array[Vector2i] = [Vector2i(col, row), Vector2i(col + 1, row), Vector2i(col + 2, row)]
 	for c in [cells[0], cells[2]]:
 		var g: Sprite2D = gems[c]
@@ -3880,7 +3906,7 @@ func _build_map_overlays() -> void:
 	map_overlay.add_child(top_scrim)
 
 	var hdr := _panel(map_overlay, Vector2(18, 16), Vector2(W - 36, 96), Color(0.1, 0.08, 0.15, 0.90), Color(0.88, 0.7, 0.34), 16, 2)
-	var title := _label(hdr, "Cap. 1 · Bosque de Musgoviejo", Vector2(18, 12), 23, Color(1, 0.9, 0.58), 5)
+	var title := _label(hdr, I18n.pick("Cap. 1 · Bosque de Musgoviejo", "Ch. 1 · Oldmoss Forest"), Vector2(18, 12), 23, Color(1, 0.9, 0.58), 5)
 	title.add_theme_font_override("font", serif)
 	map_status_lbl = _label(hdr, "", Vector2(18, 50), 16, Color(0.96, 0.88, 0.62), 3)
 
@@ -3893,7 +3919,7 @@ func _build_map_overlays() -> void:
 	map_hero_btn.add_child(map_hero_portrait)
 	map_hero_lbl = _label(map_hero_btn, "", Vector2(62, 10), 17, Color(1, 0.94, 0.8), 4)
 	map_hero_lbl.add_theme_font_override("font", serif)
-	_label(map_hero_btn, "Cambiar ▸", Vector2(62, 36), 13, Color(1, 0.84, 0.38), 3)
+	_label(map_hero_btn, I18n.pick("Cambiar ▸", "Switch ▸"), Vector2(62, 36), 13, Color(1, 0.84, 0.38), 3)
 
 	map_paths_node = Node2D.new()
 	map_overlay.add_child(map_paths_node)
@@ -3972,12 +3998,12 @@ func _build_map_overlays() -> void:
 
 	var mhw := (W - 64) * 0.5
 	var reset_btn := _panel(map_overlay, Vector2(24, H - 74), Vector2(mhw, 52), Color(0.24, 0.14, 0.18, 0.95), Color(0.9, 0.55, 0.45), 14, 2)
-	var rl := _label(reset_btn, "Nueva expedición", Vector2(0, 13), 19, Color(1, 0.92, 0.86), 4)
+	var rl := _label(reset_btn, I18n.pick("Nueva expedición", "New expedition"), Vector2(0, 13), 19, Color(1, 0.92, 0.86), 4)
 	rl.add_theme_font_override("font", serif)
 	rl.size = Vector2(mhw, 28)
 	rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var back_btn := _panel(map_overlay, Vector2(40 + mhw, H - 74), Vector2(mhw, 52), Color(0.14, 0.18, 0.26, 0.95), Color(0.6, 0.78, 0.95), 14, 2)
-	var bl := _label(back_btn, "Volver a portada", Vector2(0, 13), 19, Color(0.92, 0.96, 1), 4)
+	var bl := _label(back_btn, I18n.pick("Volver a portada", "Back to title"), Vector2(0, 13), 19, Color(0.92, 0.96, 1), 4)
 	bl.add_theme_font_override("font", serif)
 	bl.size = Vector2(mhw, 28)
 	bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -4000,13 +4026,13 @@ func _build_map_overlays() -> void:
 	ev_npc_img.position = Vector2(4, 4)
 	ev_npc_img.size = Vector2(60, 60)
 	ev_npc.add_child(ev_npc_img)
-	var et := _label(event_panel, "Puente de Piedra", Vector2(108, 146), 24, Color(1, 0.9, 0.58), 5)
+	var et := _label(event_panel, I18n.pick("Puente de Piedra", "Stone Bridge"), Vector2(108, 146), 24, Color(1, 0.9, 0.58), 5)
 	et.add_theme_font_override("font", serif)
 	event_body = _label(event_panel, "", Vector2(26, 192), 18, Color(0.92, 0.9, 0.86))
 	event_body.size = Vector2(W - 148, 140)
 	event_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var ebtn := _panel(event_panel, Vector2(40, 356), Vector2(W - 176, 56), Color(0.18, 0.24, 0.18), Color(0.55, 0.9, 0.58), 14, 2)
-	event_btn_lbl = _label(ebtn, "Tirar 1d20 (FUE vs CD 11)", Vector2(0, 14), 20, Color(1, 0.96, 0.88), 4)
+	event_btn_lbl = _label(ebtn, I18n.pick("Tirar 1d20 (FUE vs CD 11)", "Roll 1d20 (STR vs DC 11)"), Vector2(0, 14), 20, Color(1, 0.96, 0.88), 4)
 	event_btn_lbl.add_theme_font_override("font", serif)
 	event_btn_lbl.size = Vector2(W - 176, 28)
 	event_btn_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -4029,13 +4055,13 @@ func _build_map_overlays() -> void:
 	cp_npc_img.position = Vector2(4, 4)
 	cp_npc_img.size = Vector2(60, 60)
 	cp_npc.add_child(cp_npc_img)
-	var ct := _label(camp_panel, "Hoguera del Viejo Roble", Vector2(108, 146), 24, Color(1, 0.86, 0.48), 5)
+	var ct := _label(camp_panel, I18n.pick("Hoguera del Viejo Roble", "Old Oak Campfire"), Vector2(108, 146), 24, Color(1, 0.86, 0.48), 5)
 	ct.add_theme_font_override("font", serif)
 	camp_body = _label(camp_panel, "", Vector2(26, 192), 18, Color(0.92, 0.9, 0.86))
 	camp_body.size = Vector2(W - 148, 108)
 	camp_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var cbtn := _panel(camp_panel, Vector2(40, 316), Vector2(W - 176, 56), Color(0.26, 0.16, 0.12), Color(0.98, 0.68, 0.34), 14, 2)
-	camp_btn_lbl = _label(cbtn, "Descansar junto al fuego", Vector2(0, 14), 20, Color(1, 0.96, 0.88), 4)
+	camp_btn_lbl = _label(cbtn, I18n.pick("Descansar junto al fuego", "Rest by the fire"), Vector2(0, 14), 20, Color(1, 0.96, 0.88), 4)
 	camp_btn_lbl.add_theme_font_override("font", serif)
 	camp_btn_lbl.size = Vector2(W - 176, 28)
 	camp_btn_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -4058,7 +4084,7 @@ func _build_map_overlays() -> void:
 	sh_npc_img.position = Vector2(4, 4)
 	sh_npc_img.size = Vector2(60, 60)
 	sh_npc.add_child(sh_npc_img)
-	var sht := _label(shop_panel, "Puesto de Brom", Vector2(106, 110), 23, Color(1, 0.9, 0.56), 5)
+	var sht := _label(shop_panel, I18n.pick("Puesto de Brom", "Brom's Stall"), Vector2(106, 110), 23, Color(1, 0.9, 0.56), 5)
 	sht.add_theme_font_override("font", serif)
 	shop_gold_lbl = _label(shop_panel, "", Vector2(106, 138), 16, Color(1, 0.86, 0.42), 3)
 	shop_item_btns.clear()
@@ -4072,7 +4098,7 @@ func _build_map_overlays() -> void:
 		shop_item_btns.append(sb)
 		shop_item_lbls.append(sl)
 	var scb := _panel(shop_panel, Vector2(40, 498), Vector2(W - 160, 56), Color(0.18, 0.24, 0.18), Color(0.55, 0.9, 0.58), 14, 2)
-	var scl := _label(scb, "Continuar hacia Rasca", Vector2(0, 14), 20, Color(1, 0.96, 0.88), 4)
+	var scl := _label(scb, I18n.pick("Continuar hacia Rasca", "Continue toward Scratch"), Vector2(0, 14), 20, Color(1, 0.96, 0.88), 4)
 	scl.add_theme_font_override("font", serif)
 	scl.size = Vector2(W - 160, 28)
 	scl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -4117,7 +4143,7 @@ func _render_dialogue_line() -> void:
 	dialogue_body_lbl.text = str(line.get("text", ""))
 	var pfile := str(line.get("portrait", "retrato_cosme.png"))
 	dialogue_portrait.texture = load("res://assets/ui/%s" % pfile)
-	dialogue_next_lbl.text = "Continuar" if dialogue_idx >= dialogue_queue.size() - 1 else "Siguiente"
+	dialogue_next_lbl.text = I18n.pick("Continuar", "Continue") if dialogue_idx >= dialogue_queue.size() - 1 else I18n.pick("Siguiente", "Next")
 
 
 func _advance_dialogue() -> void:
@@ -4164,8 +4190,8 @@ func _refresh_map() -> void:
 	var cur_gold := int(exp_state.get("gold", gold))
 	var cur_bdmg := int(exp_state.get("bonus_damage", bonus_dmg))
 	var vic := bool(exp_state.get("victory", false))
-	var state_tag := " · ¡Capítulo 1 completado!" if vic else ""
-	map_status_lbl.text = "%s Nv.%d · %d/%d PG · %d oro · +%d daño%s" % [hd["name"], hero_level, cur_hp, base_max, cur_gold, cur_bdmg, state_tag]
+	var state_tag := I18n.pick(" · ¡Capítulo 1 completado!", " · Chapter 1 complete!") if vic else ""
+	map_status_lbl.text = I18n.pick("%s Nv.%d · %d/%d PG · %d oro · +%d daño%s", "%s Lv.%d · %d/%d HP · %d gold · +%d dmg%s") % [hd["name"], hero_level, cur_hp, base_max, cur_gold, cur_bdmg, state_tag]
 
 	var completed: Array = exp_state.get("completed", [])
 	var avail := Expedition.available_node_indices(exp_state)
@@ -4263,13 +4289,19 @@ func _enter_map_node(idx: int) -> void:
 				_start_dialogue("jefe_rasca")
 		"suceso":
 			event_resolved = false
-			event_body.text = "Un carro volcado bloquea el Puente de Piedra y un viajero pide ayuda. Tira 1d20 + FUE contra dificultad 11."
-			event_btn_lbl.text = "Tirar 1d20 (FUE vs CD 11)"
+			event_body.text = I18n.pick(
+				"Un carro volcado bloquea el Puente de Piedra y un viajero pide ayuda. Tira 1d20 + FUE contra dificultad 11.",
+				"An overturned cart blocks Stone Bridge and a traveler cries for help. Roll 1d20 + STR against difficulty 11."
+			)
+			event_btn_lbl.text = I18n.pick("Tirar 1d20 (FUE vs CD 11)", "Roll 1d20 (STR vs DC 11)")
 			event_panel.visible = true
 		"hoguera":
 			camp_resolved = false
-			camp_body.text = "Las brasas del Viejo Roble ofrecen un respiro seguro antes de acercarte a la guarida."
-			camp_btn_lbl.text = "Descansar junto al fuego"
+			camp_body.text = I18n.pick(
+				"Las brasas del Viejo Roble ofrecen un respiro seguro antes de acercarte a la guarida.",
+				"The Old Oak embers offer a safe breather before approaching the lair."
+			)
+			camp_btn_lbl.text = I18n.pick("Descansar junto al fuego", "Rest by the fire")
 			camp_panel.visible = true
 		"tienda":
 			_refresh_shop()
@@ -4287,15 +4319,21 @@ func _on_event_action() -> void:
 			gold = int(exp_state["gold"])
 			_gain_xp(12)
 			exp_state["xp"] = xp
-			event_body.text = "Tirada: %d + 2 = %d (CD 11). ¡Éxito! Despejas el paso y recibes +14 oro y +12 PX." % [int(res["roll"]), int(res["total"])]
+			event_body.text = I18n.pick(
+				"Tirada: %d + 2 = %d (CD 11). ¡Éxito! Despejas el paso y recibes +14 oro y +12 PX.",
+				"Roll: %d + 2 = %d (DC 11). Success! You clear the bridge and earn +14 gold and +12 XP."
+			) % [int(res["roll"]), int(res["total"])]
 		else:
 			hp = maxi(1, hp - 3)
 			exp_state["hp"] = hp
-			event_body.text = "Tirada: %d + 2 = %d (CD 11). Un madero se suelta y sufres 3 de daño al cruzar." % [int(res["roll"]), int(res["total"])]
+			event_body.text = I18n.pick(
+				"Tirada: %d + 2 = %d (CD 11). Un madero se suelta y sufres 3 de daño al cruzar.",
+				"Roll: %d + 2 = %d (DC 11). A beam snaps loose and you take 3 damage crossing."
+			) % [int(res["roll"]), int(res["total"])]
 		Expedition.complete_node(exp_state, int(exp_state.get("node_index", 0)))
 		Expedition.save_state(exp_state)
 		event_resolved = true
-		event_btn_lbl.text = "Continuar"
+		event_btn_lbl.text = I18n.pick("Continuar", "Continue")
 		_refresh_header()
 	else:
 		event_panel.visible = false
@@ -4310,11 +4348,11 @@ func _on_camp_action() -> void:
 		hp_max = int(res["max_hp"])
 		hp = int(res["hp"])
 		sfx.play_campfire()
-		camp_body.text = "Recuperas +%d PG junto a la hoguera (%d/%d PG)." % [int(res["healed"]), hp, hp_max]
+		camp_body.text = I18n.pick("Recuperas +%d PG junto a la hoguera (%d/%d PG).", "You recover +%d HP by the fire (%d/%d HP).") % [int(res["healed"]), hp, hp_max]
 		Expedition.complete_node(exp_state, int(exp_state.get("node_index", 0)))
 		Expedition.save_state(exp_state)
 		camp_resolved = true
-		camp_btn_lbl.text = "Continuar"
+		camp_btn_lbl.text = I18n.pick("Continuar", "Continue")
 		_refresh_header()
 	else:
 		camp_panel.visible = false
@@ -4323,11 +4361,11 @@ func _on_camp_action() -> void:
 
 func _refresh_shop() -> void:
 	var cur_gold := int(exp_state.get("gold", gold))
-	shop_gold_lbl.text = "Oro disponible: %d" % cur_gold
+	shop_gold_lbl.text = I18n.pick("Oro disponible: %d", "Available gold: %d") % cur_gold
 	var cat := Expedition.shop_catalog()
 	for i in cat.size():
 		var it: Dictionary = cat[i]
-		shop_item_lbls[i].text = "%s (%d oro)\n%s" % [it["name"], int(it["cost"]), it["desc"]]
+		shop_item_lbls[i].text = I18n.pick("%s (%d oro)\n%s", "%s (%d gold)\n%s") % [it["name"], int(it["cost"]), it["desc"]]
 
 
 func _on_shop_buy(item_id: String) -> void:
@@ -4344,7 +4382,7 @@ func _on_shop_buy(item_id: String) -> void:
 		_refresh_header()
 		_refresh_shop()
 	else:
-		shop_gold_lbl.text = "Oro disponible: %d (%s)" % [int(exp_state.get("gold", gold)), str(res["reason"])]
+		shop_gold_lbl.text = I18n.pick("Oro disponible: %d (%s)", "Available gold: %d (%s)") % [int(exp_state.get("gold", gold)), str(res["reason"])]
 
 
 func _on_shop_continue() -> void:
@@ -4374,6 +4412,12 @@ func _build_title_overlay() -> void:
 	scrim.color = Color(0.05, 0.04, 0.09, 0.52)
 	title_overlay.add_child(scrim)
 
+	var lang_box := _panel(title_overlay, Vector2(W - 144, 24), Vector2(120, 44), Color(0.12, 0.1, 0.2, 0.92), Color(0.9, 0.74, 0.36), 12, 2)
+	var llng := _label(lang_box, I18n.pick("Idioma: ES", "Lang: EN"), Vector2(0, 10), 16, Color(1, 0.94, 0.8), 4)
+	llng.add_theme_font_override("font", serif)
+	llng.size = Vector2(120, 24)
+	llng.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
 	var logo_box := _panel(title_overlay, Vector2(56, 180), Vector2(W - 112, 240), Color(0.09, 0.07, 0.14, 0.84), Color(0.95, 0.78, 0.34), 24, 3)
 	var logo_tex := TextureRect.new()
 	logo_tex.texture = load("res://assets/marca/logo.png")
@@ -4382,33 +4426,33 @@ func _build_title_overlay() -> void:
 	logo_tex.position = Vector2(24, 22)
 	logo_tex.size = Vector2(W - 160, 134)
 	logo_box.add_child(logo_tex)
-	var sub_t := _label(logo_box, "Un match-3 de dados y mazmorras", Vector2(0, 174), 22, Color(0.92, 0.9, 0.86), 4)
+	var sub_t := _label(logo_box, I18n.pick("Un match-3 de dados y mazmorras", "A dice & dungeon match-3"), Vector2(0, 174), 22, Color(0.92, 0.9, 0.86), 4)
 	sub_t.size = Vector2(W - 112, 36)
 	sub_t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	var btn_tut := _panel(title_overlay, Vector2(90, 500), Vector2(W - 180, 70), Color(0.24, 0.18, 0.1, 0.96), Color(0.95, 0.78, 0.34), 16, 3)
-	var ltut := _label(btn_tut, "Tutorial paso a paso", Vector2(0, 18), 24, Color(1, 0.94, 0.8), 5)
+	var ltut := _label(btn_tut, I18n.pick("Tutorial paso a paso", "Step-by-step Tutorial"), Vector2(0, 18), 24, Color(1, 0.94, 0.8), 5)
 	ltut.add_theme_font_override("font", serif)
 	ltut.size = Vector2(W - 180, 34)
 	ltut.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	var btn_exp := _panel(title_overlay, Vector2(90, 588), Vector2(W - 180, 70), Color(0.16, 0.24, 0.18, 0.96), Color(0.95, 0.72, 0.25), 16, 3)
-	var lexp := _label(btn_exp, "Modo Historia · Expedición", Vector2(0, 10), 22, Color(1, 0.96, 0.88), 5)
+	var lexp := _label(btn_exp, I18n.pick("Modo Historia · Expedición", "Story Mode · Expedition"), Vector2(0, 10), 22, Color(1, 0.96, 0.88), 5)
 	lexp.add_theme_font_override("font", serif)
 	lexp.size = Vector2(W - 180, 30)
 	lexp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var lexp_sub := _label(btn_exp, "EN DESARROLLO · Fase temprana (Cap. 1)", Vector2(0, 40), 13, Color(1, 0.84, 0.34), 3)
+	var lexp_sub := _label(btn_exp, I18n.pick("EN DESARROLLO · Fase temprana (Cap. 1)", "IN DEVELOPMENT · Early build (Ch. 1)"), Vector2(0, 40), 13, Color(1, 0.84, 0.34), 3)
 	lexp_sub.size = Vector2(W - 180, 22)
 	lexp_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	var btn_free := _panel(title_overlay, Vector2(90, 676), Vector2(W - 180, 70), Color(0.16, 0.14, 0.24, 0.96), Color(0.68, 0.8, 0.96), 16, 3)
-	var lfree := _label(btn_free, "Combate por niveles", Vector2(0, 18), 24, Color(0.94, 0.96, 1.0), 5)
+	var lfree := _label(btn_free, I18n.pick("Combate por niveles", "Combat Stages"), Vector2(0, 18), 24, Color(0.94, 0.96, 1.0), 5)
 	lfree.add_theme_font_override("font", serif)
 	lfree.size = Vector2(W - 180, 34)
 	lfree.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	var btn_reset := _panel(title_overlay, Vector2(120, 764), Vector2(W - 240, 54), Color(0.24, 0.12, 0.14, 0.95), Color(0.92, 0.45, 0.42), 14, 2)
-	var lrst := _label(btn_reset, "Reiniciar progreso", Vector2(0, 13), 19, Color(1, 0.9, 0.86), 4)
+	var lrst := _label(btn_reset, I18n.pick("Reiniciar progreso", "Reset progress"), Vector2(0, 13), 19, Color(1, 0.9, 0.86), 4)
 	lrst.add_theme_font_override("font", serif)
 	lrst.size = Vector2(W - 240, 28)
 	lrst.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -4454,7 +4498,7 @@ func _build_guide_overlay() -> void:
 
 	guide_skip_btn = _panel(guide_overlay, Vector2(W - 216, RUNES_Y - 50), Vector2(176, 38), Color(0.16, 0.12, 0.22, 0.92), Color(0.8, 0.7, 0.5), 12, 2)
 	guide_skip_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var lskip := _label(guide_skip_btn, "Saltar tutorial", Vector2(0, 7), 16, Color(0.95, 0.9, 0.8), 3)
+	var lskip := _label(guide_skip_btn, I18n.pick("Saltar tutorial", "Skip tutorial"), Vector2(0, 7), 16, Color(0.95, 0.9, 0.8), 3)
 	lskip.size = Vector2(176, 26)
 	lskip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
@@ -4863,7 +4907,7 @@ func _update_moves_badge() -> void:
 	moves_badge.visible = level_mode
 	if not level_mode:
 		return
-	moves_label.text = "Mov: %d" % moves_left
+	moves_label.text = I18n.pick("Mov: %d", "Moves: %d") % moves_left
 	var col := Color(1, 0.94, 0.75)
 	if moves_left <= 2:
 		col = Color(1.0, 0.42, 0.38)
@@ -4883,7 +4927,7 @@ func _build_levels_overlay() -> void:
 	bg.color = Color(0.06, 0.05, 0.11, 0.96)
 	levels_overlay.add_child(bg)
 
-	levels_title_lbl = _label(levels_overlay, "Combate por niveles", Vector2(28, 24), 28, Color(1, 0.9, 0.52), 5)
+	levels_title_lbl = _label(levels_overlay, I18n.pick("Combate por niveles", "Combat Stages"), Vector2(28, 24), 28, Color(1, 0.9, 0.52), 5)
 	levels_title_lbl.add_theme_font_override("font", serif)
 	levels_stars_lbl = _label(levels_overlay, "★ 0", Vector2(W - 180, 28), 24, Color(1, 0.86, 0.34), 4)
 	levels_stars_lbl.size = Vector2(152, 34)
@@ -4898,7 +4942,7 @@ func _build_levels_overlay() -> void:
 	hero_badge.add_child(levels_hero_portrait)
 	levels_hero_lbl = _label(hero_badge, "", Vector2(68, 16), 21, Color(1, 0.95, 0.85), 4)
 	levels_hero_lbl.add_theme_font_override("font", serif)
-	var chg_lbl := _label(hero_badge, "Cambiar héroe ▸", Vector2(W - 56 - 210, 18), 16, Color(1, 0.84, 0.38), 3)
+	var chg_lbl := _label(hero_badge, I18n.pick("Cambiar héroe ▸", "Switch hero ▸"), Vector2(W - 56 - 210, 18), 16, Color(1, 0.84, 0.38), 3)
 	chg_lbl.size = Vector2(194, 26)
 	chg_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
@@ -4934,12 +4978,12 @@ func _build_levels_overlay() -> void:
 
 	var lhw := (W - 72) * 0.5
 	var shop_b := _panel(levels_overlay, Vector2(28, H - 84), Vector2(lhw, 52), Color(0.11, 0.09, 0.16, 0.9), Color(0.45, 0.4, 0.32), 14, 1)
-	levels_shop_btn_lbl = _label(shop_b, "Oro: 0 · Tienda tras jefe", Vector2(0, 15), 16, Color(0.92, 0.84, 0.62), 3)
+	levels_shop_btn_lbl = _label(shop_b, I18n.pick("Oro: %d · Tienda tras jefe", "Gold: %d · Shop after boss") % 0, Vector2(0, 15), 16, Color(0.92, 0.84, 0.62), 3)
 	levels_shop_btn_lbl.size = Vector2(lhw, 24)
 	levels_shop_btn_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	var back_b := _panel(levels_overlay, Vector2(44 + lhw, H - 84), Vector2(lhw, 52), Color(0.2, 0.14, 0.22), Color(0.85, 0.68, 0.4), 14, 2)
-	var lb := _label(back_b, "Volver a portada", Vector2(0, 13), 20, Color(1, 0.94, 0.84), 4)
+	var lb := _label(back_b, I18n.pick("Volver a portada", "Back to title"), Vector2(0, 13), 20, Color(1, 0.94, 0.84), 4)
 	lb.size = Vector2(lhw, 28)
 	lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
@@ -4969,12 +5013,12 @@ func _build_levels_overlay() -> void:
 
 	var bw := (W - 188) * 0.5 - 8
 	var btn_next := _panel(level_result_panel, Vector2(24, 224), Vector2(bw, 56), Color(0.16, 0.26, 0.18), Color(0.54, 0.9, 0.58), 14, 2)
-	level_result_next_lbl = _label(btn_next, "Siguiente nivel", Vector2(0, 15), 20, Color(1, 0.96, 0.88), 4)
+	level_result_next_lbl = _label(btn_next, I18n.pick("Siguiente nivel", "Next stage"), Vector2(0, 15), 20, Color(1, 0.96, 0.88), 4)
 	level_result_next_lbl.size = Vector2(bw, 28)
 	level_result_next_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	var btn_map := _panel(level_result_panel, Vector2(24 + bw + 16, 224), Vector2(bw, 56), Color(0.16, 0.14, 0.26), Color(0.7, 0.8, 0.95), 14, 2)
-	var lmp := _label(btn_map, "Mapa de niveles", Vector2(0, 15), 20, Color(0.94, 0.96, 1.0), 4)
+	var lmp := _label(btn_map, I18n.pick("Mapa de niveles", "Stage map"), Vector2(0, 15), 20, Color(0.94, 0.96, 1.0), 4)
 	lmp.size = Vector2(bw, 28)
 	lmp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
@@ -5002,15 +5046,20 @@ func _refresh_levels_overlay() -> void:
 		var h_xp := int(hprog["xp"])
 		var next_xp := CombatLevels.next_level_xp(h_lvl)
 		if next_xp > 0:
-			levels_hero_lbl.text = "%s · Nv. %d (%d/%d PX)" % [hd["name"], h_lvl, h_xp, next_xp]
+			levels_hero_lbl.text = I18n.pick("%s · Nv. %d (%d/%d PX)", "%s · Lv. %d (%d/%d XP)") % [hd["name"], h_lvl, h_xp, next_xp]
 		else:
-			levels_hero_lbl.text = "%s · Nv. %d (Máx.)" % [hd["name"], h_lvl]
+			levels_hero_lbl.text = I18n.pick("%s · Nv. %d (Máx.)", "%s · Lv. %d (Max)") % [hd["name"], h_lvl]
 	if levels_shop_btn_lbl != null:
-		levels_shop_btn_lbl.text = "Oro: %d · Tienda tras jefe" % int(level_progress.get("gold", 0))
+		levels_shop_btn_lbl.text = I18n.pick("Oro: %d · Tienda tras jefe", "Gold: %d · Shop after boss") % int(level_progress.get("gold", 0))
 
 	var unlocked_until := int(level_progress.get("unlocked_until", CombatLevels.FIRST_PROCEDURAL))
 	var stars_dict: Dictionary = level_progress.get("stars", {})
-	var tag_names := {"respiro": "Respiro", "normal": "Normal", "dificil": "Difícil", "jefe": "Jefe Rasca"}
+	var tag_names := {
+		"respiro": I18n.pick("Respiro", "Breather"),
+		"normal": "Normal",
+		"dificil": I18n.pick("Difícil", "Hard"),
+		"jefe": I18n.pick("Jefe Rasca", "Boss Scratch"),
+	}
 	var tag_cols := {
 		"respiro": Color(0.42, 0.85, 0.56),
 		"normal": Color(0.55, 0.72, 0.95),
@@ -5025,9 +5074,9 @@ func _refresh_levels_overlay() -> void:
 		var sb: StyleBoxFlat = levels_cards[idx].get_theme_stylebox("panel")
 		sb.border_color = Color(0.32, 0.3, 0.38) if locked else tag_cols.get(t, Color(0.7, 0.7, 0.8))
 		sb.bg_color = Color(0.1, 0.08, 0.14, 0.8) if locked else Color(0.16, 0.13, 0.25, 0.96)
-		levels_card_nums[idx].text = "Nivel %d" % lvl_n
+		levels_card_nums[idx].text = I18n.pick("Nivel %d", "Stage %d") % lvl_n
 		levels_card_nums[idx].modulate.a = 0.45 if locked else 1.0
-		levels_card_tags[idx].text = "Bloqueado" if locked else ("%s · %d mov · %s" % [tag_names.get(t, t), int(def["moves"]), str(def["shape"])])
+		levels_card_tags[idx].text = I18n.pick("Bloqueado", "Locked") if locked else ("%s · %d %s · %s" % [tag_names.get(t, t), int(def["moves"]), I18n.pick("mov", "moves"), str(def["shape"])])
 		levels_card_tags[idx].modulate.a = 0.45 if locked else 1.0
 		var earned := int(stars_dict.get(str(lvl_n), 0))
 		var st_txt := ""
@@ -5080,8 +5129,8 @@ func _start_procedural_level(n: int) -> void:
 	_update_moves_badge()
 	_spawn_wave()
 	_refresh_header()
-	_record_roll("Nivel %d (%s) · %d movimientos · %s" % [
-		current_level_num, str(current_level_def["episode_name"]), moves_max, str(current_level_def["tag"]).capitalize()
+	_record_roll(I18n.pick("Nivel %d (%s) · %d movimientos · %s", "Stage %d (%s) · %d moves · %s") % [
+		current_level_num, str(current_level_def["episode_name"]), moves_max, CombatLevels.tag_label(str(current_level_def["tag"]))
 	])
 
 
@@ -5089,13 +5138,13 @@ func _show_level_result(stars: int) -> void:
 	var st_txt := ""
 	for s in 3:
 		st_txt += "★" if s < stars else "☆"
-	level_result_title.text = "¡Nivel %d completado!" % current_level_num
+	level_result_title.text = I18n.pick("¡Nivel %d completado!", "Stage %d cleared!") % current_level_num
 	level_result_stars.text = st_txt
 	var next_xp := CombatLevels.next_level_xp(hero_level)
-	var xp_txt := ("PX: %d/%d" % [xp, next_xp]) if next_xp > 0 else "Nv. máx."
-	level_result_info.text = "Movimientos: %d/%d · PG: %d/%d · Nv. %d (%s)" % [moves_left, moves_max, hp, hp_max, hero_level, xp_txt]
+	var xp_txt := (I18n.pick("PX: %d/%d", "XP: %d/%d") % [xp, next_xp]) if next_xp > 0 else I18n.pick("Nv. máx.", "Max Lv.")
+	level_result_info.text = I18n.pick("Movimientos: %d/%d · PG: %d/%d · Nv. %d (%s)", "Moves: %d/%d · HP: %d/%d · Lv. %d (%s)") % [moves_left, moves_max, hp, hp_max, hero_level, xp_txt]
 	if level_result_next_lbl != null:
-		level_result_next_lbl.text = "Tienda del bloque" if str(current_level_def.get("tag", "")) == "jefe" else "Siguiente nivel"
+		level_result_next_lbl.text = I18n.pick("Tienda del bloque", "Block shop") if str(current_level_def.get("tag", "")) == "jefe" else I18n.pick("Siguiente nivel", "Next stage")
 	level_result_dim.visible = true
 	level_result_panel.visible = true
 
@@ -5109,7 +5158,7 @@ func _build_levels_shop_overlay() -> void:
 
 	levels_shop_panel = _panel(overlay_layer, Vector2(40, BOARD_Y + 10), Vector2(W - 80, 560), Color(0.1, 0.08, 0.16, 0.98), Color(0.95, 0.78, 0.34), 20, 3)
 	levels_shop_panel.visible = false
-	var sht := _label(levels_shop_panel, "Tienda de Aventureros", Vector2(26, 18), 26, Color(1, 0.9, 0.56), 5)
+	var sht := _label(levels_shop_panel, I18n.pick("Tienda de Aventureros", "Adventurer Shop"), Vector2(26, 18), 26, Color(1, 0.9, 0.56), 5)
 	sht.add_theme_font_override("font", serif)
 	levels_shop_gold_lbl = _label(levels_shop_panel, "", Vector2(26, 56), 19, Color(1, 0.86, 0.42), 3)
 	levels_shop_item_lbls.clear()
@@ -5120,7 +5169,7 @@ func _build_levels_shop_overlay() -> void:
 		sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		levels_shop_item_lbls.append(sl)
 	var scb := _panel(levels_shop_panel, Vector2(40, 482), Vector2(W - 160, 56), Color(0.18, 0.24, 0.18), Color(0.55, 0.9, 0.58), 14, 2)
-	var scl := _label(scb, "Continuar", Vector2(0, 14), 20, Color(1, 0.96, 0.88), 4)
+	var scl := _label(scb, I18n.pick("Continuar", "Continue"), Vector2(0, 14), 20, Color(1, 0.96, 0.88), 4)
 	scl.size = Vector2(W - 160, 28)
 	scl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	scl.add_theme_font_override("font", serif)
@@ -5140,11 +5189,11 @@ func _open_levels_shop(show_it: bool, after_victory := false) -> void:
 
 func _refresh_levels_shop(note := "") -> void:
 	var cur_gold := int(level_progress.get("gold", 0))
-	levels_shop_gold_lbl.text = "Oro disponible: %d%s" % [cur_gold, (" · " + note) if note != "" else ""]
+	levels_shop_gold_lbl.text = I18n.pick("Oro disponible: %d%s", "Available gold: %d%s") % [cur_gold, (" · " + note) if note != "" else ""]
 	var cat := CombatLevels.shop_catalog(level_progress)
 	for i in mini(cat.size(), levels_shop_item_lbls.size()):
 		var it: Dictionary = cat[i]
-		var price_txt := "MÁXIMO" if bool(it["maxed"]) else "%d oro" % int(it["cost"])
+		var price_txt := I18n.pick("MÁXIMO", "MAX") if bool(it["maxed"]) else (I18n.pick("%d oro", "%d gold") % int(it["cost"]))
 		levels_shop_item_lbls[i].text = "%s (%s)\n%s" % [str(it["name"]), price_txt, str(it["desc"])]
 
 
@@ -5155,7 +5204,7 @@ func _on_levels_shop_buy(item_id: String) -> void:
 		gold = int(level_progress.get("gold", 0))
 		_refresh_header()
 		_refresh_levels_overlay()
-		_refresh_levels_shop("¡Mejora comprada!")
+		_refresh_levels_shop(I18n.pick("¡Mejora comprada!", "Upgrade purchased!"))
 	else:
 		_refresh_levels_shop(str(res["reason"]))
 
@@ -5178,11 +5227,11 @@ func _build_reset_overlay() -> void:
 
 	reset_panel = _panel(overlay_layer, Vector2(70, BOARD_Y + 120), Vector2(W - 140, 286), Color(0.11, 0.08, 0.16, 0.98), Color(0.95, 0.45, 0.42), 20, 3)
 	reset_panel.visible = false
-	var rt := _label(reset_panel, "¿Reiniciar todo el progreso?", Vector2(20, 22), 25, Color(1, 0.88, 0.56), 5)
+	var rt := _label(reset_panel, I18n.pick("¿Reiniciar todo el progreso?", "Reset all progress?"), Vector2(20, 22), 25, Color(1, 0.88, 0.56), 5)
 	rt.add_theme_font_override("font", serif)
 	rt.size = Vector2(W - 180, 36)
 	rt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var rb := _label(reset_panel, "Se borrarán todos los niveles desbloqueados, estrellas, mejoras de tienda, oro y la partida actual de Expedición.", Vector2(24, 74), 18, Color(0.92, 0.9, 0.88), 3)
+	var rb := _label(reset_panel, I18n.pick("Se borrarán todos los niveles desbloqueados, estrellas, mejoras de tienda, oro y la partida actual de Expedición.", "All unlocked stages, stars, shop upgrades, gold and your current Expedition run will be erased."), Vector2(24, 74), 18, Color(0.92, 0.9, 0.88), 3)
 	rb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rb.custom_minimum_size = Vector2(W - 188, 110)
 	rb.size = Vector2(W - 188, 110)
@@ -5190,11 +5239,11 @@ func _build_reset_overlay() -> void:
 
 	var rbw := (W - 188) * 0.5 - 8
 	var btn_yes := _panel(reset_panel, Vector2(24, 204), Vector2(rbw, 56), Color(0.32, 0.13, 0.15), Color(0.95, 0.45, 0.42), 14, 2)
-	var ly := _label(btn_yes, "Sí, reiniciar", Vector2(0, 15), 20, Color(1, 0.94, 0.9), 4)
+	var ly := _label(btn_yes, I18n.pick("Sí, reiniciar", "Yes, reset"), Vector2(0, 15), 20, Color(1, 0.94, 0.9), 4)
 	ly.size = Vector2(rbw, 28)
 	ly.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var btn_no := _panel(reset_panel, Vector2(24 + rbw + 16, 204), Vector2(rbw, 56), Color(0.16, 0.14, 0.26), Color(0.7, 0.8, 0.95), 14, 2)
-	var ln := _label(btn_no, "Cancelar", Vector2(0, 15), 20, Color(0.94, 0.96, 1.0), 4)
+	var ln := _label(btn_no, I18n.pick("Cancelar", "Cancel"), Vector2(0, 15), 20, Color(0.94, 0.96, 1.0), 4)
 	ln.size = Vector2(rbw, 28)
 	ln.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 

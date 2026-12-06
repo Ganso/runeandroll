@@ -6,7 +6,7 @@ extends RefCounted
 static func hero_display_name(hero_id: String) -> String:
 	match hero_id:
 		"theobald":
-			return "Teobaldo"
+			return I18n.pick("Teobaldo", "Theobald")
 		"hildur":
 			return "Hildur"
 		"elowen":
@@ -18,25 +18,49 @@ static func hero_display_name(hero_id: String) -> String:
 static func _hero_intro_reply(hero_id: String) -> String:
 	match hero_id:
 		"hildur":
-			return "Devolveremos cada hoja al altar de Valdetrébol. En cuanto a los goblins: Mi escudo hará el resto."
+			return I18n.pick(
+				"Devolveremos cada hoja al altar de Valdetrébol. En cuanto a los goblins: Mi escudo hará el resto.",
+				"We will return every leaf to Clovervale's altar. As for the goblins: My shield will handle the rest."
+			)
 		"theobald":
-			return "Un dado de cristal por ojo... qué derroche de maná. Tranquila, Brunilda: Mi calva brilla más que su suerte."
+			return I18n.pick(
+				"Un dado de cristal por ojo... qué derroche de maná. Tranquila, Brunilda: Mi calva brilla más que su suerte.",
+				"A crystal die for an eye... what a waste of mana. Relax, Brunhilde: My bald head shines brighter than their luck."
+			)
 		"elowen":
-			return "Si un bardo despistado y un orco con garrote me estorban en el sendero, acabaré antes de que anochezca."
+			return I18n.pick(
+				"Si un bardo despistado y un orco con garrote me estorban en el sendero, acabaré antes de que anochezca.",
+				"If a scatterbrained bard and a club-wielding orc block my trail, I will finish before nightfall."
+			)
 		_:
-			return "¡Ja! Un hobgoblin tramposo y un bardo con laúd desafinado. ¡Tráeme un jarro, Brunilda, que salimos ya!"
+			return I18n.pick(
+				"¡Ja! Un hobgoblin tramposo y un bardo con laúd desafinado. ¡Tráeme un jarro, Brunilda, que salimos ya!",
+				"Ha! A cheating hobgoblin and a bard with an out-of-tune lute. Pour me a mug, Brunhilde, we ride out now!"
+			)
 
 
 static func _hero_rasca_reply(hero_id: String) -> String:
 	match hero_id:
 		"hildur":
-			return "Suelta esa hoja del trébol, Rasca. La suerte robada no detendrá un juramento."
+			return I18n.pick(
+				"Suelta esa hoja del trébol, Rasca. La suerte robada no detendrá un juramento.",
+				"Drop that clover leaf, Scratch. Stolen luck cannot stop a sacred oath."
+			)
 		"theobald":
-			return "Bonito garrote, muchacho. Lástima que mis proyectiles mágicos no fallen nunca."
+			return I18n.pick(
+				"Bonito garrote, muchacho. Lástima que mis proyectiles mágicos no fallen nunca.",
+				"Nice club, lad. Shame my magic missiles never miss."
+			)
 		"elowen":
-			return "Hablas demasiado alto para alguien al alcance de mi arco."
+			return I18n.pick(
+				"Hablas demasiado alto para alguien al alcance de mi arco.",
+				"You talk far too loudly for someone within range of my bow."
+			)
 		_:
-			return "¡Guarda ese palillo, Rasca! Mi hacha tiene muchas ganas de conocer tu casco."
+			return I18n.pick(
+				"¡Guarda ese palillo, Rasca! Mi hacha tiene muchas ganas de conocer tu casco.",
+				"Put that toothpick away, Scratch! My axe is eager to meet your helm."
+			)
 
 
 static func scene(scene_id: String, hero_id: String) -> Array[Dictionary]:
@@ -46,26 +70,35 @@ static func scene(scene_id: String, hero_id: String) -> Array[Dictionary]:
 		"intro_historia":
 			return [
 				{
-					"speaker": "Cosme",
-					"role": "Bardo narrador",
+					"speaker": I18n.pick("Cosme", "Cosmo"),
+					"role": I18n.pick("Bardo narrador", "Storyteller bard"),
 					"portrait": "retrato_cosme.png",
-					"text": "¡Alto ahí! Soy Cosme, cronista oficial de la Posada del Último Dado. Si caes en combate, tranquilo: Yo vuelvo a cantar la estrofa desde el principio.",
+					"text": I18n.pick(
+						"¡Alto ahí! Soy Cosme, cronista oficial de la Posada del Último Dado. Si caes en combate, tranquilo: Yo vuelvo a cantar la estrofa desde el principio.",
+						"Hold it! I am Cosmo, official chronicler of the Last Die Inn. If you fall in battle, worry not: I will sing the verse again from the top."
+					),
 				},
 				{
-					"speaker": "Brunilda",
-					"role": "Posadera",
+					"speaker": I18n.pick("Brunilda", "Brunhilde"),
+					"role": I18n.pick("Posadera", "Innkeeper"),
 					"portrait": "retrato_brunilda.png",
-					"text": "Escucha bien: Morduk el Bizco arrancó el Trébol de Cuatro Hojas del valle y repartió sus hojas entre sus lugartenientes. Rasca esconde la primera en Musgoviejo.",
+					"text": I18n.pick(
+						"Escucha bien: Morduk el Bizco arrancó el Trébol de Cuatro Hojas del valle y repartió sus hojas entre sus lugartenientes. Rasca esconde la primera en Musgoviejo.",
+						"Listen close: Morduk the Squint tore the Four-Leaf Clover from the valley and split its leaves among his lieutenants. Scratch hides the first in Oldmoss."
+					),
 				},
 				{
-					"speaker": "Morduk el Bizco",
-					"role": "Señor hobgoblin",
+					"speaker": I18n.pick("Morduk el Bizco", "Morduk the Squint"),
+					"role": I18n.pick("Señor hobgoblin", "Hobgoblin warlord"),
 					"portrait": "retrato_morduk.png",
-					"text": "«La suerte de Valdetrébol ahora rueda en mis dados. Que venga quien quiera a reclamarla.»",
+					"text": I18n.pick(
+						"«La suerte de Valdetrébol ahora rueda en mis dados. Que venga quien quiera a reclamarla.»",
+						"\"Clovervale's luck rolls in my dice now. Let whoever dares come claim it.\""
+					),
 				},
 				{
 					"speaker": hname,
-					"role": "Héroe",
+					"role": I18n.pick("Héroe", "Hero"),
 					"portrait": hport,
 					"text": _hero_intro_reply(hero_id),
 				},
@@ -73,14 +106,17 @@ static func scene(scene_id: String, hero_id: String) -> Array[Dictionary]:
 		"jefe_rasca":
 			return [
 				{
-					"speaker": "Rasca",
-					"role": "Jefe de Musgoviejo",
+					"speaker": I18n.pick("Rasca", "Scratch"),
+					"role": I18n.pick("Jefe de Musgoviejo", "Oldmoss Boss"),
 					"portrait": "retrato_rasca.png",
-					"text": "¡Eh, tú! Esta hoja del trébol me da toda la suerte del bosque. Mis bombas y mi garrote te van a dejar plano.",
+					"text": I18n.pick(
+						"¡Eh, tú! Esta hoja del trébol me da toda la suerte del bosque. Mis bombas y mi garrote te van a dejar plano.",
+						"Hey, you! This clover leaf gives me all the luck in the woods. My bombs and my club will flatten you."
+					),
 				},
 				{
 					"speaker": hname,
-					"role": "Héroe",
+					"role": I18n.pick("Héroe", "Hero"),
 					"portrait": hport,
 					"text": _hero_rasca_reply(hero_id),
 				},
@@ -88,16 +124,22 @@ static func scene(scene_id: String, hero_id: String) -> Array[Dictionary]:
 		"victoria_cap1":
 			return [
 				{
-					"speaker": "Cosme",
-					"role": "Bardo narrador",
+					"speaker": I18n.pick("Cosme", "Cosmo"),
+					"role": I18n.pick("Bardo narrador", "Storyteller bard"),
 					"portrait": "retrato_cosme.png",
-					"text": "¡Magnífico! La primera hoja del trébol vuelve al valle. Ya tengo el estribillo perfecto para mi balada.",
+					"text": I18n.pick(
+						"¡Magnífico! La primera hoja del trébol vuelve al valle. Ya tengo el estribillo perfecto para mi balada.",
+						"Splendid! The first clover leaf returns to the valley. I already have the perfect chorus for my ballad."
+					),
 				},
 				{
-					"speaker": "Brunilda",
-					"role": "Posadera",
+					"speaker": I18n.pick("Brunilda", "Brunhilde"),
+					"role": I18n.pick("Posadera", "Innkeeper"),
 					"portrait": "retrato_brunilda.png",
-					"text": "Bien peleado. Pero no bajes la guardia: Morduk el Bizco aún guarda el resto del trébol más allá del bosque.",
+					"text": I18n.pick(
+						"Bien peleado. Pero no bajes la guardia: Morduk el Bizco aún guarda el resto del trébol más allá del bosque.",
+						"Well fought. Still, stay sharp: Morduk the Squint holds the rest of the clover beyond the woods."
+					),
 				},
 			]
 		_:
@@ -106,9 +148,9 @@ static func scene(scene_id: String, hero_id: String) -> Array[Dictionary]:
 
 static func cosme_retry_line(rng: RandomNumberGenerator) -> String:
 	var lines := [
-		"«¡Espera, espera! Así no rimaba la estrofa... Volvamos a empezar.»",
-		"«Se me ha saltado una cuerda del laúd en el peor momento. ¡Otra toma!»",
-		"«Esa parte queda mejor si la cantamos con más épica. ¿Repetimos?»",
-		"«Nadie creerá ese final tan feo. Afinemos los dados y vamos de nuevo.»",
+		I18n.pick("«¡Espera, espera! Así no rimaba la estrofa... Volvamos a empezar.»", "\"Wait, wait! That verse did not rhyme at all... Let us start over.\""),
+		I18n.pick("«Se me ha saltado una cuerda del laúd en el peor momento. ¡Otra toma!»", "\"A lute string snapped right at the worst beat. Another take!\""),
+		I18n.pick("«Esa parte queda mejor si la cantamos con más épica. ¿Repetimos?»", "\"That part sounds better sung with more bravado. Shall we try again?\""),
+		I18n.pick("«Nadie creerá ese final tan feo. Afinemos los dados y vamos de nuevo.»", "\"Nobody would believe such an ugly ending. Tune the dice and roll again!\""),
 	]
 	return lines[rng.randi_range(0, lines.size() - 1)]

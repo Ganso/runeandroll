@@ -1,0 +1,299 @@
+{
+  "_doc": "Step-by-step tutorial for Rune & Roll (8 progressive steps from 5x5 to 8x8).",
+  "intro": {
+    "titulo": "Welcome to Rune & Roll",
+    "parrafos": [
+      "This game blends a gem board with classic tabletop RPG rules.",
+      "The dice you see on screen show every step of combat: Whether a blow hits, how much damage you deal, or if you dodge an attack.",
+      "If you are unsure what terms like 1d6, AC, or advantage mean, or prefer to ignore the numbers, no worries: You can play and enjoy combat naturally just by matching gems."
+    ]
+  },
+  "lista": [
+    {
+      "n": 1,
+      "titulo": "Step 1: Your First Strike",
+      "forma": "mini5",
+      "colores": 4,
+      "enemigos": ["goblin"],
+      "hp_enemigo": 12,
+      "espera": "match3",
+      "preset": [
+        "........",
+        "........",
+        ".bcdcb..",
+        ".cdadc..",
+        ".babab..",
+        ".dcdcd..",
+        ".cbdbc..",
+        "........"
+      ],
+      "guia": [
+        {
+          "de": [3, 3],
+          "a": [3, 4],
+          "texto": "Only Swords (red) deal damage. Swipe this Sword down to match 3 and launch your first attack."
+        },
+        {
+          "tarjeta": true,
+          "titulo": "Dice and Turn Flow",
+          "parrafos": [
+            "The 20-sided die (d20) decides if you hit: A 20 is a critical hit (always hits and doubles damage), a 1 is a fumble (auto miss), and for values in between your attack bonus is added to the roll; if it meets or beats the enemy's Armor Class (AC), the blow lands.",
+            "Tapping the bottom log bar shows every detail of each roll.",
+            "While a move resolves, the board dims: Wait until all attacks finish and gems finish falling with no 3-matches left."
+          ]
+        }
+      ],
+      "texto_libre": "Keep matching Swords (red) to defeat the goblin."
+    },
+    {
+      "n": 2,
+      "titulo": "Step 2: Cascades & Momentum",
+      "forma": "mini5",
+      "colores": 4,
+      "enemigos": ["goblin"],
+      "hp_enemigo": 14,
+      "espera": "cascada",
+      "preset": [
+        "........",
+        "........",
+        ".cdcbd..",
+        ".dbcdc..",
+        ".cdabc..",
+        ".aabdb..",
+        ".dcdcd..",
+        "........"
+      ],
+      "guia": [
+        {
+          "de": [4, 4],
+          "a": [4, 5],
+          "texto": "Shields (blue) defend you. Match these 3 Shields to trigger a cascade with the Swords above."
+        },
+        {
+          "tarjeta": true,
+          "titulo": "Cascade Momentum!",
+          "parrafos": [
+            "When falling gems automatically form new groups of 3, a cascade happens and you gain Momentum!",
+            "With Momentum you attack with advantage: You roll two 20-sided dice and keep the higher result. Potion heals also restore extra HP.",
+            "That is why the board stays dimmed until no more 3-matches remain."
+          ]
+        }
+      ],
+      "texto_libre": "Use cascades and match Swords to defeat the goblin."
+    },
+    {
+      "n": 3,
+      "titulo": "Step 3: Line of 4 (Edge)",
+      "forma": "mini6x5",
+      "colores": 5,
+      "enemigos": ["goblin"],
+      "hp_enemigo": 24,
+      "espera": "filo",
+      "preset": [
+        "........",
+        ".ebcdbe.",
+        ".dcaedc.",
+        ".cabaac.",
+        ".edcbde.",
+        ".bcedcb.",
+        "........",
+        "........"
+      ],
+      "guia": [
+        {
+          "de": [3, 2],
+          "a": [3, 3],
+          "texto": "Match 4 Swords in a row to forge an Edge booster (<>) on the board."
+        },
+        {
+          "toca": "nuevo",
+          "texto": "Tap the glowing Edge (<>) to sweep the whole row with an automatic critical hit."
+        }
+      ],
+      "texto_libre": "Well done! Keep matching Swords to defeat the goblin."
+    },
+    {
+      "n": 4,
+      "titulo": "Step 4: L-Shape (Blast)",
+      "forma": "mini6",
+      "colores": 5,
+      "enemigos": ["goblin", "arana"],
+      "hp_enemigo": 18,
+      "espera": "estallido",
+      "preset": [
+        "........",
+        ".bcedcb.",
+        ".deacde.",
+        ".cbabec.",
+        ".eabaad.",
+        ".dcedcb.",
+        ".cbdebe.",
+        "........"
+      ],
+      "guia": [
+        {
+          "de": [2, 4],
+          "a": [3, 4],
+          "texto": "Swipe the Sword right to form an L-shape of 5 Swords and create a Blast (*)."
+        },
+        {
+          "toca": "nuevo",
+          "texto": "Tap the Blast (*) to detonate a 3x3 area of gems and clear cobwebs."
+        },
+        {
+          "tarjeta": true,
+          "titulo": "Choosing a Target",
+          "parrafos": [
+            "When multiple enemies are on screen, tap directly on any of them at the bottom to mark them as your target.",
+            "Picking who to hit matters: It pays to defeat troublesome foes like the Spider first before they cover the board in cobwebs."
+          ]
+        }
+      ],
+      "texto_libre": "Tap the enemy you want to prioritize and match Swords to win."
+    },
+    {
+      "n": 5,
+      "titulo": "Step 5: Fate Die & Bombs",
+      "forma": "mini7",
+      "colores": 6,
+      "enemigos": ["goblin", "artificiero"],
+      "hp_enemigo": 20,
+      "espera": "destino",
+      "preset": [
+        "........",
+        ".bcdefbc",
+        ".defbcde",
+        ".fbcafbd",
+        ".caabaac",
+        ".edfdcef",
+        ".cbfebdc",
+        ".dfcebfd"
+      ],
+      "guia": [
+        {
+          "de": [4, 3],
+          "a": [4, 4],
+          "texto": "Match 5 Swords in a row to summon a Fate Die (20)."
+        },
+        {
+          "de": "nuevo",
+          "a": "abajo",
+          "texto": "Swipe the Fate Die onto the gem below to clear every gem of that color."
+        },
+        {
+          "tarjeta": true,
+          "soltar_bomba": true,
+          "titulo": "Artificer Bomb!",
+          "parrafos": [
+            "Watch out! The Artificer just dropped a bomb onto a board gem.",
+            "The number on the bomb shows how many turns remain before it explodes and hurts you. To defuse it, simply include that gem in a 3-match before the counter hits 0."
+          ]
+        },
+        {
+          "desactivar_bomba": true,
+          "texto": "Swipe this gem to form a 3-match with the bomb and defuse it."
+        }
+      ],
+      "texto_libre": "Bomb defused! Target the Artificer below if you want to finish him before he drops more."
+    },
+    {
+      "n": 6,
+      "titulo": "Step 6: Mana & Hero Runes",
+      "forma": "mini6",
+      "colores": 5,
+      "enemigos": ["goblin", "arana"],
+      "hp_enemigo": 18,
+      "mana_inicial": 2,
+      "espera": "match3",
+      "preset": [
+        "........",
+        ".bcedcb.",
+        ".ceabec.",
+        ".ebdaed.",
+        ".cdbdac.",
+        ".abcebd.",
+        ".ceabce.",
+        "........"
+      ],
+      "guia": [
+        {
+          "de": [3, 3],
+          "a": [3, 4],
+          "texto": "Match 3 Mana gems (purple) to charge {heroe}'s runes."
+        },
+        {
+          "tarjeta": true,
+          "titulo": "{heroe}'s Runes",
+          "parrafos": [
+            "Mana gems charge the runes along the bottom bar. Every hero in the game has unique runes.",
+            "{heroe}'s runes are:\n• {runa1}\n• {runa2}",
+            "In any battle you can press and hold a rune (or any gem or enemy) to view its help tooltip."
+          ]
+        },
+        {
+          "runa": 0,
+          "texto": "Tap your lit 1st rune below to activate it."
+        }
+      ],
+      "texto_libre": "Combine your runes with Swords to defeat both enemies."
+    },
+    {
+      "n": 7,
+      "titulo": "Step 7: Stars & Level Up",
+      "forma": "mini6",
+      "colores": 6,
+      "enemigos": ["goblin"],
+      "hp_enemigo": 16,
+      "xp_inicial": 90,
+      "permite_nivel": true,
+      "espera": "match3",
+      "preset": [
+        "........",
+        ".bcdfcb.",
+        ".cfabfc.",
+        ".fbefad.",
+        ".cebefc.",
+        ".abcfbd.",
+        ".cfabcf.",
+        "........"
+      ],
+      "guia": [
+        {
+          "de": [3, 3],
+          "a": [3, 4],
+          "texto": "Match 3 Stars to gain experience (XP) and reach level 2."
+        },
+        {
+          "tarjeta": true,
+          "titulo": "Experience & Level Up",
+          "parrafos": [
+            "Stars grant experience points (XP). When you fill the bar, your hero levels up.",
+            "On level up you pick a permanent upgrade for the run, such as extra health and armor (Fortitude) or extra attack and damage (Might)."
+          ]
+        }
+      ],
+      "texto_libre": "You are level 2 now! Use your upgrades and match Swords to defeat the goblin."
+    },
+    {
+      "n": 8,
+      "titulo": "Step 8: Boss Scratch",
+      "forma": "esquinas",
+      "colores": 6,
+      "enemigos": ["rasca"],
+      "hp_enemigo": 36,
+      "permite_nivel": true,
+      "preset": [],
+      "guia": [
+        {
+          "tarjeta": true,
+          "titulo": "Boss Scratch!",
+          "parrafos": [
+            "Final tutorial challenge: Boss Scratch awaits on a board with cut corners.",
+            "Put everything you learned into practice: Swords to strike, Momentum cascades, boosters, and {heroe}'s runes."
+          ]
+        }
+      ],
+      "texto_libre": "Defeat Boss Scratch to complete the tutorial!"
+    }
+  ]
+}

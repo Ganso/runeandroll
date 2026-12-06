@@ -7,6 +7,7 @@ const KINDS_ORDERED := ["espada", "escudo", "pocion", "mana", "estrella", "oro"]
 static var _shapes := {}
 static var _tutorial := []
 static var _tutorial_intro := {}
+static var _tutorial_lang := ""
 
 
 static func shapes() -> Dictionary:
@@ -18,15 +19,19 @@ static func shapes() -> Dictionary:
 
 
 static func tutorial_steps() -> Array:
-	if _tutorial.is_empty():
-		var parsed: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/tutorial.json"))
+	var cur_lang := I18n.lang()
+	if _tutorial.is_empty() or _tutorial_lang != cur_lang:
+		var tpath := "res://data/tutorial_en.json" if cur_lang == "en" else "res://data/tutorial.json"
+		var parsed: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(tpath))
 		_tutorial = parsed.get("lista", [])
 		_tutorial_intro = parsed.get("intro", {})
+		_tutorial_lang = cur_lang
 	return _tutorial.duplicate(true)
 
 
 static func tutorial_intro() -> Dictionary:
-	if _tutorial_intro.is_empty():
+	var cur_lang := I18n.lang()
+	if _tutorial_intro.is_empty() or _tutorial_lang != cur_lang:
 		tutorial_steps()
 	return _tutorial_intro.duplicate(true)
 

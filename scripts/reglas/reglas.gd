@@ -208,20 +208,121 @@ const ULTIMATE_RUNES := {
 }
 
 
+const HEROES_EN := {
+	"ulf": {
+		"name": "Ulf",
+		"class_name": "Barbarian",
+		"runes": [
+			{"name": "Rage", "desc": "2 attacks with +2 damage and half physical damage taken"},
+			{"name": "Reckless", "desc": "Your Swords and enemies attack with advantage"},
+		],
+	},
+	"hildur": {
+		"name": "Hildur",
+		"class_name": "Paladin",
+		"runes": [
+			{"name": "Lay Hands", "desc": "Lay on hands: instantly heals 6 HP"},
+			{"name": "Smite", "desc": "Your next hit adds 1d8 damage (2d8 on crit)"},
+		],
+	},
+	"theobald": {
+		"name": "Theobald",
+		"class_name": "Wizard",
+		"runes": [
+			{"name": "Missile", "desc": "3 magic bolts of 1d3+1 that never miss"},
+			{"name": "Shield", "desc": "Auto reaction (+5 AC) against a blow that would hit"},
+		],
+	},
+	"elowen": {
+		"name": "Elowen",
+		"class_name": "Ranger",
+		"runes": [
+			{"name": "Mark", "desc": "Marks target: +1d6 damage for 3 hits"},
+			{"name": "Thorns", "desc": "Rain of thorns: 1d6+1 to all enemies"},
+		],
+	},
+}
+
+const ENEMIES_EN := {
+	"goblin": {"name": "Goblin", "desc": "Oldmoss raider. Attacks with a scimitar (d20+4, 1d4+1)."},
+	"chaman": {"name": "Shaman", "desc": "Goblin shaman. Freezes board gems with Frost."},
+	"trampero": {"name": "Trapper", "desc": "Goblin hunter. Traps gems in cobwebs that block movement."},
+	"artificiero": {"name": "Artificer", "desc": "Kobold artificer. Places bombs with a 3-turn fuse (1d6+2)."},
+	"rasca": {"name": "Scratch (Boss)", "desc": "Orc dungeon boss. Throws bombs and rages below 50% HP."},
+	"esqueleto": {"name": "Skeleton", "desc": "Bone warrior (d20+4, 1d6+1). Revives once with 6 HP unless slain by a crit."},
+	"arana": {"name": "Giant Spider", "desc": "Forest stalker (d20+4, 1d4+2). Spins cobwebs over the board."},
+}
+
+const SUBCLASSES_EN := {
+	"ulf": [
+		{"name": "Berserker", "rune": {"name": "Cleave", "desc": "Brutal 2d6+3 strike to target"}},
+		{"name": "Wolf Warrior", "rune": {"name": "Howl", "desc": "+6 temporary shield and advantage on next hit"}},
+	],
+	"hildur": [
+		{"name": "Avenger", "rune": {"name": "Searing", "desc": "Sacred flare of 2d6+2 to target"}},
+		{"name": "Protector", "rune": {"name": "Aegis", "desc": "+8 temporary shield and restores 4 HP"}},
+	],
+	"theobald": [
+		{"name": "Evoker", "rune": {"name": "Flame", "desc": "Fiery blast: 2d6+1 to all enemies"}},
+		{"name": "Abjurer", "rune": {"name": "Ward", "desc": "+8 temporary shield and restores +2 mana"}},
+	],
+	"elowen": [
+		{"name": "Hunter", "rune": {"name": "Twin Shot", "desc": "Two accurate 1d6+2 arrows at target"}},
+		{"name": "Warden", "rune": {"name": "Balm", "desc": "Heals 8 HP and clears one board trap"}},
+	],
+}
+
+const ULTIMATE_RUNES_EN := {
+	"ulf": {"name": "Whirlwind", "desc": "Spinning strike: 2d8+3 to all enemies and resistance to next hit"},
+	"hildur": {"name": "Sun Aura", "desc": "Sacred flash: 2d6+2 to all, heals 6 HP and +2 Guard"},
+	"theobald": {"name": "Fireball", "desc": "Blazing explosion: 4d6+2 to all enemies"},
+	"elowen": {"name": "Volley", "desc": "4 arrows of 1d6+2 among enemies and clears up to 2 traps"},
+}
+
+
 static func get_hero(hero_id: String) -> Dictionary:
-	return HEROES.get(hero_id, HEROES["ulf"])
+	var key := hero_id if HEROES.has(hero_id) else "ulf"
+	var base: Dictionary = HEROES[key].duplicate(true)
+	if I18n.is_en() and HEROES_EN.has(key):
+		var tr: Dictionary = HEROES_EN[key]
+		base["name"] = tr["name"]
+		base["class_name"] = tr["class_name"]
+		for i in mini(base["runes"].size(), tr["runes"].size()):
+			base["runes"][i]["name"] = tr["runes"][i]["name"]
+			base["runes"][i]["desc"] = tr["runes"][i]["desc"]
+	return base
 
 
 static func get_enemy(enemy_id: String) -> Dictionary:
-	return ENEMIES.get(enemy_id, ENEMIES["goblin"])
+	var key := enemy_id if ENEMIES.has(enemy_id) else "goblin"
+	var base: Dictionary = ENEMIES[key].duplicate(true)
+	if I18n.is_en() and ENEMIES_EN.has(key):
+		var tr: Dictionary = ENEMIES_EN[key]
+		base["name"] = tr["name"]
+		base["desc"] = tr["desc"]
+	return base
 
 
 static func get_subclasses(hero_id: String) -> Array:
-	return SUBCLASSES.get(hero_id, SUBCLASSES["ulf"])
+	var key := hero_id if SUBCLASSES.has(hero_id) else "ulf"
+	var base: Array = SUBCLASSES[key].duplicate(true)
+	if I18n.is_en() and SUBCLASSES_EN.has(key):
+		var tr: Array = SUBCLASSES_EN[key]
+		for i in mini(base.size(), tr.size()):
+			base[i]["name"] = tr[i]["name"]
+			base[i]["rune"]["name"] = tr[i]["rune"]["name"]
+			base[i]["rune"]["desc"] = tr[i]["rune"]["desc"]
+	return base
 
 
 static func get_ultimate_rune(hero_id: String) -> Dictionary:
-	return ULTIMATE_RUNES.get(hero_id, ULTIMATE_RUNES["ulf"])
+	var key := hero_id if ULTIMATE_RUNES.has(hero_id) else "ulf"
+	var base: Dictionary = ULTIMATE_RUNES[key].duplicate(true)
+	if I18n.is_en() and ULTIMATE_RUNES_EN.has(key):
+		var tr: Dictionary = ULTIMATE_RUNES_EN[key]
+		base["name"] = tr["name"]
+		base["desc"] = tr["desc"]
+	return base
 
 
 static func level_for_xp(xp: int) -> int:
@@ -288,35 +389,35 @@ static func resolve_hero_attack(
 		dmg = base_roll["total"] + h["dmg_bonus"] + bonus_dmg + gem_bonus
 		dmg_parts.append("%dd%d (%d) + %d" % [h["dmg_count"] * dice_mult, h["dmg_sides"], base_roll["total"], int(h["dmg_bonus"]) + bonus_dmg])
 		if gem_bonus > 0:
-			dmg_parts.append("+%d gemas" % gem_bonus)
+			dmg_parts.append(I18n.pick("+%d gemas", "+%d gems") % gem_bonus)
 		if furia:
 			dmg += 2
-			dmg_parts.append("+2 Furia")
+			dmg_parts.append(I18n.pick("+2 Furia", "+2 Rage"))
 		if castigo:
 			var smite_roll := roll_dice(rng, 1 * dice_mult, 8)
 			dmg += smite_roll["total"]
-			dmg_parts.append("+%dd8 (%d) Castigo" % [1 * dice_mult, smite_roll["total"]])
+			dmg_parts.append(I18n.pick("+%dd8 (%d) Castigo", "+%dd8 (%d) Smite") % [1 * dice_mult, smite_roll["total"]])
 		if presa:
 			var mark_roll := roll_dice(rng, 1 * dice_mult, 6)
 			dmg += mark_roll["total"]
-			dmg_parts.append("+%dd6 (%d) Presa" % [1 * dice_mult, mark_roll["total"]])
+			dmg_parts.append(I18n.pick("+%dd6 (%d) Presa", "+%dd6 (%d) Mark") % [1 * dice_mult, mark_roll["total"]])
 
 	var roll_txt := ""
 	if forced_crit:
-		roll_txt = "Crítico automático"
+		roll_txt = I18n.pick("Crítico automático", "Auto critical")
 	elif d20["rolls"].size() == 2:
-		var tag := "ventaja" if advantage else "desventaja"
-		roll_txt = "%s d20 (%d, %d) + %d = %d contra CA %d" % [tag, d20["rolls"][0], d20["rolls"][1], atk_bonus, d20["result"] + atk_bonus, target_ac]
+		var tag := I18n.pick("ventaja", "advantage") if advantage else I18n.pick("desventaja", "disadvantage")
+		roll_txt = I18n.pick("%s d20 (%d, %d) + %d = %d contra CA %d", "%s d20 (%d, %d) + %d = %d vs AC %d") % [tag, d20["rolls"][0], d20["rolls"][1], atk_bonus, d20["result"] + atk_bonus, target_ac]
 	else:
-		roll_txt = "d20 (%d) + %d = %d contra CA %d" % [d20["result"], atk_bonus, d20["result"] + atk_bonus, target_ac]
+		roll_txt = I18n.pick("d20 (%d) + %d = %d contra CA %d", "d20 (%d) + %d = %d vs AC %d") % [d20["result"], atk_bonus, d20["result"] + atk_bonus, target_ac]
 
-	var outcome := "falla"
+	var outcome := I18n.pick("falla", "miss")
 	if fumble:
-		outcome = "pifia"
+		outcome = I18n.pick("pifia", "fumble")
 	elif crit:
-		outcome = "crítico · %d daño (%s)" % [dmg, " ".join(dmg_parts)]
+		outcome = I18n.pick("crítico · %d daño (%s)", "crit · %d dmg (%s)") % [dmg, " ".join(dmg_parts)]
 	elif hit:
-		outcome = "impacto · %d daño (%s)" % [dmg, " ".join(dmg_parts)]
+		outcome = I18n.pick("impacto · %d daño (%s)", "hit · %d dmg (%s)") % [dmg, " ".join(dmg_parts)]
 
 	return {
 		"hit": hit,
@@ -364,18 +465,18 @@ static func resolve_enemy_attack(
 
 	var roll_txt := ""
 	if d20["rolls"].size() == 2:
-		var tag := "ventaja" if advantage else "desventaja"
-		roll_txt = "%s d20 (%d, %d) + %d = %d contra CA %d" % [tag, d20["rolls"][0], d20["rolls"][1], enemy_atk, total, hero_ac]
+		var tag := I18n.pick("ventaja", "advantage") if advantage else I18n.pick("desventaja", "disadvantage")
+		roll_txt = I18n.pick("%s d20 (%d, %d) + %d = %d contra CA %d", "%s d20 (%d, %d) + %d = %d vs AC %d") % [tag, d20["rolls"][0], d20["rolls"][1], enemy_atk, total, hero_ac]
 	else:
-		roll_txt = "d20 (%d) + %d = %d contra CA %d" % [d20["result"], enemy_atk, total, hero_ac]
+		roll_txt = I18n.pick("d20 (%d) + %d = %d contra CA %d", "d20 (%d) + %d = %d vs AC %d") % [d20["result"], enemy_atk, total, hero_ac]
 
-	var outcome := "falla"
+	var outcome := I18n.pick("falla", "miss")
 	if shielded:
-		outcome = "Escudo arcano (+5 CA) -> falla"
+		outcome = I18n.pick("Escudo arcano (+5 CA) -> falla", "Arcane Shield (+5 AC) -> miss")
 	elif crit:
-		outcome = "crítico · %d daño" % dmg
+		outcome = I18n.pick("crítico · %d daño", "crit · %d dmg") % dmg
 	elif hit:
-		outcome = "impacto · %d daño%s" % [dmg, " (resistido)" if resistance else ""]
+		outcome = I18n.pick("impacto · %d daño%s", "hit · %d dmg%s") % [dmg, I18n.pick(" (resistido)", " (resisted)") if resistance else ""]
 
 	return {
 		"hit": hit,
@@ -409,7 +510,7 @@ static func resolve_heal(
 	return {
 		"heal": heal,
 		"rolls": best["rolls"],
-		"formula": "Poción: %dd%d (%d) + %d%s = %d PG" % [
+		"formula": I18n.pick("Poción: %dd%d (%d) + %d%s = %d PG", "Potion: %dd%d (%d) + %d%s = %d HP") % [
 			count, sides, best["total"], h["con_mod"],
 			(" +%d" % extra_gems if extra_gems > 0 else ""), heal
 		],
@@ -437,8 +538,8 @@ static func resolve_death_save(rng: RandomNumberGenerator) -> Dictionary:
 		"revived": revived,
 		"successes": successes,
 		"failures": failures,
-		"formula": "Salvación contra muerte: d20 (%d) -> %s" % [
-			r, "¡20 natural! Se levanta con 1 PG" if revived else ("éxito" if success else ("pifia (2 fallos)" if r == 1 else "fallo"))
+		"formula": I18n.pick("Salvación contra muerte: d20 (%d) -> %s", "Death save: d20 (%d) -> %s") % [
+			r, I18n.pick("¡20 natural! Se levanta con 1 PG", "Natural 20! Rises with 1 HP") if revived else (I18n.pick("éxito", "success") if success else (I18n.pick("pifia (2 fallos)", "fumble (2 fails)") if r == 1 else I18n.pick("fallo", "fail")))
 		],
 	}
 
@@ -449,5 +550,5 @@ static func resolve_bomb_damage(rng: RandomNumberGenerator) -> Dictionary:
 	return {
 		"damage": total,
 		"rolls": r["rolls"],
-		"formula": "Bomba: ¡estalla! 1d6+2 (%s) = %d daño" % [str(r["rolls"]), total],
+		"formula": I18n.pick("Bomba: ¡estalla! 1d6+2 (%s) = %d daño", "Bomb: Boom! 1d6+2 (%s) = %d dmg") % [str(r["rolls"]), total],
 	}

@@ -99,8 +99,32 @@ const CHAPTER_1 := [
 ]
 
 
+const CHAPTER_1_EN := {
+	"n1_claro": {"title": "Forest Clearing", "subtitle": "Goblin and giant spider on the trail"},
+	"n2a_puente": {"title": "Stone Bridge", "subtitle": "A traveler trapped under an overturned cart"},
+	"n2b_telaranas": {"title": "Cobweb Trail", "subtitle": "Spider and shaman in the mist (+18 gold)"},
+	"n3_campamento": {"title": "Artificer Camp", "subtitle": "Skeleton, kobold artificer and spider"},
+	"n4a_buhonero": {"title": "Brom's Stall", "subtitle": "Potions and charms before the lair"},
+	"n4b_hoguera": {"title": "Old Oak", "subtitle": "Safe embers to catch your breath"},
+	"n5_rasca": {"title": "Scratch's Lair", "subtitle": "The orc boss awaits with bone guards"},
+}
+
+
+static func _localize_node(nd: Dictionary) -> Dictionary:
+	if I18n.is_en():
+		var nid := str(nd.get("id", ""))
+		if CHAPTER_1_EN.has(nid):
+			nd["title"] = CHAPTER_1_EN[nid]["title"]
+			nd["subtitle"] = CHAPTER_1_EN[nid]["subtitle"]
+	return nd
+
+
 static func chapter_nodes() -> Array:
-	return CHAPTER_1.duplicate(true)
+	var out: Array = CHAPTER_1.duplicate(true)
+	if I18n.is_en():
+		for i in out.size():
+			out[i] = _localize_node(out[i])
+	return out
 
 
 static func new_run(hero_id: String = "ulf") -> Dictionary:
@@ -128,7 +152,7 @@ static func current_node(state: Dictionary) -> Dictionary:
 	var idx := int(state.get("node_index", 0))
 	if idx < 0 or idx >= CHAPTER_1.size():
 		return {}
-	return CHAPTER_1[idx].duplicate(true)
+	return _localize_node(CHAPTER_1[idx].duplicate(true))
 
 
 static func resolve_skill_check(rng: RandomNumberGenerator, stat_mod: int, dc: int = 11) -> Dictionary:
@@ -163,20 +187,20 @@ static func shop_catalog() -> Array:
 	return [
 		{
 			"id": "pocion",
-			"name": "Poción de Musgo",
-			"desc": "Recupera +8 PG al instante",
+			"name": I18n.pick("Poción de Musgo", "Moss Potion"),
+			"desc": I18n.pick("Recupera +8 PG al instante", "Restores +8 HP instantly"),
 			"cost": 10,
 		},
 		{
 			"id": "amuleto_roble",
-			"name": "Amuleto de Roble",
-			"desc": "+3 PG máximos y +3 PG",
+			"name": I18n.pick("Amuleto de Roble", "Oak Charm"),
+			"desc": I18n.pick("+3 PG máximos y +3 PG", "+3 max HP and +3 HP"),
 			"cost": 12,
 		},
 		{
 			"id": "piedra_afilado",
-			"name": "Piedra de Afilar",
-			"desc": "+1 al daño de tus ataques",
+			"name": I18n.pick("Piedra de Afilar", "Whetstone"),
+			"desc": I18n.pick("+1 al daño de tus ataques", "+1 damage on your attacks"),
 			"cost": 14,
 		},
 	]
@@ -189,11 +213,11 @@ static func buy_shop_item(state: Dictionary, item_id: String, hero_max_hp: int) 
 			found = it
 			break
 	if found.is_empty():
-		return {"ok": false, "reason": "Objeto desconocido", "item": {}}
+		return {"ok": false, "reason": I18n.pick("Objeto desconocido", "Unknown item"), "item": {}}
 	var gold := int(state.get("gold", 0))
 	var cost := int(found["cost"])
 	if gold < cost:
-		return {"ok": false, "reason": "Oro insuficiente", "item": found}
+		return {"ok": false, "reason": I18n.pick("Oro insuficiente", "Not enough gold"), "item": found}
 	state["gold"] = gold - cost
 	var effective_max := maxi(1, hero_max_hp + int(state.get("bonus_max_hp", 0)))
 	var cur_hp := int(state.get("hp", -1))
