@@ -127,7 +127,7 @@ static func generate(n: int) -> Dictionary:
 	var hero_level := expected_hero_level(lvl)
 
 	# Enemy roster & scaling tuned against realistic Monte Carlo multi-profile simulation.
-	var hp_mult := 1.08 + 0.46 * log(1.0 + float(lvl - 1) / 6.5) + 0.18 * d + (0.12 if lvl >= 28 else 0.0) + 0.005 * float(maxi(0, lvl - 28))
+	var hp_mult := 1.35 + 0.62 * log(1.0 + float(lvl - 1) / 5.5) + 0.24 * d + (0.20 if lvl >= 28 else 0.0) + 0.008 * float(maxi(0, lvl - 28))
 	var ac_bonus := mini(3, (lvl - 1) / 14)
 	var atk_bonus := mini(3, (lvl - 1) / 14 + (1 if t == "jefe" and lvl >= 20 else 0))
 	var dmg_bonus := mini(3, (lvl - 1) / 12 + (1 if (t == "dificil" or t == "jefe") and lvl >= 18 else 0))
@@ -152,9 +152,9 @@ static func generate(n: int) -> Dictionary:
 	var total_hp := 0
 	for ed in enemies_out:
 		total_hp += int(ed["hp"])
-	var expected_dps := 3.60 + 0.45 * float(hero_level - 1) + (0.90 if hero_level >= 5 else 0.0) + 0.02 * float(lvl - 1)
-	var slack: float = {"respiro": 1.16, "normal": 1.00, "dificil": 0.90, "jefe": 0.96}.get(t, 1.00)
-	var moves := clampi(int(round((float(total_hp) / expected_dps) * slack)), 13, 38)
+	var expected_dps := 3.85 + 0.50 * float(hero_level - 1) + (1.05 if hero_level >= 5 else 0.0) + 0.025 * float(lvl - 1)
+	var slack: float = {"respiro": 1.15, "normal": 1.00, "dificil": 0.90, "jefe": 0.96}.get(t, 1.00)
+	var moves := clampi(int(round((float(total_hp) / expected_dps) * slack)), 14, 42)
 	var init_step := clampf(0.32 + 0.035 * log(1.0 + float(lvl - 1) / 7.0) + 0.03 * d, 0.32, 0.45)
 
 	var init_frost := 0
