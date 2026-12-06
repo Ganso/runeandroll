@@ -42,12 +42,12 @@ const HEROES := {
 		"name": "Theobald",
 		"class_name": "Mago",
 		"hp": 16,
-		"ac": 12,
-		"attack_bonus": 4,
+		"ac": 13,
+		"attack_bonus": 5,
 		"dmg_count": 1,
 		"dmg_sides": 6,
 		"dmg_bonus": 1,
-		"hit_die": 6,
+		"hit_die": 8,
 		"con_mod": 2,
 		"max_mana": 12,
 		"runes": [
@@ -60,16 +60,16 @@ const HEROES := {
 		"class_name": "Exploradora",
 		"hp": 18,
 		"ac": 14,
-		"attack_bonus": 4,
+		"attack_bonus": 5,
 		"dmg_count": 1,
 		"dmg_sides": 6,
 		"dmg_bonus": 2,
 		"hit_die": 10,
-		"con_mod": 1,
+		"con_mod": 2,
 		"max_mana": 10,
 		"runes": [
 			{"id": "presa", "name": "Presa", "cost": 2, "type": "active", "desc": "Marca al objetivo: +1d6 de daño durante 3 golpes"},
-			{"id": "espinas", "name": "Espinas", "cost": 3, "type": "active", "desc": "Lluvia de espinas: 1d6+1 a todos los enemigos"},
+			{"id": "espinas", "name": "Espinas", "cost": 3, "type": "active", "desc": "Lluvia de espinas: 1d6+2 a todos los enemigos"},
 		],
 	},
 }
@@ -203,7 +203,7 @@ const SUBCLASSES := {
 const ULTIMATE_RUNES := {
 	"ulf": {"id": "torbellino", "name": "Torbellino", "cost": 5, "type": "active", "desc": "Golpe giratorio: 2d8+3 a todos los enemigos y resistencia al próximo golpe"},
 	"hildur": {"id": "aura_solar", "name": "Aura Solar", "cost": 5, "type": "active", "desc": "Destello sagrado: 2d6+2 a todos, cura 6 PG y +2 Guardia"},
-	"theobald": {"id": "gran_bola_fuego", "name": "Bola Fuego", "cost": 6, "type": "active", "desc": "Explosión ígnea: 4d6+2 a todos los enemigos"},
+	"theobald": {"id": "gran_bola_fuego", "name": "Bola Fuego", "cost": 5, "type": "active", "desc": "Explosión ígnea: 4d6+2 a todos los enemigos"},
 	"elowen": {"id": "lluvia_flechas", "name": "Lluvia", "cost": 5, "type": "active", "desc": "4 flechas de 1d6+2 entre enemigos y limpia hasta 2 trampas"},
 }
 
@@ -238,7 +238,7 @@ const HEROES_EN := {
 		"class_name": "Ranger",
 		"runes": [
 			{"name": "Mark", "desc": "Marks target: +1d6 damage for 3 hits"},
-			{"name": "Thorns", "desc": "Rain of thorns: 1d6+1 to all enemies"},
+			{"name": "Thorns", "desc": "Rain of thorns: 1d6+2 to all enemies"},
 		],
 	},
 }

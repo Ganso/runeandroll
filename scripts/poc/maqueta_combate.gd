@@ -1052,16 +1052,16 @@ func _update_runes_ui() -> void:
 		rune_costs[2].text = "%d mana" % int(subclass_rune["cost"])
 		rune_icons[2].texture = load(RUNES["furia"])
 	else:
-		_fit_rune_name(rune_names[2], I18n.pick("Nv. 3", "Lv. 3"))
-		rune_costs[2].text = I18n.pick("Bloq.", "Lock")
+		_fit_rune_name(rune_names[2], I18n.pick("Bloqueado", "Locked"))
+		rune_costs[2].text = I18n.pick("Nivel 3", "Level 3")
 		rune_icons[2].texture = load(RUNES["vacia"])
 	if not ultimate_rune.is_empty():
 		_fit_rune_name(rune_names[3], str(ultimate_rune["name"]))
 		rune_costs[3].text = "%d mana" % int(ultimate_rune["cost"])
 		rune_icons[3].texture = load(RUNES["furia"])
 	else:
-		_fit_rune_name(rune_names[3], I18n.pick("Nv. 5", "Lv. 5"))
-		rune_costs[3].text = I18n.pick("Bloq.", "Lock")
+		_fit_rune_name(rune_names[3], I18n.pick("Bloqueado", "Locked"))
+		rune_costs[3].text = I18n.pick("Nivel 5", "Level 5")
 		rune_icons[3].texture = load(RUNES["vacia"])
 	if rune_panels.size() > 3:
 		rune_panels[3].visible = true
@@ -1319,16 +1319,16 @@ func _build_overlays() -> void:
 	overlay_layer.add_child(cheats_dim)
 	cheats_panel = _panel(overlay_layer, Vector2(60, BOARD_Y + 8), Vector2(W - 120, 620), Color(0.1, 0.08, 0.16, 0.97), Color(0.95, 0.8, 0.35), 20, 3)
 	cheats_panel.visible = false
-	var cht := _label(cheats_panel, I18n.pick("Trucos de prueba", "Debug cheats"), Vector2(24, 18), 24, Color(1, 0.9, 0.55), 5)
+	var cht := _label(cheats_panel, I18n.pick("Trucos", "Cheats"), Vector2(24, 18), 24, Color(1, 0.9, 0.55), 5)
 	cht.add_theme_font_override("font", serif)
 	var cheat_labels := [
-		I18n.pick("Ir a Mazmorra (Jefe Orco)", "Jump to Dungeon (Orc Boss)"),
-		I18n.pick("Ir a Oleada 2 (Kobold)", "Jump to Wave 2 (Kobold)"),
+		I18n.pick("Subir de nivel (+1 Nv.)", "Level up (+1 Lv.)"),
+		I18n.pick("Victoria instantánea", "Instant victory"),
+		I18n.pick("Ir al próximo Jefe (Mazmorra)", "Jump to next Boss (Dungeon)"),
+		I18n.pick("Desbloquear todas las fases (1–60)", "Unlock all stages (1–60)"),
+		I18n.pick("Curar, llenar maná y +200 oro", "Full heal, mana & +200 gold"),
+		I18n.pick("Forjar potenciadores (+10 PG temp.)", "Forge boosters (+10 temp HP)"),
 		I18n.pick("Cambiar de héroe", "Switch hero"),
-		I18n.pick("Subir de nivel (+150 PX)", "Level up (+150 XP)"),
-		I18n.pick("Curar y llenar maná", "Full heal and mana"),
-		I18n.pick("Probar trampas e Impulso", "Test traps & Momentum"),
-		I18n.pick("Mapa de Musgoviejo (Cap. 1)", "Oldmoss Map (Ch. 1)"),
 		I18n.pick("Cerrar", "Close"),
 	]
 	for idx in cheat_labels.size():
@@ -1355,27 +1355,76 @@ func _run_cheat(idx: int) -> void:
 	_open_cheats(false)
 	match idx:
 		0:
-			wave = 3
-			_spawn_wave()
+			var next_lvl := mini(5, hero_level + 1)
+			if next_lvl > hero_level:
+				var needed_xp: int = CombatLevels.LEVEL_XP[next_lvl] if level_mode else Rules.LEVEL_XP[next_lvl]
+				if level_mode:
+					var res := CombatLevels.add_hero_xp(level_progress, hero_id, maxi(1, needed_xp - xp))
+					xp = int(res["xp"])
+				else:
+					xp = maxi(xp, needed_xp)
+				_refresh_header()
+				_open_levelup(next_lvl)
 		1:
-			wave = 2
-			_spawn_wave()
+			if not celebrating:
+				for e in enemies:
+					if e.visible and e.hp > 0:
+						e.damage(e.hp)
+						e.play("muerte")
+				_victory()
 		2:
-			_show_selector(true)
+			if level_mode:
+				var ep := CombatLevels.EPISODE
+				var total_lvls := ep * CombatLevels.EPISODE_NAMES.size()
+				var next_boss := mini(total_lvls, ((current_level_num / ep) + 1) * ep)
+				level_progress["unlocked_until"] = maxi(int(level_progress.get("unlocked_until", 1)), next_boss)
+				CombatLevels.save_progress(level_progress)
+				_start_procedural_level(next_boss)
+			else:
+				tutorial_active = false
+				expedition_active = false
+				if guide_overlay != null:
+					guide_overlay.visible = false
+				_hide_tut_card()
+				wave = 3
+				_spawn_wave()
 		3:
-			_gain_xp(150)
+			level_progress["unlocked_until"] = CombatLevels.EPISODE * CombatLevels.EPISODE_NAMES.size()
+			CombatLevels.save_progress(level_progress)
+			if levels_overlay != null:
+				_refresh_levels_overlay()
+			fx.exclaim(I18n.pick("¡60 fases desbloqueadas!", "All 60 stages unlocked!"), Vector2(W * 0.5, BOARD_Y + 90), [Color(1, 0.9, 0.35), Color(0.45, 0.95, 0.65)])
 		4:
+			if dying:
+				_revive_hero(hp_max)
 			hp = hp_max
 			mana = max_mana
+			gold += 200
+			if level_mode:
+				level_progress["gold"] = gold
+				moves_left = maxi(moves_left, moves_max)
+				_update_moves_badge()
+				CombatLevels.save_progress(level_progress)
+			elif expedition_active:
+				exp_state["gold"] = gold
+				Expedition.save_state(exp_state)
 			_refresh_header()
 		5:
-			_apply_trap("telarana")
-			_apply_trap("escarcha")
-			temp_hp = 8
+			var boost_types := ["filo_h", "estallido", "destino"]
+			var bi := 0
+			for c in gems.keys():
+				if bi >= boost_types.size():
+					break
+				if not traps.has(c) and not bombs.has(c) and not specials.has(c):
+					var bt: String = boost_types[bi]
+					specials[c] = bt
+					_attach_special_badge(c, bt)
+					bi += 1
+			temp_hp += 10
 			_refresh_header()
-			fx.exclaim(I18n.pick("¡Impulso!", "Momentum!"), Vector2(W * 0.5, BOARD_Y + 90), [Color(1, 0.9, 0.35), Color(1, 0.6, 0.25), Color(1, 1, 0.8)])
+			fx.exclaim(I18n.pick("¡Potenciadores!", "Boosters!"), Vector2(W * 0.5, BOARD_Y + 90), [Color(1, 0.9, 0.35), Color(1, 0.6, 0.25), Color(1, 1, 0.8)])
 		6:
-			_open_map(true)
+			_show_selector(true)
 		7:
 			pass
 
@@ -2355,7 +2404,7 @@ func _activate_rune(slot: int, free := false) -> void:
 			var hits := 0
 			for e in enemies:
 				if e.hp > 0:
-					var dmg := rng.randi_range(1, 6) + 1
+					var dmg := rng.randi_range(1, 6) + 2
 					hits += dmg
 					fx.burst(e.chest_point(), Color(0.4, 0.85, 0.35), 14, 220.0)
 					e.flash()
@@ -2363,7 +2412,7 @@ func _activate_rune(slot: int, free := false) -> void:
 					e.damage(dmg)
 					fx.number(str(dmg), e.head_point(), Color(0.55, 0.95, 0.45))
 			sfx.play_hit(false)
-			_record_roll(I18n.pick("Lluvia de espinas: 1d6+1 a cada enemigo (%d total)", "Rain of thorns: 1d6+1 to all enemies (%d total)") % hits)
+			_record_roll(I18n.pick("Lluvia de espinas: 1d6+2 a cada enemigo (%d total)", "Rain of thorns: 1d6+2 to all enemies (%d total)") % hits)
 			await get_tree().create_timer(0.35).timeout
 			for e in enemies:
 				if e.hp == 0 and e.modulate.a > 0.5:
