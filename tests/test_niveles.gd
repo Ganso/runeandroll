@@ -48,29 +48,36 @@ func _init() -> void:
 		quit(1)
 		return
 
-	# 4) Migration v1 (9-based) -> v3 and v2 -> v3, plus save/load round-trip.
+	# 4) Migration v1 (9-based) -> v4 and v2 -> v4, plus save/load round-trip.
 	var v1 := {"unlocked_until": 39, "stars": {"9": 3, "38": 2}}
-	var v3_from_v1 := CombatLevels.migrate_progress(v1)
-	if int(v3_from_v1.get("v", 0)) != 3 or int(v3_from_v1.get("unlocked_until", 0)) != 31 or int(v3_from_v1["stars"].get("1", 0)) != 3 or int(v3_from_v1["stars"].get("30", 0)) != 2:
-		push_error("Migration v1->v3 mismatch: " + str(v3_from_v1))
+	var v4_from_v1 := CombatLevels.migrate_progress(v1)
+	if int(v4_from_v1.get("v", 0)) != 4 or int(v4_from_v1.get("unlocked_until", 0)) != 31 or int(v4_from_v1["stars"].get("1", 0)) != 3 or int(v4_from_v1["stars"].get("30", 0)) != 2:
+		push_error("Migration v1->v4 mismatch: " + str(v4_from_v1))
 		quit(1)
 		return
-	var retro_ulf := CombatLevels.get_hero_progress(v3_from_v1, "ulf")
+	var retro_ulf := CombatLevels.get_hero_progress(v4_from_v1, "ulf")
 	if int(retro_ulf["xp"]) != 5250 or int(retro_ulf["level"]) != 1:
-		push_error("Retroactive XP v1->v3 mismatch: " + str(retro_ulf))
+		push_error("Retroactive XP v1->v4 mismatch: " + str(retro_ulf))
 		quit(1)
 		return
 
 	var v2_old := {"v": 2, "unlocked_until": 11, "stars": {"10": 3}, "hero_id": "elowen"}
-	var v3_from_v2 := CombatLevels.migrate_progress(v2_old)
-	var retro_elowen := CombatLevels.get_hero_progress(v3_from_v2, "elowen")
-	if int(v3_from_v2.get("v", 0)) != 3 or int(retro_elowen["xp"]) != 1750 or int(retro_elowen["level"]) != 1:
-		push_error("Migration v2->v3 mismatch: " + str(v3_from_v2))
+	var v4_from_v2 := CombatLevels.migrate_progress(v2_old)
+	var retro_elowen := CombatLevels.get_hero_progress(v4_from_v2, "elowen")
+	if int(v4_from_v2.get("v", 0)) != 4 or int(retro_elowen["xp"]) != 1750 or int(retro_elowen["level"]) != 1:
+		push_error("Migration v2->v4 mismatch: " + str(v4_from_v2))
+		quit(1)
+		return
+
+	var v3_split := {"v": 3, "unlocked_until": 5, "heroes": {"ulf": {"xp": 450, "level": 1}, "elowen": {"xp": 450, "level": 1}}}
+	var v4_from_v3 := CombatLevels.migrate_progress(v3_split)
+	if int(v4_from_v3.get("v", 0)) != 4 or int(v4_from_v3.get("shared_xp", 0)) != 900 or int(CombatLevels.get_hero_progress(v4_from_v3, "hildur")["xp"]) != 900:
+		push_error("Migration v3->v4 shared_xp merge mismatch: " + str(v4_from_v3))
 		quit(1)
 		return
 
 	var tmp_path := "user://test_niveles_tmp.json"
-	if not CombatLevels.save_progress(v3_from_v1, tmp_path):
+	if not CombatLevels.save_progress(v4_from_v1, tmp_path):
 		push_error("Failed to save progress to " + tmp_path)
 		quit(1)
 		return
@@ -82,19 +89,23 @@ func _init() -> void:
 		quit(1)
 		return
 
-	# 5) Persistent per-hero XP & level-ups (including Lv.3 subclass and Lv.5 extra attack).
-	if CombatLevels.level_for_xp(0) != 1 or CombatLevels.level_for_xp(899) != 1 or CombatLevels.level_for_xp(900) != 2 or CombatLevels.level_for_xp(2500) != 3 or CombatLevels.level_for_xp(4000) != 4 or CombatLevels.level_for_xp(5300) != 5:
+	# 5) Shared XP across heroes + independent per-hero level-ups (including Lv.3 subclass and Lv.5 extra attack).
+	if CombatLevels.level_for_xp(0) != 1 or CombatLevels.level_for_xp(749) != 1 or CombatLevels.level_for_xp(750) != 2 or CombatLevels.level_for_xp(2150) != 3 or CombatLevels.level_for_xp(4200) != 4 or CombatLevels.level_for_xp(6800) != 5:
 		push_error("CombatLevels.level_for_xp threshold mismatch")
 		quit(1)
 		return
-	if CombatLevels.next_level_xp(1) != 900 or CombatLevels.next_level_xp(5) != 0:
+	if CombatLevels.next_level_xp(1) != 750 or CombatLevels.next_level_xp(5) != 0:
 		push_error("CombatLevels.next_level_xp mismatch")
+		quit(1)
+		return
+	if CombatLevels.victory_xp_bonus(1) != 40 or CombatLevels.victory_xp_bonus(10) != 100:
+		push_error("CombatLevels.victory_xp_bonus mismatch")
 		quit(1)
 		return
 
 	var xp_state := CombatLevels.default_progress()
-	var add_r := CombatLevels.add_hero_xp(xp_state, "ulf", 5400)
-	if int(add_r["xp"]) != 5400 or int(add_r["target_level"]) != 5:
+	var add_r := CombatLevels.add_hero_xp(xp_state, "ulf", 6900)
+	if int(add_r["xp"]) != 6900 or int(add_r["target_level"]) != 5:
 		push_error("add_hero_xp mismatch: " + str(add_r))
 		quit(1)
 		return
@@ -110,8 +121,8 @@ func _init() -> void:
 		push_error("apply_hero_levelup mismatch: " + str(ulf_p))
 		quit(1)
 		return
-	if int(elowen_p["level"]) != 1 or int(elowen_p["xp"]) != 0:
-		push_error("Per-hero isolation mismatch: " + str(elowen_p))
+	if int(elowen_p["level"]) != 1 or int(elowen_p["xp"]) != 6900:
+		push_error("Shared XP / independent level mismatch: " + str(elowen_p))
 		quit(1)
 		return
 

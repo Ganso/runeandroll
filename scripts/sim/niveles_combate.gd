@@ -8,7 +8,7 @@ const EPISODE := 10
 const SEED_K := 1000003
 const SEED_ADD := 17
 const SAVE_PATH := "user://progreso_niveles.json"
-const LEVEL_XP := [0, 0, 900, 2500, 4000, 5300]
+const LEVEL_XP := [0, 0, 750, 2150, 4200, 6800]
 
 const EPISODE_NAMES := [
 	"Sendas de Musgoviejo",
@@ -123,15 +123,22 @@ static func next_level_xp(lvl: int) -> int:
 
 
 static func expected_hero_level(n: int) -> int:
-	if n < 7:
+	if n < 5:
 		return 1
-	if n < 15:
+	if n < 11:
 		return 2
-	if n < 23:
+	if n < 19:
 		return 3
-	if n < 30:
+	if n < 29:
 		return 4
 	return 5
+
+
+static func victory_xp_bonus(n: int) -> int:
+	var ep := episode_index(n)
+	if tag(n) == "jefe":
+		return 100 + ep * 20
+	return 40 + ep * 10
 
 
 static func generate(n: int) -> Dictionary:
@@ -247,6 +254,9 @@ static func get_hero_progress(state: Dictionary, hero_id: String) -> Dictionary:
 		for k in base.keys():
 			if not h.has(k):
 				h[k] = base[k]
+	var sxp := maxi(int(state.get("shared_xp", 0)), int(h.get("xp", 0)))
+	state["shared_xp"] = sxp
+	h["xp"] = sxp
 	heroes[hero_id] = h
 	state["heroes"] = heroes
 	return h
@@ -254,12 +264,18 @@ static func get_hero_progress(state: Dictionary, hero_id: String) -> Dictionary:
 
 static func add_hero_xp(state: Dictionary, hero_id: String, amount: int) -> Dictionary:
 	var h := get_hero_progress(state, hero_id)
-	h["xp"] = maxi(0, int(h.get("xp", 0)) + amount)
-	var xp_val := int(h["xp"])
+	var new_xp := maxi(0, int(state.get("shared_xp", 0)) + amount)
+	state["shared_xp"] = new_xp
+	h["xp"] = new_xp
+	var heroes_dict: Variant = state.get("heroes", {})
+	if heroes_dict is Dictionary:
+		for hid in heroes_dict.keys():
+			if heroes_dict[hid] is Dictionary:
+				heroes_dict[hid]["xp"] = new_xp
 	return {
-		"xp": xp_val,
+		"xp": new_xp,
 		"level": int(h.get("level", 1)),
-		"target_level": level_for_xp(xp_val),
+		"target_level": level_for_xp(new_xp),
 	}
 
 
@@ -289,7 +305,7 @@ static func apply_hero_levelup(state: Dictionary, hero_id: String, new_level: in
 
 
 static func default_progress() -> Dictionary:
-	return {"v": 3, "unlocked_until": FIRST_PROCEDURAL, "stars": {}, "fails": {}, "gold": 0, "shop": default_shop(), "heroes": {}}
+	return {"v": 4, "unlocked_until": FIRST_PROCEDURAL, "stars": {}, "fails": {}, "gold": 0, "shared_xp": 0, "shop": default_shop(), "heroes": {}}
 
 
 static func migrate_progress(d: Dictionary) -> Dictionary:
@@ -322,6 +338,20 @@ static func migrate_progress(d: Dictionary) -> Dictionary:
 			hprog["level"] = 1
 			heroes_dict[hid] = hprog
 		d["v"] = 3
+	if int(d.get("v", 3)) < 4:
+		var heroes_v4: Variant = d.get("heroes", {})
+		var summed_xp := 0
+		if heroes_v4 is Dictionary:
+			for hid in heroes_v4.keys():
+				if heroes_v4[hid] is Dictionary:
+					summed_xp += maxi(0, int(heroes_v4[hid].get("xp", 0)))
+		var sxp := maxi(int(d.get("shared_xp", 0)), summed_xp)
+		d["shared_xp"] = sxp
+		if heroes_v4 is Dictionary:
+			for hid in heroes_v4.keys():
+				if heroes_v4[hid] is Dictionary:
+					heroes_v4[hid]["xp"] = sxp
+		d["v"] = 4
 	return d
 
 
@@ -338,6 +368,8 @@ static func load_progress(path: String = SAVE_PATH) -> Dictionary:
 		d["stars"] = {}
 	if not d.has("gold"):
 		d["gold"] = 0
+	if not d.has("shared_xp"):
+		d["shared_xp"] = 0
 	var sh: Variant = d.get("shop", {})
 	var base_sh := default_shop()
 	if not (sh is Dictionary):
@@ -351,7 +383,7 @@ static func load_progress(path: String = SAVE_PATH) -> Dictionary:
 		d["heroes"] = {}
 	if not (d.get("fails") is Dictionary):
 		d["fails"] = {}
-	if int(d.get("v", 1)) < 3:
+	if int(d.get("v", 1)) < 4:
 		d = migrate_progress(d)
 		save_progress(d, path)
 	return d

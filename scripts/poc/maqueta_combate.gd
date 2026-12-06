@@ -3405,6 +3405,9 @@ func _victory() -> void:
 			_start_dialogue("victoria_cap1")
 		return
 	if level_mode:
+		var clear_xp := CombatLevels.victory_xp_bonus(current_level_num)
+		_gain_xp(clear_xp)
+		_record_roll(I18n.pick("Bono de fase: +%d PX", "Stage clear bonus: +%d XP") % clear_xp)
 		level_progress["gold"] = gold
 		var stars := CombatLevels.calc_stars(moves_left, moves_max, hp, hp_max)
 		CombatLevels.record_victory(level_progress, current_level_num, stars)
