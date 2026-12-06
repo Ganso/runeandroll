@@ -132,6 +132,17 @@ var death_box: Control
 var arena_dim: ColorRect
 var cosme_panel: Control
 var cosme_dim: ColorRect
+var cosme_quote_lbl: Label
+var dialogue_dim: ColorRect
+var dialogue_panel: Panel
+var dialogue_portrait: TextureRect
+var dialogue_speaker_lbl: Label
+var dialogue_role_lbl: Label
+var dialogue_body_lbl: Label
+var dialogue_next_lbl: Label
+var dialogue_queue: Array[Dictionary] = []
+var dialogue_idx := 0
+var dialogue_on_finish: Callable = Callable()
 
 var board_lock_veil: Panel
 var board_lock_label: Label
@@ -156,6 +167,7 @@ var force_level := 0
 var force_pause := false
 var force_levels_shop := false
 var force_reset := false
+var force_dialogue := ""
 var level_mode := false
 var current_level_num := 1
 var current_level_def: Dictionary = {}
@@ -354,6 +366,8 @@ func _ready() -> void:
 			force_levels_shop = a.get_slice("=", 1) == "1"
 		elif a.begins_with("--reiniciar="):
 			force_reset = a.get_slice("=", 1) == "1"
+		elif a.begins_with("--dialogo="):
+			force_dialogue = a.get_slice("=", 1)
 
 	exp_state = Expedition.load_state()
 	if exp_state.is_empty():
@@ -465,6 +479,8 @@ func _ready() -> void:
 		_open_levels_shop(true, false)
 	if force_reset:
 		_open_reset_confirm(true)
+	if force_dialogue != "":
+		_start_dialogue(force_dialogue)
 	if force_help:
 		_show_help_at(Vector2(W * 0.72, H - 140))
 	if force_layers:
@@ -1086,17 +1102,61 @@ func _build_overlays() -> void:
 	cosme_dim.size = Vector2(W, H)
 	cosme_dim.visible = false
 	overlay_layer.add_child(cosme_dim)
-	cosme_panel = _panel(overlay_layer, Vector2(60, BOARD_Y + 140), Vector2(W - 120, 260), Color(0.11, 0.08, 0.15, 0.96), Color(0.9, 0.72, 0.35), 18, 3)
+	cosme_panel = _panel(overlay_layer, Vector2(48, BOARD_Y + 120), Vector2(W - 96, 290), Color(0.11, 0.08, 0.15, 0.96), Color(0.9, 0.72, 0.35), 18, 3)
 	cosme_panel.visible = false
-	var ct := _label(cosme_panel, "Cosme: «No, no, así no fue la balada…»", Vector2(24, 28), 22, Color(1, 0.9, 0.6), 4)
+	var cosme_frame := _panel(cosme_panel, Vector2(20, 24), Vector2(104, 104), Color(0.16, 0.12, 0.22), Color(0.92, 0.74, 0.38), 14, 2)
+	var cosme_img := TextureRect.new()
+	cosme_img.texture = load("res://assets/ui/retrato_cosme.png")
+	cosme_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	cosme_img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	cosme_img.position = Vector2(4, 4)
+	cosme_img.size = Vector2(96, 96)
+	cosme_frame.add_child(cosme_img)
+	var ct := _label(cosme_panel, "Cosme · Bardo narrador", Vector2(140, 22), 20, Color(1, 0.9, 0.6), 4)
 	ct.add_theme_font_override("font", serif)
-	ct.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ct.custom_minimum_size = Vector2(W - 168, 60)
-	ct.size = Vector2(W - 168, 60)
-	_label(cosme_panel, "Conservas el oro y los PX obtenidos en esta partida.", Vector2(24, 108), 17, Color(0.88, 0.86, 0.82))
-	var retry_btn := _panel(cosme_panel, Vector2(140, 168), Vector2(W - 400, 58), Color(0.72, 0.26, 0.22), Color(1, 0.85, 0.45), 12, 3)
-	var rl := _label(retry_btn, "Reintentar combate", Vector2(44, 14), 20, Color(1, 0.96, 0.9), 4)
+	cosme_quote_lbl = _label(cosme_panel, "«¡Espera, espera! Así no rimaba la estrofa... Volvamos a empezar.»", Vector2(140, 56), 17, Color(0.95, 0.93, 0.88), 3)
+	cosme_quote_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cosme_quote_lbl.custom_minimum_size = Vector2(W - 96 - 160, 84)
+	cosme_quote_lbl.size = Vector2(W - 96 - 160, 84)
+	_label(cosme_panel, "Conservas el oro y los PX obtenidos en esta partida.", Vector2(24, 152), 15, Color(0.84, 0.82, 0.78))
+	var retry_btn := _panel(cosme_panel, Vector2(140, 206), Vector2(W - 96 - 280, 56), Color(0.72, 0.26, 0.22), Color(1, 0.85, 0.45), 12, 3)
+	var rl := _label(retry_btn, "Reintentar combate", Vector2(0, 14), 20, Color(1, 0.96, 0.9), 4)
 	rl.add_theme_font_override("font", serif)
+	rl.size = Vector2(W - 96 - 280, 28)
+	rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	# Reusable story dialogue vignette overlay.
+	dialogue_dim = ColorRect.new()
+	dialogue_dim.color = Color(0.03, 0.02, 0.06, 0.62)
+	dialogue_dim.size = Vector2(W, H)
+	dialogue_dim.visible = false
+	overlay_layer.add_child(dialogue_dim)
+	dialogue_panel = _panel(overlay_layer, Vector2(24, H - 350), Vector2(W - 48, 280), Color(0.11, 0.08, 0.16, 0.97), Color(0.94, 0.76, 0.36), 18, 3)
+	dialogue_panel.visible = false
+	var dlg_frame := _panel(dialogue_panel, Vector2(18, 52), Vector2(144, 144), Color(0.17, 0.13, 0.24), Color(0.94, 0.76, 0.36), 14, 2)
+	dialogue_portrait = TextureRect.new()
+	dialogue_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	dialogue_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	dialogue_portrait.position = Vector2(4, 4)
+	dialogue_portrait.size = Vector2(136, 136)
+	dlg_frame.add_child(dialogue_portrait)
+	dialogue_speaker_lbl = _label(dialogue_panel, "", Vector2(180, 18), 22, Color(1, 0.9, 0.56), 4)
+	dialogue_speaker_lbl.add_theme_font_override("font", serif)
+	dialogue_speaker_lbl.size = Vector2(W - 48 - 300, 28)
+	dialogue_role_lbl = _label(dialogue_panel, "", Vector2(180, 46), 14, Color(0.76, 0.78, 0.88), 3)
+	dialogue_role_lbl.size = Vector2(W - 48 - 200, 20)
+	dialogue_body_lbl = _label(dialogue_panel, "", Vector2(180, 74), 17, Color(0.96, 0.95, 0.92), 3)
+	dialogue_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dialogue_body_lbl.custom_minimum_size = Vector2(W - 48 - 200, 128)
+	dialogue_body_lbl.size = Vector2(W - 48 - 200, 128)
+	var skip_btn := _panel(dialogue_panel, Vector2(W - 48 - 110, 14), Vector2(94, 34), Color(0.18, 0.14, 0.24), Color(0.68, 0.62, 0.78), 10, 2)
+	var skip_lbl := _label(skip_btn, "Saltar", Vector2(0, 6), 15, Color(0.92, 0.9, 0.96), 3)
+	skip_lbl.size = Vector2(94, 22)
+	skip_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var next_btn := _panel(dialogue_panel, Vector2(W - 48 - 196, 214), Vector2(178, 48), Color(0.18, 0.26, 0.18), Color(0.55, 0.9, 0.58), 12, 2)
+	dialogue_next_lbl = _label(next_btn, "Siguiente", Vector2(0, 11), 19, Color(1, 0.96, 0.88), 4)
+	dialogue_next_lbl.size = Vector2(178, 26)
+	dialogue_next_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	# Level-up panel with two improvement choices.
 	levelup_dim = ColorRect.new()
@@ -1579,7 +1639,7 @@ func _process(delta: float) -> void:
 			_apply_levelup(rng.randi_range(0, 1))
 			return
 
-	if title_overlay.visible or selector_overlay.visible or cosme_panel.visible or log_drawer.visible or levelup_panel.visible or cheats_panel.visible or map_overlay.visible or event_panel.visible or camp_panel.visible or shop_panel.visible or (tut_card_panel != null and tut_card_panel.visible) or (levels_overlay != null and levels_overlay.visible) or (level_result_panel != null and level_result_panel.visible) or (pause_panel != null and pause_panel.visible) or (levels_shop_panel != null and levels_shop_panel.visible) or (reset_panel != null and reset_panel.visible):
+	if title_overlay.visible or selector_overlay.visible or cosme_panel.visible or log_drawer.visible or levelup_panel.visible or cheats_panel.visible or map_overlay.visible or event_panel.visible or camp_panel.visible or shop_panel.visible or (tut_card_panel != null and tut_card_panel.visible) or (levels_overlay != null and levels_overlay.visible) or (level_result_panel != null and level_result_panel.visible) or (pause_panel != null and pause_panel.visible) or (levels_shop_panel != null and levels_shop_panel.visible) or (reset_panel != null and reset_panel.visible) or (dialogue_panel != null and dialogue_panel.visible):
 		return
 	_idle_board()
 	if guide_overlay != null and guide_overlay.visible:
@@ -1686,6 +1746,13 @@ func _input(event: InputEvent) -> void:
 				_apply_levelup(0)
 			elif Rect2(36 + 24, BOARD_Y + 90 + 228, W - 120, 106).has_point(pos):
 				_apply_levelup(1)
+			return
+		if dialogue_panel != null and dialogue_panel.visible:
+			var skip_rect := Rect2(24 + W - 48 - 110, H - 350 + 14, 94, 34)
+			if skip_rect.has_point(pos):
+				_close_dialogue()
+			else:
+				_advance_dialogue()
 			return
 		if tut_card_panel != null and tut_card_panel.visible:
 			if Rect2(tut_card_panel.position + tut_card_btn_ok.position, tut_card_btn_ok.size).has_point(pos):
@@ -1901,7 +1968,7 @@ func _input(event: InputEvent) -> void:
 					return
 			return
 		if cosme_panel.visible:
-			var retry_rect := Rect2(60 + 140, BOARD_Y + 140 + 168, W - 400, 58)
+			var retry_rect := Rect2(48 + 140, BOARD_Y + 120 + 206, W - 96 - 280, 56)
 			if retry_rect.has_point(pos):
 				_retry_combat()
 			return
@@ -1945,7 +2012,7 @@ func _input(event: InputEvent) -> void:
 func _handle_tap(pos: Vector2) -> void:
 	if intro_active or (tut_card_panel != null and tut_card_panel.visible):
 		return
-	if title_overlay.visible or selector_overlay.visible or levelup_panel.visible or cosme_panel.visible or log_drawer.visible or cheats_panel.visible or map_overlay.visible or event_panel.visible or camp_panel.visible or shop_panel.visible or (levels_overlay != null and levels_overlay.visible) or (level_result_panel != null and level_result_panel.visible):
+	if title_overlay.visible or selector_overlay.visible or levelup_panel.visible or cosme_panel.visible or log_drawer.visible or cheats_panel.visible or map_overlay.visible or event_panel.visible or camp_panel.visible or shop_panel.visible or (levels_overlay != null and levels_overlay.visible) or (level_result_panel != null and level_result_panel.visible) or (dialogue_panel != null and dialogue_panel.visible):
 		return
 	if guide_overlay != null and guide_overlay.visible and guide_skip_btn != null:
 		if Rect2(guide_skip_btn.position, guide_skip_btn.size).has_point(pos):
@@ -2468,8 +2535,7 @@ func _after_player_turn() -> void:
 			CombatLevels.save_progress(level_progress)
 			sfx.play_defeat()
 			_record_roll("¡Sin movimientos en el nivel %d!" % current_level_num)
-			cosme_dim.visible = true
-			cosme_panel.visible = true
+			_show_cosme_retry()
 
 
 func _clear_cell_hazards(c: Vector2i) -> void:
@@ -3012,6 +3078,10 @@ func _victory() -> void:
 		_set_busy(false)
 		_refresh_header()
 		_open_map(true)
+		if bool(exp_state.get("victory", false)) and not Expedition.has_seen_dialogue(exp_state, "victoria_cap1") and capture_path == "":
+			Expedition.mark_dialogue_seen(exp_state, "victoria_cap1")
+			Expedition.save_state(exp_state)
+			_start_dialogue("victoria_cap1")
 		return
 	if level_mode:
 		level_progress["gold"] = gold
@@ -3039,6 +3109,10 @@ func _victory() -> void:
 		_set_busy(false)
 		_refresh_header()
 		_open_map(true)
+		if bool(exp_state.get("victory", false)) and not Expedition.has_seen_dialogue(exp_state, "victoria_cap1") and capture_path == "":
+			Expedition.mark_dialogue_seen(exp_state, "victoria_cap1")
+			Expedition.save_state(exp_state)
+			_start_dialogue("victoria_cap1")
 		return
 	wave += 1
 	_spawn_wave()
@@ -3440,8 +3514,7 @@ func _run_death_save() -> void:
 			if level_mode:
 				CombatLevels.save_progress(level_progress)
 			sfx.play_defeat()
-			cosme_dim.visible = true
-			cosme_panel.visible = true
+			_show_cosme_retry()
 	death_timer = 4.0
 	_set_busy(false)
 
@@ -3714,11 +3787,72 @@ func _build_map_overlays() -> void:
 	scl.add_theme_font_override("font", serif)
 
 
+func _show_cosme_retry() -> void:
+	if cosme_quote_lbl != null:
+		cosme_quote_lbl.text = Dialogues.cosme_retry_line(rng)
+	overlay_layer.move_child(cosme_dim, -1)
+	overlay_layer.move_child(cosme_panel, -1)
+	cosme_dim.visible = true
+	cosme_panel.visible = true
+
+
+func _start_dialogue(scene_id: String, on_finish: Callable = Callable()) -> void:
+	if dialogue_panel == null:
+		return
+	var lines := Dialogues.scene(scene_id, hero_id)
+	if lines.is_empty():
+		return
+	dialogue_queue = lines
+	dialogue_idx = 0
+	dialogue_on_finish = on_finish
+	overlay_layer.move_child(dialogue_dim, -1)
+	overlay_layer.move_child(dialogue_panel, -1)
+	dialogue_dim.visible = true
+	dialogue_panel.visible = true
+	_render_dialogue_line()
+
+
+func _render_dialogue_line() -> void:
+	if dialogue_idx < 0 or dialogue_idx >= dialogue_queue.size():
+		_close_dialogue()
+		return
+	var line: Dictionary = dialogue_queue[dialogue_idx]
+	dialogue_speaker_lbl.text = str(line.get("speaker", ""))
+	dialogue_role_lbl.text = str(line.get("role", ""))
+	dialogue_body_lbl.text = str(line.get("text", ""))
+	var pfile := str(line.get("portrait", "retrato_cosme.png"))
+	dialogue_portrait.texture = load("res://assets/ui/%s" % pfile)
+	dialogue_next_lbl.text = "Continuar" if dialogue_idx >= dialogue_queue.size() - 1 else "Siguiente"
+
+
+func _advance_dialogue() -> void:
+	dialogue_idx += 1
+	if dialogue_idx >= dialogue_queue.size():
+		_close_dialogue()
+	else:
+		_render_dialogue_line()
+
+
+func _close_dialogue() -> void:
+	if dialogue_dim != null:
+		dialogue_dim.visible = false
+	if dialogue_panel != null:
+		dialogue_panel.visible = false
+	var cb := dialogue_on_finish
+	dialogue_on_finish = Callable()
+	if cb.is_valid():
+		cb.call()
+
+
 func _open_map(show_it: bool) -> void:
 	map_overlay.visible = show_it
 	if show_it:
 		sfx.play_menu_music()
 		_refresh_map()
+		if not Expedition.has_seen_dialogue(exp_state, "intro_historia") and capture_path == "":
+			Expedition.mark_dialogue_seen(exp_state, "intro_historia")
+			Expedition.save_state(exp_state)
+			_start_dialogue("intro_historia")
 
 
 func _refresh_map() -> void:
@@ -3802,6 +3936,10 @@ func _enter_map_node(idx: int) -> void:
 			_open_map(false)
 			_spawn_wave()
 			_refresh_header()
+			if str(node["type"]) == "jefe" and not Expedition.has_seen_dialogue(exp_state, "jefe_rasca") and capture_path == "":
+				Expedition.mark_dialogue_seen(exp_state, "jefe_rasca")
+				Expedition.save_state(exp_state)
+				_start_dialogue("jefe_rasca")
 		"suceso":
 			event_resolved = false
 			event_body.text = "Un carro volcado bloquea el Puente de Piedra y un viajero pide ayuda. Tira 1d20 + FUE contra dificultad 11."

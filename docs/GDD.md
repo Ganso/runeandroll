@@ -57,7 +57,7 @@
 | **Idiomas** | Español e inglés + voces clave | Narrador, jefes y escenas clave con VoiceStudio, siempre validadas con STT (§10) |
 | **Sin dioses** | «No me gusta meter dioses en el juego. Nos centramos en la historia que se juega, no en el jugador real» | Sin capa por encima de la historia; el narrador es un personaje (§3.1) |
 | **Título** | «Rune & Roll», el mismo en los dos idiomas | Descartados «Triple Crítico» y «Tirada Triple» (cabecera del documento) |
-| **Nombres** | Ulf (bárbaro), Hildur (valquiria), Theobald (mago, **calvo**), Elowen (elfa); Morduk el Bizco (villano), Brunilda (posadera), Cosme (bardo narrador) | Todos iguales en los dos idiomas. «Theobald» sustituye a «Teobaldo» (usuario, 02-12-2026: «Pasamos a Theobald, y que sea calvo»). El resto de PNJ, propuestos por la IA (§3.3) |
+| **Nombres** | Ulf, Hildur, Teobaldo (`Theobald` en EN, **calvo**), Elowen; Morduk el Bizco (`Morduk the Squint`), Brunilda (`Brunhilde`), Cosme (`Cosmo`), Brom, Tía Ortiga (`Aunt Nettle`), Zarza (`Bramble`), Rigoberta (`Rowena`), Rasca (`Scratch`) | Los nombres muy españoles tienen equivalente natural en inglés (§3.3) |
 | **Modo automático** | «Hacer un modo automático en que se juegue solo y tú mires, si quieres una experiencia relajante y vistosa. No hace falta que la IA juegue muy bien, porque no hay penalizaciones por fallar y se puede reintentar todo lo que quieras» (03-12-2026) | El juego se juega solo, con el bot del tablero; §8.6 |
 | **Autonomía** | Total, como Notrunner | La IA toma las indicaciones como dirección, decide, diseña y sorprende. Avisa por Telegram de todo lo visible |
 
@@ -179,17 +179,19 @@ lo había perdido, con alguien mucho peor. Ese es el gancho del Acto II.
 
 ### 3.3 Personajes no jugadores
 
-| PNJ | Papel | Dónde |
-|---|---|---|
-| **Brunilda** | Posadera enana, fuerza de la naturaleza, chistes malos | La posada (centro de la base) |
-| **Brom** | Herrero, habla con sus martillos | Herrería |
-| **Tía Ortiga** | Alquimista despistada | Alquimia |
-| **Hermana Clemencia** | Sacerdotisa de la Fortuna; permite reasignar dotes y subclase gratis | Capilla |
-| **Cosme** | Bardo y **narrador**: Cuenta la historia como una balada que va componiendo, convierte tus hazañas en baladas (los logros) y, cuando caes, «lo cuenta otra vez» | Sala de trofeos |
-| **Malva** | Antagonista que se vuelve aliada; en el capítulo 5 ayuda en un combate | Ciénaga, luego la aldea |
+| **Cap.** / **PNJ** | **ES / EN** | **Papel** | **Dónde** |
+|---|---|---|---|
+| **Brunilda** | `Brunilda` / `Brunhilde` | Posadera enana, fuerza de la naturaleza, chistes malos | La posada (centro de la base) |
+| **Brom** | `Brom` / `Brom` | Herrero bromista, habla con sus martillos | Herrería |
+| **Tía Ortiga** | `Tía Ortiga` / `Aunt Nettle` | Alquimista despistada | Alquimia |
+| **Rigoberta** | `Rigoberta` / `Rowena` | Erudita de runas; permite reasignar dotes y subclase gratis (sin dioses) | Sala de estudio |
+| **Cosme** | `Cosme` / `Cosmo` | Bardo y **narrador**: Cuenta la historia como una balada que va componiendo, convierte tus hazañas en baladas y, cuando caes, «lo cuenta otra vez» | Sala de trofeos |
+| **Zarza** | `Zarza` / `Bramble` | Bruja de la ciénaga (antagonista que se vuelve aliada; en el capítulo 5 ayuda en un combate) | Ciénaga, luego la aldea |
+| **Rasca** | `Rasca` / `Scratch` | Cabecilla goblin de Musgoviejo (primer jefe) | Bosque de Musgoviejo |
+| **Morduk el Bizco** | `Morduk el Bizco` / `Morduk the Squint` | Señor de la guerra hobgoblin con un dado de cristal por ojo | Peñasco Torcido |
 
 Los **aliados puntuales** (decisión de un héroe solo) aparecen en la arena en algunos combates de
-historia y actúan solos en su asalto: Malva lanza un maleficio a los enemigos y Brunilda lanza jarras.
+historia y actúan solos en su asalto: Zarza lanza un maleficio a los enemigos y Brunilda lanza jarras.
 No se controlan.
 
 ### 3.4 Tono y escritura

@@ -85,6 +85,7 @@ static func new_run(hero_id: String = "ulf") -> Dictionary:
 		"bonus_max_hp": 0,
 		"tutorial_done": false,
 		"victory": false,
+		"seen_dialogues": [],
 	}
 
 
@@ -211,7 +212,23 @@ static func load_state(path: String = SAVE_PATH) -> Dictionary:
 	var parsed = JSON.parse_string(text)
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return {}
+	if not (parsed.get("seen_dialogues") is Array):
+		parsed["seen_dialogues"] = []
 	return parsed
+
+
+static func has_seen_dialogue(state: Dictionary, scene_id: String) -> bool:
+	var seen: Variant = state.get("seen_dialogues", [])
+	return (seen is Array) and seen.has(scene_id)
+
+
+static func mark_dialogue_seen(state: Dictionary, scene_id: String) -> void:
+	var seen: Variant = state.get("seen_dialogues", [])
+	if not (seen is Array):
+		seen = []
+	if not seen.has(scene_id):
+		seen.append(scene_id)
+	state["seen_dialogues"] = seen
 
 
 static func clear_save(path: String = SAVE_PATH) -> void:
