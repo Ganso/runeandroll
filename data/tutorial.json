@@ -107,7 +107,7 @@
         },
         {
           "toca": "nuevo",
-          "texto": "Pulsa el Filo brillante para barrer toda la fila con un golpe crítico automático."
+          "texto": "Pulsa el Filo (flecha brillante) para barrer toda la fila con un golpe crítico automático."
         }
       ],
       "texto_libre": "¡Bien hecho! Sigue alineando Espadas para derrotar al goblin."
@@ -138,7 +138,7 @@
         },
         {
           "toca": "nuevo",
-          "texto": "Pulsa el Estallido para detonar un área de 3×3 gemas y limpiar telarañas."
+          "texto": "Pulsa el Estallido (estrella de fuego) para detonar un área de 3×3 gemas y limpiar telarañas."
         },
         {
           "tarjeta": true,
@@ -178,7 +178,7 @@
         {
           "de": "nuevo",
           "a": "abajo",
-          "texto": "Desliza el Dado del Destino hacia la gema de abajo para despejar todas las gemas de ese color."
+          "texto": "Desliza el Dado del Destino (icono d20) hacia la gema de abajo para despejar todas las gemas de ese color."
         },
         {
           "tarjeta": true,
@@ -226,7 +226,7 @@
           "titulo": "Runas de {heroe}",
           "parrafos": [
             "Las gemas de Maná cargan las runas de la franja inferior. Cada héroe del juego tiene sus propias runas únicas.",
-            "Las runas de {heroe} son:\n• {runa1}\n• {runa2}",
+            "Las runas iniciales de {heroe} son:\n• {runa1}\n• {runa2}\nEn nivel 3 y nivel 5 desbloquearás dos runas más (subclase y definitiva).",
             "En cualquier combate puedes mantener pulsada una runa (o cualquier gema o enemigo) para consultar su ayuda."
           ]
         },
@@ -244,7 +244,7 @@
       "colores": 6,
       "enemigos": ["goblin"],
       "hp_enemigo": 16,
-      "xp_inicial": 90,
+      "xp_inicial": 248,
       "permite_nivel": true,
       "espera": "match3",
       "preset": [
@@ -268,7 +268,7 @@
           "titulo": "Experiencia y Subida de nivel",
           "parrafos": [
             "Las Estrellas te otorgan puntos de experiencia (PX). Cuando llenas la barra, tu héroe sube de nivel.",
-            "Al subir de nivel podrás elegir una mejora permanente para el resto de la expedición, como más vida y armadura (Temple) o más ataque y daño (Fuerza)."
+            "Al subir de nivel podrás elegir mejoras permanentes como más vida y armadura (Temple) o más ataque y daño (Fuerza), además de una subclase en nivel 3 y tu runa definitiva en nivel 5."
           ]
         }
       ],
@@ -289,7 +289,7 @@
           "titulo": "¡Jefe Rasca!",
           "parrafos": [
             "Último reto del tutorial: El Jefe Rasca te espera en un tablero con esquinas recortadas.",
-            "Pon en práctica todo lo aprendido: Espadas para atacar, cascadas con Impulso, potenciadores y las runas de {heroe}."
+            "Pon en práctica todo lo aprendido: Espadas para atacar, cascadas con Impulso, potenciadores y las runas de {heroe}. Al vencer podrás jugar el Modo Historia o Combate por niveles."
           ]
         }
       ],

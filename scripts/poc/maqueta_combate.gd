@@ -1724,7 +1724,7 @@ func _process(delta: float) -> void:
 
 	if levelup_panel.visible and auto_play and capture_path == "":
 		levelup_auto_timer -= delta
-		levelup_title.text = "¡Subes a nivel %d! (Auto: %d s)" % [pending_levelup, maxi(1, int(ceil(levelup_auto_timer)))]
+		levelup_title.text = I18n.pick("¡Subes a nivel %d! (Auto: %d s)", "Level %d reached! (Auto: %d s)") % [pending_levelup, maxi(1, int(ceil(levelup_auto_timer)))]
 		if levelup_auto_timer <= 0.0:
 			_apply_levelup(rng.randi_range(0, 1))
 			return
@@ -1913,6 +1913,10 @@ func _input(event: InputEvent) -> void:
 							if not exp_state.is_empty():
 								Expedition.save_state(exp_state)
 							expedition_active = false
+							tutorial_active = false
+							if guide_overlay != null:
+								guide_overlay.visible = false
+							_hide_tut_card()
 							if level_mode:
 								_open_levels(true)
 							elif last_expedition_mode:
@@ -3760,6 +3764,9 @@ func _retry_combat() -> void:
 	if level_mode:
 		_start_procedural_level(current_level_num)
 		return
+	if tutorial_active:
+		_start_tutorial_step(tutorial_step)
+		return
 	_spawn_wave()
 	_refresh_header()
 
@@ -4537,14 +4544,14 @@ func _build_guide_overlay() -> void:
 	tut_card_body.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 
 	tut_card_btn_ok = _panel(tut_card_panel, Vector2(64, 468), Vector2(W - 216, 60), Color(0.24, 0.18, 0.1, 0.98), Color(0.95, 0.78, 0.34), 14, 3)
-	tut_card_btn_ok_lbl = _label(tut_card_btn_ok, "Continuar", Vector2(0, 15), 22, Color(1, 0.95, 0.82), 4)
+	tut_card_btn_ok_lbl = _label(tut_card_btn_ok, I18n.pick("Continuar", "Continue"), Vector2(0, 15), 22, Color(1, 0.95, 0.82), 4)
 	tut_card_btn_ok_lbl.add_theme_font_override("font", serif)
 	tut_card_btn_ok_lbl.size = Vector2(W - 216, 32)
 	tut_card_btn_ok_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	tut_card_btn_skip = _panel(tut_card_panel, Vector2(144, 538), Vector2(W - 376, 42), Color(0.14, 0.11, 0.2, 0.92), Color(0.75, 0.65, 0.48), 12, 2)
 	tut_card_btn_skip.visible = false
-	var ltskip := _label(tut_card_btn_skip, "Saltar tutorial", Vector2(0, 9), 17, Color(0.92, 0.88, 0.8), 3)
+	var ltskip := _label(tut_card_btn_skip, I18n.pick("Saltar tutorial", "Skip tutorial"), Vector2(0, 9), 17, Color(0.92, 0.88, 0.8), 3)
 	ltskip.size = Vector2(W - 376, 26)
 	ltskip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
@@ -4558,7 +4565,7 @@ func _show_tut_card(title_txt: String, paragraphs: Array, is_intro := false) -> 
 	tut_card_is_intro = is_intro
 	tut_card_title.text = _format_guide_text(title_txt)
 	tut_card_body.text = joined
-	tut_card_btn_ok_lbl.text = "Empezar tutorial" if is_intro else "Continuar"
+	tut_card_btn_ok_lbl.text = I18n.pick("Empezar tutorial", "Start tutorial") if is_intro else I18n.pick("Continuar", "Continue")
 	tut_card_btn_skip.visible = is_intro
 	tut_card_panel.size.y = 602 if is_intro else 554
 	tut_card_dim.visible = true
@@ -4574,11 +4581,22 @@ func _hide_tut_card() -> void:
 
 
 func _start_tutorial_intro() -> void:
+	level_mode = false
+	expedition_active = false
+	_update_moves_badge()
+	if dialogue_panel != null:
+		dialogue_panel.visible = false
+	if levels_overlay != null:
+		levels_overlay.visible = false
+	if selector_overlay != null:
+		selector_overlay.visible = false
+	if pause_panel != null:
+		_open_pause(false)
 	var intro_data := BoardShapes.tutorial_intro()
 	if intro_data.is_empty():
 		_start_tutorial_step(1)
 		return
-	_show_tut_card(str(intro_data.get("titulo", "Bienvenido a Rune & Roll")), intro_data.get("parrafos", []), true)
+	_show_tut_card(str(intro_data.get("titulo", I18n.pick("Bienvenido a Rune & Roll", "Welcome to Rune & Roll"))), intro_data.get("parrafos", []), true)
 
 
 func _on_tut_card_ok() -> void:
@@ -4603,6 +4621,16 @@ func _start_tutorial_step(step_num: int) -> void:
 	tutorial_step = step_num
 	retry_losses = 0
 	expedition_active = false
+	level_mode = false
+	_update_moves_badge()
+	if dialogue_panel != null:
+		dialogue_panel.visible = false
+	if levels_overlay != null:
+		levels_overlay.visible = false
+	if selector_overlay != null:
+		selector_overlay.visible = false
+	if pause_panel != null:
+		_open_pause(false)
 	if map_overlay != null:
 		map_overlay.visible = false
 	if title_overlay != null:
@@ -4660,15 +4688,13 @@ func _clamp_tutorial_lethal(foe: Combatant, dmg: int) -> int:
 func _format_guide_text(raw: String) -> String:
 	var hd := Rules.get_hero(hero_id)
 	var rlist: Array = hd.get("runes", [])
-	var r1_txt := ""
-	var r2_txt := ""
-	if rlist.size() >= 1:
-		var r1: Dictionary = rlist[0]
-		r1_txt = "%s (%d Maná: %s)" % [str(r1["name"]), int(r1["cost"]), str(r1["desc"])]
-	if rlist.size() >= 2:
-		var r2: Dictionary = rlist[1]
-		r2_txt = "%s (%d Maná: %s)" % [str(r2["name"]), int(r2["cost"]), str(r2["desc"])]
-	return raw.replace("{heroe}", str(hd.get("name", hero_id))).replace("{runa1}", r1_txt).replace("{runa2}", r2_txt)
+	var r_txts := ["", ""]
+	for ri in mini(2, rlist.size()):
+		var r: Dictionary = rlist[ri]
+		var cost_i := int(r.get("cost", 0))
+		var cost_str := I18n.pick("Gratis", "Free") if cost_i <= 0 else ("%d %s" % [cost_i, I18n.pick("Maná", "Mana")])
+		r_txts[ri] = "%s (%s: %s)" % [str(r["name"]), cost_str, str(r["desc"])]
+	return raw.replace("{heroe}", str(hd.get("name", hero_id))).replace("{runa1}", r_txts[0]).replace("{runa2}", r_txts[1])
 
 
 func _current_guide_targets() -> Array:
@@ -4792,11 +4818,11 @@ func _refresh_guide_overlay() -> void:
 
 
 		if celebrating:
-			guide_pill_lbl.text = "¡Paso %d/%d completado!" % [tutorial_step, total_steps]
+			guide_pill_lbl.text = I18n.pick("¡Paso %d/%d completado!", "Step %d/%d complete!") % [tutorial_step, total_steps]
 		elif tutorial_step <= 2:
-			guide_pill_lbl.text = "Resolviendo jugada… El tablero se oscurece hasta que no queden grupos de 3."
+			guide_pill_lbl.text = I18n.pick("Resolviendo jugada… El tablero se oscurece hasta que no queden grupos de 3.", "Resolving move… The board dims until no 3-matches remain.")
 		else:
-			guide_pill_lbl.text = "Resolviendo jugada… Espera a que terminen todas las cascadas."
+			guide_pill_lbl.text = I18n.pick("Resolviendo jugada… Espera a que terminen todas las cascadas.", "Resolving move… Wait for all cascades to finish.")
 		return
 	while guide_idx < guide_steps.size() and _current_guide_targets().is_empty():
 		guide_idx += 1
@@ -4809,8 +4835,8 @@ func _refresh_guide_overlay() -> void:
 
 		var free_txt := _format_guide_text(str(step_data.get("texto_libre", "")))
 		if free_txt == "":
-			free_txt = "%s. ¡Derrota al enemigo para continuar!" % str(step_data.get("titulo", ""))
-		guide_pill_lbl.text = "Paso %d/%d: %s" % [tutorial_step, total_steps, free_txt]
+			free_txt = I18n.pick("%s. ¡Derrota al enemigo para continuar!", "%s. Defeat the enemy to continue!") % str(step_data.get("titulo", ""))
+		guide_pill_lbl.text = I18n.pick("Paso %d/%d: %s", "Step %d/%d: %s") % [tutorial_step, total_steps, free_txt]
 		return
 
 	var st: Dictionary = guide_steps[guide_idx]
@@ -4821,14 +4847,14 @@ func _refresh_guide_overlay() -> void:
 		guide_arrow_head.visible = false
 
 
-		guide_pill_lbl.text = "Paso %d/%d: %s" % [tutorial_step, total_steps, str(st.get("titulo", step_data.get("titulo", "")))]
+		guide_pill_lbl.text = I18n.pick("Paso %d/%d: %s", "Step %d/%d: %s") % [tutorial_step, total_steps, str(st.get("titulo", step_data.get("titulo", "")))]
 		if bool(st.get("soltar_bomba", false)) and not tut_card_bomb_dropped:
 			tut_card_bomb_dropped = true
 			_setup_tutorial_bomb()
 		if tut_card_panel != null and not tut_card_panel.visible:
 			_show_tut_card(str(st.get("titulo", step_data.get("titulo", ""))), st.get("parrafos", []), false)
 		return
-	guide_pill_lbl.text = "Paso %d/%d: %s" % [tutorial_step, total_steps, _format_guide_text(str(st.get("texto", step_data.get("titulo", ""))))]
+	guide_pill_lbl.text = I18n.pick("Paso %d/%d: %s", "Step %d/%d: %s") % [tutorial_step, total_steps, _format_guide_text(str(st.get("texto", step_data.get("titulo", ""))))]
 	var tgt := _current_guide_targets()
 	var is_rune_tgt: bool = not tgt.is_empty() and str(tgt[0]) == "rune"
 	var keep := {}

@@ -107,7 +107,7 @@
         },
         {
           "toca": "nuevo",
-          "texto": "Tap the glowing Edge to sweep the whole row with an automatic critical hit."
+          "texto": "Tap the glowing Edge (arrow icon) to sweep the whole row with an automatic critical hit."
         }
       ],
       "texto_libre": "Well done! Keep matching Swords to defeat the goblin."
@@ -138,7 +138,7 @@
         },
         {
           "toca": "nuevo",
-          "texto": "Tap the Blast to detonate a 3x3 area of gems and clear cobwebs."
+          "texto": "Tap the Blast (fiery star icon) to detonate a 3x3 area of gems and clear cobwebs."
         },
         {
           "tarjeta": true,
@@ -178,7 +178,7 @@
         {
           "de": "nuevo",
           "a": "abajo",
-          "texto": "Swipe the Fate Die onto the gem below to clear every gem of that color."
+          "texto": "Swipe the Fate Die (d20 icon) onto the gem below to clear every gem of that color."
         },
         {
           "tarjeta": true,
@@ -226,7 +226,7 @@
           "titulo": "{heroe}'s Runes",
           "parrafos": [
             "Mana gems charge the runes along the bottom bar. Every hero in the game has unique runes.",
-            "{heroe}'s runes are:\n• {runa1}\n• {runa2}",
+            "{heroe}'s starting runes are:\n• {runa1}\n• {runa2}\nAt level 3 and level 5 you unlock two more runes (subclass and ultimate).",
             "In any battle you can press and hold a rune (or any gem or enemy) to view its help tooltip."
           ]
         },
@@ -244,7 +244,7 @@
       "colores": 6,
       "enemigos": ["goblin"],
       "hp_enemigo": 16,
-      "xp_inicial": 90,
+      "xp_inicial": 248,
       "permite_nivel": true,
       "espera": "match3",
       "preset": [
@@ -268,7 +268,7 @@
           "titulo": "Experience & Level Up",
           "parrafos": [
             "Stars grant experience points (XP). When you fill the bar, your hero levels up.",
-            "On level up you pick a permanent upgrade for the run, such as extra health and armor (Fortitude) or extra attack and damage (Might)."
+            "When you level up you pick permanent upgrades like extra health and armor (Fortitude) or attack and damage (Might), plus a subclass at level 3 and your ultimate rune at level 5."
           ]
         }
       ],
@@ -289,7 +289,7 @@
           "titulo": "Boss Scratch!",
           "parrafos": [
             "Final tutorial challenge: Boss Scratch awaits on a board with cut corners.",
-            "Put everything you learned into practice: Swords to strike, Momentum cascades, boosters, and {heroe}'s runes."
+            "Put everything you learned into practice: Swords to strike, Momentum cascades, boosters, and {heroe}'s runes. Once you win, dive into Story Mode or Combat Stages."
           ]
         }
       ],
