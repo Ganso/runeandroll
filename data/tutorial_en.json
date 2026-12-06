@@ -103,11 +103,11 @@
         {
           "de": [3, 2],
           "a": [3, 3],
-          "texto": "Match 4 Swords in a row to forge an Edge booster (<>) on the board."
+          "texto": "Match 4 Swords in a row to forge an Edge booster on the board."
         },
         {
           "toca": "nuevo",
-          "texto": "Tap the glowing Edge (<>) to sweep the whole row with an automatic critical hit."
+          "texto": "Tap the glowing Edge to sweep the whole row with an automatic critical hit."
         }
       ],
       "texto_libre": "Well done! Keep matching Swords to defeat the goblin."
@@ -134,11 +134,11 @@
         {
           "de": [2, 4],
           "a": [3, 4],
-          "texto": "Swipe the Sword right to form an L-shape of 5 Swords and create a Blast (*)."
+          "texto": "Swipe the Sword right to form an L-shape of 5 Swords and create a Blast."
         },
         {
           "toca": "nuevo",
-          "texto": "Tap the Blast (*) to detonate a 3x3 area of gems and clear cobwebs."
+          "texto": "Tap the Blast to detonate a 3x3 area of gems and clear cobwebs."
         },
         {
           "tarjeta": true,
@@ -173,7 +173,7 @@
         {
           "de": [4, 3],
           "a": [4, 4],
-          "texto": "Match 5 Swords in a row to summon a Fate Die (20)."
+          "texto": "Match 5 Swords in a row to summon a Fate Die."
         },
         {
           "de": "nuevo",

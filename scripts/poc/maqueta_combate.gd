@@ -75,7 +75,7 @@ var target := 0
 var dice: Die3D
 var gems := {}
 var specials := {}              # Vector2i -> "filo_h" | "filo_v" | "estallido" | "destino"
-var special_badges := {}        # Vector2i -> Label
+var special_badges := {}        # Vector2i -> Sprite2D
 var traps := {}                 # Vector2i -> {"kind": "escarcha"|"telarana", "node": Panel}
 var bombs := {}                 # Vector2i -> {"turns": int, "node": Panel, "label": Label}
 var last_cells: Array[Vector2i] = []
@@ -157,6 +157,7 @@ var force_selector := false
 var force_levelup := false
 var force_help := false
 var force_traps := false
+var force_boosters := false
 var force_cheats := false
 var force_layers := false
 var force_map := false
@@ -350,6 +351,8 @@ func _ready() -> void:
 			force_help = a.get_slice("=", 1) == "1"
 		elif a.begins_with("--trampas="):
 			force_traps = a.get_slice("=", 1) == "1"
+		elif a.begins_with("--potenciadores="):
+			force_boosters = a.get_slice("=", 1) == "1"
 		elif a.begins_with("--trucos="):
 			force_cheats = a.get_slice("=", 1) == "1"
 			if force_cheats:
@@ -510,6 +513,17 @@ func _ready() -> void:
 			ultimate_rune = Rules.get_ultimate_rune(hero_id)
 		mana = max_mana
 		_refresh_header()
+	if force_boosters:
+		var boost_types := ["filo_h", "filo_v", "estallido", "destino"]
+		var bi := 0
+		for c in gems.keys():
+			if bi >= boost_types.size():
+				break
+			if not traps.has(c) and not bombs.has(c) and not specials.has(c):
+				var bt: String = boost_types[bi]
+				specials[c] = bt
+				_attach_special_badge(c, bt)
+				bi += 1
 		_set_busy(true, I18n.pick("Resolviendo jugada...", "Resolving move..."))
 		fx.exclaim(I18n.pick("¡Impulso!", "Momentum!"), Vector2(W * 0.5, BOARD_Y + 90), [Color(1, 0.9, 0.35), Color(1, 0.6, 0.25), Color(1, 1, 0.8)])
 		if enemies.size() >= 3:
@@ -1454,21 +1468,21 @@ func _apply_levelup(choice: int) -> void:
 			subclass_rune = picked["rune"]
 			hp_max += 2
 			hp = mini(hp_max, hp + 4)
-			_record_roll("Subclase %s: desbloqueas la runa %s (+2 PG máx.)." % [picked["name"], subclass_rune["name"]])
+			_record_roll(I18n.pick("Subclase %s: desbloqueas la runa %s (+2 PG máx.).", "Subclass %s: unlocked %s rune (+2 max HP).") % [picked["name"], subclass_rune["name"]])
 		elif kind == "temple":
 			hp_max += 4
 			hp = hp_max
 			bonus_ac += 1
-			_record_roll("Nivel %d (Temple): +4 PG máx., cura completa y +1 CA." % hero_level)
+			_record_roll(I18n.pick("Nivel %d (Temple): +4 PG máx., cura completa y +1 CA.", "Level %d (Fortitude): +4 max HP, full heal and +1 AC.") % hero_level)
 		else:
 			bonus_atk += 1
 			bonus_dmg += 1
 			if hero_level >= 5:
 				extra_attack = true
-			_record_roll("Nivel %d (Fuerza): +1 ataque, +1 daño%s." % [hero_level, " y Ataque extra" if hero_level >= 5 else ""])
+			_record_roll(I18n.pick("Nivel %d (Fuerza): +1 ataque, +1 daño%s.", "Level %d (Might): +1 attack, +1 damage%s.") % [hero_level, I18n.pick(" y Ataque extra", " and Extra Attack") if hero_level >= 5 else ""])
 		if hero_level >= 5 and ultimate_rune.is_empty():
 			ultimate_rune = Rules.get_ultimate_rune(hero_id)
-			_record_roll("Nivel 5: Desbloqueas la runa definitiva %s." % ultimate_rune["name"])
+			_record_roll(I18n.pick("Nivel 5: Desbloqueas la runa definitiva %s.", "Level 5: Unlocked ultimate rune %s.") % ultimate_rune["name"])
 		if CombatLevels.level_for_xp(xp) > hero_level and capture_path == "":
 			pending_levelup = hero_level + 1
 	else:
@@ -1479,21 +1493,21 @@ func _apply_levelup(choice: int) -> void:
 			subclass_rune = picked["rune"]
 			hp_max += 2
 			hp = mini(hp_max, hp + 4)
-			_record_roll("Subclase %s: desbloqueas la runa %s (+2 PG máx.)." % [picked["name"], subclass_rune["name"]])
+			_record_roll(I18n.pick("Subclase %s: desbloqueas la runa %s (+2 PG máx.).", "Subclass %s: unlocked %s rune (+2 max HP).") % [picked["name"], subclass_rune["name"]])
 		elif choice == 0:
 			hp_max += 4
 			hp = hp_max
 			bonus_ac += 1
-			_record_roll("Nivel %d (Temple): +4 PG máx., cura completa y +1 CA." % hero_level)
+			_record_roll(I18n.pick("Nivel %d (Temple): +4 PG máx., cura completa y +1 CA.", "Level %d (Fortitude): +4 max HP, full heal and +1 AC.") % hero_level)
 		else:
 			bonus_atk += 1
 			bonus_dmg += 1
 			if hero_level >= 5:
 				extra_attack = true
-			_record_roll("Nivel %d (Fuerza): +1 ataque, +1 daño%s." % [hero_level, " y Ataque extra" if hero_level >= 5 else ""])
+			_record_roll(I18n.pick("Nivel %d (Fuerza): +1 ataque, +1 daño%s.", "Level %d (Might): +1 attack, +1 damage%s.") % [hero_level, I18n.pick(" y Ataque extra", " and Extra Attack") if hero_level >= 5 else ""])
 		if hero_level >= 5 and ultimate_rune.is_empty():
 			ultimate_rune = Rules.get_ultimate_rune(hero_id)
-			_record_roll("Nivel 5: Desbloqueas la runa definitiva %s." % ultimate_rune["name"])
+			_record_roll(I18n.pick("Nivel 5: Desbloqueas la runa definitiva %s.", "Level 5: Unlocked ultimate rune %s.") % ultimate_rune["name"])
 		if expedition_active:
 			exp_state["hero_id"] = hero_id
 			exp_state["level"] = hero_level
@@ -2246,7 +2260,7 @@ func _activate_rune(slot: int, free := false) -> void:
 			sfx.play_heal()
 			fx.burst(hero.chest_point(), COLOURS["pocion"], 22, 240.0)
 			fx.number("+6", hero.head_point() + Vector2(0, -20), Color(0.45, 1.0, 0.5))
-			_record_roll("Imposición de manos: +6 PG")
+			_record_roll(I18n.pick("Imposición de manos: +6 PG", "Lay on Hands: +6 HP"))
 			await get_tree().create_timer(0.45).timeout
 		"proyectil":
 			var foe := _alive_target()
@@ -2265,7 +2279,7 @@ func _activate_rune(slot: int, free := false) -> void:
 				foe.damage(total)
 				sfx.play_hit(false)
 				fx.number(str(total), foe.head_point(), Color(0.75, 0.6, 1.0))
-				_record_roll("Proyectil mágico: 3 dardos (%s) = %d daño" % [str(darts), total])
+				_record_roll(I18n.pick("Proyectil mágico: 3 dardos (%s) = %d daño", "Magic Missile: 3 bolts (%s) = %d dmg") % [str(darts), total])
 				if foe.hp == 0:
 					await _defeat(foe)
 		"presa":
@@ -2274,7 +2288,7 @@ func _activate_rune(slot: int, free := false) -> void:
 				marked_enemy = foe
 				mark_left = 3
 				fx.burst(foe.chest_point(), Color(0.4, 0.9, 0.45), 18, 220.0)
-				_record_roll("Presa marcada sobre %s (+1d6 durante 3 golpes)" % Rules.get_enemy(foe.get_meta("enemy_id", "goblin"))["name"])
+				_record_roll(I18n.pick("Presa marcada sobre %s (+1d6 durante 3 golpes)", "Marked %s (+1d6 for 3 hits)") % Rules.get_enemy(foe.get_meta("enemy_id", "goblin"))["name"])
 				await get_tree().create_timer(0.35).timeout
 		"espinas":
 			hero.play("ataque")
@@ -2290,7 +2304,7 @@ func _activate_rune(slot: int, free := false) -> void:
 					e.damage(dmg)
 					fx.number(str(dmg), e.head_point(), Color(0.55, 0.95, 0.45))
 			sfx.play_hit(false)
-			_record_roll("Lluvia de espinas: 1d6+1 a cada enemigo (%d total)" % hits)
+			_record_roll(I18n.pick("Lluvia de espinas: 1d6+1 a cada enemigo (%d total)", "Rain of thorns: 1d6+1 to all enemies (%d total)") % hits)
 			await get_tree().create_timer(0.35).timeout
 			for e in enemies:
 				if e.hp == 0 and e.modulate.a > 0.5:
@@ -2307,7 +2321,7 @@ func _activate_rune(slot: int, free := false) -> void:
 				sfx.play_hit(false)
 				fx.burst(foe.chest_point(), Color(1, 0.7, 0.3), 18, 280.0)
 				fx.number(str(dmg), foe.head_point(), Color(1, 0.85, 0.35))
-				_record_roll("%s: 2d6+%d = %d daño" % [r["name"], 3 if rid == "tajo_salvaje" else 2, dmg])
+				_record_roll(I18n.pick("%s: 2d6+%d = %d daño", "%s: 2d6+%d = %d dmg") % [r["name"], 3 if rid == "tajo_salvaje" else 2, dmg])
 				if foe.hp == 0:
 					await _defeat(foe)
 		"aullido", "egida", "muro_arcano":
@@ -2322,7 +2336,7 @@ func _activate_rune(slot: int, free := false) -> void:
 			_refresh_header()
 			sfx.play_shield()
 			fx.burst(hero.chest_point(), Color(0.65, 0.85, 1.0), 20, 250.0)
-			_record_roll("%s: +%d escudo temporal." % [r["name"], shield_gain])
+			_record_roll(I18n.pick("%s: +%d escudo temporal.", "%s: +%d temp shield.") % [r["name"], shield_gain])
 		"bola_fuego":
 			hero.play("ataque")
 			await get_tree().create_timer(0.25).timeout
@@ -2337,7 +2351,7 @@ func _activate_rune(slot: int, free := false) -> void:
 					e.damage(dmg)
 					fx.number(str(dmg), e.head_point(), Color(1, 0.6, 0.25))
 			sfx.play_hit(true)
-			_record_roll("Bola de fuego: %d daño total en área" % total)
+			_record_roll(I18n.pick("Bola de fuego: %d daño total en área", "Fireball: %d total area damage") % total)
 			await get_tree().create_timer(0.35).timeout
 			for e in enemies:
 				if e.hp == 0 and e.modulate.a > 0.5:
@@ -2353,7 +2367,7 @@ func _activate_rune(slot: int, free := false) -> void:
 				foe.damage(dmg)
 				sfx.play_hit(false)
 				fx.number(str(dmg), foe.head_point(), Color(0.55, 0.95, 0.55))
-				_record_roll("Flecha doble: %d daño" % dmg)
+				_record_roll(I18n.pick("Flecha doble: %d daño", "Twin Shot: %d dmg") % dmg)
 				if foe.hp == 0:
 					await _defeat(foe)
 		"balsamo":
@@ -2363,7 +2377,7 @@ func _activate_rune(slot: int, free := false) -> void:
 			_refresh_header()
 			sfx.play_heal()
 			fx.burst(hero.chest_point(), COLOURS["pocion"], 20, 240.0)
-			_record_roll("Bálsamo del bosque: +8 PG y limpia trampa.")
+			_record_roll(I18n.pick("Bálsamo del bosque: +8 PG y limpia trampa.", "Forest Balm: +8 HP and clears a trap."))
 		"torbellino":
 			hero.play("ataque")
 			await get_tree().create_timer(0.25).timeout
@@ -2380,7 +2394,7 @@ func _activate_rune(slot: int, free := false) -> void:
 			furia_left = maxi(furia_left, 1)
 			sfx.play_hit(true)
 			_refresh_header()
-			_record_roll("Torbellino: 2d8+3 a todos (%d total) y resistencia." % total)
+			_record_roll(I18n.pick("Torbellino: 2d8+3 a todos (%d total) y resistencia.", "Whirlwind: 2d8+3 to all (%d total) & resistance.") % total)
 			await get_tree().create_timer(0.35).timeout
 			for e in enemies:
 				if e.hp == 0 and e.modulate.a > 0.5:
@@ -2405,7 +2419,7 @@ func _activate_rune(slot: int, free := false) -> void:
 			_refresh_header()
 			fx.burst(hero.chest_point(), COLOURS["pocion"], 20, 240.0)
 			fx.number("+6", hero.head_point() + Vector2(0, -20), Color(0.45, 1.0, 0.5))
-			_record_roll("Aura Solar: 2d6+2 a todos (%d total), +6 PG y +2 Guardia." % total)
+			_record_roll(I18n.pick("Aura Solar: 2d6+2 a todos (%d total), +6 PG y +2 Guardia.", "Sun Aura: 2d6+2 to all (%d total), +6 HP & +2 Guard.") % total)
 			await get_tree().create_timer(0.35).timeout
 			for e in enemies:
 				if e.hp == 0 and e.modulate.a > 0.5:
@@ -2424,7 +2438,7 @@ func _activate_rune(slot: int, free := false) -> void:
 					e.damage(dmg)
 					fx.number(str(dmg), e.head_point(), Color(1.0, 0.5, 0.2))
 			sfx.play_hit(true)
-			_record_roll("Bola de Fuego: 4d6+2 a todos (%d total)." % total)
+			_record_roll(I18n.pick("Bola de Fuego: 4d6+2 a todos (%d total).", "Fireball: 4d6+2 to all (%d total).") % total)
 			await get_tree().create_timer(0.35).timeout
 			for e in enemies:
 				if e.hp == 0 and e.modulate.a > 0.5:
@@ -2456,7 +2470,7 @@ func _activate_rune(slot: int, free := false) -> void:
 				if not traps.is_empty():
 					_clear_cell_hazards(traps.keys()[0])
 					cleared += 1
-			_record_roll("Lluvia de Flechas: 4 flechas (%d daño total)%s." % [total, " y %d trampa(s) limpiada(s)" % cleared if cleared > 0 else ""])
+			_record_roll(I18n.pick("Lluvia de Flechas: 4 flechas (%d daño total)%s.", "Volley: 4 arrows (%d total dmg)%s.") % [total, (I18n.pick(" y %d trampa(s) limpiada(s)", " & %d trap(s) cleared") % cleared) if cleared > 0 else ""])
 	if tutorial_active and tutorial_step == tut_step_before and _guide_expects_rune(slot):
 		guide_idx += 1
 	if not free:
@@ -2723,7 +2737,7 @@ func _after_player_turn() -> void:
 			else:
 				retry_losses += 1
 			sfx.play_defeat()
-			_record_roll("¡Sin movimientos en el nivel %d!" % current_level_num)
+			_record_roll(I18n.pick("¡Sin movimientos en el nivel %d!", "Out of moves on stage %d!") % current_level_num)
 			_show_cosme_retry()
 
 
@@ -2740,7 +2754,7 @@ func _clear_cell_hazards(c: Vector2i) -> void:
 		if is_instance_valid(b["node"]):
 			b["node"].queue_free()
 		bombs.erase(c)
-		fx.number("¡Desactivada!", _cell_centre(c), Color(0.45, 1.0, 0.55))
+		fx.number(I18n.pick("¡Desactivada!", "Defused!"), _cell_centre(c), Color(0.45, 1.0, 0.55))
 
 
 func _attach_special_badge(c: Vector2i, stype: String) -> void:
@@ -2748,16 +2762,18 @@ func _attach_special_badge(c: Vector2i, stype: String) -> void:
 	if special_badges.has(c) and is_instance_valid(special_badges[c]):
 		special_badges[c].queue_free()
 	var g: Sprite2D = gems[c]
-	var txt := "<>" if stype == "filo_h" else ("^v" if stype == "filo_v" else ("*" if stype == "estallido" else "20"))
-	var lbl := Label.new()
-	lbl.text = txt
-	lbl.add_theme_font_size_override("font_size", 42 if stype == "destino" else 48)
-	lbl.add_theme_color_override("font_color", Color(1, 0.96, 0.65))
-	lbl.add_theme_constant_override("outline_size", 10)
-	lbl.add_theme_color_override("font_outline_color", Color(0.1, 0.06, 0.14))
-	lbl.position = Vector2(-24, -28)
-	g.add_child(lbl)
-	special_badges[c] = lbl
+	var tex_path := "res://assets/ui/potenciador_%s.png" % stype
+	var tex: Texture2D = load(tex_path)
+	var spr := Sprite2D.new()
+	spr.texture = tex
+	spr.z_index = 4
+	var base_sc := (float(g.texture.get_width()) / maxf(1.0, float(tex.get_width()))) * 0.88
+	spr.scale = Vector2.ONE * base_sc
+	g.add_child(spr)
+	var tw := spr.create_tween().set_loops()
+	tw.tween_property(spr, "scale", Vector2.ONE * (base_sc * 1.09), 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(spr, "scale", Vector2.ONE * base_sc, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	special_badges[c] = spr
 
 
 func _resolve_runs(runs: Array, focus: Vector2i) -> void:
@@ -3087,7 +3103,7 @@ func _resolve(kind: String, from: Vector2, extra_gems := 0, impulse := false, fo
 				var tw := create_tween()
 				tw.tween_property(guard_bubble, "modulate:a", 1.0, 0.15)
 				sfx.play_shield()
-				_record_roll("Escudo: guardia (%d cargas)%s" % [guard, " · +%d PG temp." % temp_hp if temp_hp > 0 else ""])
+				_record_roll(I18n.pick("Escudo: guardia (%d cargas)%s", "Shield: guard (%d charges)%s") % [guard, (I18n.pick(" · +%d PG temp.", " · +%d temp HP") % temp_hp) if temp_hp > 0 else ""])
 			fx.motes(from, hero.chest_point(), COLOURS["escudo"], 9, arrive)
 			await get_tree().create_timer(0.65).timeout
 		"mana":
@@ -3096,7 +3112,7 @@ func _resolve(kind: String, from: Vector2, extra_gems := 0, impulse := false, fo
 				mana = min(max_mana, mana + gain)
 				_refresh_header()
 				sfx.play_cast()
-				_record_roll("Maná: +%d (%d/%d)" % [gain, mana, max_mana])
+				_record_roll(I18n.pick("Maná: +%d (%d/%d)", "Mana: +%d (%d/%d)") % [gain, mana, max_mana])
 			fx.motes(from, Vector2(144 + mana * 22, 65), COLOURS["mana"], 9, arrive)
 			await get_tree().create_timer(0.65).timeout
 			if forced_crit:
@@ -3106,14 +3122,14 @@ func _resolve(kind: String, from: Vector2, extra_gems := 0, impulse := false, fo
 			var arrive := func() -> void:
 				gold += gain
 				_refresh_header()
-				_record_roll("Oro: +%d monedas" % gain)
+				_record_roll(I18n.pick("Oro: +%d monedas", "Gold: +%d coins") % gain)
 			fx.motes(from, Vector2(495, 30), COLOURS["oro"], 9, arrive)
 			await get_tree().create_timer(0.65).timeout
 		"estrella":
 			var gain := (15 + extra_gems * 5) * (2 if forced_crit else 1)
 			var arrive := func() -> void:
 				_gain_xp(gain)
-				_record_roll("Estrella: +%d PX" % gain)
+				_record_roll(I18n.pick("Estrella: +%d PX", "Star: +%d XP") % gain)
 			fx.motes(from, Vector2(60, 50), COLOURS["estrella"], 9, arrive)
 			await get_tree().create_timer(0.65).timeout
 
@@ -3155,7 +3171,7 @@ func _hero_attack(from: Vector2, extra_gems := 0, impulse := false, forced_crit 
 	var at := foe.chest_point()
 	if not res["hit"]:
 		sfx.play_miss()
-		fx.number("pifia" if res["fumble"] else "falla", foe.head_point(), Color(0.85, 0.85, 0.88))
+		fx.number(I18n.pick("pifia", "fumble") if res["fumble"] else I18n.pick("falla", "miss"), foe.head_point(), Color(0.85, 0.85, 0.88))
 		var dodge := create_tween()
 		dodge.tween_property(foe.sprite, "position:x", foe.sprite.position.x + 30, 0.1)
 		dodge.tween_property(foe.sprite, "position:x", foe.sprite.position.x, 0.2)
@@ -3189,7 +3205,7 @@ func _hero_attack(from: Vector2, extra_gems := 0, impulse := false, forced_crit 
 	foe.knockback(18)
 	foe.play("golpe")
 	foe.damage(dmg)
-	fx.number(str(dmg), foe.head_point(), Color(1, 0.86, 0.3) if crit else Color(1, 0.97, 0.9), crit, "¡Crítico!" if crit else "")
+	fx.number(str(dmg), foe.head_point(), Color(1, 0.86, 0.3) if crit else Color(1, 0.97, 0.9), crit, I18n.pick("¡Crítico!", "Critical!") if crit else "")
 	if crit:
 		fx.exclaim(I18n.pick("¡Crítico!", "Critical!"), Vector2(W / 2, ARENA_Y + 120), [Color(1, 0.85, 0.3), Color(1, 0.6, 0.2), Color(1, 1, 0.7)])
 		_glow_cells(last_cells, Color(1, 0.8, 0.3), 1.4)
@@ -3201,7 +3217,7 @@ func _hero_attack(from: Vector2, extra_gems := 0, impulse := false, forced_crit 
 			foe.play("golpe")
 			sfx.play_skeleton_bones()
 			fx.exclaim(I18n.pick("¡Reanimado!", "Reanimated!"), foe.head_point(), [Color(0.85, 0.9, 1.0), Color(0.55, 0.75, 0.95)])
-			_record_roll("¡El Esqueleto se reanima con 6 PG!")
+			_record_roll(I18n.pick("¡El Esqueleto se reanima con 6 PG!", "The Skeleton revives with 6 HP!"))
 		else:
 			await _defeat(foe)
 
@@ -3450,7 +3466,7 @@ func _enemy_act(e: Combatant) -> void:
 		rasca_phase2 = true
 		e.sprite.self_modulate = Color(1.35, 0.72, 0.68)
 		fx.exclaim(I18n.pick("¡Furia de Rasca!", "Scratch's Fury!"), e.head_point(), [Color(1, 0.35, 0.2), Color(1, 0.85, 0.3)])
-		_record_roll("¡Rasca entra en Fase 2 (+1 ataque y daño)!")
+		_record_roll(I18n.pick("¡Rasca entra en Fase 2 (+1 ataque y daño)!", "Scratch enters Phase 2 (+1 attack & damage)!"))
 	var e_atk := int(e.get_meta("atk", int(ed["atk"]))) + (1 if (eid == "rasca" and rasca_phase2) else 0)
 	var e_dmg_bonus := int(e.get_meta("dmg_bonus", int(ed["dmg_bonus"]))) + (1 if (eid == "rasca" and rasca_phase2) else 0)
 	var e_dmg_sides := int(e.get_meta("dmg_sides", int(ed["dmg_sides"])))
@@ -3488,16 +3504,16 @@ func _enemy_act(e: Combatant) -> void:
 		_refresh_header()
 		sfx.play_shield()
 		fx.burst(hero.chest_point(), Color(0.68, 0.45, 1.0), 22, 260.0)
-		fx.number("Escudo!", hero.head_point(), Color(0.75, 0.55, 1.0))
+		fx.number(I18n.pick("¡Escudo!", "Shield!"), hero.head_point(), Color(0.75, 0.55, 1.0))
 	elif not res["hit"]:
 		if hero_id == "hildur":
 			hero.play("golpe")
 			sfx.play_shield()
 			fx.burst(hero.chest_point(), Color(0.85, 0.92, 1.0), 16, 220.0)
-			fx.number("¡Bloqueo!", hero.head_point(), Color(0.85, 0.92, 1.0))
+			fx.number(I18n.pick("¡Bloqueo!", "Blocked!"), hero.head_point(), Color(0.85, 0.92, 1.0))
 		else:
 			sfx.play_miss()
-			fx.number("falla", hero.head_point(), Color(0.7, 0.85, 1.0))
+			fx.number(I18n.pick("falla", "miss"), hero.head_point(), Color(0.7, 0.85, 1.0))
 	else:
 		_apply_hero_damage(int(res["damage"]))
 
@@ -3684,7 +3700,7 @@ func _enter_dying() -> void:
 	arena_dim.visible = true
 	death_box.visible = true
 	_refresh_death_pips()
-	_record_roll("¡0 PG! Combina Pociones para levantarte o resiste las salvaciones.")
+	_record_roll(I18n.pick("¡0 PG! Combina Pociones para levantarte o resiste las salvaciones.", "0 HP! Match Potions to get back up or endure death saves."))
 
 
 func _revive_hero(heal: int) -> void:
@@ -5056,7 +5072,7 @@ func _refresh_levels_overlay() -> void:
 	var stars_dict: Dictionary = level_progress.get("stars", {})
 	var tag_names := {
 		"respiro": I18n.pick("Respiro", "Breather"),
-		"normal": "Normal",
+		"normal": I18n.pick("Normal", "Standard"),
 		"dificil": I18n.pick("Difícil", "Hard"),
 		"jefe": I18n.pick("Jefe Rasca", "Boss Scratch"),
 	}
@@ -5076,7 +5092,7 @@ func _refresh_levels_overlay() -> void:
 		sb.bg_color = Color(0.1, 0.08, 0.14, 0.8) if locked else Color(0.16, 0.13, 0.25, 0.96)
 		levels_card_nums[idx].text = I18n.pick("Nivel %d", "Stage %d") % lvl_n
 		levels_card_nums[idx].modulate.a = 0.45 if locked else 1.0
-		levels_card_tags[idx].text = I18n.pick("Bloqueado", "Locked") if locked else ("%s · %d %s · %s" % [tag_names.get(t, t), int(def["moves"]), I18n.pick("mov", "moves"), str(def["shape"])])
+		levels_card_tags[idx].text = I18n.pick("Bloqueado", "Locked") if locked else ("%s · %d %s · %s" % [tag_names.get(t, t), int(def["moves"]), I18n.pick("mov", "moves"), BoardShapes.shape_label(str(def["shape"]))])
 		levels_card_tags[idx].modulate.a = 0.45 if locked else 1.0
 		var earned := int(stars_dict.get(str(lvl_n), 0))
 		var st_txt := ""

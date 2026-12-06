@@ -39,7 +39,8 @@ func _init() -> void:
 	I18n.set_lang("en", false)
 	var dlg := Dialogues.scene("intro_historia", "theobald")
 	_check(dlg.size() == 4 and str(dlg[0]["speaker"]) == "Cosmo" and str(dlg[3]["speaker"]) == "Theobald", "Dialogues EN speakers")
-	_check(CombatLevels.episode_name(0) == "Oldmoss Trails" and CombatLevels.tag_label("jefe") == "Boss", "CombatLevels EN")
+	_check(CombatLevels.episode_name(0) == "Oldmoss Trails" and CombatLevels.tag_label("jefe") == "Boss" and CombatLevels.tag_label("normal") == "Standard", "CombatLevels EN")
+	_check(BoardShapes.shape_label("cuadro8") == "Classic" and BoardShapes.shape_label("esquinas") == "Corners", "BoardShapes EN")
 	var nodes := Expedition.chapter_nodes()
 	_check(str(nodes[0]["title"]) == "Forest Clearing", "Expedition EN node title")
 	var tut_intro := BoardShapes.tutorial_intro()
@@ -47,8 +48,9 @@ func _init() -> void:
 	_check(str(tut_intro.get("titulo", "")) == "Welcome to Rune & Roll", "Tutorial EN intro")
 	_check(str(tut_step1.get("titulo", "")).begins_with("Step 1:"), "Tutorial EN step 1")
 
-	# Switch back to ES and confirm tutorial & dialogues switch back.
+	# Switch back to ES and confirm tutorial, shapes & dialogues switch back.
 	I18n.set_lang("es", false)
+	_check(BoardShapes.shape_label("cuadro8") == "Clásico" and CombatLevels.tag_label("normal") == "Normal", "BoardShapes/Tag ES")
 	_check(str(BoardShapes.tutorial_intro().get("titulo", "")) == "Bienvenido a Rune & Roll", "Tutorial ES intro")
 	_check(str(Dialogues.scene("intro_historia", "theobald")[0]["speaker"]) == "Cosme", "Dialogues ES speaker")
 

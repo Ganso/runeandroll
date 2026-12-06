@@ -50,7 +50,7 @@ static func tag_label(t: String) -> String:
 		"jefe":
 			return I18n.pick("Jefe", "Boss")
 		_:
-			return "Normal"
+			return I18n.pick("Normal", "Standard")
 
 
 static func tag(n: int) -> String:

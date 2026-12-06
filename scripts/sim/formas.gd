@@ -98,6 +98,23 @@ static func campaign_shapes() -> Array[String]:
 	return out
 
 
+static func shape_label(shape_id: String) -> String:
+	match shape_id:
+		"cuadro8": return I18n.pick("Clásico", "Classic")
+		"esquinas": return I18n.pick("Esquinas", "Corners")
+		"hueco": return I18n.pick("Hueco", "Hollow")
+		"puente": return I18n.pick("Puente", "Bridge")
+		"pilares": return I18n.pick("Pilares", "Pillars")
+		"reloj": return I18n.pick("Reloj", "Hourglass")
+		"escudo": return I18n.pick("Escudo", "Shield")
+		"cruz": return I18n.pick("Cruz", "Cross")
+		"mini5": return "5×5"
+		"mini6x5": return "6×5"
+		"mini6": return "6×6"
+		"mini7": return "7×7"
+		_: return shape_id.capitalize()
+
+
 static func pick_wave_shape(wave: int, prev_shape: String = "") -> String:
 	if wave <= 1 and prev_shape == "":
 		return "cuadro8"

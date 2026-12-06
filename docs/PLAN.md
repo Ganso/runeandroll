@@ -62,6 +62,7 @@
 | **0.9.1 — Cap. 1 Completo, Mapa y Biomas** | `0.9.1` | Mapa ilustrado interactivo del Bosque de Musgoviejo (`mapa_cap1.png`) con 7 nodos bifurcados, ficha del héroe, retratos en el mapa, nuevas arenas (`arena_telarana.png`, `arena_fragua.png`), escena ilustrada de campamento/puesto y 6 SFX orgánicos del Modo Historia. | **Completado** |
 | **0.9.2 — Cuarta Runa Definitiva y Curva 15/30** | `0.9.2` | Cuarta runa definitiva al alcanzar el nivel 5 para los 4 héroes (`Torbellino`, `Aura Solar`, `Bola Fuego` y `Lluvia` de flechas), reajuste de la curva de PX en Combate por niveles (`900 / 2500 / 4000 / 5300`: 3.ª runa sobre la fase 15 y 4.ª sobre la fase 30) y reducción progresiva de PG enemigos tras derrota (`-12 %` por intento hasta `-45 %`). | **Completado** |
 | **0.9.3 — Versión Bilingüe Completa (ES / EN)** | `0.9.3` | Soporte completo en inglés y español (`I18n`) con detección automática del sistema, selector manual `ES / EN` en Portada y Pausa, traducción íntegra de reglas, runas, diálogos, mapa de historia, niveles y tutorial (`data/tutorial_en.json`), y validación `tests/test_i18n.gd`. | **Completado** |
+| **0.9.4 — Iconos Gráficos de Potenciadores y Pulido EN** | `0.9.4` | Iconos gráficos dedicados para los 4 potenciadores del tablero (`potenciador_filo_h`, `potenciador_filo_v`, `potenciador_estallido`, `potenciador_destino`) y localización completa de textos flotantes de combate, registro de tiradas y formas/etiquetas de niveles (`Standard`, `Corners`, `Classic`, etc.). | **Completado** |
 
 ---
 

@@ -103,11 +103,11 @@
         {
           "de": [3, 2],
           "a": [3, 3],
-          "texto": "Alinea 4 Espadas seguidas para forjar un potenciador Filo (<>) en el tablero."
+          "texto": "Alinea 4 Espadas seguidas para forjar un potenciador Filo en el tablero."
         },
         {
           "toca": "nuevo",
-          "texto": "Pulsa el Filo brillante (<>) para barrer toda la fila con un golpe crítico automático."
+          "texto": "Pulsa el Filo brillante para barrer toda la fila con un golpe crítico automático."
         }
       ],
       "texto_libre": "¡Bien hecho! Sigue alineando Espadas para derrotar al goblin."
@@ -134,11 +134,11 @@
         {
           "de": [2, 4],
           "a": [3, 4],
-          "texto": "Desliza la Espada a la derecha para formar una L de 5 Espadas y crear un Estallido (*)."
+          "texto": "Desliza la Espada a la derecha para formar una L de 5 Espadas y crear un Estallido."
         },
         {
           "toca": "nuevo",
-          "texto": "Pulsa el Estallido (*) para detonar un área de 3×3 gemas y limpiar telarañas."
+          "texto": "Pulsa el Estallido para detonar un área de 3×3 gemas y limpiar telarañas."
         },
         {
           "tarjeta": true,
@@ -173,7 +173,7 @@
         {
           "de": [4, 3],
           "a": [4, 4],
-          "texto": "Alinea 5 Espadas seguidas para invocar un Dado del Destino (20)."
+          "texto": "Alinea 5 Espadas seguidas para invocar un Dado del Destino."
         },
         {
           "de": "nuevo",
