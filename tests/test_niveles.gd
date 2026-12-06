@@ -83,18 +83,18 @@ func _init() -> void:
 		return
 
 	# 5) Persistent per-hero XP & level-ups (including Lv.3 subclass and Lv.5 extra attack).
-	if CombatLevels.level_for_xp(0) != 1 or CombatLevels.level_for_xp(599) != 1 or CombatLevels.level_for_xp(600) != 2 or CombatLevels.level_for_xp(1600) != 3 or CombatLevels.level_for_xp(3200) != 4 or CombatLevels.level_for_xp(5500) != 5:
+	if CombatLevels.level_for_xp(0) != 1 or CombatLevels.level_for_xp(899) != 1 or CombatLevels.level_for_xp(900) != 2 or CombatLevels.level_for_xp(2500) != 3 or CombatLevels.level_for_xp(4000) != 4 or CombatLevels.level_for_xp(5300) != 5:
 		push_error("CombatLevels.level_for_xp threshold mismatch")
 		quit(1)
 		return
-	if CombatLevels.next_level_xp(1) != 600 or CombatLevels.next_level_xp(5) != 0:
+	if CombatLevels.next_level_xp(1) != 900 or CombatLevels.next_level_xp(5) != 0:
 		push_error("CombatLevels.next_level_xp mismatch")
 		quit(1)
 		return
 
 	var xp_state := CombatLevels.default_progress()
-	var add_r := CombatLevels.add_hero_xp(xp_state, "ulf", 5600)
-	if int(add_r["xp"]) != 5600 or int(add_r["target_level"]) != 5:
+	var add_r := CombatLevels.add_hero_xp(xp_state, "ulf", 5400)
+	if int(add_r["xp"]) != 5400 or int(add_r["target_level"]) != 5:
 		push_error("add_hero_xp mismatch: " + str(add_r))
 		quit(1)
 		return

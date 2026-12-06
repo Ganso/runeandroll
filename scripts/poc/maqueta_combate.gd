@@ -87,6 +87,7 @@ var hero_explicit := false
 var hero_level := 1
 var hero_subclass := ""
 var subclass_rune: Dictionary = {}
+var ultimate_rune: Dictionary = {}
 var rasca_phase2 := false
 var rasca_lair_counter := 0
 var bonus_atk := 0
@@ -164,6 +165,7 @@ var force_tutorial := 0
 var force_forma := ""
 var force_levels := false
 var force_level := 0
+var force_hero_level := 0
 var force_pause := false
 var force_levels_shop := false
 var force_reset := false
@@ -366,6 +368,8 @@ func _ready() -> void:
 			force_levels = a.get_slice("=", 1) == "1"
 		elif a.begins_with("--nivel="):
 			force_level = maxi(CombatLevels.FIRST_PROCEDURAL, int(a.get_slice("=", 1)))
+		elif a.begins_with("--nivel_heroe="):
+			force_hero_level = clampi(int(a.get_slice("=", 1)), 1, 5)
 		elif a.begins_with("--pausa="):
 			force_pause = a.get_slice("=", 1) == "1"
 		elif a.begins_with("--tienda_niveles="):
@@ -491,6 +495,16 @@ func _ready() -> void:
 		_show_help_at(Vector2(W * 0.72, H - 140))
 	if force_layers:
 		temp_hp = 8
+		_refresh_header()
+	if force_hero_level >= 1:
+		hero_level = force_hero_level
+		if hero_level >= 3:
+			var subs := Rules.get_subclasses(hero_id)
+			hero_subclass = str(subs[0]["id"])
+			subclass_rune = subs[0]["rune"]
+		if hero_level >= 5:
+			ultimate_rune = Rules.get_ultimate_rune(hero_id)
+		mana = max_mana
 		_refresh_header()
 		_set_busy(true, "Resolviendo jugada...")
 		fx.exclaim("¡Impulso!", Vector2(W * 0.5, BOARD_Y + 90), [Color(1, 0.9, 0.35), Color(1, 0.6, 0.25), Color(1, 1, 0.8)])
@@ -993,10 +1007,16 @@ func _update_runes_ui() -> void:
 		rune_names[2].text = ""
 		rune_costs[2].text = ""
 		rune_icons[2].texture = load(RUNES["vacia"])
-	rune_names[3].text = "Trucos"
-	rune_costs[3].text = "Pruebas"
+	if not ultimate_rune.is_empty():
+		rune_names[3].text = str(ultimate_rune["name"])
+		rune_costs[3].text = "%d mana" % int(ultimate_rune["cost"])
+		rune_icons[3].texture = load(RUNES["furia"])
+	else:
+		rune_names[3].text = "Nv. 5"
+		rune_costs[3].text = "Bloq."
+		rune_icons[3].texture = load(RUNES["vacia"])
 	if rune_panels.size() > 3:
-		rune_panels[3].visible = cheats_unlocked
+		rune_panels[3].visible = true
 
 
 func _build_header() -> void:
@@ -1425,6 +1445,9 @@ func _apply_levelup(choice: int) -> void:
 			if hero_level >= 5:
 				extra_attack = true
 			_record_roll("Nivel %d (Fuerza): +1 ataque, +1 daño%s." % [hero_level, " y Ataque extra" if hero_level >= 5 else ""])
+		if hero_level >= 5 and ultimate_rune.is_empty():
+			ultimate_rune = Rules.get_ultimate_rune(hero_id)
+			_record_roll("Nivel 5: Desbloqueas la runa definitiva %s." % ultimate_rune["name"])
 		if CombatLevels.level_for_xp(xp) > hero_level and capture_path == "":
 			pending_levelup = hero_level + 1
 	else:
@@ -1447,6 +1470,9 @@ func _apply_levelup(choice: int) -> void:
 			if hero_level >= 5:
 				extra_attack = true
 			_record_roll("Nivel %d (Fuerza): +1 ataque, +1 daño%s." % [hero_level, " y Ataque extra" if hero_level >= 5 else ""])
+		if hero_level >= 5 and ultimate_rune.is_empty():
+			ultimate_rune = Rules.get_ultimate_rune(hero_id)
+			_record_roll("Nivel 5: Desbloqueas la runa definitiva %s." % ultimate_rune["name"])
 		if expedition_active:
 			exp_state["hero_id"] = hero_id
 			exp_state["level"] = hero_level
@@ -1528,7 +1554,18 @@ func _refresh_header(animate := false) -> void:
 		rune_icons[2].modulate = Color(1.25, 1.15, 1.1) if slit else Color(0.55, 0.55, 0.6)
 	else:
 		rune_icons[2].modulate = Color(0.6, 0.6, 0.65)
-	rune_icons[3].modulate = Color(0.6, 0.6, 0.65)
+	if not ultimate_rune.is_empty():
+		var ucost := int(ultimate_rune["cost"])
+		var ulit := mana >= ucost
+		var usb: StyleBoxFlat = rune_panels[3].get_theme_stylebox("panel")
+		usb.border_color = Color(1, 0.8, 0.4) if ulit else Color(0.55, 0.45, 0.3, 0.8)
+		usb.set_border_width_all(3 if ulit else 2)
+		rune_icons[3].modulate = Color(1.25, 1.15, 1.1) if ulit else Color(0.55, 0.55, 0.6)
+	else:
+		var usb_locked: StyleBoxFlat = rune_panels[3].get_theme_stylebox("panel")
+		usb_locked.border_color = Color(0.55, 0.45, 0.3, 0.8)
+		usb_locked.set_border_width_all(2)
+		rune_icons[3].modulate = Color(0.6, 0.6, 0.65)
 	_update_runes_ui()
 
 
@@ -1580,8 +1617,6 @@ func _describe_at(pos: Vector2) -> Array[String]:
 	if Rect2(W - 84, 12, 70, 68).has_point(pos):
 		return ["Pausa", "Abre el menú de pausa para configurar el sonido, el ritmo, el modo automático o salir."]
 	for i in 4:
-		if i == 3 and not cheats_unlocked:
-			continue
 		if Rect2(BOARD_X + i * 164.0, RUNES_Y, 152, 72).has_point(pos):
 			if i < 2:
 				var r: Dictionary = Rules.get_hero(hero_id)["runes"][i]
@@ -1590,7 +1625,9 @@ func _describe_at(pos: Vector2) -> Array[String]:
 				if not subclass_rune.is_empty():
 					return ["Runa de subclase: %s (coste %d maná)" % [subclass_rune["name"], subclass_rune["cost"]], subclass_rune["desc"]]
 				return ["Hueco de runa vacío", "Se desbloquea al elegir subclase en el nivel 3."]
-			return ["Trucos de prueba", "Abre atajos para probar la mazmorra, el jefe orco, héroes y subida de nivel."]
+			if not ultimate_rune.is_empty():
+				return ["Runa definitiva: %s (coste %d maná)" % [ultimate_rune["name"], ultimate_rune["cost"]], ultimate_rune["desc"]]
+			return ["Hueco de runa definitiva", "Se desbloquea automáticamente al alcanzar el nivel 5."]
 	var help_c := _pos_to_cell(pos)
 	if help_c.x >= 0 and gems.has(help_c):
 		var c := help_c
@@ -2040,12 +2077,12 @@ func _handle_tap(pos: Vector2) -> void:
 	if Rect2(W - 84, 12, 70, 68).has_point(pos):
 		_open_pause(true)
 		return
-	if cheats_unlocked and Rect2(BOARD_X + 3 * 164.0, RUNES_Y, 152, 72).has_point(pos):
-		_open_cheats(true)
-		return
 	if not dying:
-		var active_slots := 3 if not subclass_rune.is_empty() else 2
-		for i in active_slots:
+		for i in 4:
+			if i == 2 and subclass_rune.is_empty():
+				continue
+			if i == 3 and ultimate_rune.is_empty():
+				continue
 			if Rect2(BOARD_X + i * 164.0, RUNES_Y, 152, 72).has_point(pos):
 				if not _guide_allows_rune(i):
 					return
@@ -2104,6 +2141,7 @@ func _apply_hero(new_id: String) -> void:
 	smite_ready = false
 	mark_left = 0
 	marked_enemy = null
+	ultimate_rune = Rules.get_ultimate_rune(hero_id) if hero_level >= 5 else {}
 	if aura != null:
 		aura.modulate.a = 0.0
 	_refresh_header()
@@ -2120,7 +2158,7 @@ func _select_target(idx: int) -> void:
 
 func _activate_rune(slot: int, free := false) -> void:
 	var tut_step_before := tutorial_step
-	var r: Dictionary = subclass_rune if slot == 2 else Rules.get_hero(hero_id)["runes"][slot]
+	var r: Dictionary = ultimate_rune if slot == 3 else (subclass_rune if slot == 2 else Rules.get_hero(hero_id)["runes"][slot])
 	if r.is_empty():
 		return
 	var rid: String = r["id"]
@@ -2285,6 +2323,99 @@ func _activate_rune(slot: int, free := false) -> void:
 			sfx.play_heal()
 			fx.burst(hero.chest_point(), COLOURS["pocion"], 20, 240.0)
 			_record_roll("Bálsamo del bosque: +8 PG y limpia trampa.")
+		"torbellino":
+			hero.play("ataque")
+			await get_tree().create_timer(0.25).timeout
+			var total := 0
+			for e in enemies:
+				if e.hp > 0:
+					var dmg := rng.randi_range(1, 8) + rng.randi_range(1, 8) + 3
+					total += dmg
+					fx.burst(e.chest_point(), Color(1.0, 0.55, 0.25), 18, 280.0)
+					e.flash()
+					e.play("golpe")
+					e.damage(dmg)
+					fx.number(str(dmg), e.head_point(), Color(1.0, 0.75, 0.3))
+			furia_left = maxi(furia_left, 1)
+			sfx.play_hit(true)
+			_refresh_header()
+			_record_roll("Torbellino: 2d8+3 a todos (%d total) y resistencia." % total)
+			await get_tree().create_timer(0.35).timeout
+			for e in enemies:
+				if e.hp == 0 and e.modulate.a > 0.5:
+					await _defeat(e)
+		"aura_solar":
+			hero.play("ataque")
+			await get_tree().create_timer(0.25).timeout
+			var total := 0
+			for e in enemies:
+				if e.hp > 0:
+					var dmg := rng.randi_range(1, 6) + rng.randi_range(1, 6) + 2
+					total += dmg
+					fx.burst(e.chest_point(), Color(1.0, 0.9, 0.35), 18, 260.0)
+					e.flash()
+					e.play("golpe")
+					e.damage(dmg)
+					fx.number(str(dmg), e.head_point(), Color(1.0, 0.92, 0.45))
+			hp = mini(hp_max, hp + 6)
+			guard = mini(4, guard + 2)
+			sfx.play_hit(true)
+			sfx.play_heal()
+			_refresh_header()
+			fx.burst(hero.chest_point(), COLOURS["pocion"], 20, 240.0)
+			fx.number("+6", hero.head_point() + Vector2(0, -20), Color(0.45, 1.0, 0.5))
+			_record_roll("Aura Solar: 2d6+2 a todos (%d total), +6 PG y +2 Guardia." % total)
+			await get_tree().create_timer(0.35).timeout
+			for e in enemies:
+				if e.hp == 0 and e.modulate.a > 0.5:
+					await _defeat(e)
+		"gran_bola_fuego":
+			hero.play("ataque")
+			await get_tree().create_timer(0.25).timeout
+			var total := 0
+			for e in enemies:
+				if e.hp > 0:
+					var dmg := rng.randi_range(1, 6) + rng.randi_range(1, 6) + rng.randi_range(1, 6) + rng.randi_range(1, 6) + 2
+					total += dmg
+					fx.burst(e.chest_point(), Color(1.0, 0.35, 0.12), 24, 300.0)
+					e.flash()
+					e.play("golpe")
+					e.damage(dmg)
+					fx.number(str(dmg), e.head_point(), Color(1.0, 0.5, 0.2))
+			sfx.play_hit(true)
+			_record_roll("Bola de Fuego: 4d6+2 a todos (%d total)." % total)
+			await get_tree().create_timer(0.35).timeout
+			for e in enemies:
+				if e.hp == 0 and e.modulate.a > 0.5:
+					await _defeat(e)
+		"lluvia_flechas":
+			hero.play("ataque")
+			var total := 0
+			for _arrow in 4:
+				var alive_list: Array[Combatant] = []
+				for e in enemies:
+					if e.hp > 0:
+						alive_list.append(e)
+				if alive_list.is_empty():
+					break
+				var foe: Combatant = alive_list[rng.randi_range(0, alive_list.size() - 1)]
+				var dmg := rng.randi_range(1, 6) + 2
+				total += dmg
+				fx.motes(hero.chest_point() + Vector2(20, -40), foe.chest_point(), Color(0.55, 0.95, 0.45), 6)
+				await get_tree().create_timer(0.12).timeout
+				foe.flash()
+				foe.play("golpe")
+				foe.damage(dmg)
+				sfx.play_hit(false)
+				fx.number(str(dmg), foe.head_point(), Color(0.6, 1.0, 0.5))
+				if foe.hp == 0 and foe.modulate.a > 0.5:
+					await _defeat(foe)
+			var cleared := 0
+			for _t in 2:
+				if not traps.is_empty():
+					_clear_cell_hazards(traps.keys()[0])
+					cleared += 1
+			_record_roll("Lluvia de Flechas: 4 flechas (%d daño total)%s." % [total, " y %d trampa(s) limpiada(s)" % cleared if cleared > 0 else ""])
 	if tutorial_active and tutorial_step == tut_step_before and _guide_expects_rune(slot):
 		guide_idx += 1
 	if not free:
@@ -4056,6 +4187,7 @@ func _reset_expedition() -> void:
 	gold = int(exp_state["gold"])
 	xp = 0
 	hero_level = 1
+	ultimate_rune = {}
 	bonus_dmg = 0
 	exp_state["hp"] = hp
 	exp_state["max_hp"] = hp_max
@@ -4077,6 +4209,7 @@ func _enter_map_node(idx: int) -> void:
 	var hd := Rules.get_hero(hero_id)
 	xp = int(exp_state.get("xp", xp))
 	hero_level = maxi(1, int(exp_state.get("level", hero_level)))
+	ultimate_rune = Rules.get_ultimate_rune(hero_id) if hero_level >= 5 else {}
 	bonus_dmg = int(exp_state.get("bonus_damage", 0))
 	hp_max = int(hd["hp"]) + (hero_level - 1) * 2 + int(exp_state.get("bonus_max_hp", 0))
 	if int(exp_state.get("hp", -1)) > 0:
@@ -4395,6 +4528,7 @@ func _start_tutorial_step(step_num: int) -> void:
 		bonus_dmg = 0
 		extra_attack = false
 		subclass_rune = {}
+		ultimate_rune = {}
 		hp_max = int(hd["hp"])
 	hp = hp_max
 	temp_hp = 0
@@ -4906,6 +5040,7 @@ func _start_procedural_level(n: int) -> void:
 			if str(sub["id"]) == hero_subclass:
 				subclass_rune = sub["rune"]
 				break
+	ultimate_rune = Rules.get_ultimate_rune(hero_id) if hero_level >= 5 else {}
 	if CombatLevels.level_for_xp(xp) > hero_level and capture_path == "":
 		pending_levelup = hero_level + 1
 	_update_moves_badge()
@@ -5049,12 +5184,14 @@ func _confirm_reset_progress() -> void:
 	gold = 0
 	xp = 0
 	hero_level = 1
+	ultimate_rune = {}
 	bonus_atk = 0
 	bonus_dmg = 0
 	bonus_ac = 0
 	extra_attack = false
 	hero_subclass = ""
 	subclass_rune = {}
+	ultimate_rune = {}
 	_refresh_header()
 	if levels_overlay != null:
 		_refresh_levels_overlay()

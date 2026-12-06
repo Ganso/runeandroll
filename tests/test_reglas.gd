@@ -149,5 +149,13 @@ func _test_060_enemies_and_subclasses() -> void:
 	for hid in ["ulf", "hildur", "theobald", "elowen"]:
 		var subs := Rules.get_subclasses(hid)
 		_check(subs.size() == 2, "%s has 2 subclasses" % hid)
+		var sub_ids: Array[String] = []
 		for s in subs:
 			_check(s.has("rune") and int(s["rune"]["cost"]) >= 3, "%s subclass has valid rune" % hid)
+			sub_ids.append(str(s["rune"]["id"]))
+		var ult := Rules.get_ultimate_rune(hid)
+		_check(
+			str(ult.get("id", "")) != "" and str(ult.get("name", "")) != "" and str(ult.get("desc", "")) != "" and int(ult.get("cost", 0)) >= 5,
+			"%s ultimate rune is valid" % hid
+		)
+		_check(not sub_ids.has(str(ult.get("id", ""))), "%s ultimate rune id does not collide with subclass" % hid)

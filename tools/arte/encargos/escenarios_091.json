@@ -1,0 +1,98 @@
+[
+  {
+    "name": "mapa_cap1_1",
+    "seed": 9101,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "prompt": "Vertical illustrated fantasy adventure world map from an elevated top-down storybook perspective, painterly 3D animated feature film style, cheerful saturated colors, soft warm sunlight. At the bottom: a cozy timber-framed tavern inn on a sunny green meadow. A winding dirt trail heads north and forks in the middle: the left path crosses a small stone bridge over a sparkling blue stream, the right path winds through a misty pine glade with subtle cobwebs. Further north: a small forest camp clearing beside a huge ancient oak tree with warm lantern light. At the very top: a rocky craggy goblin cave entrance nestled in mossy hills. Clean art with no text, no labels, no map pins, no UI, no characters."
+  },
+  {
+    "name": "mapa_cap1_2",
+    "seed": 9111,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "prompt": "Vertical illustrated fantasy adventure world map from an elevated top-down storybook perspective, painterly 3D animated feature film style, cheerful saturated colors, soft warm sunlight. At the bottom: a cozy timber-framed tavern inn on a sunny green meadow. A winding dirt trail heads north and forks in the middle: the left path crosses a small stone bridge over a sparkling blue stream, the right path winds through a misty pine glade with subtle cobwebs. Further north: a small forest camp clearing beside a huge ancient oak tree with warm lantern light. At the very top: a rocky craggy goblin cave entrance nestled in mossy hills. Clean art with no text, no labels, no map pins, no UI, no characters."
+  },
+  {
+    "name": "mapa_cap1_3",
+    "seed": 9121,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "prompt": "Vertical illustrated fantasy adventure world map from an elevated top-down storybook perspective, painterly 3D animated feature film style, cheerful saturated colors, soft warm sunlight. At the bottom: a cozy timber-framed tavern inn on a sunny green meadow. A winding dirt trail heads north and forks in the middle: the left path crosses a small stone bridge over a sparkling blue stream, the right path winds through a misty pine glade with subtle cobwebs. Further north: a small forest camp clearing beside a huge ancient oak tree with warm lantern light. At the very top: a rocky craggy goblin cave entrance nestled in mossy hills. Clean art with no text, no labels, no map pins, no UI, no characters."
+  },
+  {
+    "name": "arena_telarana_1",
+    "seed": 9102,
+    "w": 1024,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Side-view 2D video game battle arena background, enchanted twilight spider-webbed forest clearing, giant gnarled mossy tree roots, soft emerald mist, warm glowing hanging lanterns in the background, glistening silver cobwebs high between tree trunks, wide clear flat mossy dirt ground across the lower third for characters to stand on. Rendered in 3D animated feature film painterly style, rich saturated colors, soft atmospheric lighting, no characters, no monsters, no UI, no text."
+  },
+  {
+    "name": "arena_telarana_2",
+    "seed": 9112,
+    "w": 1024,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Side-view 2D video game battle arena background, enchanted twilight spider-webbed forest clearing, giant gnarled mossy tree roots, soft emerald mist, warm glowing hanging lanterns in the background, glistening silver cobwebs high between tree trunks, wide clear flat mossy dirt ground across the lower third for characters to stand on. Rendered in 3D animated feature film painterly style, rich saturated colors, soft atmospheric lighting, no characters, no monsters, no UI, no text."
+  },
+  {
+    "name": "arena_telarana_3",
+    "seed": 9122,
+    "w": 1024,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Side-view 2D video game battle arena background, enchanted twilight spider-webbed forest clearing, giant gnarled mossy tree roots, soft emerald mist, warm glowing hanging lanterns in the background, glistening silver cobwebs high between tree trunks, wide clear flat mossy dirt ground across the lower third for characters to stand on. Rendered in 3D animated feature film painterly style, rich saturated colors, soft atmospheric lighting, no characters, no monsters, no UI, no text."
+  },
+  {
+    "name": "arena_fragua_1",
+    "seed": 9103,
+    "w": 1024,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Side-view 2D video game battle arena background, stylized fantasy kobold mine and underground forge cavern, sturdy timber support beams, glowing amber forge braziers, iron minecart tracks receding into the background, glowing blue and gold crystal veins on cavern walls, wide clear flat stone floor across the lower third for characters to stand on. Rendered in 3D animated feature film painterly style, rich warm and cool lighting, no characters, no monsters, no UI, no text."
+  },
+  {
+    "name": "arena_fragua_2",
+    "seed": 9113,
+    "w": 1024,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Side-view 2D video game battle arena background, stylized fantasy kobold mine and underground forge cavern, sturdy timber support beams, glowing amber forge braziers, iron minecart tracks receding into the background, glowing blue and gold crystal veins on cavern walls, wide clear flat stone floor across the lower third for characters to stand on. Rendered in 3D animated feature film painterly style, rich warm and cool lighting, no characters, no monsters, no UI, no text."
+  },
+  {
+    "name": "arena_fragua_3",
+    "seed": 9123,
+    "w": 1024,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Side-view 2D video game battle arena background, stylized fantasy kobold mine and underground forge cavern, sturdy timber support beams, glowing amber forge braziers, iron minecart tracks receding into the background, glowing blue and gold crystal veins on cavern walls, wide clear flat stone floor across the lower third for characters to stand on. Rendered in 3D animated feature film painterly style, rich warm and cool lighting, no characters, no monsters, no UI, no text."
+  },
+  {
+    "name": "escena_campamento_1",
+    "seed": 9104,
+    "w": 1024,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Cozy fantasy woodland campsite under a huge ancient oak tree at golden dusk, crackling stone-ringed campfire with warm sparks, colorful wooden traveling merchant wagon with hanging brass lanterns and tiny potion bottles parked nearby, soft fireflies floating in the forest background. Rendered in 3D animated feature film painterly style, inviting warm colors, no characters, no UI, no text."
+  },
+  {
+    "name": "escena_campamento_2",
+    "seed": 9114,
+    "w": 1024,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Cozy fantasy woodland campsite under a huge ancient oak tree at golden dusk, crackling stone-ringed campfire with warm sparks, colorful wooden traveling merchant wagon with hanging brass lanterns and tiny potion bottles parked nearby, soft fireflies floating in the forest background. Rendered in 3D animated feature film painterly style, inviting warm colors, no characters, no UI, no text."
+  },
+  {
+    "name": "escena_campamento_3",
+    "seed": 9124,
+    "w": 1024,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Cozy fantasy woodland campsite under a huge ancient oak tree at golden dusk, crackling stone-ringed campfire with warm sparks, colorful wooden traveling merchant wagon with hanging brass lanterns and tiny potion bottles parked nearby, soft fireflies floating in the forest background. Rendered in 3D animated feature film painterly style, inviting warm colors, no characters, no UI, no text."
+  }
+]

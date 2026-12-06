@@ -154,11 +154,19 @@ func _simulate_one(rng: RandomNumberGenerator, def: Dictionary, hero_id: String,
 			elif extra_gems > 0:
 				extra_gems -= 1
 
-		# Use hero runes tactically (including Lv.3 subclass rune).
+		# Use hero runes tactically (including Lv.3 subclass and Lv.5 ultimate rune).
+		var has_ultimate := h_lvl >= 5 and profile != "Aleatorio"
 		var rune_prob := 0.15 if profile == "Aleatorio" else (0.65 if profile == "Casual" else 0.95)
 		if rng.randf() < rune_prob:
 			if hero_id == "ulf":
-				if mana >= 4 and furia_left == 0:
+				if has_ultimate and mana >= 5 and alive >= 2:
+					mana -= 5
+					furia_left = maxi(furia_left, 1)
+					for e in enemies:
+						if int(e["hp"]) > 0:
+							var udmg := rng.randi_range(1, 8) + rng.randi_range(1, 8) + 3
+							e["hp"] = maxi(0, int(e["hp"]) - udmg)
+				elif mana >= 4 and furia_left == 0:
 					mana -= 4
 					furia_left = 2
 				elif has_subclass and mana >= 3:
@@ -168,7 +176,15 @@ func _simulate_one(rng: RandomNumberGenerator, def: Dictionary, hero_id: String,
 						var sdmg := rng.randi_range(1, 6) + rng.randi_range(1, 6) + 3
 						enemies[ti_s]["hp"] = maxi(0, int(enemies[ti_s]["hp"]) - sdmg)
 			elif hero_id == "hildur":
-				if hp <= int(hp_max * 0.55) and mana >= 3:
+				if has_ultimate and mana >= 5 and (alive >= 2 or hp <= int(hp_max * 0.65)):
+					mana -= 5
+					hp = mini(hp_max, hp + 6)
+					guard = mini(4, guard + 2)
+					for e in enemies:
+						if int(e["hp"]) > 0:
+							var udmg := rng.randi_range(1, 6) + rng.randi_range(1, 6) + 2
+							e["hp"] = maxi(0, int(e["hp"]) - udmg)
+				elif hp <= int(hp_max * 0.55) and mana >= 3:
 					mana -= 3
 					hp = mini(hp_max, hp + 6)
 				elif has_subclass and mana >= 3:
@@ -181,7 +197,13 @@ func _simulate_one(rng: RandomNumberGenerator, def: Dictionary, hero_id: String,
 					mana -= 2
 					castigo_ready = true
 			elif hero_id == "theobald":
-				if has_subclass and mana >= 4 and alive >= 2:
+				if has_ultimate and mana >= 6 and alive >= 2:
+					mana -= 6
+					for e in enemies:
+						if int(e["hp"]) > 0:
+							var udmg := rng.randi_range(1, 6) + rng.randi_range(1, 6) + rng.randi_range(1, 6) + rng.randi_range(1, 6) + 2
+							e["hp"] = maxi(0, int(e["hp"]) - udmg)
+				elif has_subclass and mana >= 4 and alive >= 2:
 					mana -= 4
 					for e in enemies:
 						if int(e["hp"]) > 0:
@@ -196,7 +218,24 @@ func _simulate_one(rng: RandomNumberGenerator, def: Dictionary, hero_id: String,
 					if ti >= 0:
 						enemies[ti]["hp"] = maxi(0, int(enemies[ti]["hp"]) - dmg_m)
 			elif hero_id == "elowen":
-				if has_subclass and mana >= 3:
+				if has_ultimate and mana >= 5 and (alive >= 2 or frost + webs >= 2):
+					mana -= 5
+					for _ar in 4:
+						var alive_idx: Array[int] = []
+						for idx in enemies.size():
+							if int(enemies[idx]["hp"]) > 0:
+								alive_idx.append(idx)
+						if alive_idx.is_empty():
+							break
+						var pick_i: int = alive_idx[rng.randi_range(0, alive_idx.size() - 1)]
+						var udmg := rng.randi_range(1, 6) + 2
+						enemies[pick_i]["hp"] = maxi(0, int(enemies[pick_i]["hp"]) - udmg)
+					for _tr in 2:
+						if webs > 0:
+							webs -= 1
+						elif frost > 0:
+							frost -= 1
+				elif has_subclass and mana >= 3:
 					mana -= 3
 					var ti_s := _pick_target(enemies, profile)
 					if ti_s >= 0:

@@ -8,7 +8,7 @@ const EPISODE := 10
 const SEED_K := 1000003
 const SEED_ADD := 17
 const SAVE_PATH := "user://progreso_niveles.json"
-const LEVEL_XP := [0, 0, 600, 1600, 3200, 5500]
+const LEVEL_XP := [0, 0, 900, 2500, 4000, 5300]
 
 const EPISODE_NAMES := [
 	"Sendas de Musgoviejo",
@@ -103,13 +103,13 @@ static func next_level_xp(lvl: int) -> int:
 
 
 static func expected_hero_level(n: int) -> int:
-	if n < 4:
+	if n < 7:
 		return 1
-	if n < 9:
+	if n < 15:
 		return 2
-	if n < 17:
+	if n < 23:
 		return 3
-	if n < 28:
+	if n < 30:
 		return 4
 	return 5
 
@@ -127,7 +127,7 @@ static func generate(n: int) -> Dictionary:
 	var hero_level := expected_hero_level(lvl)
 
 	# Enemy roster & scaling tuned against realistic Monte Carlo multi-profile simulation.
-	var hp_mult := 1.35 + 0.62 * log(1.0 + float(lvl - 1) / 5.5) + 0.24 * d + (0.20 if lvl >= 28 else 0.0) + 0.008 * float(maxi(0, lvl - 28))
+	var hp_mult := 1.35 + 0.62 * log(1.0 + float(lvl - 1) / 5.5) + 0.24 * d + (0.20 if lvl >= 30 else 0.0) + 0.008 * float(maxi(0, lvl - 30))
 	var ac_bonus := mini(3, (lvl - 1) / 14)
 	var atk_bonus := mini(3, (lvl - 1) / 14 + (1 if t == "jefe" and lvl >= 20 else 0))
 	var dmg_bonus := mini(3, (lvl - 1) / 12 + (1 if (t == "dificil" or t == "jefe") and lvl >= 18 else 0))

@@ -200,6 +200,14 @@ const SUBCLASSES := {
 }
 
 
+const ULTIMATE_RUNES := {
+	"ulf": {"id": "torbellino", "name": "Torbellino", "cost": 5, "type": "active", "desc": "Golpe giratorio: 2d8+3 a todos los enemigos y resistencia al próximo golpe"},
+	"hildur": {"id": "aura_solar", "name": "Aura Solar", "cost": 5, "type": "active", "desc": "Destello sagrado: 2d6+2 a todos, cura 6 PG y +2 Guardia"},
+	"theobald": {"id": "gran_bola_fuego", "name": "Bola Fuego", "cost": 6, "type": "active", "desc": "Explosión ígnea: 4d6+2 a todos los enemigos"},
+	"elowen": {"id": "lluvia_flechas", "name": "Lluvia", "cost": 5, "type": "active", "desc": "4 flechas de 1d6+2 entre enemigos y limpia hasta 2 trampas"},
+}
+
+
 static func get_hero(hero_id: String) -> Dictionary:
 	return HEROES.get(hero_id, HEROES["ulf"])
 
@@ -210,6 +218,10 @@ static func get_enemy(enemy_id: String) -> Dictionary:
 
 static func get_subclasses(hero_id: String) -> Array:
 	return SUBCLASSES.get(hero_id, SUBCLASSES["ulf"])
+
+
+static func get_ultimate_rune(hero_id: String) -> Dictionary:
+	return ULTIMATE_RUNES.get(hero_id, ULTIMATE_RUNES["ulf"])
 
 
 static func level_for_xp(xp: int) -> int:
