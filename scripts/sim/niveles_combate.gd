@@ -8,6 +8,7 @@ const EPISODE := 10
 const SEED_K := 1000003
 const SEED_ADD := 17
 const SAVE_PATH := "user://progreso_niveles.json"
+const LEVEL_XP := [0, 0, 600, 1600, 3200, 5500]
 
 const EPISODE_NAMES := [
 	"Sendas de Musgoviejo",
@@ -87,6 +88,32 @@ static func _scaled_enemy(eid: String, hp_mult: float, ac_bonus: int, atk_bonus:
 	}
 
 
+static func level_for_xp(xp: int) -> int:
+	var lvl := 1
+	for i in range(2, LEVEL_XP.size()):
+		if xp >= LEVEL_XP[i]:
+			lvl = i
+	return lvl
+
+
+static func next_level_xp(lvl: int) -> int:
+	if lvl + 1 < LEVEL_XP.size():
+		return LEVEL_XP[lvl + 1]
+	return 0
+
+
+static func expected_hero_level(n: int) -> int:
+	if n < 4:
+		return 1
+	if n < 9:
+		return 2
+	if n < 17:
+		return 3
+	if n < 28:
+		return 4
+	return 5
+
+
 static func generate(n: int) -> Dictionary:
 	var lvl := maxi(FIRST_PROCEDURAL, n)
 	var ep := episode_index(lvl)
@@ -97,22 +124,22 @@ static func generate(n: int) -> Dictionary:
 
 	var shape := shape_for_level(lvl)
 	var colors := 5 if (t == "respiro" and ep == 0) else 6
-	var hero_level := clampi(1 + (ep / 2), 1, 5)
+	var hero_level := expected_hero_level(lvl)
 
 	# Enemy roster & scaling tuned against realistic Monte Carlo multi-profile simulation.
-	var hp_mult := 1.00 + 0.42 * log(1.0 + float(lvl - 1) / 8.0) + 0.16 * d
-	var ac_bonus := mini(2, (lvl - 1) / 18)
+	var hp_mult := 1.08 + 0.46 * log(1.0 + float(lvl - 1) / 6.5) + 0.18 * d + (0.12 if lvl >= 28 else 0.0) + 0.005 * float(maxi(0, lvl - 28))
+	var ac_bonus := mini(3, (lvl - 1) / 14)
 	var atk_bonus := mini(3, (lvl - 1) / 14 + (1 if t == "jefe" and lvl >= 20 else 0))
-	var dmg_bonus := mini(3, (lvl - 1) / 14 + (1 if (t == "dificil" or t == "jefe") and lvl >= 15 else 0))
+	var dmg_bonus := mini(3, (lvl - 1) / 12 + (1 if (t == "dificil" or t == "jefe") and lvl >= 18 else 0))
 
 	var count := 3
-	if (lvl <= 4 and (t == "respiro" or t == "normal")) or t == "jefe":
+	if (lvl <= 3 and (t == "respiro" or t == "normal")) or t == "jefe":
 		count = 2
 
 	var pool := _enemy_pool(lvl)
 	var enemies_out: Array[Dictionary] = []
 	if t == "jefe":
-		enemies_out.append(_scaled_enemy("rasca", hp_mult * 0.86, ac_bonus, atk_bonus, mini(2, dmg_bonus)))
+		enemies_out.append(_scaled_enemy("rasca", hp_mult * 0.86, ac_bonus, atk_bonus, mini(3, dmg_bonus)))
 		for i in range(1, count):
 			var eid: String = pool[rng.randi_range(0, pool.size() - 1)]
 			enemies_out.append(_scaled_enemy(eid, hp_mult, ac_bonus, atk_bonus, dmg_bonus))
@@ -121,13 +148,14 @@ static func generate(n: int) -> Dictionary:
 			var eid: String = pool[rng.randi_range(0, pool.size() - 1)]
 			enemies_out.append(_scaled_enemy(eid, hp_mult, ac_bonus, atk_bonus, dmg_bonus))
 
-	# Total enemy HP determines the base move budget (~3.45 dmg/move average with cascades & power-ups).
+	# Total enemy HP and expected hero DPS determine the tight move budget.
 	var total_hp := 0
 	for ed in enemies_out:
 		total_hp += int(ed["hp"])
-	var slack: float = {"respiro": 1.18, "normal": 1.02, "dificil": 0.92, "jefe": 0.98}.get(t, 1.0)
-	var moves := clampi(int(round((float(total_hp) / 3.45) * slack)), 14, 44)
-	var init_step := clampf(0.32 + 0.04 * log(1.0 + float(lvl - 1) / 8.0) + 0.03 * d, 0.32, 0.46)
+	var expected_dps := 3.60 + 0.45 * float(hero_level - 1) + (0.90 if hero_level >= 5 else 0.0) + 0.02 * float(lvl - 1)
+	var slack: float = {"respiro": 1.16, "normal": 1.00, "dificil": 0.90, "jefe": 0.96}.get(t, 1.00)
+	var moves := clampi(int(round((float(total_hp) / expected_dps) * slack)), 13, 38)
+	var init_step := clampf(0.32 + 0.035 * log(1.0 + float(lvl - 1) / 7.0) + 0.03 * d, 0.32, 0.45)
 
 	var init_frost := 0
 	var init_webs := 0
@@ -173,25 +201,107 @@ static func default_shop() -> Dictionary:
 	return {"bonus_hp": 0, "bonus_dmg": 0, "bonus_moves": 0, "bonus_mana": 0}
 
 
+static func default_hero_progress() -> Dictionary:
+	return {
+		"xp": 0,
+		"level": 1,
+		"bonus_hp": 0,
+		"bonus_ac": 0,
+		"bonus_atk": 0,
+		"bonus_dmg": 0,
+		"extra_attack": false,
+		"subclass": "",
+	}
+
+
+static func get_hero_progress(state: Dictionary, hero_id: String) -> Dictionary:
+	var heroes: Variant = state.get("heroes", {})
+	if not (heroes is Dictionary):
+		heroes = {}
+		state["heroes"] = heroes
+	var h: Variant = heroes.get(hero_id, {})
+	var base := default_hero_progress()
+	if not (h is Dictionary):
+		h = base
+	else:
+		for k in base.keys():
+			if not h.has(k):
+				h[k] = base[k]
+	heroes[hero_id] = h
+	state["heroes"] = heroes
+	return h
+
+
+static func add_hero_xp(state: Dictionary, hero_id: String, amount: int) -> Dictionary:
+	var h := get_hero_progress(state, hero_id)
+	h["xp"] = maxi(0, int(h.get("xp", 0)) + amount)
+	var xp_val := int(h["xp"])
+	return {
+		"xp": xp_val,
+		"level": int(h.get("level", 1)),
+		"target_level": level_for_xp(xp_val),
+	}
+
+
+static func apply_hero_levelup(state: Dictionary, hero_id: String, new_level: int, choice: int, path: String = SAVE_PATH) -> Dictionary:
+	var h := get_hero_progress(state, hero_id)
+	h["level"] = new_level
+	var out := {}
+	if new_level == 3 and str(h.get("subclass", "")) == "":
+		var subs := Rules.get_subclasses(hero_id)
+		var picked: Dictionary = subs[clampi(choice, 0, subs.size() - 1)]
+		h["subclass"] = str(picked["id"])
+		h["bonus_hp"] = int(h.get("bonus_hp", 0)) + 2
+		out = {"kind": "subclass", "picked": picked, "hero": h}
+	elif choice == 0:
+		h["bonus_hp"] = int(h.get("bonus_hp", 0)) + 4
+		h["bonus_ac"] = int(h.get("bonus_ac", 0)) + 1
+		out = {"kind": "temple", "hero": h}
+	else:
+		h["bonus_atk"] = int(h.get("bonus_atk", 0)) + 1
+		h["bonus_dmg"] = int(h.get("bonus_dmg", 0)) + 1
+		if new_level >= 5:
+			h["extra_attack"] = true
+		out = {"kind": "fuerza", "hero": h}
+	if path != "":
+		save_progress(state, path)
+	return out
+
+
 static func default_progress() -> Dictionary:
-	return {"v": 2, "unlocked_until": FIRST_PROCEDURAL, "stars": {}, "gold": 0, "shop": default_shop()}
+	return {"v": 3, "unlocked_until": FIRST_PROCEDURAL, "stars": {}, "gold": 0, "shop": default_shop(), "heroes": {}}
 
 
 static func migrate_progress(d: Dictionary) -> Dictionary:
-	if int(d.get("v", 1)) >= 2:
-		return d
-	var old_un := int(d.get("unlocked_until", 9))
-	d["unlocked_until"] = maxi(FIRST_PROCEDURAL, old_un - 8)
-	var old_stars: Dictionary = d.get("stars", {}) if (d.get("stars") is Dictionary) else {}
-	var new_stars := {}
-	for k in old_stars.keys():
-		var kn := int(str(k))
-		if kn >= 9:
-			new_stars[str(kn - 8)] = int(old_stars[k])
-		elif kn >= 1:
-			new_stars[str(kn)] = int(old_stars[k])
-	d["stars"] = new_stars
-	d["v"] = 2
+	if int(d.get("v", 1)) < 2:
+		var old_un := int(d.get("unlocked_until", 9))
+		d["unlocked_until"] = maxi(FIRST_PROCEDURAL, old_un - 8)
+		var old_stars: Dictionary = d.get("stars", {}) if (d.get("stars") is Dictionary) else {}
+		var new_stars := {}
+		for k in old_stars.keys():
+			var kn := int(str(k))
+			if kn >= 9:
+				new_stars[str(kn - 8)] = int(old_stars[k])
+			elif kn >= 1:
+				new_stars[str(kn)] = int(old_stars[k])
+		d["stars"] = new_stars
+		d["v"] = 2
+	if int(d.get("v", 2)) < 3:
+		if not (d.get("heroes") is Dictionary):
+			d["heroes"] = {}
+		var heroes_dict: Dictionary = d["heroes"]
+		var unlocked := int(d.get("unlocked_until", FIRST_PROCEDURAL))
+		if heroes_dict.is_empty() and unlocked > FIRST_PROCEDURAL:
+			var hid := str(d.get("hero_id", "ulf"))
+			if not Rules.HEROES.has(hid):
+				hid = "ulf"
+			var cleared := unlocked - FIRST_PROCEDURAL
+			var retro_xp := mini(LEVEL_XP[LEVEL_XP.size() - 1], cleared * 175)
+			var hprog := default_hero_progress()
+			hprog["xp"] = retro_xp
+			hprog["level"] = 1
+			heroes_dict[hid] = hprog
+		d["v"] = 3
 	return d
 
 
@@ -217,7 +327,9 @@ static func load_progress(path: String = SAVE_PATH) -> Dictionary:
 			if not sh.has(sk):
 				sh[sk] = base_sh[sk]
 		d["shop"] = sh
-	if int(d.get("v", 1)) < 2:
+	if not (d.get("heroes") is Dictionary):
+		d["heroes"] = {}
+	if int(d.get("v", 1)) < 3:
 		d = migrate_progress(d)
 		save_progress(d, path)
 	return d

@@ -1318,32 +1318,58 @@ func _apply_levelup(choice: int) -> void:
 	levelup_auto_timer = 0.0
 	levelup_dim.visible = false
 	levelup_panel.visible = false
-	if hero_level == 3 and hero_subclass == "":
-		var subs := Rules.get_subclasses(hero_id)
-		var picked: Dictionary = subs[clampi(choice, 0, 1)]
-		hero_subclass = str(picked["id"])
-		subclass_rune = picked["rune"]
-		hp_max += 2
-		hp = mini(hp_max, hp + 4)
-		_record_roll("Subclase %s: desbloqueas la runa %s (+2 PG máx.)." % [picked["name"], subclass_rune["name"]])
-	elif choice == 0:
-		hp_max += 4
-		hp = hp_max
-		bonus_ac += 1
-		_record_roll("Nivel %d (Temple): +4 PG máx., cura completa y +1 CA." % hero_level)
+	if level_mode:
+		var applied := CombatLevels.apply_hero_levelup(level_progress, hero_id, hero_level, choice)
+		var kind := str(applied.get("kind", ""))
+		if kind == "subclass":
+			var picked: Dictionary = applied["picked"]
+			hero_subclass = str(picked["id"])
+			subclass_rune = picked["rune"]
+			hp_max += 2
+			hp = mini(hp_max, hp + 4)
+			_record_roll("Subclase %s: desbloqueas la runa %s (+2 PG máx.)." % [picked["name"], subclass_rune["name"]])
+		elif kind == "temple":
+			hp_max += 4
+			hp = hp_max
+			bonus_ac += 1
+			_record_roll("Nivel %d (Temple): +4 PG máx., cura completa y +1 CA." % hero_level)
+		else:
+			bonus_atk += 1
+			bonus_dmg += 1
+			if hero_level >= 5:
+				extra_attack = true
+			_record_roll("Nivel %d (Fuerza): +1 ataque, +1 daño%s." % [hero_level, " y Ataque extra" if hero_level >= 5 else ""])
+		if CombatLevels.level_for_xp(xp) > hero_level and capture_path == "":
+			pending_levelup = hero_level + 1
 	else:
-		bonus_atk += 1
-		bonus_dmg += 1
-		if hero_level >= 5:
-			extra_attack = true
-		_record_roll("Nivel %d (Fuerza): +1 ataque, +1 daño%s." % [hero_level, " y Ataque extra" if hero_level >= 5 else ""])
-	if expedition_active:
-		exp_state["hero_id"] = hero_id
-		exp_state["level"] = hero_level
-		exp_state["xp"] = xp
-		exp_state["hp"] = hp
-		exp_state["max_hp"] = hp_max
-		Expedition.save_state(exp_state)
+		if hero_level == 3 and hero_subclass == "":
+			var subs := Rules.get_subclasses(hero_id)
+			var picked: Dictionary = subs[clampi(choice, 0, 1)]
+			hero_subclass = str(picked["id"])
+			subclass_rune = picked["rune"]
+			hp_max += 2
+			hp = mini(hp_max, hp + 4)
+			_record_roll("Subclase %s: desbloqueas la runa %s (+2 PG máx.)." % [picked["name"], subclass_rune["name"]])
+		elif choice == 0:
+			hp_max += 4
+			hp = hp_max
+			bonus_ac += 1
+			_record_roll("Nivel %d (Temple): +4 PG máx., cura completa y +1 CA." % hero_level)
+		else:
+			bonus_atk += 1
+			bonus_dmg += 1
+			if hero_level >= 5:
+				extra_attack = true
+			_record_roll("Nivel %d (Fuerza): +1 ataque, +1 daño%s." % [hero_level, " y Ataque extra" if hero_level >= 5 else ""])
+		if expedition_active:
+			exp_state["hero_id"] = hero_id
+			exp_state["level"] = hero_level
+			exp_state["xp"] = xp
+			exp_state["hp"] = hp
+			exp_state["max_hp"] = hp_max
+			Expedition.save_state(exp_state)
+		if Rules.level_for_xp(xp) > hero_level and capture_path == "":
+			pending_levelup = hero_level + 1
 	sfx.play_victory()
 	sfx.play_hero_victory()
 	_refresh_header()
@@ -1364,7 +1390,14 @@ func _refresh_header(animate := false) -> void:
 		mana_pips[i].visible = i < max_mana
 		mana_pips[i].color = Color(0.68, 0.45, 1.0) if i < mana else Color(0.3, 0.24, 0.36)
 	gold_label.text = str(gold)
-	wave_label.text = "Nv. %d · Ol. %d · PX %d" % [hero_level, wave, xp]
+	if level_mode:
+		var next_xp := CombatLevels.next_level_xp(hero_level)
+		if next_xp > 0:
+			wave_label.text = "Nv. %d · Nivel %d · PX %d/%d" % [hero_level, current_level_num, xp, next_xp]
+		else:
+			wave_label.text = "Nv. %d (Máx.) · Nivel %d" % [hero_level, current_level_num]
+	else:
+		wave_label.text = "Nv. %d · Ol. %d · PX %d" % [hero_level, wave, xp]
 
 	var runes: Array = Rules.get_hero(hero_id)["runes"]
 	for i in 2:
@@ -2393,6 +2426,7 @@ func _after_player_turn() -> void:
 				any_alive = true
 				break
 		if moves_left <= 0 and any_alive and not dying and not celebrating:
+			CombatLevels.save_progress(level_progress)
 			sfx.play_defeat()
 			_record_roll("¡Sin movimientos en el nivel %d!" % current_level_num)
 			cosme_dim.visible = true
@@ -2706,10 +2740,15 @@ func _fire_destino(c: Vector2i, kind: String) -> void:
 # --- Action Resolution --------------------------------------------------------------------------------------
 
 func _gain_xp(amount: int) -> void:
-	xp += amount
 	if level_mode:
+		var res := CombatLevels.add_hero_xp(level_progress, hero_id, amount)
+		xp = int(res["xp"])
+		var target_lvl := int(res["target_level"])
 		_refresh_header()
+		if target_lvl > hero_level and pending_levelup == 0 and capture_path == "":
+			pending_levelup = hero_level + 1
 		return
+	xp += amount
 	if tutorial_active:
 		if not bool(BoardShapes.tutorial_step(tutorial_step).get("permite_nivel", false)):
 			xp = mini(xp, Rules.LEVEL_XP[2] - 10)
@@ -2717,8 +2756,8 @@ func _gain_xp(amount: int) -> void:
 			xp = maxi(xp, Rules.LEVEL_XP[2])
 	var new_lvl := Rules.level_for_xp(xp)
 	_refresh_header()
-	if new_lvl > hero_level and capture_path == "":
-		pending_levelup = new_lvl
+	if new_lvl > hero_level and pending_levelup == 0 and capture_path == "":
+		pending_levelup = hero_level + 1
 
 
 func _resolve(kind: String, from: Vector2, extra_gems := 0, impulse := false, forced_crit := false) -> void:
@@ -3359,6 +3398,8 @@ func _run_death_save() -> void:
 		if death_successes >= 3:
 			_revive_hero(1)
 		elif death_failures >= 3:
+			if level_mode:
+				CombatLevels.save_progress(level_progress)
 			sfx.play_defeat()
 			cosme_dim.visible = true
 			cosme_panel.visible = true
@@ -4454,7 +4495,14 @@ func _refresh_levels_overlay() -> void:
 	if levels_hero_portrait != null:
 		levels_hero_portrait.texture = load("res://assets/ui/retrato_%s.png" % hero_id)
 	if levels_hero_lbl != null:
-		levels_hero_lbl.text = "%s · %s" % [hd["name"], hd["class_name"]]
+		var hprog := CombatLevels.get_hero_progress(level_progress, hero_id)
+		var h_lvl := int(hprog["level"])
+		var h_xp := int(hprog["xp"])
+		var next_xp := CombatLevels.next_level_xp(h_lvl)
+		if next_xp > 0:
+			levels_hero_lbl.text = "%s · Nv. %d (%d/%d PX)" % [hd["name"], h_lvl, h_xp, next_xp]
+		else:
+			levels_hero_lbl.text = "%s · Nv. %d (Máx.)" % [hd["name"], h_lvl]
 	if levels_shop_btn_lbl != null:
 		levels_shop_btn_lbl.text = "Tienda · %d oro" % int(level_progress.get("gold", 0))
 
@@ -4503,26 +4551,29 @@ func _start_procedural_level(n: int) -> void:
 	quiet_mode = true
 	_refresh_pause_labels()
 	wave = current_level_num
-	hero_level = int(current_level_def.get("hero_level", 1))
-	xp = Rules.LEVEL_XP[hero_level]
+	var hprog := CombatLevels.get_hero_progress(level_progress, hero_id)
+	hero_level = int(hprog["level"])
+	xp = int(hprog["xp"])
 	pending_levelup = 0
 	var hd := Rules.get_hero(hero_id)
-	hp_max = int(hd["hp"]) + (hero_level - 1) * 2 + int(sh.get("bonus_hp", 0))
+	hp_max = int(hd["hp"]) + int(hprog["bonus_hp"]) + int(sh.get("bonus_hp", 0))
 	hp = hp_max
 	temp_hp = 0
 	guard = 0
 	mana = mini(max_mana, 2 + int(sh.get("bonus_mana", 0)))
-	bonus_atk = 1 if hero_level >= 4 else 0
-	bonus_dmg = (1 if hero_level >= 3 else 0) + int(sh.get("bonus_dmg", 0))
-	bonus_ac = 1 if hero_level >= 4 else 0
-	extra_attack = hero_level >= 5
-	hero_subclass = ""
+	bonus_atk = int(hprog["bonus_atk"])
+	bonus_dmg = int(hprog["bonus_dmg"]) + int(sh.get("bonus_dmg", 0))
+	bonus_ac = int(hprog["bonus_ac"])
+	extra_attack = bool(hprog["extra_attack"])
+	hero_subclass = str(hprog["subclass"])
 	subclass_rune = {}
-	if hero_level >= 3:
-		var subs := Rules.get_subclasses(hero_id)
-		if not subs.is_empty():
-			hero_subclass = str(subs[0]["id"])
-			subclass_rune = subs[0]["rune"]
+	if hero_subclass != "":
+		for sub in Rules.get_subclasses(hero_id):
+			if str(sub["id"]) == hero_subclass:
+				subclass_rune = sub["rune"]
+				break
+	if CombatLevels.level_for_xp(xp) > hero_level and capture_path == "":
+		pending_levelup = hero_level + 1
 	_update_moves_badge()
 	_spawn_wave()
 	_refresh_header()
@@ -4537,7 +4588,9 @@ func _show_level_result(stars: int) -> void:
 		st_txt += "★" if s < stars else "☆"
 	level_result_title.text = "¡Nivel %d completado!" % current_level_num
 	level_result_stars.text = st_txt
-	level_result_info.text = "Movimientos sobrantes: %d / %d · PG: %d / %d" % [moves_left, moves_max, hp, hp_max]
+	var next_xp := CombatLevels.next_level_xp(hero_level)
+	var xp_txt := ("PX: %d/%d" % [xp, next_xp]) if next_xp > 0 else "Nv. máx."
+	level_result_info.text = "Movimientos: %d/%d · PG: %d/%d · Nv. %d (%s)" % [moves_left, moves_max, hp, hp_max, hero_level, xp_txt]
 	if level_result_next_lbl != null:
 		level_result_next_lbl.text = "Tienda del bloque" if str(current_level_def.get("tag", "")) == "jefe" else "Siguiente nivel"
 	level_result_dim.visible = true
@@ -4662,6 +4715,12 @@ func _confirm_reset_progress() -> void:
 	gold = 0
 	xp = 0
 	hero_level = 1
+	bonus_atk = 0
+	bonus_dmg = 0
+	bonus_ac = 0
+	extra_attack = false
+	hero_subclass = ""
+	subclass_rune = {}
 	_refresh_header()
 	if levels_overlay != null:
 		_refresh_levels_overlay()

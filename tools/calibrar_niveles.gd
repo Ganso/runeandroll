@@ -34,16 +34,28 @@ func _pick_target(enemies: Array, profile: String) -> int:
 
 func _simulate_one(rng: RandomNumberGenerator, def: Dictionary, hero_id: String, profile: String) -> Dictionary:
 	var hd := Rules.get_hero(hero_id)
-	var h_lvl := int(def["hero_level"])
-	var hp_max := int(hd["hp"]) + (h_lvl - 1) * 2
+	var lvl_n := int(def["n"])
+	var ep := CombatLevels.episode_index(lvl_n)
+	var h_lvl := CombatLevels.expected_hero_level(lvl_n)
+
+	# Realistic shop progression for Casual and Optimo; Aleatorio buys nothing.
+	var shop_hp := 0 if profile == "Aleatorio" else mini(10, ep * 2)
+	var shop_dmg := 0 if profile == "Aleatorio" else mini(3, (ep + 1) / 2)
+	var shop_moves := 0 if profile == "Aleatorio" else mini(4, ep)
+	var shop_mana := 0 if profile == "Aleatorio" else mini(4, ep)
+
+	# Realistic hero level-up build: Lv.2 Fuerza, Lv.3 Subclass, Lv.4 Temple, Lv.5 Fuerza.
+	var lvl_bonus_hp := (2 if h_lvl >= 3 else 0) + (4 if h_lvl >= 4 else 0)
+	var hp_max := int(hd["hp"]) + lvl_bonus_hp + shop_hp
 	var hp := hp_max
 	var temp_hp := 0
 	var max_mana := int(hd["max_mana"])
-	var mana := 1
+	var mana := mini(max_mana, 2 + shop_mana)
 	var ac := int(hd["ac"]) + (1 if h_lvl >= 4 else 0)
-	var bonus_atk := 1 if h_lvl >= 4 else 0
-	var bonus_dmg := 1 if h_lvl >= 3 else 0
+	var bonus_atk := (1 if h_lvl >= 2 else 0) + (1 if h_lvl >= 5 else 0)
+	var bonus_dmg := (1 if h_lvl >= 2 else 0) + (1 if h_lvl >= 5 else 0) + shop_dmg
 	var extra_attack := h_lvl >= 5
+	var has_subclass := h_lvl >= 3
 	var guard := 0
 	var furia_left := 0
 	var castigo_ready := false
@@ -63,7 +75,7 @@ func _simulate_one(rng: RandomNumberGenerator, def: Dictionary, hero_id: String,
 	for i in int(def["init_bombs"]):
 		bombs.append(int(def["bomb_fuse"]))
 
-	var moves_left := int(def["moves"])
+	var moves_left := int(def["moves"]) + shop_moves
 	var init_step := float(def["init_step"])
 	var six_colors := int(def["colors"]) >= 6
 
@@ -142,29 +154,55 @@ func _simulate_one(rng: RandomNumberGenerator, def: Dictionary, hero_id: String,
 			elif extra_gems > 0:
 				extra_gems -= 1
 
-		# Use hero runes tactically.
+		# Use hero runes tactically (including Lv.3 subclass rune).
 		var rune_prob := 0.15 if profile == "Aleatorio" else (0.65 if profile == "Casual" else 0.95)
 		if rng.randf() < rune_prob:
-			if hero_id == "ulf" and mana >= 4 and furia_left == 0:
-				mana -= 4
-				furia_left = 2
+			if hero_id == "ulf":
+				if mana >= 4 and furia_left == 0:
+					mana -= 4
+					furia_left = 2
+				elif has_subclass and mana >= 3:
+					mana -= 3
+					var ti_s := _pick_target(enemies, profile)
+					if ti_s >= 0:
+						var sdmg := rng.randi_range(1, 6) + rng.randi_range(1, 6) + 3
+						enemies[ti_s]["hp"] = maxi(0, int(enemies[ti_s]["hp"]) - sdmg)
 			elif hero_id == "hildur":
 				if hp <= int(hp_max * 0.55) and mana >= 3:
 					mana -= 3
 					hp = mini(hp_max, hp + 6)
+				elif has_subclass and mana >= 3:
+					mana -= 3
+					var ti_s := _pick_target(enemies, profile)
+					if ti_s >= 0:
+						var sdmg := rng.randi_range(1, 6) + rng.randi_range(1, 6) + 2
+						enemies[ti_s]["hp"] = maxi(0, int(enemies[ti_s]["hp"]) - sdmg)
 				elif mana >= 2 and not castigo_ready:
 					mana -= 2
 					castigo_ready = true
-			elif hero_id == "theobald" and mana >= 2:
-				mana -= 2
-				var dmg_m := 0
-				for d in 3:
-					dmg_m += rng.randi_range(1, 3) + 1
-				var ti := _pick_target(enemies, profile)
-				if ti >= 0:
-					enemies[ti]["hp"] = maxi(0, int(enemies[ti]["hp"]) - dmg_m)
+			elif hero_id == "theobald":
+				if has_subclass and mana >= 4 and alive >= 2:
+					mana -= 4
+					for e in enemies:
+						if int(e["hp"]) > 0:
+							var fdmg := rng.randi_range(1, 6) + rng.randi_range(1, 6) + 1
+							e["hp"] = maxi(0, int(e["hp"]) - fdmg)
+				elif mana >= 2:
+					mana -= 2
+					var dmg_m := 0
+					for d in 3:
+						dmg_m += rng.randi_range(1, 3) + 1
+					var ti := _pick_target(enemies, profile)
+					if ti >= 0:
+						enemies[ti]["hp"] = maxi(0, int(enemies[ti]["hp"]) - dmg_m)
 			elif hero_id == "elowen":
-				if mana >= 3 and alive >= 2:
+				if has_subclass and mana >= 3:
+					mana -= 3
+					var ti_s := _pick_target(enemies, profile)
+					if ti_s >= 0:
+						var sdmg := (rng.randi_range(1, 6) + 2) + (rng.randi_range(1, 6) + 2)
+						enemies[ti_s]["hp"] = maxi(0, int(enemies[ti_s]["hp"]) - sdmg)
+				elif mana >= 3 and alive >= 2:
 					mana -= 3
 					for e in enemies:
 						if int(e["hp"]) > 0:
@@ -261,7 +299,7 @@ func _simulate_one(rng: RandomNumberGenerator, def: Dictionary, hero_id: String,
 					"resistance": furia_left > 0,
 					"arcane_shield_ready": hero_id == "theobald" and mana >= 1,
 				})
-				if bool(eres.get("arcane_shield_used", false)):
+				if bool(eres.get("shielded", false)):
 					mana -= 1
 				if guard > 0:
 					guard -= 1
