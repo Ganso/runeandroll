@@ -146,5 +146,23 @@ func _init() -> void:
 		quit(1)
 		return
 
-	print("ALL COMBAT LEVELS TESTS PASSED (levels 1..60, 6 episodes, v3 migration, hero XP, shop, reset)")
+	# 7) Anti-stuck enemy HP reduction on consecutive defeats.
+	if absf(CombatLevels.enemy_hp_scale_for_fails(0) - 1.0) > 0.001 or absf(CombatLevels.enemy_hp_scale_for_fails(1) - 0.88) > 0.001 or absf(CombatLevels.enemy_hp_scale_for_fails(4) - 0.55) > 0.001:
+		push_error("enemy_hp_scale_for_fails mismatch")
+		quit(1)
+		return
+	var fail_state := CombatLevels.default_progress()
+	CombatLevels.record_defeat(fail_state, 10, "")
+	CombatLevels.record_defeat(fail_state, 10, "")
+	if CombatLevels.get_level_fails(fail_state, 10) != 2:
+		push_error("Expected 2 recorded defeats on level 10")
+		quit(1)
+		return
+	CombatLevels.record_victory(fail_state, 10, 2, "")
+	if CombatLevels.get_level_fails(fail_state, 10) != 0:
+		push_error("Expected fails cleared after victory on level 10")
+		quit(1)
+		return
+
+	print("ALL COMBAT LEVELS TESTS PASSED (levels 1..60, 6 episodes, v3 migration, hero XP, shop, reset, anti-stuck)")
 	quit(0)

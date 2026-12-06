@@ -30,6 +30,17 @@ def main() -> int:
             # Allow lowercase after ':' only for numbers/units/lowercase identifiers if needed, none here.
             print(f"ERROR: Lowercase '{ch}' after punctuation in es[{k}]: {v}")
             return 1
+        if k.startswith("runa_") and len(v) > 10:
+            print(f"ERROR: Rune label too long (>10 chars) in es[{k}]: '{v}' ({len(v)})")
+            return 1
+
+    for k, v in en.items():
+        if not isinstance(v, str) or not v.strip():
+            print(f"ERROR: Empty en key: {k}")
+            return 1
+        if k.startswith("runa_") and len(v) > 10:
+            print(f"ERROR: Rune label too long (>10 chars) in en[{k}]: '{v}' ({len(v)})")
+            return 1
 
     print(f"TEXTOS OK: {len(es)} claves validadas en es.json y en.json")
     return 0

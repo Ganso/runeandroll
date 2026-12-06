@@ -88,6 +88,7 @@ var hero_level := 1
 var hero_subclass := ""
 var subclass_rune: Dictionary = {}
 var ultimate_rune: Dictionary = {}
+var retry_losses := 0
 var rasca_phase2 := false
 var rasca_lair_counter := 0
 var bonus_atk := 0
@@ -962,6 +963,14 @@ func _new_gem(c: Vector2i, kind: String, falling: bool) -> Sprite2D:
 	return s
 
 
+func _fit_rune_name(lbl: Label, txt: String) -> void:
+	lbl.text = txt
+	var fs := 15
+	while fs > 11 and serif.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 80.0:
+		fs -= 1
+	lbl.add_theme_font_size_override("font_size", fs)
+
+
 func _build_runes() -> void:
 	var icons := ["furia", "temerario", "vacia", "vacia"]
 	for i in 4:
@@ -971,15 +980,20 @@ func _build_runes() -> void:
 		icon.texture = load(RUNES[icons[i]])
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.position = Vector2(4, 4)
-		icon.size = Vector2(64, 64)
-		icon.pivot_offset = Vector2(32, 32)
+		icon.position = Vector2(6, 9)
+		icon.size = Vector2(54, 54)
+		icon.pivot_offset = Vector2(27, 27)
 		p.add_child(icon)
 		rune_icons.append(icon)
-		var l := _label(p, "", Vector2(70, 12), 16, Color(1, 0.95, 0.86), 6)
+		var l := _label(p, "", Vector2(62, 12), 15, Color(1, 0.95, 0.86), 6)
+		l.custom_minimum_size = Vector2(84, 24)
+		l.size = Vector2(84, 24)
+		l.clip_text = true
 		l.add_theme_font_override("font", serif)
 		rune_names.append(l)
-		var cl := _label(p, "", Vector2(72, 42), 13, Color(0.78, 0.66, 1.0), 4)
+		var cl := _label(p, "", Vector2(62, 42), 13, Color(0.78, 0.66, 1.0), 4)
+		cl.size = Vector2(84, 20)
+		cl.clip_text = true
 		rune_costs.append(cl)
 		rune_panels.append(p)
 	_update_runes_ui()
@@ -989,7 +1003,7 @@ func _update_runes_ui() -> void:
 	var runes: Array = Rules.get_hero(hero_id)["runes"]
 	for i in 2:
 		var r: Dictionary = runes[i]
-		rune_names[i].text = r["name"]
+		_fit_rune_name(rune_names[i], str(r["name"]))
 		var cost: int = r["cost"]
 		if r["type"] == "toggle":
 			rune_costs[i].text = "Activo" if reckless else "Pulsa"
@@ -1000,19 +1014,19 @@ func _update_runes_ui() -> void:
 		else:
 			rune_costs[i].text = "%d mana" % cost
 	if not subclass_rune.is_empty():
-		rune_names[2].text = str(subclass_rune["name"])
+		_fit_rune_name(rune_names[2], str(subclass_rune["name"]))
 		rune_costs[2].text = "%d mana" % int(subclass_rune["cost"])
 		rune_icons[2].texture = load(RUNES["furia"])
 	else:
-		rune_names[2].text = ""
+		_fit_rune_name(rune_names[2], "")
 		rune_costs[2].text = ""
 		rune_icons[2].texture = load(RUNES["vacia"])
 	if not ultimate_rune.is_empty():
-		rune_names[3].text = str(ultimate_rune["name"])
+		_fit_rune_name(rune_names[3], str(ultimate_rune["name"]))
 		rune_costs[3].text = "%d mana" % int(ultimate_rune["cost"])
 		rune_icons[3].texture = load(RUNES["furia"])
 	else:
-		rune_names[3].text = "Nv. 5"
+		_fit_rune_name(rune_names[3], "Nv. 5")
 		rune_costs[3].text = "Bloq."
 		rune_icons[3].texture = load(RUNES["vacia"])
 	if rune_panels.size() > 3:
@@ -1144,7 +1158,7 @@ func _build_overlays() -> void:
 	cosme_quote_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cosme_quote_lbl.custom_minimum_size = Vector2(W - 96 - 160, 84)
 	cosme_quote_lbl.size = Vector2(W - 96 - 160, 84)
-	_label(cosme_panel, "Conservas el oro y los PX obtenidos en esta partida.", Vector2(24, 152), 15, Color(0.84, 0.82, 0.78))
+	_label(cosme_panel, "Conservas el oro y los PX. En el próximo intento los enemigos tendrán menos PG.", Vector2(24, 152), 15, Color(0.84, 0.82, 0.78))
 	var retry_btn := _panel(cosme_panel, Vector2(140, 206), Vector2(W - 96 - 280, 56), Color(0.72, 0.26, 0.22), Color(1, 0.85, 0.45), 12, 3)
 	var rl := _label(retry_btn, "Reintentar combate", Vector2(0, 14), 20, Color(1, 0.96, 0.9), 4)
 	rl.add_theme_font_override("font", serif)
@@ -2000,6 +2014,7 @@ func _input(event: InputEvent) -> void:
 					if avail.has(idx):
 						sfx.play_map_step()
 						exp_state["node_index"] = idx
+	retry_losses = 0
 						_enter_map_node(idx)
 					return
 			var mhw := (W - 64) * 0.5
@@ -2677,7 +2692,10 @@ func _after_player_turn() -> void:
 				any_alive = true
 				break
 		if moves_left <= 0 and any_alive and not dying and not celebrating:
-			CombatLevels.save_progress(level_progress)
+			if level_mode:
+				CombatLevels.record_defeat(level_progress, current_level_num)
+			else:
+				retry_losses += 1
 			sfx.play_defeat()
 			_record_roll("¡Sin movimientos en el nivel %d!" % current_level_num)
 			_show_cosme_retry()
@@ -3190,6 +3208,7 @@ func _victory() -> void:
 	if celebrating:
 		return
 	celebrating = true
+	retry_losses = 0
 	_set_busy(true, "¡Victoria!")
 	if expedition_active:
 		exp_state["hero_id"] = hero_id
@@ -3304,6 +3323,8 @@ func _spawn_wave() -> void:
 		_clear_cell_hazards(c)
 	for c in bombs.keys():
 		_clear_cell_hazards(c)
+	var fails_now := CombatLevels.get_level_fails(level_progress, current_level_num) if level_mode else retry_losses
+	var hp_assist := CombatLevels.enemy_hp_scale_for_fails(fails_now)
 	if level_mode and not current_level_def.is_empty():
 		var target_shape := str(current_level_def.get("shape", "cuadro8"))
 		var target_colors := int(current_level_def.get("colors", 6))
@@ -3317,7 +3338,7 @@ func _spawn_wave() -> void:
 				if enemies[i].has_meta("shadow"):
 					var sh_lvl: Polygon2D = enemies[i].get_meta("shadow")
 					sh_lvl.visible = true
-				enemies[i].hp_max = int(ed_lvl["hp"])
+				enemies[i].hp_max = maxi(8, int(round(float(ed_lvl["hp"]) * hp_assist)))
 				enemies[i].hp = enemies[i].hp_max
 				enemies[i].set_meta("ac", int(ed_lvl["ac"]))
 				enemies[i].set_meta("atk", int(ed_lvl["atk"]))
@@ -3341,6 +3362,8 @@ func _spawn_wave() -> void:
 			_place_bomb()
 		if str(current_level_def.get("tag", "")) == "jefe":
 			fx.exclaim("¡Jefe: Rasca!", Vector2(W / 2, ARENA_Y + 120), [Color(1, 0.45, 0.25), Color(1, 0.85, 0.3)])
+		if hp_assist < 0.999:
+			_record_roll("Ánimo de Cosme: Enemigos debilitados (-%d %% PG) tras tu último intento." % int(round((1.0 - hp_assist) * 100.0)))
 		return
 	if not tutorial_active and force_forma == "":
 		var target_shape := current_shape
@@ -3375,9 +3398,15 @@ func _spawn_wave() -> void:
 			if enemies[i].has_meta("shadow"):
 				var sh: Polygon2D = enemies[i].get_meta("shadow")
 				sh.visible = true
+			if not tutorial_active and hp_assist < 0.999:
+				enemies[i].hp_max = maxi(8, int(round(float(enemies[i].hp_max) * hp_assist)))
+				enemies[i].hp = enemies[i].hp_max
+				enemies[i].damage(0)
 	_layout_plates()
 	_select_target(0)
 	_refresh_header()
+	if not tutorial_active and hp_assist < 0.999:
+		_record_roll("Ánimo de Cosme: Enemigos debilitados (-%d %% PG) tras tu último intento." % int(round((1.0 - hp_assist) * 100.0)))
 	if roster.has("rasca"):
 		fx.exclaim("¡Jefe: Rasca!", Vector2(W / 2, ARENA_Y + 120), [Color(1, 0.45, 0.25), Color(1, 0.85, 0.3)])
 	if not roster.is_empty():
@@ -3666,7 +3695,9 @@ func _run_death_save() -> void:
 			_revive_hero(1)
 		elif death_failures >= 3:
 			if level_mode:
-				CombatLevels.save_progress(level_progress)
+				CombatLevels.record_defeat(level_progress, current_level_num)
+			else:
+				retry_losses += 1
 			sfx.play_defeat()
 			_show_cosme_retry()
 	death_timer = 4.0
@@ -4188,6 +4219,7 @@ func _reset_expedition() -> void:
 	xp = 0
 	hero_level = 1
 	ultimate_rune = {}
+	retry_losses = 0
 	bonus_dmg = 0
 	exp_state["hp"] = hp
 	exp_state["max_hp"] = hp_max
@@ -4201,6 +4233,7 @@ func _enter_map_node(idx: int) -> void:
 	if bool(exp_state.get("victory", false)) or not avail.has(idx):
 		return
 	exp_state["node_index"] = idx
+	retry_losses = 0
 	var node := Expedition.current_node(exp_state)
 	if node.is_empty():
 		return
@@ -4508,6 +4541,7 @@ func _start_tutorial_step(step_num: int) -> void:
 		return
 	tutorial_active = true
 	tutorial_step = step_num
+	retry_losses = 0
 	expedition_active = false
 	if map_overlay != null:
 		map_overlay.visible = false
@@ -5185,6 +5219,7 @@ func _confirm_reset_progress() -> void:
 	xp = 0
 	hero_level = 1
 	ultimate_rune = {}
+	retry_losses = 0
 	bonus_atk = 0
 	bonus_dmg = 0
 	bonus_ac = 0
@@ -5192,6 +5227,7 @@ func _confirm_reset_progress() -> void:
 	hero_subclass = ""
 	subclass_rune = {}
 	ultimate_rune = {}
+	retry_losses = 0
 	_refresh_header()
 	if levels_overlay != null:
 		_refresh_levels_overlay()

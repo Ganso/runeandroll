@@ -269,7 +269,7 @@ static func apply_hero_levelup(state: Dictionary, hero_id: String, new_level: in
 
 
 static func default_progress() -> Dictionary:
-	return {"v": 3, "unlocked_until": FIRST_PROCEDURAL, "stars": {}, "gold": 0, "shop": default_shop(), "heroes": {}}
+	return {"v": 3, "unlocked_until": FIRST_PROCEDURAL, "stars": {}, "fails": {}, "gold": 0, "shop": default_shop(), "heroes": {}}
 
 
 static func migrate_progress(d: Dictionary) -> Dictionary:
@@ -329,6 +329,8 @@ static func load_progress(path: String = SAVE_PATH) -> Dictionary:
 		d["shop"] = sh
 	if not (d.get("heroes") is Dictionary):
 		d["heroes"] = {}
+	if not (d.get("fails") is Dictionary):
+		d["fails"] = {}
 	if int(d.get("v", 1)) < 3:
 		d = migrate_progress(d)
 		save_progress(d, path)
@@ -345,13 +347,40 @@ static func save_progress(state: Dictionary, path: String = SAVE_PATH) -> bool:
 	return true
 
 
-static func record_victory(state: Dictionary, n: int, stars: int) -> Dictionary:
+static func enemy_hp_scale_for_fails(fails: int) -> float:
+	return clampf(1.0 - float(maxi(0, fails)) * 0.12, 0.55, 1.0)
+
+
+static func get_level_fails(state: Dictionary, n: int) -> int:
+	var fails_dict: Variant = state.get("fails", {})
+	if not (fails_dict is Dictionary):
+		return 0
+	return maxi(0, int(fails_dict.get(str(n), 0)))
+
+
+static func record_defeat(state: Dictionary, n: int, path: String = SAVE_PATH) -> int:
+	var fails_dict: Variant = state.get("fails", {})
+	if not (fails_dict is Dictionary):
+		fails_dict = {}
+	var key := str(n)
+	var next_fails := mini(6, maxi(0, int(fails_dict.get(key, 0))) + 1)
+	fails_dict[key] = next_fails
+	state["fails"] = fails_dict
+	if path != "":
+		save_progress(state, path)
+	return next_fails
+
+
+static func record_victory(state: Dictionary, n: int, stars: int, path: String = SAVE_PATH) -> Dictionary:
 	var stars_dict: Dictionary = state.get("stars", {})
 	var key := str(n)
 	stars_dict[key] = maxi(int(stars_dict.get(key, 0)), clampi(stars, 1, 3))
 	state["stars"] = stars_dict
+	if state.get("fails") is Dictionary:
+		(state["fails"] as Dictionary).erase(key)
 	state["unlocked_until"] = maxi(int(state.get("unlocked_until", FIRST_PROCEDURAL)), n + 1)
-	save_progress(state)
+	if path != "":
+		save_progress(state, path)
 	return state
 
 

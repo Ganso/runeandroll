@@ -147,15 +147,19 @@ func _test_060_enemies_and_subclasses() -> void:
 	var sp := Rules.get_enemy("arana")
 	_check(int(sp["hp"]) == 18 and sp["intent"] == "telarana", "arana configured with telarana")
 	for hid in ["ulf", "hildur", "theobald", "elowen"]:
+		for br in Rules.get_hero(hid)["runes"]:
+			_check(str(br["name"]).length() <= 10, "%s base rune '%s' <= 10 chars" % [hid, br["name"]])
 		var subs := Rules.get_subclasses(hid)
 		_check(subs.size() == 2, "%s has 2 subclasses" % hid)
 		var sub_ids: Array[String] = []
 		for s in subs:
 			_check(s.has("rune") and int(s["rune"]["cost"]) >= 3, "%s subclass has valid rune" % hid)
+			_check(str(s["rune"]["name"]).length() <= 10, "%s subclass rune '%s' <= 10 chars" % [hid, s["rune"]["name"]])
 			sub_ids.append(str(s["rune"]["id"]))
 		var ult := Rules.get_ultimate_rune(hid)
 		_check(
 			str(ult.get("id", "")) != "" and str(ult.get("name", "")) != "" and str(ult.get("desc", "")) != "" and int(ult.get("cost", 0)) >= 5,
 			"%s ultimate rune is valid" % hid
 		)
+		_check(str(ult.get("name", "")).length() <= 10, "%s ultimate rune '%s' <= 10 chars" % [hid, ult.get("name", "")])
 		_check(not sub_ids.has(str(ult.get("id", ""))), "%s ultimate rune id does not collide with subclass" % hid)
