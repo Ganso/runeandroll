@@ -24,7 +24,7 @@ jugando (la ética de Notrunner).
 | **Presentación del concepto** | `docs/presentacion/` (PDF generado por `tools/presentacion/construir.py`) |
 | **Motor match-3 de origen** | `~/codigo/notrunner/scripts/sim/m3/` y `~/codigo/notrunner/docs/versiones/DULCE_VOLTAJE.md` |
 | **Tableros con formas y tutorial (0.7.0)** | `data/formas.json`, `data/tutorial.json`, `scripts/sim/formas.gd` |
-| **Modo combate por niveles (0.8.3)** | `scripts/sim/niveles_combate.gd`, `tools/calibrar_niveles.gd`, [docs/BALANCEO_NIVELES.md](docs/BALANCEO_NIVELES.md) |
+| **Modo combate por niveles (0.8.4)** | `scripts/sim/niveles_combate.gd`, `tools/calibrar_niveles.gd`, [docs/BALANCEO_NIVELES.md](docs/BALANCEO_NIVELES.md) |
 
 ## 2. Entorno
 
