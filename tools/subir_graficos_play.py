@@ -48,7 +48,10 @@ def main():
     edits = service.edits()
     edit_id = edits.insert(body={}, packageName=pkg).execute()["id"]
     try:
+        active_langs = [l["language"] for l in edits.listings().list(packageName=pkg, editId=edit_id).execute().get("listings", [])]
         for lang, data in listings.items():
+            if solo_capturas and lang not in active_langs:
+                continue
             if not solo_capturas:
                 edits.listings().update(packageName=pkg, editId=edit_id, language=lang, body=data).execute()
                 print(f"{lang}: ficha de texto actualizada.")
