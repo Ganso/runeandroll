@@ -189,8 +189,8 @@ static func validate_all() -> Array[String]:
 		if cells.size() < 25:
 			errs.append("Forma %s tiene menos de 25 casillas (%d)" % [name, cells.size()])
 	var steps := tutorial_steps()
-	if steps.size() != 8:
-		errs.append("Tutorial debe tener 8 pasos (tiene %d)" % steps.size())
+	if steps.size() != 9:
+		errs.append("Tutorial debe tener 9 pasos (tiene %d)" % steps.size())
 	for i in steps.size():
 		var st: Dictionary = steps[i]
 		if int(st.get("n", 0)) != i + 1:

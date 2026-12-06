@@ -1,5 +1,5 @@
 {
-  "_doc": "Step-by-step tutorial for Rune & Roll (8 progressive steps from 5x5 to 8x8).",
+  "_doc": "Step-by-step tutorial for Rune & Roll (9 progressive steps from 5x5 to 8x8).",
   "intro": {
     "titulo": "Welcome to Rune & Roll",
     "parrafos": [
@@ -276,7 +276,44 @@
     },
     {
       "n": 8,
-      "titulo": "Step 8: Boss Scratch",
+      "titulo": "Step 8: Death Saving Throws",
+      "forma": "mini6",
+      "colores": 5,
+      "enemigos": ["goblin"],
+      "hp_enemigo": 14,
+      "empieza_moribundo": true,
+      "espera": "match3",
+      "preset": [
+        "........",
+        ".bdedcb.",
+        ".deabed.",
+        ".ebcaeb.",
+        ".dcbcad.",
+        ".abdebe.",
+        ".deabdc.",
+        "........"
+      ],
+      "guia": [
+        {
+          "tarjeta": true,
+          "titulo": "0 HP & Death Saves!",
+          "parrafos": [
+            "When you drop to 0 HP, you do not fall right away: 3 green dots and 3 red dots appear above your hero.",
+            "Every few seconds you roll a death saving throw: 3 green dots revive you with 1 HP; 3 red dots defeat you and Cosmo lets you retry.",
+            "You can also revive immediately by matching 3 Potions (green)."
+          ]
+        },
+        {
+          "de": [3, 3],
+          "a": [3, 4],
+          "texto": "Swipe this Potion down to match 3 and revive immediately."
+        }
+      ],
+      "texto_libre": "Back in the fight! Match Swords to defeat the goblin."
+    },
+    {
+      "n": 9,
+      "titulo": "Step 9: Boss Scratch",
       "forma": "esquinas",
       "colores": 6,
       "enemigos": ["rasca"],
@@ -289,7 +326,8 @@
           "titulo": "Boss Scratch!",
           "parrafos": [
             "Final tutorial challenge: Boss Scratch awaits on a board with cut corners.",
-            "Put everything you learned into practice: Swords to strike, Momentum cascades, boosters, and {heroe}'s runes. Once you win, dive into Story Mode or Combat Stages."
+            "Put everything you learned into practice: Swords to strike, Momentum cascades, boosters, and {heroe}'s runes.",
+            "In Pause (II) you can switch between Turn-based or Clock pace (for extra challenge), or enable Auto-play if you just want to watch. The (?) button at the top also opens the quick guide anytime."
           ]
         }
       ],

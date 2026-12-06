@@ -64,6 +64,7 @@
 | **0.9.3 — Versión Bilingüe Completa (ES / EN)** | `0.9.3` | Soporte completo en inglés y español (`I18n`) con detección automática del sistema, selector manual `ES / EN` en Portada y Pausa, traducción íntegra de reglas, runas, diálogos, mapa de historia, niveles y tutorial (`data/tutorial_en.json`), y validación `tests/test_i18n.gd`. | **Completado** |
 | **0.9.4 — Iconos Gráficos de Potenciadores y Pulido EN** | `0.9.4` | Iconos gráficos dedicados para los 4 potenciadores del tablero (`potenciador_filo_h`, `potenciador_filo_v`, `potenciador_estallido`, `potenciador_destino`) y localización completa de textos flotantes de combate, registro de tiradas y formas/etiquetas de niveles (`Standard`, `Corners`, `Classic`, etc.). | **Completado** |
 | **0.9.5 — Revisión Completa del Tutorial** | `0.9.5` | Localización total de tarjetas, botones y guías del tutorial (`Step 1..8`, `Continue`, `Skip tutorial`, `Mana`), corrección del umbral de PX del Paso 7 (`248/260` para subir a nivel 2 al alinear Estrellas), aislamiento de estado entre modos (`level_mode`, diálogos y reintento en tutorial) y actualización de textos a los iconos gráficos, las 4 runas y los modos Historia y Niveles. | **Completado** |
+| **0.9.6 — Pulido de Combate, Ayuda Rápida y Carga** | `0.9.6` | Animación de victoria de Hildur corregida sin recorte en la espada, candado `Nv. 3 / Bloq.` en la 3.ª runa, botón de Guía rápida (`?`) en pantalla con explicación de puntos de salvación/ritmo/auto, Paso 8 del tutorial dedicado a Salvación de la muerte, botón `Salir del juego` en portada, dado d20 girando en cargas e inicio Web, y resolución automática de todos los paneles en modo Automático. | **Completado** |
 
 ---
 
@@ -71,4 +72,5 @@
 
 - **Seguridad hardware (ROCm + CPU):** Nunca solapar ComfyUI o Stable Audio (GPU) con Blender, `rembg`, Godot o `ffmpeg` (CPU). Ejecutar siempre en serie con `carga_segura`.
 - **Respaldo e historial:** Respaldo obligatorio de originales a `~/GusDatos/Codigo/GeeseBumps/RuneAndRoll/originales/` tras cada lote de arte/audio, y commit + push en `main` tras cada hito.
+- **Niveles de dificultad posteriores:** Reservar la activación obligatoria del modo Reloj en dificultades avanzadas (independientemente de la preferencia del jugador), en lugar de dejarlo siempre opcional.
 - **Privacidad y ética:** Cero anuncios, cero monetización predatoria y cero permiso `INTERNET` en Android.

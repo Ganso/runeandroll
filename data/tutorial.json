@@ -1,5 +1,5 @@
 {
-  "_doc": "Tutorial paso a paso de Rune & Roll (8 pasos progresivos de 5x5 a 8x8).",
+  "_doc": "Tutorial paso a paso de Rune & Roll (9 pasos progresivos de 5x5 a 8x8).",
   "intro": {
     "titulo": "Bienvenido a Rune & Roll",
     "parrafos": [
@@ -276,7 +276,44 @@
     },
     {
       "n": 8,
-      "titulo": "Paso 8: Jefe Rasca",
+      "titulo": "Paso 8: Salvación de la muerte",
+      "forma": "mini6",
+      "colores": 5,
+      "enemigos": ["goblin"],
+      "hp_enemigo": 14,
+      "empieza_moribundo": true,
+      "espera": "match3",
+      "preset": [
+        "........",
+        ".bdedcb.",
+        ".deabed.",
+        ".ebcaeb.",
+        ".dcbcad.",
+        ".abdebe.",
+        ".deabdc.",
+        "........"
+      ],
+      "guia": [
+        {
+          "tarjeta": true,
+          "titulo": "¡0 PG y salvación de muerte!",
+          "parrafos": [
+            "Cuando llegas a 0 puntos de golpe (PG), no caes al instante: Aparecen 3 puntos verdes y 3 puntos rojos sobre tu héroe.",
+            "Cada pocos segundos tiras un dado de salvación: Si acumulas 3 puntos verdes te levantas con 1 PG; si sumas 3 rojos quedas derrotado y Cosme te permite reintentar.",
+            "También puedes levantarte al instante alineando 3 Pociones (verdes)."
+          ]
+        },
+        {
+          "de": [3, 3],
+          "a": [3, 4],
+          "texto": "Desliza esta Poción hacia abajo para alinear 3 y revivir al instante."
+        }
+      ],
+      "texto_libre": "¡Has vuelto al combate! Alinea Espadas para derrotar al goblin."
+    },
+    {
+      "n": 9,
+      "titulo": "Paso 9: Jefe Rasca",
       "forma": "esquinas",
       "colores": 6,
       "enemigos": ["rasca"],
@@ -289,7 +326,8 @@
           "titulo": "¡Jefe Rasca!",
           "parrafos": [
             "Último reto del tutorial: El Jefe Rasca te espera en un tablero con esquinas recortadas.",
-            "Pon en práctica todo lo aprendido: Espadas para atacar, cascadas con Impulso, potenciadores y las runas de {heroe}. Al vencer podrás jugar el Modo Historia o Combate por niveles."
+            "Pon en práctica todo lo aprendido: Espadas para atacar, cascadas con Impulso, potenciadores y las runas de {heroe}.",
+            "En Pausa (II) puedes alternar entre ritmo por Turnos o por Reloj (si buscas más dificultad) y activar el modo Automático si solo quieres mirar. Además, el botón (?) de arriba abre la guía rápida en cualquier momento."
           ]
         }
       ],

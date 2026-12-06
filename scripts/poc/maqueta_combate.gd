@@ -156,6 +156,7 @@ var capture_at := 0.0
 var force_selector := false
 var force_levelup := false
 var force_help := false
+var force_quick_help := false
 var force_traps := false
 var force_boosters := false
 var force_cheats := false
@@ -323,6 +324,14 @@ var hud_layer: CanvasLayer
 var fx_layer: CanvasLayer
 var overlay_layer: CanvasLayer
 var tooltip_layer: CanvasLayer
+var quick_help_dim: ColorRect
+var quick_help_panel: Panel
+var loading_layer: CanvasLayer
+var loading_die: TextureRect
+var loading_lbl: Label
+var loading_t := 0.0
+var auto_modal_timer := 0.0
+var _auto_modal_key := ""
 
 
 func _ready() -> void:
@@ -349,6 +358,8 @@ func _ready() -> void:
 			force_levelup = a.get_slice("=", 1) == "1"
 		elif a.begins_with("--ayuda="):
 			force_help = a.get_slice("=", 1) == "1"
+		elif a.begins_with("--guia="):
+			force_quick_help = a.get_slice("=", 1) == "1"
 		elif a.begins_with("--trampas="):
 			force_traps = a.get_slice("=", 1) == "1"
 		elif a.begins_with("--potenciadores="):
@@ -448,6 +459,7 @@ func _ready() -> void:
 	_build_runes()
 	_build_header()
 	_build_overlays()
+	_build_loading_overlay()
 	fx = Fx.new()
 	fx.font = serif
 	fx_layer.add_child(fx)
@@ -500,6 +512,8 @@ func _ready() -> void:
 		_start_dialogue(force_dialogue)
 	if force_help:
 		_show_help_at(Vector2(W * 0.72, H - 140))
+	if force_quick_help:
+		_open_quick_help(true)
 	if force_layers:
 		temp_hp = 8
 		_refresh_header()
@@ -705,9 +719,12 @@ func _build_arena() -> void:
 	arena.add_child(guard_bubble)
 
 	death_box = Control.new()
-	death_box.position = Vector2(130, ground - hero_h - 36)
+	death_box.position = Vector2(130, ground - hero_h - 24)
 	death_box.visible = false
 	arena.add_child(death_box)
+	var death_lbl := _label(death_box, I18n.pick("Salvación (0 PG)", "Death Save (0 HP)"), Vector2(-12, -22), 13, Color(1, 0.92, 0.62), 3)
+	death_lbl.size = Vector2(166, 18)
+	death_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for i in 3:
 		death_pips_ok.append(_panel(death_box, Vector2(i * 22, 0), Vector2(16, 16), Color(0.15, 0.2, 0.15), Color(0.35, 0.9, 0.45), 8, 2))
 		death_pips_fail.append(_panel(death_box, Vector2(80 + i * 22, 0), Vector2(16, 16), Color(0.2, 0.12, 0.12), Color(0.95, 0.35, 0.35), 8, 2))
@@ -1035,8 +1052,8 @@ func _update_runes_ui() -> void:
 		rune_costs[2].text = "%d mana" % int(subclass_rune["cost"])
 		rune_icons[2].texture = load(RUNES["furia"])
 	else:
-		_fit_rune_name(rune_names[2], "")
-		rune_costs[2].text = ""
+		_fit_rune_name(rune_names[2], I18n.pick("Nv. 3", "Lv. 3"))
+		rune_costs[2].text = I18n.pick("Bloq.", "Lock")
 		rune_icons[2].texture = load(RUNES["vacia"])
 	if not ultimate_rune.is_empty():
 		_fit_rune_name(rune_names[3], str(ultimate_rune["name"]))
@@ -1109,10 +1126,10 @@ func _build_header() -> void:
 	gold_label.add_theme_font_override("font", serif)
 
 	xp_label = _label(hud_layer, "", Vector2(422, 12), 15, Color(1.0, 0.94, 0.72), 4)
-	xp_label.size = Vector2(212, 20)
+	xp_label.size = Vector2(154, 20)
 	xp_bar_bg = ColorRect.new()
 	xp_bar_bg.position = Vector2(422, 34)
-	xp_bar_bg.size = Vector2(212, 10)
+	xp_bar_bg.size = Vector2(154, 10)
 	xp_bar_bg.color = Color(0.16, 0.14, 0.24)
 	hud_layer.add_child(xp_bar_bg)
 	xp_bar_fill = ColorRect.new()
@@ -1120,9 +1137,15 @@ func _build_header() -> void:
 	xp_bar_fill.size = Vector2(0, 10)
 	xp_bar_fill.color = Color(0.96, 0.82, 0.32)
 	hud_layer.add_child(xp_bar_fill)
-	xp_rem_label = _label(hud_layer, "", Vector2(508, 53), 14, Color(0.86, 0.9, 1.0), 4)
-	xp_rem_label.size = Vector2(126, 20)
+	xp_rem_label = _label(hud_layer, "", Vector2(486, 53), 13, Color(0.86, 0.9, 1.0), 4)
+	xp_rem_label.size = Vector2(90, 20)
 	xp_rem_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+
+	var help_btn := _panel(hud_layer, Vector2(W - 138, 18), Vector2(56, 56), Color(0.14, 0.11, 0.22, 0.94), Color(0.85, 0.68, 0.34), 14, 2)
+	var help_lbl := _label(help_btn, "?", Vector2(0, 11), 26, Color(1, 0.9, 0.58), 5)
+	help_lbl.add_theme_font_override("font", serif)
+	help_lbl.size = Vector2(56, 34)
+	help_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	var pause_btn := _panel(hud_layer, Vector2(W - 76, 18), Vector2(56, 56), Color(0.14, 0.11, 0.22, 0.94), Color(0.85, 0.68, 0.34), 14, 2)
 	var pause_lbl := _label(pause_btn, "II", Vector2(0, 12), 24, Color(1, 0.9, 0.58), 5)
@@ -1320,6 +1343,7 @@ func _build_overlays() -> void:
 	_build_guide_overlay()
 	_build_levels_overlay()
 	_build_pause_overlay()
+	_build_quick_help_overlay()
 
 
 func _open_cheats(show_it: bool) -> void:
@@ -1435,7 +1459,7 @@ func _open_pause(show_it: bool) -> void:
 
 func _open_levelup(lvl: int) -> void:
 	pending_levelup = lvl
-	levelup_auto_timer = 8.0 if auto_play else 0.0
+	levelup_auto_timer = 4.5 if auto_play else 0.0
 	if lvl == 3 and hero_subclass == "":
 		var subs := Rules.get_subclasses(hero_id)
 		levelup_title.text = I18n.pick("¡Nivel 3! Elige subclase", "Level 3! Choose a subclass")
@@ -1555,11 +1579,11 @@ func _refresh_header(animate := false) -> void:
 			var span := maxi(1, next_xp_hud - cur_floor)
 			var ratio := clampf(float(xp - cur_floor) / float(span), 0.0, 1.0)
 			xp_label.text = I18n.pick("Nv. %d · %d/%d PX", "Lv. %d · %d/%d XP") % [hero_level, xp, next_xp_hud]
-			xp_bar_fill.size.x = 212.0 * ratio
+			xp_bar_fill.size.x = 154.0 * ratio
 			xp_rem_label.text = I18n.pick("Faltan %d PX", "%d XP left") % remaining
 		else:
 			xp_label.text = I18n.pick("Nv. %d · %d PX (Máx.)", "Lv. %d · %d XP (Max)") % [hero_level, xp]
-			xp_bar_fill.size.x = 212.0
+			xp_bar_fill.size.x = 154.0
 			xp_rem_label.text = I18n.pick("Nivel máx.", "Max level")
 
 	var runes: Array = Rules.get_hero(hero_id)["runes"]
@@ -1588,6 +1612,9 @@ func _refresh_header(animate := false) -> void:
 		ssb.set_border_width_all(3 if slit else 2)
 		rune_icons[2].modulate = Color(1.25, 1.15, 1.1) if slit else Color(0.55, 0.55, 0.6)
 	else:
+		var ssb_locked: StyleBoxFlat = rune_panels[2].get_theme_stylebox("panel")
+		ssb_locked.border_color = Color(0.55, 0.45, 0.3, 0.8)
+		ssb_locked.set_border_width_all(2)
 		rune_icons[2].modulate = Color(0.6, 0.6, 0.65)
 	if not ultimate_rune.is_empty():
 		var ucost := int(ultimate_rune["cost"])
@@ -1710,6 +1737,13 @@ func _describe_at(pos: Vector2) -> Array[String]:
 
 func _process(delta: float) -> void:
 	clock += delta
+	if loading_layer != null and loading_layer.visible and loading_die != null:
+		loading_t += delta
+		var c := cos(loading_t * 4.8)
+		loading_die.scale = Vector2(c, 1.0)
+		var shade := 0.78 + 0.22 * absf(c)
+		loading_die.modulate = Color(shade, shade, shade, 1.0)
+		loading_die.position.y = (H - 136.0) * 0.5 - 32.0 + sin(loading_t * 3.0) * 6.0
 	if capture_path != "" and clock >= capture_at:
 		get_viewport().get_texture().get_image().save_png(capture_path)
 		capture_path = ""
@@ -1729,7 +1763,9 @@ func _process(delta: float) -> void:
 			_apply_levelup(rng.randi_range(0, 1))
 			return
 
-	if title_overlay.visible or selector_overlay.visible or cosme_panel.visible or log_drawer.visible or levelup_panel.visible or cheats_panel.visible or map_overlay.visible or event_panel.visible or camp_panel.visible or shop_panel.visible or (tut_card_panel != null and tut_card_panel.visible) or (levels_overlay != null and levels_overlay.visible) or (level_result_panel != null and level_result_panel.visible) or (pause_panel != null and pause_panel.visible) or (levels_shop_panel != null and levels_shop_panel.visible) or (reset_panel != null and reset_panel.visible) or (dialogue_panel != null and dialogue_panel.visible):
+	_tick_auto_modals(delta)
+
+	if title_overlay.visible or selector_overlay.visible or cosme_panel.visible or log_drawer.visible or levelup_panel.visible or cheats_panel.visible or map_overlay.visible or event_panel.visible or camp_panel.visible or shop_panel.visible or (tut_card_panel != null and tut_card_panel.visible) or (levels_overlay != null and levels_overlay.visible) or (level_result_panel != null and level_result_panel.visible) or (pause_panel != null and pause_panel.visible) or (levels_shop_panel != null and levels_shop_panel.visible) or (reset_panel != null and reset_panel.visible) or (dialogue_panel != null and dialogue_panel.visible) or (quick_help_panel != null and quick_help_panel.visible):
 		return
 	_idle_board()
 	if guide_overlay != null and guide_overlay.visible:
@@ -1831,6 +1867,12 @@ func _input(event: InputEvent) -> void:
 			return
 
 		idle_hint_timer = 0.0
+		if quick_help_panel != null and quick_help_panel.visible:
+			var qh_rect := Rect2(quick_help_panel.position, quick_help_panel.size)
+			var ok_rect := Rect2(quick_help_panel.position.x + 80, quick_help_panel.position.y + quick_help_panel.size.y - 76, quick_help_panel.size.x - 160, 54)
+			if ok_rect.has_point(pos) or not qh_rect.has_point(pos):
+				_open_quick_help(false)
+			return
 		if levelup_panel.visible:
 			if Rect2(36 + 24, BOARD_Y + 90 + 106, W - 120, 106).has_point(pos):
 				_apply_levelup(0)
@@ -1929,7 +1971,7 @@ func _input(event: InputEvent) -> void:
 		if title_overlay.visible:
 			if Rect2(W - 144, 24, 120, 44).has_point(pos):
 				I18n.set_lang("es" if I18n.is_en() else "en", true)
-				get_tree().reload_current_scene()
+				_with_loading(func(): get_tree().reload_current_scene())
 				return
 			if Rect2(90, 500, W - 180, 70).has_point(pos):
 				title_overlay.visible = false
@@ -1945,6 +1987,13 @@ func _input(event: InputEvent) -> void:
 				return
 			if Rect2(120, 764, W - 240, 54).has_point(pos):
 				_open_reset_confirm(true)
+				return
+			if not OS.has_feature("web") and Rect2(120, 834, W - 240, 54).has_point(pos):
+				if not level_progress.is_empty():
+					CombatLevels.save_progress(level_progress)
+				if not exp_state.is_empty():
+					Expedition.save_state(exp_state)
+				get_tree().quit()
 				return
 			if Rect2(140, H - 76, W - 280, 48).has_point(pos):
 				OS.shell_open("https://www.geesebumps.com")
@@ -1963,25 +2012,28 @@ func _input(event: InputEvent) -> void:
 				var row := i / 2
 				var rect := Rect2(18 + 22 + col * 330, 104 + 104 + row * 338, 314, 320)
 				if rect.has_point(pos):
-					_apply_hero(HERO_ORDER[i])
-					level_progress["hero_id"] = hero_id
-					CombatLevels.save_progress(level_progress)
-					exp_state["hero_id"] = hero_id
-					Expedition.save_state(exp_state)
-					_show_selector(false)
+					var picked_hid: String = HERO_ORDER[i]
 					var mode := selector_return_mode
 					selector_return_mode = ""
-					if mode == "tutorial":
-						_start_tutorial_intro()
-					elif mode == "expedition":
-						_open_map(true)
-					elif mode == "levels":
-						_open_levels(true)
-					else:
-						if levels_overlay != null and levels_overlay.visible:
-							_refresh_levels_overlay()
-						if map_overlay != null and map_overlay.visible:
-							_refresh_map()
+					_show_selector(false)
+					_with_loading(func():
+						_apply_hero(picked_hid)
+						level_progress["hero_id"] = hero_id
+						CombatLevels.save_progress(level_progress)
+						exp_state["hero_id"] = hero_id
+						Expedition.save_state(exp_state)
+						if mode == "tutorial":
+							_start_tutorial_intro()
+						elif mode == "expedition":
+							_open_map(true)
+						elif mode == "levels":
+							_open_levels(true)
+						else:
+							if levels_overlay != null and levels_overlay.visible:
+								_refresh_levels_overlay()
+							if map_overlay != null and map_overlay.visible:
+								_refresh_map()
+					)
 					return
 			return
 		if level_result_panel != null and level_result_panel.visible:
@@ -2021,7 +2073,7 @@ func _input(event: InputEvent) -> void:
 					var lvl_n := CombatLevels.FIRST_PROCEDURAL + levels_ep * CombatLevels.EPISODE + idx
 					if lvl_n <= unlocked_until:
 						_open_levels(false)
-						_start_procedural_level(lvl_n)
+						_with_loading(func(): _start_procedural_level(lvl_n))
 					return
 			var lhw := (W - 72) * 0.5
 			if Rect2(44 + lhw, H - 84, lhw, 52).has_point(pos):
@@ -2059,7 +2111,7 @@ func _input(event: InputEvent) -> void:
 						sfx.play_map_step()
 						exp_state["node_index"] = idx
 						retry_losses = 0
-						_enter_map_node(idx)
+						_with_loading(func(): _enter_map_node(idx))
 					return
 			var mhw := (W - 64) * 0.5
 			if Rect2(24, H - 74, mhw, 52).has_point(pos):
@@ -2122,7 +2174,10 @@ func _input(event: InputEvent) -> void:
 func _handle_tap(pos: Vector2) -> void:
 	if intro_active or (tut_card_panel != null and tut_card_panel.visible):
 		return
-	if title_overlay.visible or selector_overlay.visible or levelup_panel.visible or cosme_panel.visible or log_drawer.visible or cheats_panel.visible or map_overlay.visible or event_panel.visible or camp_panel.visible or shop_panel.visible or (levels_overlay != null and levels_overlay.visible) or (level_result_panel != null and level_result_panel.visible) or (dialogue_panel != null and dialogue_panel.visible):
+	if title_overlay.visible or selector_overlay.visible or levelup_panel.visible or cosme_panel.visible or log_drawer.visible or cheats_panel.visible or map_overlay.visible or event_panel.visible or camp_panel.visible or shop_panel.visible or (levels_overlay != null and levels_overlay.visible) or (level_result_panel != null and level_result_panel.visible) or (dialogue_panel != null and dialogue_panel.visible) or (quick_help_panel != null and quick_help_panel.visible):
+		return
+	if Rect2(W - 138, 18, 56, 56).has_point(pos):
+		_open_quick_help(true)
 		return
 	if guide_overlay != null and guide_overlay.visible and guide_skip_btn != null:
 		if Rect2(guide_skip_btn.position, guide_skip_btn.size).has_point(pos):
@@ -4480,6 +4535,13 @@ func _build_title_overlay() -> void:
 	lrst.size = Vector2(W - 240, 28)
 	lrst.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
+	if not OS.has_feature("web"):
+		var btn_quit := _panel(title_overlay, Vector2(120, 834), Vector2(W - 240, 54), Color(0.15, 0.12, 0.2, 0.94), Color(0.68, 0.62, 0.78), 14, 2)
+		var lquit := _label(btn_quit, I18n.pick("Salir del juego", "Quit game"), Vector2(0, 13), 19, Color(0.95, 0.92, 0.96), 4)
+		lquit.add_theme_font_override("font", serif)
+		lquit.size = Vector2(W - 240, 28)
+		lquit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
 	_build_reset_overlay()
 
 	var btn_copy := _panel(title_overlay, Vector2(140, H - 76), Vector2(W - 280, 48), Color(0.08, 0.06, 0.12, 0.85), Color(0.75, 0.64, 0.38, 0.85), 14, 2)
@@ -4655,6 +4717,13 @@ func _start_tutorial_step(step_num: int) -> void:
 	hp = hp_max
 	temp_hp = 0
 	guard = 0
+	dying = false
+	death_successes = 0
+	death_failures = 0
+	if death_box != null:
+		death_box.visible = false
+	if arena_dim != null:
+		arena_dim.visible = false
 	mana = int(step_data.get("mana_inicial", 1))
 	if step_data.has("xp_inicial"):
 		xp = int(step_data["xp_inicial"])
@@ -4668,6 +4737,17 @@ func _start_tutorial_step(step_num: int) -> void:
 	_hide_tut_card()
 	_apply_board_shape(str(step_data.get("forma", "mini5")), int(step_data.get("colores", 4)), step_data.get("preset", []))
 	_spawn_wave()
+	if bool(step_data.get("empieza_moribundo", false)):
+		hp = 0
+		dying = true
+		death_successes = 1
+		death_failures = 1
+		death_timer = 999.0
+		if arena_dim != null:
+			arena_dim.visible = true
+		if death_box != null:
+			death_box.visible = true
+			_refresh_death_pips()
 	_refresh_header()
 	_record_roll("Tutorial %d/%d: %s" % [step_num, BoardShapes.tutorial_steps().size(), str(step_data.get("titulo", ""))])
 	_refresh_guide_overlay()
@@ -5333,3 +5413,182 @@ func _notification(what: int) -> void:
 			CombatLevels.save_progress(level_progress)
 		if not exp_state.is_empty():
 			Expedition.save_state(exp_state)
+
+
+func _build_loading_overlay() -> void:
+	loading_layer = CanvasLayer.new()
+	loading_layer.layer = 95
+	loading_layer.visible = false
+	add_child(loading_layer)
+
+	var bg := ColorRect.new()
+	bg.size = Vector2(W, H)
+	bg.color = Color(0.04, 0.03, 0.08, 0.88)
+	bg.mouse_filter = Control.MOUSE_FILTER_STOP
+	loading_layer.add_child(bg)
+
+	loading_die = TextureRect.new()
+	loading_die.texture = load("res://assets/ui/dado_carga.png")
+	loading_die.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	loading_die.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	loading_die.size = Vector2(136, 136)
+	loading_die.position = Vector2((W - 136.0) * 0.5, (H - 136.0) * 0.5 - 32.0)
+	loading_die.pivot_offset = Vector2(68, 68)
+	loading_die.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	loading_layer.add_child(loading_die)
+
+	loading_lbl = _label(loading_layer, I18n.pick("Cargando…", "Loading…"), Vector2(0, (H + 136.0) * 0.5 - 10.0), 22, Color(1, 0.9, 0.58), 4)
+	loading_lbl.add_theme_font_override("font", serif)
+	loading_lbl.size = Vector2(W, 34)
+	loading_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
+func _with_loading(action: Callable) -> void:
+	if capture_path != "" or loading_layer == null:
+		action.call()
+		return
+	loading_t = 0.0
+	if loading_lbl != null:
+		loading_lbl.text = I18n.pick("Cargando…", "Loading…")
+	loading_layer.visible = true
+	await get_tree().process_frame
+	await get_tree().process_frame
+	action.call()
+	if is_inside_tree():
+		await get_tree().process_frame
+	if is_instance_valid(loading_layer):
+		loading_layer.visible = false
+
+
+func _build_quick_help_overlay() -> void:
+	quick_help_dim = ColorRect.new()
+	quick_help_dim.size = Vector2(W, H)
+	quick_help_dim.color = Color(0.03, 0.02, 0.07, 0.78)
+	quick_help_dim.visible = false
+	overlay_layer.add_child(quick_help_dim)
+
+	quick_help_panel = _panel(overlay_layer, Vector2(30, 118), Vector2(W - 60, 1044), Color(0.09, 0.07, 0.15, 0.98), Color(0.95, 0.78, 0.34), 20, 3)
+	quick_help_panel.visible = false
+
+	var qtitle := _label(quick_help_panel, I18n.pick("Guía rápida", "Quick Guide"), Vector2(24, 18), 28, Color(1, 0.9, 0.56), 5)
+	qtitle.add_theme_font_override("font", serif)
+	qtitle.size = Vector2(W - 108, 40)
+	qtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	var hold_box := _panel(quick_help_panel, Vector2(22, 68), Vector2(W - 104, 72), Color(0.18, 0.14, 0.08, 0.96), Color(0.95, 0.78, 0.34), 12, 2)
+	var hold_lbl := _label(hold_box, I18n.pick("Mantén pulsado sobre cualquier gema, runa, enemigo o icono para ver su ayuda detallada.", "Press and hold any gem, rune, enemy, or icon for detailed help."), Vector2(14, 10), 16, Color(1, 0.95, 0.8), 2)
+	hold_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hold_lbl.custom_minimum_size = Vector2(W - 132, 54)
+	hold_lbl.size = Vector2(W - 132, 54)
+	hold_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+
+	var sections := [
+		[I18n.pick("Tablero y gemas", "Board & Gems"), Color(0.45, 0.95, 0.65),
+			I18n.pick("Espadas atacan, Escudos te protegen, Pociones curan, Maná carga runas, Estrellas dan experiencia (PX) y Oro sirve en las tiendas.", "Swords attack, Shields defend you, Potions heal, Mana charges runes, Stars grant XP, and Gold is spent in shops.")],
+		[I18n.pick("Potenciadores y cascadas", "Boosters & Cascades"), Color(0.45, 0.88, 1.0),
+			I18n.pick("Línea de 4 forja un Filo (flecha), forma en L o T forja un Estallido (3×3) y línea de 5 crea un Dado del Destino (d20). Las cascadas dan ¡Impulso! (ventaja al atacar).", "Line of 4 forges an Edge (arrow), L or T shape forges a Blast (3×3), and line of 5 creates a Fate Die (d20). Cascades grant Momentum (attack with advantage).")],
+		[I18n.pick("Runas, objetivo y salvaciones", "Runes, Targets & Death Saves"), Color(1.0, 0.82, 0.42),
+			I18n.pick("Pulsa cualquier enemigo abajo para fijar tu objetivo. Desbloqueas la 3.ª runa en nivel 3 y la 4.ª en nivel 5.\nSi llegas a 0 PG aparecen 3 puntos verdes y 3 rojos sobre el héroe: 3 verdes te levantan con 1 PG, 3 rojos te derrotan (Cosme te deja reintentar). Alinear Pociones también te revive al instante.", "Tap any enemy below to target it. You unlock your 3rd rune at level 3 and 4th at level 5.\nAt 0 HP, 3 green and 3 red dots appear above your hero: 3 green revive you with 1 HP, 3 red defeat you (Cosmo lets you retry). Matching Potions also revives you immediately.")],
+		[I18n.pick("Ritmo y juego automático", "Pace & Auto-play"), Color(0.84, 0.72, 1.0),
+			I18n.pick("En Pausa (II) puedes elegir ritmo por Turnos o por Reloj (si buscas más dificultad), o activar el modo Automático si prefieres observar cómo avanza la partida.", "In Pause (II) you can switch between Turn-based or Clock pace (for extra challenge), or enable Auto-play if you just want to watch.")]
+	]
+	var y_cur := 156.0
+	for sec in sections:
+		var sh := _label(quick_help_panel, str(sec[0]), Vector2(24, y_cur), 20, sec[1], 4)
+		sh.add_theme_font_override("font", serif)
+		sh.size = Vector2(W - 108, 28)
+		y_cur += 30.0
+		var body_txt := str(sec[2])
+		var sb := _label(quick_help_panel, body_txt, Vector2(24, y_cur), 16, Color(0.94, 0.93, 0.9), 2)
+		sb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		sb.custom_minimum_size = Vector2(W - 108, 170)
+		sb.size = Vector2(W - 108, 170)
+		y_cur += 168.0 if body_txt.length() > 220 else (112.0 if body_txt.length() > 140 else 94.0)
+
+	var ok_btn := _panel(quick_help_panel, Vector2(80, 1044 - 76), Vector2(W - 220, 54), Color(0.24, 0.18, 0.1, 0.98), Color(0.95, 0.78, 0.34), 14, 3)
+	var ok_lbl := _label(ok_btn, I18n.pick("Entendido", "Got it"), Vector2(0, 12), 22, Color(1, 0.95, 0.82), 4)
+	ok_lbl.add_theme_font_override("font", serif)
+	ok_lbl.size = Vector2(W - 220, 32)
+	ok_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
+func _open_quick_help(show_it: bool) -> void:
+	if quick_help_panel == null:
+		return
+	if show_it:
+		overlay_layer.move_child(quick_help_dim, -1)
+		overlay_layer.move_child(quick_help_panel, -1)
+	quick_help_dim.visible = show_it
+	quick_help_panel.visible = show_it
+
+
+func _tick_auto_modals(delta: float) -> void:
+	if not auto_play or capture_path != "":
+		_auto_modal_key = ""
+		return
+	if title_overlay.visible or selector_overlay.visible or (pause_panel != null and pause_panel.visible) or (quick_help_panel != null and quick_help_panel.visible):
+		_auto_modal_key = ""
+		return
+	var key := ""
+	var delay := 3.0
+	if cosme_panel != null and cosme_panel.visible:
+		key = "cosme"
+	elif level_result_panel != null and level_result_panel.visible:
+		key = "level_result"
+	elif levels_shop_panel != null and levels_shop_panel.visible:
+		key = "levels_shop"
+	elif event_panel != null and event_panel.visible:
+		key = "event"
+		delay = 2.8
+	elif camp_panel != null and camp_panel.visible:
+		key = "camp"
+		delay = 2.8
+	elif shop_panel != null and shop_panel.visible:
+		key = "shop"
+	elif dialogue_panel != null and dialogue_panel.visible:
+		key = "dialogue"
+		delay = 2.4
+	elif tut_card_panel != null and tut_card_panel.visible:
+		key = "tut_card"
+		delay = 3.2
+	if key == "":
+		_auto_modal_key = ""
+		return
+	if key != _auto_modal_key:
+		_auto_modal_key = key
+		auto_modal_timer = delay
+		return
+	auto_modal_timer -= delta
+	if auto_modal_timer > 0.0:
+		return
+	_auto_modal_key = ""
+	match key:
+		"cosme":
+			_retry_combat()
+		"level_result":
+			level_result_dim.visible = false
+			level_result_panel.visible = false
+			if str(current_level_def.get("tag", "")) == "jefe":
+				_open_levels_shop(true, true)
+			else:
+				_start_procedural_level(current_level_num + 1)
+		"levels_shop":
+			for it in CombatLevels.shop_catalog(level_progress):
+				if not bool(it.get("maxed", false)) and int(level_progress.get("gold", 0)) >= int(it.get("cost", 9999)):
+					_on_levels_shop_buy(str(it["id"]))
+					break
+			_close_levels_shop()
+		"event":
+			_on_event_action()
+		"camp":
+			_on_camp_action()
+		"shop":
+			for it in Expedition.shop_catalog():
+				if int(exp_state.get("gold", 0)) >= int(it.get("cost", 9999)):
+					_on_shop_buy(str(it["id"]))
+					break
+			_on_shop_continue()
+		"dialogue":
+			_advance_dialogue()
+		"tut_card":
+			_on_tut_card_ok()

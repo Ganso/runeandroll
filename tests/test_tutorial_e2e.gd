@@ -79,8 +79,8 @@ func _run_all() -> void:
 	game.sfx.set_muted(true)
 
 	var total_steps := BoardShapes.tutorial_steps().size()
-	if total_steps != 8:
-		_fail("Expected 8 tutorial steps, got %d" % total_steps)
+	if total_steps != 9:
+		_fail("Expected 9 tutorial steps, got %d" % total_steps)
 		return
 
 	for hi in HEROES.size():
@@ -121,12 +121,16 @@ func _run_all() -> void:
 				if str(foe.get_meta("enemy_id", "")) == "rasca":
 					found_rasca = true
 				visible_alive += 1
-			if step_num == 8:
+			if step_num == 9:
 				if not found_rasca:
-					_fail("[%s step 8] Boss Rasca did not spawn!" % hid)
+					_fail("[%s step 9] Boss Rasca did not spawn!" % hid)
 					return
 				if game.enemies[0].hp_max < 36:
-					_fail("[%s step 8] Expected Rasca hp_max >= 36, got %d" % [hid, game.enemies[0].hp_max])
+					_fail("[%s step 9] Expected Rasca hp_max >= 36, got %d" % [hid, game.enemies[0].hp_max])
+					return
+			if step_num == 8:
+				if not game.dying or not game.death_box.visible:
+					_fail("[%s step 8] Expected hero to start dying with death_box visible!" % hid)
 					return
 
 			# 3. Execute every guided action in order.
@@ -190,6 +194,10 @@ func _run_all() -> void:
 				if step_num == 5 and bool(guia[gi].get("desactivar_bomba", false)):
 					if not game.bombs.is_empty():
 						_fail("[%s step 5] Guided bomb defusal did not clear the bomb!" % hid)
+						return
+				if step_num == 8 and kind_t == "swap":
+					if game.dying or game.hp <= 0:
+						_fail("[%s step 8] Guided Potion match did not revive hero! (dying=%s hp=%d)" % [hid, str(game.dying), game.hp])
 						return
 
 				# If another guided action remains in this step, at least one visible enemy MUST still be alive!

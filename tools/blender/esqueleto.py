@@ -648,8 +648,8 @@ POSES_PALADINA = {
     "victoria": [
         (1, lambda: ready_paladina(), None, 1.0),
         (4, lambda: (ready_paladina(0.8), arms((-60, 14, -60, 10), (-50, 20, -60, 0))), None, 1.0),
-        (8, lambda: (ready_paladina(), move(up=0.02), turn("cabeza", (X, -12)), arms((-172, 14, -10, 75), (-30, 35, -40, 0))), None, 1.0),
-        (16, lambda: (ready_paladina(), turn("cabeza", (X, -10)), arms((-170, 14, -12, 75), (-28, 35, -40, 0))), None, 1.0),
+        (8, lambda: (ready_paladina(), move(up=0.02), turn("cabeza", (X, -12)), arms((-96, 22, -26, 42), (-30, 35, -40, 0))), None, 1.0),
+        (16, lambda: (ready_paladina(), turn("cabeza", (X, -10)), arms((-94, 22, -28, 42), (-28, 35, -40, 0))), None, 1.0),
     ],
 }
 
