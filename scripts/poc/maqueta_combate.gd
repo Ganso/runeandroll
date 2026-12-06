@@ -110,6 +110,10 @@ var hp_text: Label
 var mana_pips: Array[ColorRect] = []
 var gold_label: Label
 var wave_label: Label
+var xp_label: Label
+var xp_rem_label: Label
+var xp_bar_bg: ColorRect
+var xp_bar_fill: ColorRect
 var rune_panels: Array[Panel] = []
 var rune_icons: Array[TextureRect] = []
 var rune_names: Array[Label] = []
@@ -1031,6 +1035,22 @@ func _build_header() -> void:
 	gold_label = _label(hud_layer, "", Vector2(450, 50), 20, Color(1, 0.88, 0.5), 8)
 	gold_label.add_theme_font_override("font", serif)
 
+	xp_label = _label(hud_layer, "", Vector2(422, 12), 15, Color(1.0, 0.94, 0.72), 4)
+	xp_label.size = Vector2(212, 20)
+	xp_bar_bg = ColorRect.new()
+	xp_bar_bg.position = Vector2(422, 34)
+	xp_bar_bg.size = Vector2(212, 10)
+	xp_bar_bg.color = Color(0.16, 0.14, 0.24)
+	hud_layer.add_child(xp_bar_bg)
+	xp_bar_fill = ColorRect.new()
+	xp_bar_fill.position = Vector2(422, 34)
+	xp_bar_fill.size = Vector2(0, 10)
+	xp_bar_fill.color = Color(0.96, 0.82, 0.32)
+	hud_layer.add_child(xp_bar_fill)
+	xp_rem_label = _label(hud_layer, "", Vector2(508, 53), 14, Color(0.86, 0.9, 1.0), 4)
+	xp_rem_label.size = Vector2(126, 20)
+	xp_rem_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+
 	var pause_btn := _panel(hud_layer, Vector2(W - 76, 18), Vector2(56, 56), Color(0.14, 0.11, 0.22, 0.94), Color(0.85, 0.68, 0.34), 14, 2)
 	var pause_lbl := _label(pause_btn, "II", Vector2(0, 12), 24, Color(1, 0.9, 0.58), 5)
 	pause_lbl.add_theme_font_override("font", serif)
@@ -1399,6 +1419,22 @@ func _refresh_header(animate := false) -> void:
 	else:
 		wave_label.text = "Nv. %d · Ol. %d · PX %d" % [hero_level, wave, xp]
 
+	if xp_label != null:
+		var xp_table: Array = CombatLevels.LEVEL_XP if level_mode else Rules.LEVEL_XP
+		var cur_floor: int = xp_table[hero_level] if hero_level < xp_table.size() else xp
+		var next_xp_hud: int = xp_table[hero_level + 1] if hero_level + 1 < xp_table.size() else 0
+		if next_xp_hud > 0:
+			var remaining := maxi(0, next_xp_hud - xp)
+			var span := maxi(1, next_xp_hud - cur_floor)
+			var ratio := clampf(float(xp - cur_floor) / float(span), 0.0, 1.0)
+			xp_label.text = "Nv. %d · %d/%d PX" % [hero_level, xp, next_xp_hud]
+			xp_bar_fill.size.x = 212.0 * ratio
+			xp_rem_label.text = "Faltan %d PX" % remaining
+		else:
+			xp_label.text = "Nv. %d · %d PX (Máx.)" % [hero_level, xp]
+			xp_bar_fill.size.x = 212.0
+			xp_rem_label.text = "Nivel máx."
+
 	var runes: Array = Rules.get_hero(hero_id)["runes"]
 	for i in 2:
 		var r: Dictionary = runes[i]
@@ -1458,12 +1494,18 @@ func _describe_at(pos: Vector2) -> Array[String]:
 		var hd := Rules.get_hero(hero_id)
 		return ["%s (%s · Nv. %d)" % [hd["name"], hd["class_name"], hero_level],
 			"PG %d/%d · CA %d · Ataque +%d. Pulsa este retrato para cambiar de héroe." % [hp, hp_max, int(hd["ac"]) + bonus_ac, int(hd["attack_bonus"]) + bonus_atk]]
-	if Rect2(108, 12, 390, 40).has_point(pos):
+	if Rect2(422, 10, 212, 38).has_point(pos):
+		var xp_table: Array = CombatLevels.LEVEL_XP if level_mode else Rules.LEVEL_XP
+		var next_xp_h: int = xp_table[hero_level + 1] if hero_level + 1 < xp_table.size() else 0
+		if next_xp_h > 0:
+			return ["Experiencia (Nv. %d)" % hero_level, "Llevas %d PX. Te faltan %d PX para subir a nivel %d." % [xp, maxi(0, next_xp_h - xp), hero_level + 1]]
+		return ["Experiencia (Nv. %d)" % hero_level, "Llevas %d PX. Has alcanzado el nivel máximo." % xp]
+	if Rect2(108, 12, 306, 40).has_point(pos):
 		var hd := Rules.get_hero(hero_id)
 		return ["Salud y Armadura", "PG actuales: %d/%d (temp. %d). Clase de Armadura: %d." % [hp, hp_max, temp_hp, int(hd["ac"]) + bonus_ac]]
 	if Rect2(140, 52, 270, 34).has_point(pos):
 		return ["Reserva de maná", "Tienes %d/%d de maná. Se recarga combinando gemas violetas." % [mana, max_mana]]
-	if Rect2(416, 48, 120, 38).has_point(pos):
+	if Rect2(416, 48, 88, 38).has_point(pos):
 		return ["Bolsa de oro", "Llevas %d monedas de oro obtenidas en el combate." % gold]
 	if Rect2(540, 12, 78, 36).has_point(pos):
 		return ["Ritmo de combate", "Turnos: los enemigos solo avanzan tras tus jugadas. Reloj: barras por tiempo."]
@@ -1814,9 +1856,6 @@ func _input(event: InputEvent) -> void:
 						_start_procedural_level(lvl_n)
 					return
 			var lhw := (W - 72) * 0.5
-			if Rect2(28, H - 84, lhw, 52).has_point(pos):
-				_open_levels_shop(true, false)
-				return
 			if Rect2(44 + lhw, H - 84, lhw, 52).has_point(pos):
 				_open_levels(false)
 				title_overlay.visible = true
@@ -4431,9 +4470,9 @@ func _build_levels_overlay() -> void:
 		levels_card_stars.append(lstar)
 
 	var lhw := (W - 72) * 0.5
-	var shop_b := _panel(levels_overlay, Vector2(28, H - 84), Vector2(lhw, 52), Color(0.18, 0.24, 0.16), Color(0.95, 0.78, 0.34), 14, 2)
-	levels_shop_btn_lbl = _label(shop_b, "Tienda · 0 oro", Vector2(0, 13), 20, Color(1, 0.92, 0.65), 4)
-	levels_shop_btn_lbl.size = Vector2(lhw, 28)
+	var shop_b := _panel(levels_overlay, Vector2(28, H - 84), Vector2(lhw, 52), Color(0.11, 0.09, 0.16, 0.9), Color(0.45, 0.4, 0.32), 14, 1)
+	levels_shop_btn_lbl = _label(shop_b, "Oro: 0 · Tienda tras jefe", Vector2(0, 15), 16, Color(0.92, 0.84, 0.62), 3)
+	levels_shop_btn_lbl.size = Vector2(lhw, 24)
 	levels_shop_btn_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	var back_b := _panel(levels_overlay, Vector2(44 + lhw, H - 84), Vector2(lhw, 52), Color(0.2, 0.14, 0.22), Color(0.85, 0.68, 0.4), 14, 2)
@@ -4504,7 +4543,7 @@ func _refresh_levels_overlay() -> void:
 		else:
 			levels_hero_lbl.text = "%s · Nv. %d (Máx.)" % [hd["name"], h_lvl]
 	if levels_shop_btn_lbl != null:
-		levels_shop_btn_lbl.text = "Tienda · %d oro" % int(level_progress.get("gold", 0))
+		levels_shop_btn_lbl.text = "Oro: %d · Tienda tras jefe" % int(level_progress.get("gold", 0))
 
 	var unlocked_until := int(level_progress.get("unlocked_until", CombatLevels.FIRST_PROCEDURAL))
 	var stars_dict: Dictionary = level_progress.get("stars", {})
