@@ -291,10 +291,16 @@ var cheats_dim: ColorRect
 var title_overlay: Control
 var map_overlay: Control
 var map_status_lbl: Label
+var map_paths_node: Node2D
+var map_path_lines: Array[Line2D] = []
+var map_path_edges: Array[Vector2i] = []
+var map_node_centers: Array[Vector2] = []
 var map_node_panels: Array[Panel] = []
 var map_node_titles: Array[Label] = []
 var map_node_subs: Array[Label] = []
 var map_node_badges: Array[Label] = []
+var map_hero_token: Panel
+var map_hero_token_img: TextureRect
 var event_panel: Panel
 var event_body: Label
 var event_btn_lbl: Label
@@ -1930,35 +1936,43 @@ func _input(event: InputEvent) -> void:
 				return
 			return
 		if event_panel.visible:
-			if Rect2(48 + 40, BOARD_Y + 90 + 258, W - 176, 56).has_point(pos):
+			if Rect2(48 + 40, BOARD_Y + 40 + 356, W - 176, 56).has_point(pos):
 				_on_event_action()
 			return
 		if camp_panel.visible:
-			if Rect2(48 + 40, BOARD_Y + 110 + 216, W - 176, 56).has_point(pos):
+			if Rect2(48 + 40, BOARD_Y + 60 + 316, W - 176, 56).has_point(pos):
 				_on_camp_action()
 			return
 		if shop_panel.visible:
 			var cat := Expedition.shop_catalog()
 			for idx in cat.size():
-				if Rect2(40 + 24, BOARD_Y + 40 + 108 + idx * 96, W - 128, 82).has_point(pos):
+				if Rect2(40 + 24, BOARD_Y + 10 + 168 + idx * 88, W - 128, 76).has_point(pos):
 					_on_shop_buy(cat[idx]["id"])
 					return
-			if Rect2(40 + 40, BOARD_Y + 40 + 416, W - 160, 56).has_point(pos):
+			if Rect2(40 + 40, BOARD_Y + 10 + 498, W - 160, 56).has_point(pos):
 				_on_shop_continue()
 			return
 		if map_overlay.visible:
-			if Rect2(24 + W - 48 - 220, 24 + 14, 204, 62).has_point(pos):
+			if Rect2(18 + W - 36 - 216, 16 + 16, 204, 62).has_point(pos):
 				_open_hero_selector("expedition")
 				return
-			for idx in map_node_panels.size():
-				if Rect2(34, 264 + idx * 126, W - 68, 112).has_point(pos):
-					_enter_map_node(idx)
+			var avail := Expedition.available_node_indices(exp_state)
+			for idx in map_node_centers.size():
+				var ctr := map_node_centers[idx]
+				if Rect2(ctr - Vector2(44, 44), Vector2(88, 96)).has_point(pos):
+					if avail.has(idx):
+						sfx.play_map_step()
+						exp_state["node_index"] = idx
+						_enter_map_node(idx)
 					return
-			if Rect2(34, H - 94, (W - 84) * 0.5, 58).has_point(pos):
+			var mhw := (W - 64) * 0.5
+			if Rect2(24, H - 74, mhw, 52).has_point(pos):
 				_reset_expedition()
 				return
-			if Rect2(50 + (W - 84) * 0.5, H - 94, (W - 84) * 0.5, 58).has_point(pos):
+			if Rect2(40 + mhw, H - 74, mhw, 52).has_point(pos):
 				_open_map(false)
+				title_overlay.visible = true
+				sfx.play_menu_music()
 				return
 			return
 		if cheats_panel.visible:
@@ -3010,7 +3024,7 @@ func _hero_attack(from: Vector2, extra_gems := 0, impulse := false, forced_crit 
 			foe.hp = 6
 			foe.damage(0)
 			foe.play("golpe")
-			sfx.play_cast()
+			sfx.play_skeleton_bones()
 			fx.exclaim("¡Reanimado!", foe.head_point(), [Color(0.85, 0.9, 1.0), Color(0.55, 0.75, 0.95)])
 			_record_roll("¡El Esqueleto se reanima con 6 PG!")
 		else:
@@ -3094,14 +3108,15 @@ func _victory() -> void:
 		_show_level_result(stars)
 		return
 	if expedition_active:
-		gold += 8
+		var node := Expedition.current_node(exp_state)
+		gold += 8 + int(node.get("bonus_gold", 0))
 		exp_state["hero_id"] = hero_id
 		exp_state["hp"] = hp
 		exp_state["max_hp"] = hp_max
 		exp_state["gold"] = gold
 		exp_state["xp"] = xp
 		exp_state["level"] = hero_level
-		Expedition.advance_node(exp_state)
+		Expedition.complete_node(exp_state, int(exp_state.get("node_index", 0)))
 		Expedition.save_state(exp_state)
 		expedition_active = false
 		hero.play("reposo")
@@ -3124,8 +3139,16 @@ func _victory() -> void:
 func _update_arena_bg() -> void:
 	if not is_instance_valid(arena_bg):
 		return
-	var is_boss_bg: bool = (bool(current_level_def.get("bg", "") == "mazmorra") if level_mode else (_wave_roster(wave).has("rasca") or (not tutorial_active and wave % 3 == 0)))
-	var bg_path := "res://assets/fondos/arena_mazmorra.png" if (is_boss_bg and ResourceLoader.exists("res://assets/fondos/arena_mazmorra.png")) else "res://assets/fondos/arena_musgoviejo.png"
+	var bg_key := "musgoviejo"
+	if level_mode:
+		bg_key = str(current_level_def.get("bg", "musgoviejo"))
+	elif expedition_active:
+		bg_key = str(Expedition.current_node(exp_state).get("bg", "musgoviejo"))
+	elif _wave_roster(wave).has("rasca") or (not tutorial_active and wave % 3 == 0):
+		bg_key = "mazmorra"
+	var bg_path := "res://assets/fondos/arena_%s.png" % bg_key
+	if not ResourceLoader.exists(bg_path):
+		bg_path = "res://assets/fondos/arena_musgoviejo.png"
 	if not ResourceLoader.exists(bg_path):
 		bg_path = "res://assets/fondos/musgoviejo.png"
 	if not ResourceLoader.exists(bg_path):
@@ -3683,23 +3706,23 @@ func _build_map_overlays() -> void:
 	bg_rect.size = Vector2(W, H)
 	bg_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	if ResourceLoader.exists("res://assets/fondos/posada_musgoviejo.png"):
+	if ResourceLoader.exists("res://assets/fondos/mapa_cap1.png"):
+		bg_rect.texture = load("res://assets/fondos/mapa_cap1.png")
+	elif ResourceLoader.exists("res://assets/fondos/posada_musgoviejo.png"):
 		bg_rect.texture = load("res://assets/fondos/posada_musgoviejo.png")
-	bg_rect.modulate = Color(0.45, 0.4, 0.52, 1.0)
 	map_overlay.add_child(bg_rect)
 
-	var dim := ColorRect.new()
-	dim.size = Vector2(W, H)
-	dim.color = Color(0.05, 0.04, 0.09, 0.58)
-	map_overlay.add_child(dim)
+	var top_scrim := ColorRect.new()
+	top_scrim.size = Vector2(W, 130)
+	top_scrim.color = Color(0.05, 0.04, 0.09, 0.48)
+	map_overlay.add_child(top_scrim)
 
-	var hdr := _panel(map_overlay, Vector2(24, 24), Vector2(W - 48, 138), Color(0.1, 0.08, 0.15, 0.92), Color(0.88, 0.7, 0.34), 18, 3)
-	var title := _label(hdr, "La Posada del Musgoviejo", Vector2(22, 16), 27, Color(1, 0.9, 0.58), 5)
+	var hdr := _panel(map_overlay, Vector2(18, 16), Vector2(W - 36, 96), Color(0.1, 0.08, 0.15, 0.90), Color(0.88, 0.7, 0.34), 16, 2)
+	var title := _label(hdr, "Cap. 1 · Bosque de Musgoviejo", Vector2(18, 12), 23, Color(1, 0.9, 0.58), 5)
 	title.add_theme_font_override("font", serif)
-	_label(hdr, "Capítulo 1: El Sendero de los Goblins", Vector2(22, 54), 18, Color(0.88, 0.85, 0.78))
-	map_status_lbl = _label(hdr, "", Vector2(22, 88), 18, Color(0.98, 0.86, 0.52), 3)
+	map_status_lbl = _label(hdr, "", Vector2(18, 50), 16, Color(0.96, 0.88, 0.62), 3)
 
-	var map_hero_btn := _panel(hdr, Vector2(W - 48 - 220, 14), Vector2(204, 62), Color(0.16, 0.13, 0.25), Color(0.85, 0.68, 0.34), 12, 2)
+	var map_hero_btn := _panel(hdr, Vector2(W - 36 - 216, 16), Vector2(204, 62), Color(0.16, 0.13, 0.25), Color(0.85, 0.68, 0.34), 12, 2)
 	map_hero_portrait = TextureRect.new()
 	map_hero_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	map_hero_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -3710,86 +3733,193 @@ func _build_map_overlays() -> void:
 	map_hero_lbl.add_theme_font_override("font", serif)
 	_label(map_hero_btn, "Cambiar ▸", Vector2(62, 36), 13, Color(1, 0.84, 0.38), 3)
 
-	var notice := _panel(map_overlay, Vector2(24, 172), Vector2(W - 48, 78), Color(0.18, 0.13, 0.08, 0.95), Color(0.95, 0.72, 0.25), 14, 2)
-	var nt_hdr := _label(notice, "MODO HISTORIA EN FASE TEMPRANA DE DESARROLLO", Vector2(18, 10), 15, Color(1, 0.84, 0.32), 4)
-	nt_hdr.add_theme_font_override("font", serif)
-	var nt_body := _label(notice, "Esta expedición es un adelanto inicial (Capítulo 1). Queda mucho contenido, capítulos y mecánicas por desarrollar.", Vector2(18, 34), 13, Color(0.95, 0.9, 0.8))
-	nt_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	nt_body.custom_minimum_size = Vector2(W - 84, 38)
-	nt_body.size = Vector2(W - 84, 38)
-
+	map_paths_node = Node2D.new()
+	map_overlay.add_child(map_paths_node)
+	map_path_lines.clear()
+	map_path_edges.clear()
 	var nodes := Expedition.chapter_nodes()
+	for i in nodes.size():
+		var p_from: Vector2 = nodes[i].get("pos", Vector2(0.5, 0.5))
+		var from_px := Vector2(p_from.x * W, p_from.y * H)
+		for nxt in nodes[i].get("next", []):
+			var ni := int(nxt)
+			var p_to: Vector2 = nodes[ni].get("pos", Vector2(0.5, 0.5))
+			var to_px := Vector2(p_to.x * W, p_to.y * H)
+			var ln := Line2D.new()
+			ln.add_point(from_px)
+			ln.add_point(to_px)
+			ln.width = 6.0
+			ln.default_color = Color(0.95, 0.9, 0.78, 0.42)
+			ln.antialiased = true
+			map_paths_node.add_child(ln)
+			map_path_lines.append(ln)
+			map_path_edges.append(Vector2i(i, ni))
+
+	map_node_centers.clear()
 	map_node_panels.clear()
 	map_node_titles.clear()
 	map_node_subs.clear()
 	map_node_badges.clear()
+	var type_icons := {
+		"combate": "⚔",
+		"elite": "⚔⚔",
+		"suceso": "?",
+		"hoguera": "▲",
+		"tienda": "✦",
+		"jefe": "★",
+	}
 	for i in nodes.size():
 		var nd: Dictionary = nodes[i]
-		var card := _panel(map_overlay, Vector2(34, 264 + i * 126), Vector2(W - 68, 112), Color(0.13, 0.1, 0.19, 0.92), Color(0.55, 0.45, 0.3), 16, 2)
-		var nt := _label(card, "%d. %s" % [i + 1, nd["title"]], Vector2(20, 14), 21, Color(1, 0.92, 0.72), 4)
-		nt.add_theme_font_override("font", serif)
-		var ns := _label(card, nd["subtitle"], Vector2(20, 48), 15, Color(0.86, 0.84, 0.82))
-		ns.size = Vector2(W - 260, 46)
-		ns.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		var nb := _label(card, "", Vector2(W - 220, 38), 17, Color(1, 0.88, 0.45), 3)
-		map_node_panels.append(card)
+		var np: Vector2 = nd.get("pos", Vector2(0.5, 0.5))
+		var ctr := Vector2(np.x * W, np.y * H)
+		map_node_centers.append(ctr)
+
+		var med := _panel(map_overlay, ctr - Vector2(36, 36), Vector2(72, 72), Color(0.14, 0.11, 0.22, 0.94), Color(0.85, 0.7, 0.35), 36, 3)
+		var npc_file := str(nd.get("npc", ""))
+		if npc_file != "" and ResourceLoader.exists("res://assets/ui/%s" % npc_file):
+			var nimg := TextureRect.new()
+			nimg.texture = load("res://assets/ui/%s" % npc_file)
+			nimg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			nimg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			nimg.position = Vector2(6, 6)
+			nimg.size = Vector2(60, 60)
+			med.add_child(nimg)
+		else:
+			var ilbl := _label(med, str(type_icons.get(str(nd["type"]), "•")), Vector2(0, 14), 28, Color(1, 0.92, 0.65), 4)
+			ilbl.size = Vector2(72, 42)
+			ilbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+		var pill := _panel(map_overlay, ctr + Vector2(-78, 38), Vector2(156, 26), Color(0.08, 0.06, 0.14, 0.9), Color(0.55, 0.45, 0.3), 10, 1)
+		var nt := _label(pill, str(nd["title"]), Vector2(4, 3), 12, Color(1, 0.95, 0.85), 3)
+		nt.size = Vector2(148, 20)
+		nt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+		var nb := _label(med, "", Vector2(44, -6), 14, Color(0.55, 1.0, 0.62), 3)
+		map_node_panels.append(med)
 		map_node_titles.append(nt)
-		map_node_subs.append(ns)
+		map_node_subs.append(nt)
 		map_node_badges.append(nb)
 
-	var half_w := (W - 84) * 0.5
-	var reset_btn := _panel(map_overlay, Vector2(34, H - 94), Vector2(half_w, 58), Color(0.24, 0.14, 0.18, 0.95), Color(0.9, 0.55, 0.45), 14, 2)
-	var rl := _label(reset_btn, "Nueva expedición", Vector2(24, 15), 20, Color(1, 0.92, 0.86), 4)
+	map_hero_token = _panel(map_overlay, Vector2(0.32 * W - 27, 0.78 * H - 27), Vector2(54, 54), Color(0.18, 0.14, 0.28), Color(1, 0.86, 0.34), 27, 3)
+	map_hero_token_img = TextureRect.new()
+	map_hero_token_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	map_hero_token_img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	map_hero_token_img.position = Vector2(4, 4)
+	map_hero_token_img.size = Vector2(46, 46)
+	map_hero_token.add_child(map_hero_token_img)
+
+	var mhw := (W - 64) * 0.5
+	var reset_btn := _panel(map_overlay, Vector2(24, H - 74), Vector2(mhw, 52), Color(0.24, 0.14, 0.18, 0.95), Color(0.9, 0.55, 0.45), 14, 2)
+	var rl := _label(reset_btn, "Nueva expedición", Vector2(0, 13), 19, Color(1, 0.92, 0.86), 4)
 	rl.add_theme_font_override("font", serif)
-	var back_btn := _panel(map_overlay, Vector2(50 + half_w, H - 94), Vector2(half_w, 58), Color(0.14, 0.18, 0.26, 0.95), Color(0.6, 0.78, 0.95), 14, 2)
-	var bl := _label(back_btn, "Volver al combate", Vector2(24, 15), 20, Color(0.92, 0.96, 1), 4)
+	rl.size = Vector2(mhw, 28)
+	rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var back_btn := _panel(map_overlay, Vector2(40 + mhw, H - 74), Vector2(mhw, 52), Color(0.14, 0.18, 0.26, 0.95), Color(0.6, 0.78, 0.95), 14, 2)
+	var bl := _label(back_btn, "Volver a portada", Vector2(0, 13), 19, Color(0.92, 0.96, 1), 4)
 	bl.add_theme_font_override("font", serif)
+	bl.size = Vector2(mhw, 28)
+	bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-	event_panel = _panel(overlay_layer, Vector2(48, BOARD_Y + 90), Vector2(W - 96, 340), Color(0.1, 0.08, 0.16, 0.97), Color(0.92, 0.76, 0.36), 20, 3)
+	event_panel = _panel(overlay_layer, Vector2(48, BOARD_Y + 40), Vector2(W - 96, 440), Color(0.1, 0.08, 0.16, 0.97), Color(0.92, 0.76, 0.36), 20, 3)
 	event_panel.visible = false
-	var et := _label(event_panel, "Puente de Piedra", Vector2(26, 20), 26, Color(1, 0.9, 0.58), 5)
+	var ev_art := TextureRect.new()
+	if ResourceLoader.exists("res://assets/fondos/escena_campamento.png"):
+		ev_art.texture = load("res://assets/fondos/escena_campamento.png")
+	ev_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ev_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	ev_art.position = Vector2(18, 16)
+	ev_art.size = Vector2(W - 132, 120)
+	event_panel.add_child(ev_art)
+	var ev_npc := _panel(event_panel, Vector2(26, 98), Vector2(68, 68), Color(0.14, 0.11, 0.22), Color(0.92, 0.76, 0.36), 12, 2)
+	var ev_npc_img := TextureRect.new()
+	ev_npc_img.texture = load("res://assets/ui/retrato_cosme.png")
+	ev_npc_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ev_npc_img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ev_npc_img.position = Vector2(4, 4)
+	ev_npc_img.size = Vector2(60, 60)
+	ev_npc.add_child(ev_npc_img)
+	var et := _label(event_panel, "Puente de Piedra", Vector2(108, 146), 24, Color(1, 0.9, 0.58), 5)
 	et.add_theme_font_override("font", serif)
-	event_body = _label(event_panel, "", Vector2(26, 72), 19, Color(0.92, 0.9, 0.86))
-	event_body.size = Vector2(W - 148, 160)
+	event_body = _label(event_panel, "", Vector2(26, 192), 18, Color(0.92, 0.9, 0.86))
+	event_body.size = Vector2(W - 148, 140)
 	event_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var ebtn := _panel(event_panel, Vector2(40, 258), Vector2(W - 176, 56), Color(0.18, 0.24, 0.18), Color(0.55, 0.9, 0.58), 14, 2)
-	event_btn_lbl = _label(ebtn, "Tirar 1d20 (FUE vs CD 11)", Vector2(28, 14), 20, Color(1, 0.96, 0.88), 4)
+	var ebtn := _panel(event_panel, Vector2(40, 356), Vector2(W - 176, 56), Color(0.18, 0.24, 0.18), Color(0.55, 0.9, 0.58), 14, 2)
+	event_btn_lbl = _label(ebtn, "Tirar 1d20 (FUE vs CD 11)", Vector2(0, 14), 20, Color(1, 0.96, 0.88), 4)
 	event_btn_lbl.add_theme_font_override("font", serif)
+	event_btn_lbl.size = Vector2(W - 176, 28)
+	event_btn_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-	camp_panel = _panel(overlay_layer, Vector2(48, BOARD_Y + 110), Vector2(W - 96, 300), Color(0.11, 0.08, 0.14, 0.97), Color(0.96, 0.64, 0.3), 20, 3)
+	camp_panel = _panel(overlay_layer, Vector2(48, BOARD_Y + 60), Vector2(W - 96, 400), Color(0.11, 0.08, 0.14, 0.97), Color(0.96, 0.64, 0.3), 20, 3)
 	camp_panel.visible = false
-	var ct := _label(camp_panel, "Hoguera del Viejo Roble", Vector2(26, 20), 26, Color(1, 0.86, 0.48), 5)
+	var cp_art := TextureRect.new()
+	if ResourceLoader.exists("res://assets/fondos/escena_campamento.png"):
+		cp_art.texture = load("res://assets/fondos/escena_campamento.png")
+	cp_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	cp_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	cp_art.position = Vector2(18, 16)
+	cp_art.size = Vector2(W - 132, 120)
+	camp_panel.add_child(cp_art)
+	var cp_npc := _panel(camp_panel, Vector2(26, 98), Vector2(68, 68), Color(0.14, 0.11, 0.22), Color(0.96, 0.64, 0.3), 12, 2)
+	var cp_npc_img := TextureRect.new()
+	cp_npc_img.texture = load("res://assets/ui/retrato_cosme.png")
+	cp_npc_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	cp_npc_img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	cp_npc_img.position = Vector2(4, 4)
+	cp_npc_img.size = Vector2(60, 60)
+	cp_npc.add_child(cp_npc_img)
+	var ct := _label(camp_panel, "Hoguera del Viejo Roble", Vector2(108, 146), 24, Color(1, 0.86, 0.48), 5)
 	ct.add_theme_font_override("font", serif)
-	camp_body = _label(camp_panel, "", Vector2(26, 72), 19, Color(0.92, 0.9, 0.86))
-	camp_body.size = Vector2(W - 148, 120)
+	camp_body = _label(camp_panel, "", Vector2(26, 192), 18, Color(0.92, 0.9, 0.86))
+	camp_body.size = Vector2(W - 148, 108)
 	camp_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var cbtn := _panel(camp_panel, Vector2(40, 216), Vector2(W - 176, 56), Color(0.26, 0.16, 0.12), Color(0.98, 0.68, 0.34), 14, 2)
-	camp_btn_lbl = _label(cbtn, "Descansar junto al fuego", Vector2(28, 14), 20, Color(1, 0.96, 0.88), 4)
+	var cbtn := _panel(camp_panel, Vector2(40, 316), Vector2(W - 176, 56), Color(0.26, 0.16, 0.12), Color(0.98, 0.68, 0.34), 14, 2)
+	camp_btn_lbl = _label(cbtn, "Descansar junto al fuego", Vector2(0, 14), 20, Color(1, 0.96, 0.88), 4)
 	camp_btn_lbl.add_theme_font_override("font", serif)
+	camp_btn_lbl.size = Vector2(W - 176, 28)
+	camp_btn_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-	shop_panel = _panel(overlay_layer, Vector2(40, BOARD_Y + 40), Vector2(W - 80, 496), Color(0.1, 0.08, 0.16, 0.97), Color(0.88, 0.74, 0.36), 20, 3)
+	shop_panel = _panel(overlay_layer, Vector2(40, BOARD_Y + 10), Vector2(W - 80, 580), Color(0.1, 0.08, 0.16, 0.97), Color(0.88, 0.74, 0.36), 20, 3)
 	shop_panel.visible = false
-	var sht := _label(shop_panel, "Carromato del Buhonero", Vector2(26, 18), 26, Color(1, 0.9, 0.56), 5)
+	var sh_art := TextureRect.new()
+	if ResourceLoader.exists("res://assets/fondos/escena_campamento.png"):
+		sh_art.texture = load("res://assets/fondos/escena_campamento.png")
+	sh_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sh_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	sh_art.position = Vector2(18, 14)
+	sh_art.size = Vector2(W - 116, 92)
+	shop_panel.add_child(sh_art)
+	var sh_npc := _panel(shop_panel, Vector2(24, 72), Vector2(68, 68), Color(0.14, 0.11, 0.22), Color(0.88, 0.74, 0.36), 12, 2)
+	var sh_npc_img := TextureRect.new()
+	sh_npc_img.texture = load("res://assets/ui/retrato_brom.png")
+	sh_npc_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sh_npc_img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	sh_npc_img.position = Vector2(4, 4)
+	sh_npc_img.size = Vector2(60, 60)
+	sh_npc.add_child(sh_npc_img)
+	var sht := _label(shop_panel, "Puesto de Brom", Vector2(106, 110), 23, Color(1, 0.9, 0.56), 5)
 	sht.add_theme_font_override("font", serif)
-	shop_gold_lbl = _label(shop_panel, "", Vector2(26, 58), 19, Color(1, 0.86, 0.42), 3)
+	shop_gold_lbl = _label(shop_panel, "", Vector2(106, 138), 16, Color(1, 0.86, 0.42), 3)
 	shop_item_btns.clear()
 	shop_item_lbls.clear()
 	var cat := Expedition.shop_catalog()
 	for idx in cat.size():
-		var sb := _panel(shop_panel, Vector2(24, 108 + idx * 96), Vector2(W - 128, 82), Color(0.16, 0.14, 0.24), Color(0.65, 0.78, 0.95), 14, 2)
-		var sl := _label(sb, "", Vector2(18, 12), 18, Color(1, 0.95, 0.88), 3)
-		sl.size = Vector2(W - 164, 58)
+		var sb := _panel(shop_panel, Vector2(24, 168 + idx * 88), Vector2(W - 128, 76), Color(0.16, 0.14, 0.24), Color(0.65, 0.78, 0.95), 14, 2)
+		var sl := _label(sb, "", Vector2(18, 10), 17, Color(1, 0.95, 0.88), 3)
+		sl.size = Vector2(W - 164, 56)
 		sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		shop_item_btns.append(sb)
 		shop_item_lbls.append(sl)
-	var scb := _panel(shop_panel, Vector2(40, 416), Vector2(W - 160, 56), Color(0.18, 0.24, 0.18), Color(0.55, 0.9, 0.58), 14, 2)
-	var scl := _label(scb, "Continuar hacia Rasca", Vector2(36, 14), 20, Color(1, 0.96, 0.88), 4)
+	var scb := _panel(shop_panel, Vector2(40, 498), Vector2(W - 160, 56), Color(0.18, 0.24, 0.18), Color(0.55, 0.9, 0.58), 14, 2)
+	var scl := _label(scb, "Continuar hacia Rasca", Vector2(0, 14), 20, Color(1, 0.96, 0.88), 4)
 	scl.add_theme_font_override("font", serif)
+	scl.size = Vector2(W - 160, 28)
+	scl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 
 func _show_cosme_retry() -> void:
 	if cosme_quote_lbl != null:
 		cosme_quote_lbl.text = Dialogues.cosme_retry_line(rng)
+	sfx.play_cosme_lute()
 	overlay_layer.move_child(cosme_dim, -1)
 	overlay_layer.move_child(cosme_panel, -1)
 	cosme_dim.visible = true
@@ -3817,7 +3947,10 @@ func _render_dialogue_line() -> void:
 		_close_dialogue()
 		return
 	var line: Dictionary = dialogue_queue[dialogue_idx]
-	dialogue_speaker_lbl.text = str(line.get("speaker", ""))
+	var spk := str(line.get("speaker", ""))
+	if spk == "Cosme":
+		sfx.play_cosme_lute()
+	dialogue_speaker_lbl.text = spk
 	dialogue_role_lbl.text = str(line.get("role", ""))
 	dialogue_body_lbl.text = str(line.get("text", ""))
 	var pfile := str(line.get("portrait", "retrato_cosme.png"))
@@ -3873,26 +4006,46 @@ func _refresh_map() -> void:
 	map_status_lbl.text = "%s Nv.%d · %d/%d PG · %d oro · +%d daño%s" % [hd["name"], hero_level, cur_hp, base_max, cur_gold, cur_bdmg, state_tag]
 
 	var completed: Array = exp_state.get("completed", [])
-	var cur_idx := int(exp_state.get("node_index", 0))
-	for i in map_node_panels.size():
-		var card := map_node_panels[i]
-		var badge := map_node_badges[i]
-		var sb := card.get_theme_stylebox("panel") as StyleBoxFlat
-		if completed.has(i):
-			badge.text = "Completado"
-			badge.add_theme_color_override("font_color", Color(0.55, 0.94, 0.62))
-			sb.bg_color = Color(0.1, 0.16, 0.13, 0.92)
-			sb.border_color = Color(0.45, 0.82, 0.52)
-		elif i == cur_idx and not vic:
-			badge.text = "Entrar"
-			badge.add_theme_color_override("font_color", Color(1, 0.88, 0.42))
-			sb.bg_color = Color(0.2, 0.15, 0.28, 0.96)
-			sb.border_color = Color(1, 0.82, 0.36)
+	var avail := Expedition.available_node_indices(exp_state)
+	for ei in map_path_lines.size():
+		var edge: Vector2i = map_path_edges[ei]
+		var ln := map_path_lines[ei]
+		if completed.has(edge.x) and completed.has(edge.y):
+			ln.default_color = Color(0.45, 0.9, 0.55, 0.85)
+		elif avail.has(edge.y) and (completed.has(edge.x) or int(exp_state.get("last_node", -1)) == edge.x):
+			ln.default_color = Color(1.0, 0.85, 0.35, 0.95)
 		else:
-			badge.text = "Bloqueado"
-			badge.add_theme_color_override("font_color", Color(0.65, 0.62, 0.7))
-			sb.bg_color = Color(0.11, 0.09, 0.16, 0.84)
-			sb.border_color = Color(0.38, 0.34, 0.45)
+			ln.default_color = Color(0.95, 0.9, 0.78, 0.35)
+
+	for i in map_node_panels.size():
+		var med := map_node_panels[i]
+		var badge := map_node_badges[i]
+		var sb := med.get_theme_stylebox("panel") as StyleBoxFlat
+		if completed.has(i):
+			badge.text = "✓"
+			badge.add_theme_color_override("font_color", Color(0.55, 0.96, 0.62))
+			sb.bg_color = Color(0.12, 0.22, 0.16, 0.95)
+			sb.border_color = Color(0.45, 0.88, 0.55)
+			med.modulate.a = 0.92
+		elif avail.has(i) and not vic:
+			badge.text = "!"
+			badge.add_theme_color_override("font_color", Color(1, 0.88, 0.34))
+			sb.bg_color = Color(0.22, 0.16, 0.30, 0.98)
+			sb.border_color = Color(1, 0.86, 0.32)
+			med.modulate.a = 1.0
+		else:
+			badge.text = ""
+			sb.bg_color = Color(0.11, 0.09, 0.16, 0.85)
+			sb.border_color = Color(0.42, 0.38, 0.5)
+			med.modulate.a = 0.55
+
+	if map_hero_token != null and map_hero_token_img != null:
+		map_hero_token_img.texture = load("res://assets/ui/retrato_%s.png" % hero_id)
+		var last_n := int(exp_state.get("last_node", -1))
+		if last_n >= 0 and last_n < map_node_centers.size():
+			map_hero_token.position = map_node_centers[last_n] + Vector2(-46, -10) - Vector2(27, 27)
+		else:
+			map_hero_token.position = Vector2(0.32 * W - 27, 0.78 * H - 27)
 
 
 func _reset_expedition() -> void:
@@ -3912,8 +4065,10 @@ func _reset_expedition() -> void:
 
 
 func _enter_map_node(idx: int) -> void:
-	if bool(exp_state.get("victory", false)) or idx != int(exp_state.get("node_index", 0)):
+	var avail := Expedition.available_node_indices(exp_state)
+	if bool(exp_state.get("victory", false)) or not avail.has(idx):
 		return
+	exp_state["node_index"] = idx
 	var node := Expedition.current_node(exp_state)
 	if node.is_empty():
 		return
@@ -3960,16 +4115,18 @@ func _on_event_action() -> void:
 		var res := Expedition.resolve_skill_check(rng, 2, 11)
 		sfx.play_dice()
 		if bool(res["success"]):
-			exp_state["gold"] = int(exp_state.get("gold", 0)) + 12
+			sfx.play_event_success()
+			sfx.play_coins()
+			exp_state["gold"] = int(exp_state.get("gold", 0)) + 14
 			gold = int(exp_state["gold"])
-			_gain_xp(8)
+			_gain_xp(12)
 			exp_state["xp"] = xp
-			event_body.text = "Tirada: %d + 2 = %d (CD 11). ¡Éxito! Despejas el paso y recibes +12 oro y +8 PX." % [int(res["roll"]), int(res["total"])]
+			event_body.text = "Tirada: %d + 2 = %d (CD 11). ¡Éxito! Despejas el paso y recibes +14 oro y +12 PX." % [int(res["roll"]), int(res["total"])]
 		else:
 			hp = maxi(1, hp - 3)
 			exp_state["hp"] = hp
 			event_body.text = "Tirada: %d + 2 = %d (CD 11). Un madero se suelta y sufres 3 de daño al cruzar." % [int(res["roll"]), int(res["total"])]
-		Expedition.advance_node(exp_state)
+		Expedition.complete_node(exp_state, int(exp_state.get("node_index", 0)))
 		Expedition.save_state(exp_state)
 		event_resolved = true
 		event_btn_lbl.text = "Continuar"
@@ -3986,9 +4143,9 @@ func _on_camp_action() -> void:
 		var res := Expedition.apply_campfire(exp_state, base_max, 0.45)
 		hp_max = int(res["max_hp"])
 		hp = int(res["hp"])
-		sfx.play_heal()
+		sfx.play_campfire()
 		camp_body.text = "Recuperas +%d PG junto a la hoguera (%d/%d PG)." % [int(res["healed"]), hp, hp_max]
-		Expedition.advance_node(exp_state)
+		Expedition.complete_node(exp_state, int(exp_state.get("node_index", 0)))
 		Expedition.save_state(exp_state)
 		camp_resolved = true
 		camp_btn_lbl.text = "Continuar"
@@ -4012,7 +4169,7 @@ func _on_shop_buy(item_id: String) -> void:
 	var base_max := int(hd["hp"]) + (hero_level - 1) * 2
 	var res := Expedition.buy_shop_item(exp_state, item_id, base_max)
 	if bool(res["ok"]):
-		sfx.play_coin()
+		sfx.play_coins()
 		gold = int(exp_state.get("gold", gold))
 		bonus_dmg = int(exp_state.get("bonus_damage", bonus_dmg))
 		hp_max = int(exp_state.get("max_hp", hp_max))
@@ -4025,7 +4182,7 @@ func _on_shop_buy(item_id: String) -> void:
 
 
 func _on_shop_continue() -> void:
-	Expedition.advance_node(exp_state)
+	Expedition.complete_node(exp_state, int(exp_state.get("node_index", 0)))
 	Expedition.save_state(exp_state)
 	shop_panel.visible = false
 	_refresh_map()
@@ -4825,7 +4982,7 @@ func _refresh_levels_shop(note := "") -> void:
 func _on_levels_shop_buy(item_id: String) -> void:
 	var res := CombatLevels.buy_shop_item(level_progress, item_id)
 	if bool(res["ok"]):
-		sfx.play_coin()
+		sfx.play_coins()
 		gold = int(level_progress.get("gold", 0))
 		_refresh_header()
 		_refresh_levels_overlay()

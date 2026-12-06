@@ -293,3 +293,27 @@ func play_enemy_death(eid: String = "goblin") -> void:
 		_play_voice("voz_arana_muerte.wav", -4.0)
 	else:
 		_play_voice("voz_goblin_muerte.wav", -5.0)
+
+
+func play_cosme_lute() -> void:
+	_play_stream(_load_wav("cosme_laud.wav"), -5.0)
+
+
+func play_map_step() -> void:
+	_play_stream(_load_wav("mapa_paso.wav"), -4.0)
+
+
+func play_campfire() -> void:
+	_play_stream(_load_wav("hoguera_descanso.wav"), -5.0)
+
+
+func play_coins() -> void:
+	_play_stream(_load_wav("monedas_bolsa.wav"), -4.0)
+
+
+func play_event_success() -> void:
+	_play_stream(_load_wav("suceso_exito.wav"), -4.0)
+
+
+func play_skeleton_bones() -> void:
+	_play_stream(_load_wav("esqueleto_huesos.wav"), -4.0)

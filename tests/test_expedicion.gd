@@ -21,14 +21,15 @@ func _assert(cond: bool, msg: String) -> void:
 
 func _test_chapter_1_route() -> void:
 	var nodes := Expedition.chapter_nodes()
-	_assert(nodes.size() == 6, "Chapter 1 must have 6 nodes")
+	_assert(nodes.size() == 7, "Chapter 1 must have 7 nodes")
 	_assert(nodes[0]["type"] == "combate", "Node 0 must be combate")
 	_assert(nodes[1]["type"] == "suceso", "Node 1 must be suceso")
-	_assert(nodes[2]["type"] == "elite", "Node 2 must be elite")
-	_assert(nodes[3]["type"] == "hoguera", "Node 3 must be hoguera")
+	_assert(nodes[2]["type"] == "combate", "Node 2 must be combate")
+	_assert(nodes[3]["type"] == "elite", "Node 3 must be elite")
 	_assert(nodes[4]["type"] == "tienda", "Node 4 must be tienda")
-	_assert(nodes[5]["type"] == "jefe", "Node 5 must be jefe")
-	_assert(bool(nodes[5]["boss"]) == true, "Node 5 must have boss=true")
+	_assert(nodes[5]["type"] == "hoguera", "Node 5 must be hoguera")
+	_assert(nodes[6]["type"] == "jefe", "Node 6 must be jefe")
+	_assert(bool(nodes[6]["boss"]) == true, "Node 6 must have boss=true")
 
 
 func _test_skill_check() -> void:
@@ -64,11 +65,21 @@ func _test_campfire_and_shop() -> void:
 func _test_advance_and_save_load() -> void:
 	var st := Expedition.new_run("ulf")
 	st["gold"] = 33
-	Expedition.advance_node(st)
-	_assert(int(st["node_index"]) == 1, "Advanced to node 1")
+	_assert(Expedition.available_node_indices(st) == [0], "Start exposes only node 0")
+	Expedition.complete_node(st, 0)
+	_assert(Expedition.available_node_indices(st) == [1, 2], "Node 0 branches to [1, 2]")
 	_assert(st["completed"].size() == 1 and int(st["completed"][0]) == 0, "Node 0 marked completed")
 	_assert(Expedition.save_state(st, TEST_SAVE), "Save succeeds")
 	var loaded := Expedition.load_state(TEST_SAVE)
 	_assert(str(loaded.get("hero_id", "")) == "ulf", "Loaded hero_id matches")
 	_assert(int(loaded.get("gold", 0)) == 33, "Loaded gold matches")
-	_assert(int(loaded.get("node_index", -1)) == 1, "Loaded node_index matches")
+	_assert(int(loaded.get("last_node", -1)) == 0, "Loaded last_node matches")
+	Expedition.complete_node(loaded, 2)
+	_assert(Expedition.available_node_indices(loaded) == [3], "Branch 2 leads to node 3")
+	Expedition.complete_node(loaded, 3)
+	_assert(Expedition.available_node_indices(loaded) == [4, 5], "Node 3 branches to [4, 5]")
+	Expedition.complete_node(loaded, 5)
+	_assert(Expedition.available_node_indices(loaded) == [6], "Node 5 leads to boss 6")
+	Expedition.complete_node(loaded, 6)
+	_assert(bool(loaded.get("victory", false)), "Completing node 6 sets victory")
+	_assert(Expedition.available_node_indices(loaded).is_empty(), "No available nodes after victory")

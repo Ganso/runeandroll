@@ -13,19 +13,40 @@ const CHAPTER_1 := [
 		"enemies": 2,
 		"roster": ["goblin", "arana"],
 		"forma": "esquinas",
+		"bg": "musgoviejo",
 		"boss": false,
 		"wave_base": 1,
+		"pos": Vector2(0.49, 0.63),
+		"next": [1, 2],
 	},
 	{
-		"id": "n2_puente",
+		"id": "n2a_puente",
 		"type": "suceso",
 		"title": "Puente de Piedra",
 		"subtitle": "Un viajero atrapado bajo un carro volcado",
+		"npc": "retrato_cosme.png",
 		"dc": 11,
 		"stat": "fue",
-		"success_gold": 12,
-		"success_xp": 8,
+		"success_gold": 14,
+		"success_xp": 12,
 		"fail_damage": 3,
+		"pos": Vector2(0.32, 0.51),
+		"next": [3],
+	},
+	{
+		"id": "n2b_telaranas",
+		"type": "combate",
+		"title": "Senda de Telarañas",
+		"subtitle": "Araña y chamán entre la niebla (+18 oro)",
+		"enemies": 2,
+		"roster": ["arana", "chaman"],
+		"forma": "cruz",
+		"bg": "telarana",
+		"bonus_gold": 18,
+		"boss": false,
+		"wave_base": 2,
+		"pos": Vector2(0.71, 0.53),
+		"next": [3],
 	},
 	{
 		"id": "n3_campamento",
@@ -35,32 +56,45 @@ const CHAPTER_1 := [
 		"enemies": 3,
 		"roster": ["esqueleto", "artificiero", "arana"],
 		"forma": "pilares",
+		"bg": "fragua",
 		"boss": false,
 		"wave_base": 2,
+		"pos": Vector2(0.49, 0.40),
+		"next": [4, 5],
 	},
 	{
-		"id": "n4_hoguera",
-		"type": "hoguera",
-		"title": "Hoguera del Viejo Roble",
-		"subtitle": "Brasas seguras para recuperar aliento",
-		"heal_pct": 0.45,
-	},
-	{
-		"id": "n5_buhonero",
+		"id": "n4a_buhonero",
 		"type": "tienda",
-		"title": "Carromato del Buhonero",
+		"title": "Puesto de Brom",
 		"subtitle": "Pócimas y amuletos antes de la guarida",
+		"npc": "retrato_brom.png",
+		"pos": Vector2(0.24, 0.32),
+		"next": [6],
 	},
 	{
-		"id": "n6_rasca",
+		"id": "n4b_hoguera",
+		"type": "hoguera",
+		"title": "Viejo Roble",
+		"subtitle": "Brasas seguras para recuperar aliento",
+		"npc": "retrato_cosme.png",
+		"heal_pct": 0.45,
+		"pos": Vector2(0.73, 0.34),
+		"next": [6],
+	},
+	{
+		"id": "n5_rasca",
 		"type": "jefe",
 		"title": "Guarida de Rasca",
 		"subtitle": "El orco jefe aguarda con guardia ósea",
 		"enemies": 3,
 		"roster": ["rasca", "esqueleto", "artificiero"],
 		"forma": "puente",
+		"bg": "mazmorra",
+		"npc": "retrato_rasca.png",
 		"boss": true,
 		"wave_base": 3,
+		"pos": Vector2(0.53, 0.16),
+		"next": [],
 	},
 ]
 
@@ -75,6 +109,7 @@ static func new_run(hero_id: String = "ulf") -> Dictionary:
 		"hero_id": hero_id,
 		"chapter": 1,
 		"node_index": 0,
+		"last_node": -1,
 		"completed": [],
 		"gold": 10,
 		"hp": -1,
@@ -177,18 +212,39 @@ static func buy_shop_item(state: Dictionary, item_id: String, hero_max_hp: int) 
 	return {"ok": true, "reason": "", "item": found}
 
 
-static func advance_node(state: Dictionary) -> void:
-	var idx := int(state.get("node_index", 0))
+static func available_node_indices(state: Dictionary) -> Array[int]:
+	var out: Array[int] = []
+	if bool(state.get("victory", false)):
+		return out
+	var last := int(state.get("last_node", -1))
+	if last < 0:
+		out.append(0)
+		return out
+	if last < CHAPTER_1.size():
+		var next_arr: Array = CHAPTER_1[last].get("next", [])
+		for n in next_arr:
+			out.append(int(n))
+	return out
+
+
+static func complete_node(state: Dictionary, idx: int) -> Dictionary:
 	var completed: Array = state.get("completed", [])
 	if idx >= 0 and idx < CHAPTER_1.size() and not completed.has(idx):
 		completed.append(idx)
 	state["completed"] = completed
-	var next_idx := idx + 1
-	if next_idx >= CHAPTER_1.size():
-		state["node_index"] = CHAPTER_1.size() - 1
-		state["victory"] = true
-	else:
-		state["node_index"] = next_idx
+	state["last_node"] = idx
+	if idx >= 0 and idx < CHAPTER_1.size():
+		var nxt: Array = CHAPTER_1[idx].get("next", [])
+		if bool(CHAPTER_1[idx].get("boss", false)) or nxt.is_empty():
+			state["node_index"] = CHAPTER_1.size() - 1
+			state["victory"] = true
+		else:
+			state["node_index"] = int(nxt[0])
+	return state
+
+
+static func advance_node(state: Dictionary) -> void:
+	complete_node(state, int(state.get("node_index", 0)))
 
 
 static func save_state(state: Dictionary, path: String = SAVE_PATH) -> bool:
@@ -214,6 +270,9 @@ static func load_state(path: String = SAVE_PATH) -> Dictionary:
 		return {}
 	if not (parsed.get("seen_dialogues") is Array):
 		parsed["seen_dialogues"] = []
+	if not parsed.has("last_node"):
+		var comp: Array = parsed.get("completed", []) if (parsed.get("completed") is Array) else []
+		parsed["last_node"] = int(comp[comp.size() - 1]) if not comp.is_empty() else -1
 	return parsed
 
 

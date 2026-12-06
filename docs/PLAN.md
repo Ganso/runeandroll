@@ -59,6 +59,7 @@
 | **P6 — Sótano sin Fondo** | `0.8.0` | Modo infinito procedural tras el Acto I, bestiario ilustrado con botín y lore, baladas desbloqueables de Cosme y dados cosméticos. | Generación validada por bot sin bloqueos |
 | **P7 — Lanzamiento Oficial** | `1.0.0` | Pase bilingüe completo, accesibilidad, optimización en Android modesto, auditoría `aapt2` sin permiso `INTERNET` y publicación en Google Play, Itch.io y GitHub Releases. | APK auditado sin red, 60 fps estables y lanzamiento `1.0.0` |
 | **0.9.0 — Caras y Diálogos** | `0.9.0` | Retratos 3D toon para todo el reparto (Cosme, Brunilda, Rasca, Morduk, Brom, Tía Ortiga, Zarza y Rigoberta), sistema de viñetas de diálogo con réplicas por héroe, retrato de Cosme al reintentar y reparto bilingüe `es`/`en`. | **Completado** |
+| **0.9.1 — Cap. 1 Completo, Mapa y Biomas** | `0.9.1` | Mapa ilustrado interactivo del Bosque de Musgoviejo (`mapa_cap1.png`) con 7 nodos bifurcados, ficha del héroe, retratos en el mapa, nuevas arenas (`arena_telarana.png`, `arena_fragua.png`), escena ilustrada de campamento/puesto y 6 SFX orgánicos del Modo Historia. | **Completado** |
 
 ---
 

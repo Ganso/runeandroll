@@ -183,7 +183,7 @@ static func generate(n: int) -> Dictionary:
 		"init_webs": init_webs,
 		"init_bombs": init_bombs,
 		"bomb_fuse": 4 if lvl < 11 else 3,
-		"bg": "mazmorra" if (t == "jefe" or ep >= 2) else "musgoviejo",
+		"bg": "mazmorra" if (t == "jefe" or ep >= 3) else ("fragua" if ep == 2 else ("telarana" if ep == 1 else "musgoviejo")),
 	}
 
 
