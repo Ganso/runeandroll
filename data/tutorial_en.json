@@ -268,7 +268,8 @@
           "titulo": "Experience & Level Up",
           "parrafos": [
             "Stars grant experience points (XP). When you fill the bar, your hero levels up.",
-            "When you level up you pick permanent upgrades like extra health and armor (Fortitude) or attack and damage (Might), plus a subclass at level 3 and your ultimate rune at level 5."
+            "When you level up you pick permanent upgrades like extra health and armor (Fortitude) or attack and damage (Might), plus a subclass at level 3 and your ultimate rune at level 5.",
+            "In Combat Stages, XP is shared across all 4 heroes: Try them all without losing progress."
           ]
         }
       ],

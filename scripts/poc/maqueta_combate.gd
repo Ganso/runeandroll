@@ -236,6 +236,7 @@ var tut_card_btn_ok: Panel
 var tut_card_btn_ok_lbl: Label
 var tut_card_btn_skip: Panel
 var tut_card_is_intro := false
+var cursed_tip_shown := false
 var tut_card_bomb_dropped := false
 var guide_pulse_t := 0.0
 var expedition_active := false
@@ -3892,6 +3893,8 @@ func _apply_trap(kind: String) -> void:
 			entry["label"] = clbl
 		traps[pick] = entry
 		fx.burst(_cell_centre(pick), bd, 8, 160.0, 0.3)
+	if kind == "podredumbre":
+		_maybe_show_cursed_tip()
 
 
 func _enter_dying() -> void:
@@ -5245,6 +5248,32 @@ func _apply_single_hazard(kind: String) -> void:
 		entry["turns"] = 2
 		entry["label"] = _label(p, "2", Vector2(cell_px - 28, cell_px - 28), 14, Color(0.8, 1.0, 0.75), 3)
 	traps[pick] = entry
+	if kind == "podredumbre":
+		_maybe_show_cursed_tip()
+
+
+func _maybe_show_cursed_tip() -> void:
+	if capture_path != "" or cursed_tip_shown:
+		return
+	if bool(level_progress.get("seen_cursed_tip", false)) or bool(exp_state.get("seen_cursed_tip", false)):
+		cursed_tip_shown = true
+		return
+	cursed_tip_shown = true
+	level_progress["seen_cursed_tip"] = true
+	if level_mode:
+		CombatLevels.save_progress(level_progress)
+	exp_state["seen_cursed_tip"] = true
+	if expedition_active:
+		Expedition.save_state(exp_state)
+	_show_tut_card(
+		I18n.pick("¡Gemas malditas!", "Cursed Gems!"),
+		[
+			I18n.pick("Los cultistas y Morduk maldicen gemas del tablero con un aura verde (2 asaltos).", "Cultists and Morduk curse board gems with a green aura (2 turns)."),
+			I18n.pick("Combínalas para purificarlas antes de que lleguen a 0 o sufrirás 3 de daño.", "Match them to cleanse before the counter hits 0 or you take 3 damage."),
+			I18n.pick("Recuerda: Mantén pulsado sobre cualquier gema, peligro, runa o enemigo si tienes alguna duda.", "Remember: Press and hold any gem, hazard, rune, or enemy whenever you have a question."),
+		],
+		false
+	)
 
 
 func _update_moves_badge() -> void:
@@ -5706,6 +5735,46 @@ func _with_loading(action: Callable) -> void:
 		loading_layer.visible = false
 
 
+func _qh_section(parent: VBoxContainer, title_txt: String, col: Color) -> void:
+	var lbl := Label.new()
+	lbl.text = title_txt
+	lbl.add_theme_font_override("font", serif)
+	lbl.add_theme_font_size_override("font_size", 19)
+	lbl.add_theme_color_override("font_color", col)
+	lbl.custom_minimum_size = Vector2(W - 124, 28)
+	parent.add_child(lbl)
+
+
+func _qh_row(parent: VBoxContainer, icon_path: String, title_txt: String, desc_txt: String) -> void:
+	var row := Panel.new()
+	row.custom_minimum_size = Vector2(W - 124, 58)
+	row.mouse_filter = Control.MOUSE_FILTER_PASS
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.14, 0.11, 0.22, 0.94)
+	st.border_color = Color(0.45, 0.38, 0.56, 0.75)
+	st.set_border_width_all(1)
+	st.set_corner_radius_all(12)
+	row.add_theme_stylebox_override("panel", st)
+	parent.add_child(row)
+	if icon_path != "" and ResourceLoader.exists(icon_path):
+		var ire := TextureRect.new()
+		ire.texture = load(icon_path)
+		ire.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ire.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ire.position = Vector2(10, 8)
+		ire.size = Vector2(42, 42)
+		ire.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(ire)
+	var tl := _label(row, title_txt, Vector2(64, 6), 16, Color(1, 0.93, 0.68), 3)
+	tl.add_theme_font_override("font", serif)
+	tl.size = Vector2(W - 196, 22)
+	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var dl := _label(row, desc_txt, Vector2(64, 29), 14, Color(0.9, 0.9, 0.92), 2)
+	dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dl.size = Vector2(W - 196, 24)
+	dl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
 func _build_quick_help_overlay() -> void:
 	quick_help_dim = ColorRect.new()
 	quick_help_dim.size = Vector2(W, H)
@@ -5716,40 +5785,53 @@ func _build_quick_help_overlay() -> void:
 	quick_help_panel = _panel(overlay_layer, Vector2(30, 118), Vector2(W - 60, 1044), Color(0.09, 0.07, 0.15, 0.98), Color(0.95, 0.78, 0.34), 20, 3)
 	quick_help_panel.visible = false
 
-	var qtitle := _label(quick_help_panel, I18n.pick("Guía rápida", "Quick Guide"), Vector2(24, 18), 28, Color(1, 0.9, 0.56), 5)
+	var qtitle := _label(quick_help_panel, I18n.pick("Guía rápida", "Quick Guide"), Vector2(24, 16), 28, Color(1, 0.9, 0.56), 5)
 	qtitle.add_theme_font_override("font", serif)
-	qtitle.size = Vector2(W - 108, 40)
+	qtitle.size = Vector2(W - 108, 38)
 	qtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-	var hold_box := _panel(quick_help_panel, Vector2(22, 68), Vector2(W - 104, 72), Color(0.18, 0.14, 0.08, 0.96), Color(0.95, 0.78, 0.34), 12, 2)
-	var hold_lbl := _label(hold_box, I18n.pick("Mantén pulsado sobre cualquier gema, runa, enemigo o icono para ver su ayuda detallada.", "Press and hold any gem, rune, enemy, or icon for detailed help."), Vector2(14, 10), 16, Color(1, 0.95, 0.8), 2)
+	var hold_box := _panel(quick_help_panel, Vector2(22, 64), Vector2(W - 104, 66), Color(0.18, 0.14, 0.08, 0.96), Color(0.95, 0.78, 0.34), 12, 2)
+	var hold_lbl := _label(hold_box, I18n.pick("Mantén pulsado sobre cualquier gema, peligro, runa o enemigo para ver su ayuda.", "Press and hold any gem, hazard, rune, or enemy for quick details."), Vector2(14, 6), 15, Color(1, 0.95, 0.8), 2)
 	hold_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hold_lbl.custom_minimum_size = Vector2(W - 132, 54)
 	hold_lbl.size = Vector2(W - 132, 54)
 	hold_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 
-	var sections := [
-		[I18n.pick("Tablero y gemas", "Board & Gems"), Color(0.45, 0.95, 0.65),
-			I18n.pick("Espadas atacan, Escudos te protegen, Pociones curan, Maná carga runas, Estrellas dan experiencia (PX) y Oro sirve en las tiendas.", "Swords attack, Shields defend you, Potions heal, Mana charges runes, Stars grant XP, and Gold is spent in shops.")],
-		[I18n.pick("Potenciadores y cascadas", "Boosters & Cascades"), Color(0.45, 0.88, 1.0),
-			I18n.pick("Línea de 4 forja un Filo (flecha), forma en L o T forja un Estallido (3×3) y línea de 5 crea un Dado del Destino (d20). Las cascadas dan ¡Impulso! (ventaja al atacar).", "Line of 4 forges an Edge (arrow), L or T shape forges a Blast (3×3), and line of 5 creates a Fate Die (d20). Cascades grant Momentum (attack with advantage).")],
-		[I18n.pick("Runas, objetivo y salvaciones", "Runes, Targets & Death Saves"), Color(1.0, 0.82, 0.42),
-			I18n.pick("Pulsa cualquier enemigo abajo para fijar tu objetivo. Desbloqueas la 3.ª runa en nivel 3 y la 4.ª en nivel 5.\nSi llegas a 0 PG aparecen 3 puntos verdes y 3 rojos sobre el héroe: 3 verdes te levantan con 1 PG, 3 rojos te derrotan (Cosme te deja reintentar). Alinear Pociones también te revive al instante.", "Tap any enemy below to target it. You unlock your 3rd rune at level 3 and 4th at level 5.\nAt 0 HP, 3 green and 3 red dots appear above your hero: 3 green revive you with 1 HP, 3 red defeat you (Cosmo lets you retry). Matching Potions also revives you immediately.")],
-		[I18n.pick("Ritmo y juego automático", "Pace & Auto-play"), Color(0.84, 0.72, 1.0),
-			I18n.pick("En Pausa (II) puedes elegir ritmo por Turnos o por Reloj (si buscas más dificultad), o activar el modo Automático si prefieres observar cómo avanza la partida.", "In Pause (II) you can switch between Turn-based or Clock pace (for extra challenge), or enable Auto-play if you just want to watch.")]
-	]
-	var y_cur := 156.0
-	for sec in sections:
-		var sh := _label(quick_help_panel, str(sec[0]), Vector2(24, y_cur), 20, sec[1], 4)
-		sh.add_theme_font_override("font", serif)
-		sh.size = Vector2(W - 108, 28)
-		y_cur += 30.0
-		var body_txt := str(sec[2])
-		var sb := _label(quick_help_panel, body_txt, Vector2(24, y_cur), 16, Color(0.94, 0.93, 0.9), 2)
-		sb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		sb.custom_minimum_size = Vector2(W - 108, 170)
-		sb.size = Vector2(W - 108, 170)
-		y_cur += 168.0 if body_txt.length() > 220 else (112.0 if body_txt.length() > 140 else 94.0)
+	var sc := ScrollContainer.new()
+	sc.position = Vector2(22, 142)
+	sc.size = Vector2(W - 104, 814)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	quick_help_panel.add_child(sc)
+
+	var vb := VBoxContainer.new()
+	vb.custom_minimum_size = Vector2(W - 124, 0)
+	vb.add_theme_constant_override("separation", 8)
+	sc.add_child(vb)
+
+	_qh_section(vb, I18n.pick("Gemas del tablero", "Board Gems"), Color(0.45, 0.95, 0.65))
+	_qh_row(vb, "res://assets/gemas/espada.png", I18n.pick("Espada", "Sword"), I18n.pick("Ataca al objetivo con tirada d20", "Attacks target with a d20 roll"))
+	_qh_row(vb, "res://assets/gemas/escudo.png", I18n.pick("Escudo", "Shield"), I18n.pick("Otorga guardia (desventaja al enemigo)", "Grants guard (enemy disadvantage)"))
+	_qh_row(vb, "res://assets/gemas/pocion.png", I18n.pick("Poción", "Potion"), I18n.pick("Cura PG y revive al instante con 0 PG", "Heals HP and revives instantly at 0 HP"))
+	_qh_row(vb, "res://assets/gemas/mana.png", I18n.pick("Maná", "Mana"), I18n.pick("Carga las runas activas de tu héroe", "Charges your hero's active runes"))
+	_qh_row(vb, "res://assets/gemas/estrella.png", I18n.pick("Estrella (PX)", "Star (XP)"), I18n.pick("Da PX (compartidos entre los 4 héroes)", "Grants XP (shared across all 4 heroes)"))
+	_qh_row(vb, "res://assets/gemas/oro.png", I18n.pick("Oro", "Gold"), I18n.pick("Compra mejoras permanentes en tiendas", "Buys permanent upgrades in shops"))
+
+	_qh_section(vb, I18n.pick("Potenciadores y cascadas", "Boosters & Cascades"), Color(0.45, 0.88, 1.0))
+	_qh_row(vb, "res://assets/ui/potenciador_filo_h.png", I18n.pick("Línea de 4 → Filo", "Line of 4 → Edge"), I18n.pick("Barre su fila o columna con crítico", "Sweeps its row or column with a crit"))
+	_qh_row(vb, "res://assets/ui/potenciador_estallido.png", I18n.pick("Forma L o T → Estallido", "L or T Shape → Blast"), I18n.pick("Limpia un área 3×3 con crítico", "Clears a 3x3 area with a crit"))
+	_qh_row(vb, "res://assets/ui/potenciador_destino.png", I18n.pick("Línea de 5 → Dado d20", "Line of 5 → Fate Die"), I18n.pick("Limpia todas las gemas de un tipo", "Clears all gems of one kind"))
+
+	_qh_section(vb, I18n.pick("Peligros del tablero", "Board Hazards"), Color(1.0, 0.56, 0.45))
+	_qh_row(vb, "res://assets/ui/intencion_escarcha.png", I18n.pick("Escarcha", "Frost"), I18n.pick("Combina la gema para romper el hielo", "Match the gem to shatter the ice"))
+	_qh_row(vb, "res://assets/ui/intencion_telarana.png", I18n.pick("Telaraña", "Cobweb"), I18n.pick("Impide arrastrar; libérala combinándola", "Blocks dragging; free it by matching"))
+	_qh_row(vb, "res://assets/ui/intencion_bomba.png", I18n.pick("Bomba", "Bomb"), I18n.pick("3 asaltos o explota; combínala", "3 turns or explodes; match to defuse"))
+	_qh_row(vb, "res://assets/ui/intencion_podredumbre.png", I18n.pick("Gema maldita", "Cursed Gem"), I18n.pick("2 asaltos o 3 daño; combínala", "2 turns or 3 damage; match to cleanse"))
+
+	_qh_section(vb, I18n.pick("Combate, salvaciones y ritmo", "Combat, Saves & Pace"), Color(1.0, 0.82, 0.42))
+	_qh_row(vb, "res://assets/ui/intencion_ataque.png", I18n.pick("Objetivo y Runas", "Target & Runes"), I18n.pick("Pulsa un enemigo · Runas en Nv. 3 y Nv. 5", "Tap an enemy · Runes at Lv. 3 & Lv. 5"))
+	_qh_row(vb, "res://assets/ui/dado_carga.png", I18n.pick("0 PG (Salvaciones)", "0 HP (Death Saves)"), I18n.pick("3 verdes reviven · 3 rojos derrotas (o Poción)", "3 green revive · 3 red defeat (or Potion)"))
+	_qh_row(vb, "res://assets/ui/menu_combate.png", I18n.pick("Ritmo en Pausa (II)", "Pace in Pause (II)"), I18n.pick("Elige Turnos, Reloj o modo Automático", "Pick Turn-based, Clock, or Auto-play"))
 
 	var ok_btn := _panel(quick_help_panel, Vector2(80, 1044 - 76), Vector2(W - 220, 54), Color(0.24, 0.18, 0.1, 0.98), Color(0.95, 0.78, 0.34), 14, 3)
 	var ok_lbl := _label(ok_btn, I18n.pick("Entendido", "Got it"), Vector2(0, 12), 22, Color(1, 0.95, 0.82), 4)

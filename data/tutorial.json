@@ -268,7 +268,8 @@
           "titulo": "Experiencia y Subida de nivel",
           "parrafos": [
             "Las Estrellas te otorgan puntos de experiencia (PX). Cuando llenas la barra, tu héroe sube de nivel.",
-            "Al subir de nivel podrás elegir mejoras permanentes como más vida y armadura (Temple) o más ataque y daño (Fuerza), además de una subclase en nivel 3 y tu runa definitiva en nivel 5."
+            "Al subir de nivel podrás elegir mejoras permanentes como más vida y armadura (Temple) o más ataque y daño (Fuerza), además de una subclase en nivel 3 y tu runa definitiva en nivel 5.",
+            "En Combate por niveles la experiencia se comparte entre los 4 héroes: Prueba a todos sin perder progreso."
           ]
         }
       ],
