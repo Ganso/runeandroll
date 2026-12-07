@@ -1,0 +1,74 @@
+[
+  {
+    "name": "golem_espalda",
+    "refs": ["tools/arte/generado/golem_frente_2.png"],
+    "seed": 9401,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "prompt": "The same mossy granite runic stone golem of image 1, exactly the same stone proportions, moss patches and glowing cyan-amber rune carvings, now seen from behind: back view, standing straight in the same relaxed A-pose, arms slightly away from the body, whole body visible from head to feet, centered. Plain pure white background, no floor shadow, no text."
+  },
+  {
+    "name": "cultista_espalda",
+    "refs": ["tools/arte/generado/cultista_frente_1.png"],
+    "seed": 9402,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "prompt": "The same dark-crypt hooded cultist of image 1, exactly the same purple and teal short tunic, hood, leather belt and brown boots, now seen from behind: back view, standing straight in the same relaxed A-pose, arms slightly away from the body, whole body visible from hood to boots, centered. No trailing cloak. Plain pure white background, no floor shadow, no text."
+  },
+  {
+    "name": "caballero_cripta_espalda",
+    "refs": ["tools/arte/generado/jefe_cripta_frente_2.png"],
+    "seed": 9403,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "prompt": "The same undead Crypt Knight Boss of image 1, exactly the same battered teal-and-bronze plate armor, horned iron helm, spiky pauldrons, gauntlets and armored boots, now seen from behind: back view, standing straight in the same relaxed A-pose, arms slightly away from the body, whole body visible from horns to boots, centered. No cloak. Plain pure white background, no floor shadow, no text."
+  },
+  {
+    "name": "morduk_espalda",
+    "refs": ["tools/arte/generado/morduk_frente_1.png"],
+    "seed": 9404,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "prompt": "The same horned warlord Morduk of image 1, exactly the same bald head with two horns, pointed ears, steel brow circlet, dark fur collar, riveted dark iron breastplate, studded belt and heavy boots, now seen from behind: back view, standing straight in the same relaxed A-pose, arms slightly away from the body, whole body visible from horns to boots, centered. No cloak. Plain pure white background, no floor shadow, no text."
+  },
+  {
+    "name": "golem_malla",
+    "tipo": "hy3d",
+    "imagen": "tools/arte/generado/golem_frente_2.png",
+    "seed": 941,
+    "steps": 30,
+    "cfg": 5.0,
+    "octree": 256
+  },
+  {
+    "name": "cultista_malla",
+    "tipo": "hy3d",
+    "imagen": "tools/arte/generado/cultista_frente_1.png",
+    "seed": 942,
+    "steps": 30,
+    "cfg": 5.0,
+    "octree": 256
+  },
+  {
+    "name": "caballero_cripta_malla",
+    "tipo": "hy3d",
+    "imagen": "tools/arte/generado/jefe_cripta_frente_2.png",
+    "seed": 943,
+    "steps": 30,
+    "cfg": 5.0,
+    "octree": 256
+  },
+  {
+    "name": "morduk_malla",
+    "tipo": "hy3d",
+    "imagen": "tools/arte/generado/morduk_frente_1.png",
+    "seed": 944,
+    "steps": 30,
+    "cfg": 5.0,
+    "octree": 256
+  }
+]

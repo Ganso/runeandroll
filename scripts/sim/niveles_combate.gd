@@ -15,7 +15,7 @@ const EPISODE_NAMES := [
 	"Bosques de Telaraña",
 	"Fragua Kobold",
 	"Cripta Ósea",
-	"Bastión de Rasca",
+	"Bastión de Morduk",
 ]
 
 const EPISODE_NAMES_EN := [
@@ -23,7 +23,7 @@ const EPISODE_NAMES_EN := [
 	"Cobweb Woods",
 	"Kobold Forge",
 	"Bone Crypt",
-	"Scratch's Bastion",
+	"Morduk's Bastion",
 ]
 
 
@@ -91,6 +91,10 @@ static func _enemy_pool(n: int) -> Array[String]:
 		pool.append("esqueleto")
 	if n >= 7:
 		pool.append("artificiero")
+	if n >= 11:
+		pool.append("golem")
+	if n >= 13:
+		pool.append("cultista")
 	return pool
 
 
@@ -166,7 +170,12 @@ static func generate(n: int) -> Dictionary:
 	var pool := _enemy_pool(lvl)
 	var enemies_out: Array[Dictionary] = []
 	if t == "jefe":
-		enemies_out.append(_scaled_enemy("rasca", hp_mult * 0.86, ac_bonus, atk_bonus, mini(3, dmg_bonus)))
+		var boss_id := "rasca"
+		if ep == 1 or ep == 3:
+			boss_id = "caballero_cripta"
+		elif ep == 2 or ep >= 4:
+			boss_id = "morduk"
+		enemies_out.append(_scaled_enemy(boss_id, hp_mult * 0.86, ac_bonus, atk_bonus, mini(3, dmg_bonus)))
 		for i in range(1, count):
 			var eid: String = pool[rng.randi_range(0, pool.size() - 1)]
 			enemies_out.append(_scaled_enemy(eid, hp_mult, ac_bonus, atk_bonus, dmg_bonus))
@@ -210,7 +219,7 @@ static func generate(n: int) -> Dictionary:
 		"init_webs": init_webs,
 		"init_bombs": init_bombs,
 		"bomb_fuse": 4 if lvl < 11 else 3,
-		"bg": "mazmorra" if (t == "jefe" or ep >= 3) else ("fragua" if ep == 2 else ("telarana" if ep == 1 else "musgoviejo")),
+		"bg": "bastion" if ep >= 4 else ("cripta" if ep == 3 else ("fragua" if ep == 2 else ("mazmorra" if t == "jefe" else ("telarana" if ep == 1 else "musgoviejo")))),
 	}
 
 
@@ -458,6 +467,7 @@ static func shop_catalog(state: Dictionary) -> Array[Dictionary]:
 			"desc": I18n.pick("Aumenta la vida máxima de tus héroes (%d/10).", "Raises your heroes' maximum health (%d/10).") % cur_hp,
 			"cost": 40 + t_hp * 35,
 			"maxed": cur_hp >= 10,
+			"icon": "res://assets/ui/tienda_coraza.png",
 		},
 		{
 			"id": "dmg",
@@ -465,6 +475,7 @@ static func shop_catalog(state: Dictionary) -> Array[Dictionary]:
 			"desc": I18n.pick("Tus ataques con Espadas suman daño permanente (%d/3).", "Your Sword matches deal permanent extra damage (%d/3).") % cur_dmg,
 			"cost": 60 + cur_dmg * 55,
 			"maxed": cur_dmg >= 3,
+			"icon": "res://assets/ui/tienda_filo.png",
 		},
 		{
 			"id": "moves",
@@ -472,6 +483,7 @@ static func shop_catalog(state: Dictionary) -> Array[Dictionary]:
 			"desc": I18n.pick("Cada nivel empieza con movimientos extra (%d/4).", "Each stage starts with extra moves (%d/4).") % cur_mov,
 			"cost": 50 + cur_mov * 45,
 			"maxed": cur_mov >= 4,
+			"icon": "res://assets/ui/tienda_botas.png",
 		},
 		{
 			"id": "mana",
@@ -479,6 +491,7 @@ static func shop_catalog(state: Dictionary) -> Array[Dictionary]:
 			"desc": I18n.pick("Empiezas cada nivel con más maná disponible (%d/4).", "Start each stage with more mana ready (%d/4).") % cur_mana,
 			"cost": 45 + cur_mana * 40,
 			"maxed": cur_mana >= 4,
+			"icon": "res://assets/ui/tienda_amuleto.png",
 		},
 	]
 

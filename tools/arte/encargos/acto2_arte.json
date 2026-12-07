@@ -1,0 +1,173 @@
+[
+  {
+    "name": "mapa_cap2_1",
+    "seed": 9201,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "prompt": "Vertical illustrated fantasy adventure world map from an elevated top-down storybook perspective, painterly 3D animated feature film style, rich saturated colors, atmospheric lighting. At the bottom: a rocky goblin cave mouth in mossy foothills. A winding stone trail heads north through a canyon and forks in the middle: the left path crosses a glowing subterranean kobold forge bridge with warm amber braziers, the right path winds through a misty bone crypt valley with ancient stone arches. Both paths converge at a torch-lit mountain sanctuary and climb to a dark iron and obsidian citadel at the very top. Clean art with no text, no labels, no map pins, no UI, no characters."
+  },
+  {
+    "name": "mapa_cap2_2",
+    "seed": 9211,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "prompt": "Vertical illustrated fantasy adventure world map from an elevated top-down storybook perspective, painterly 3D animated feature film style, rich saturated colors, atmospheric lighting. At the bottom: a rocky goblin cave mouth in mossy foothills. A winding stone trail heads north through a canyon and forks in the middle: the left path crosses a glowing subterranean kobold forge bridge with warm amber braziers, the right path winds through a misty bone crypt valley with ancient stone arches. Both paths converge at a torch-lit mountain sanctuary and climb to a dark iron and obsidian citadel at the very top. Clean art with no text, no labels, no map pins, no UI, no characters."
+  },
+  {
+    "name": "mapa_cap2_3",
+    "seed": 9221,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "prompt": "Vertical illustrated fantasy adventure world map from an elevated top-down storybook perspective, painterly 3D animated feature film style, rich saturated colors, atmospheric lighting. At the bottom: a rocky goblin cave mouth in mossy foothills. A winding stone trail heads north through a canyon and forks in the middle: the left path crosses a glowing subterranean kobold forge bridge with warm amber braziers, the right path winds through a misty bone crypt valley with ancient stone arches. Both paths converge at a torch-lit mountain sanctuary and climb to a dark iron and obsidian citadel at the very top. Clean art with no text, no labels, no map pins, no UI, no characters."
+  },
+  {
+    "name": "arena_cripta_1",
+    "seed": 9202,
+    "w": 1024,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Side-view 2D video game battle arena background, ancient underground bone crypt chamber, carved stone gothic arches, spectral emerald-cyan glowing braziers, weathered stone sarcophagi and alcoves in the background, subtle cyan mist, wide clear flat stone floor across the lower third for characters to stand on. Rendered in 3D animated feature film painterly style, rich saturated colors, atmospheric lighting, no characters, no monsters, no UI, no text."
+  },
+  {
+    "name": "arena_cripta_2",
+    "seed": 9212,
+    "w": 1024,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Side-view 2D video game battle arena background, ancient underground bone crypt chamber, carved stone gothic arches, spectral emerald-cyan glowing braziers, weathered stone sarcophagi and alcoves in the background, subtle cyan mist, wide clear flat stone floor across the lower third for characters to stand on. Rendered in 3D animated feature film painterly style, rich saturated colors, atmospheric lighting, no characters, no monsters, no UI, no text."
+  },
+  {
+    "name": "arena_cripta_3",
+    "seed": 9222,
+    "w": 1024,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Side-view 2D video game battle arena background, ancient underground bone crypt chamber, carved stone gothic arches, spectral emerald-cyan glowing braziers, weathered stone sarcophagi and alcoves in the background, subtle cyan mist, wide clear flat stone floor across the lower third for characters to stand on. Rendered in 3D animated feature film painterly style, rich saturated colors, atmospheric lighting, no characters, no monsters, no UI, no text."
+  },
+  {
+    "name": "arena_bastion_1",
+    "seed": 9203,
+    "w": 1024,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Side-view 2D video game battle arena background, dark iron and obsidian citadel throne hall, tall carved stone pillars, glowing amber-crimson iron braziers, tattered dark war banners, a giant faceted glowing crystal relic mounted in the far background, wide clear flat polished dark stone floor across the lower third for characters to stand on. Rendered in 3D animated feature film painterly style, dramatic warm and cool lighting, no characters, no monsters, no UI, no text."
+  },
+  {
+    "name": "arena_bastion_2",
+    "seed": 9213,
+    "w": 1024,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Side-view 2D video game battle arena background, dark iron and obsidian citadel throne hall, tall carved stone pillars, glowing amber-crimson iron braziers, tattered dark war banners, a giant faceted glowing crystal relic mounted in the far background, wide clear flat polished dark stone floor across the lower third for characters to stand on. Rendered in 3D animated feature film painterly style, dramatic warm and cool lighting, no characters, no monsters, no UI, no text."
+  },
+  {
+    "name": "arena_bastion_3",
+    "seed": 9223,
+    "w": 1024,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Side-view 2D video game battle arena background, dark iron and obsidian citadel throne hall, tall carved stone pillars, glowing amber-crimson iron braziers, tattered dark war banners, a giant faceted glowing crystal relic mounted in the far background, wide clear flat polished dark stone floor across the lower third for characters to stand on. Rendered in 3D animated feature film painterly style, dramatic warm and cool lighting, no characters, no monsters, no UI, no text."
+  },
+  {
+    "name": "golem_frente_1",
+    "seed": 9204,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "prompt": "A stylized runic stone golem enemy of a cheerful fantasy game, seen from the front, looking straight at the camera, standing straight in a relaxed A-pose, chunky stone arms slightly away from the body, empty open stone hands, sturdy legs apart, whole body visible from head to feet, centered. Carved mossy granite body with glowing cyan and amber magical runes etched into chest and shoulders, glowing cyan eyes under a heavy stone brow. Nothing on the back, no cloak. Rendered as a 3D character from a modern animated feature film: smooth matte stone materials, soft even studio lighting, appealing stylized proportions, no outlines. Plain pure white background, no floor shadow, no text."
+  },
+  {
+    "name": "golem_frente_2",
+    "seed": 9214,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "prompt": "A stylized runic stone golem enemy of a cheerful fantasy game, seen from the front, looking straight at the camera, standing straight in a relaxed A-pose, chunky stone arms slightly away from the body, empty open stone hands, sturdy legs apart, whole body visible from head to feet, centered. Carved mossy granite body with glowing cyan and amber magical runes etched into chest and shoulders, glowing cyan eyes under a heavy stone brow. Nothing on the back, no cloak. Rendered as a 3D character from a modern animated feature film: smooth matte stone materials, soft even studio lighting, appealing stylized proportions, no outlines. Plain pure white background, no floor shadow, no text."
+  },
+  {
+    "name": "golem_frente_3",
+    "seed": 9224,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "prompt": "A stylized runic stone golem enemy of a cheerful fantasy game, seen from the front, looking straight at the camera, standing straight in a relaxed A-pose, chunky stone arms slightly away from the body, empty open stone hands, sturdy legs apart, whole body visible from head to feet, centered. Carved mossy granite body with glowing cyan and amber magical runes etched into chest and shoulders, glowing cyan eyes under a heavy stone brow. Nothing on the back, no cloak. Rendered as a 3D character from a modern animated feature film: smooth matte stone materials, soft even studio lighting, appealing stylized proportions, no outlines. Plain pure white background, no floor shadow, no text."
+  },
+  {
+    "name": "cultista_frente_1",
+    "seed": 9205,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "prompt": "A stylized dark-crypt acolyte cultist enemy of a cheerful fantasy game, seen from the front, looking straight at the camera, standing straight in a relaxed A-pose, arms slightly away from the body, empty open hands, feet apart, whole body visible from head to boots, centered. Deep-purple and teal hooded short tunic ending at the knees so leather boots and legs are clearly visible, carved bone amulet on chest, glowing emerald glass vial hanging on belt, mischievous glowing eyes beneath hood. No trailing cloak, no weapon. Rendered as a 3D character from a modern animated feature film: smooth matte materials, soft even studio lighting, appealing stylized proportions, no outlines. Plain pure white background, no floor shadow, no text."
+  },
+  {
+    "name": "cultista_frente_2",
+    "seed": 9215,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "prompt": "A stylized dark-crypt acolyte cultist enemy of a cheerful fantasy game, seen from the front, looking straight at the camera, standing straight in a relaxed A-pose, arms slightly away from the body, empty open hands, feet apart, whole body visible from head to boots, centered. Deep-purple and teal hooded short tunic ending at the knees so leather boots and legs are clearly visible, carved bone amulet on chest, glowing emerald glass vial hanging on belt, mischievous glowing eyes beneath hood. No trailing cloak, no weapon. Rendered as a 3D character from a modern animated feature film: smooth matte materials, soft even studio lighting, appealing stylized proportions, no outlines. Plain pure white background, no floor shadow, no text."
+  },
+  {
+    "name": "cultista_frente_3",
+    "seed": 9225,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "prompt": "A stylized dark-crypt acolyte cultist enemy of a cheerful fantasy game, seen from the front, looking straight at the camera, standing straight in a relaxed A-pose, arms slightly away from the body, empty open hands, feet apart, whole body visible from head to boots, centered. Deep-purple and teal hooded short tunic ending at the knees so leather boots and legs are clearly visible, carved bone amulet on chest, glowing emerald glass vial hanging on belt, mischievous glowing eyes beneath hood. No trailing cloak, no weapon. Rendered as a 3D character from a modern animated feature film: smooth matte materials, soft even studio lighting, appealing stylized proportions, no outlines. Plain pure white background, no floor shadow, no text."
+  },
+  {
+    "name": "jefe_cripta_frente_1",
+    "seed": 9206,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "prompt": "A large regal undead Crypt Knight Boss enemy of a cheerful fantasy game, seen from the front, looking straight at the camera, standing straight in a relaxed A-pose, armored arms slightly away from the body, empty open gauntlets, feet apart, whole body visible from horned helm to armored boots, centered. Battered ornate teal-and-bronze plate armor, cracked horned iron crown helm over a skull face with glowing violet eyes, broad spiky pauldrons, armored greaves and boots. No cloak, no cape, no weapon. Rendered as a 3D character from a modern animated feature film: smooth matte-satin materials, soft even studio lighting, appealing stylized proportions, no outlines. Plain pure white background, no floor shadow, no text."
+  },
+  {
+    "name": "jefe_cripta_frente_2",
+    "seed": 9216,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "prompt": "A large regal undead Crypt Knight Boss enemy of a cheerful fantasy game, seen from the front, looking straight at the camera, standing straight in a relaxed A-pose, armored arms slightly away from the body, empty open gauntlets, feet apart, whole body visible from horned helm to armored boots, centered. Battered ornate teal-and-bronze plate armor, cracked horned iron crown helm over a skull face with glowing violet eyes, broad spiky pauldrons, armored greaves and boots. No cloak, no cape, no weapon. Rendered as a 3D character from a modern animated feature film: smooth matte-satin materials, soft even studio lighting, appealing stylized proportions, no outlines. Plain pure white background, no floor shadow, no text."
+  },
+  {
+    "name": "jefe_cripta_frente_3",
+    "seed": 9226,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "prompt": "A large regal undead Crypt Knight Boss enemy of a cheerful fantasy game, seen from the front, looking straight at the camera, standing straight in a relaxed A-pose, armored arms slightly away from the body, empty open gauntlets, feet apart, whole body visible from horned helm to armored boots, centered. Battered ornate teal-and-bronze plate armor, cracked horned iron crown helm over a skull face with glowing violet eyes, broad spiky pauldrons, armored greaves and boots. No cloak, no cape, no weapon. Rendered as a 3D character from a modern animated feature film: smooth matte-satin materials, soft even studio lighting, appealing stylized proportions, no outlines. Plain pure white background, no floor shadow, no text."
+  },
+  {
+    "name": "morduk_frente_1",
+    "seed": 9207,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "refs": ["assets/ui/retrato_morduk.png"],
+    "prompt": "Full-body front view of the character in image 1 standing straight in a relaxed A-pose, looking straight at the camera, arms slightly away from the body, empty open hands, feet apart, whole body visible from horns to boots, centered. Bald orange-tanned horned warlord with pointed ears, steel brow circlet, glowing faceted crystal left eye, sly grin, dark fur collar, riveted dark iron breastplate, studded leather belt, dark trousers and heavy iron-buckled boots. No long cloak, no cape, no weapon. Rendered as a 3D character from a modern animated feature film: smooth matte materials, soft even studio lighting, appealing stylized proportions, no outlines. Plain pure white background, no floor shadow, no text."
+  },
+  {
+    "name": "morduk_frente_2",
+    "seed": 9217,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "refs": ["assets/ui/retrato_morduk.png"],
+    "prompt": "Full-body front view of the character in image 1 standing straight in a relaxed A-pose, looking straight at the camera, arms slightly away from the body, empty open hands, feet apart, whole body visible from horns to boots, centered. Bald orange-tanned horned warlord with pointed ears, steel brow circlet, glowing faceted crystal left eye, sly grin, dark fur collar, riveted dark iron breastplate, studded leather belt, dark trousers and heavy iron-buckled boots. No long cloak, no cape, no weapon. Rendered as a 3D character from a modern animated feature film: smooth matte materials, soft even studio lighting, appealing stylized proportions, no outlines. Plain pure white background, no floor shadow, no text."
+  },
+  {
+    "name": "morduk_frente_3",
+    "seed": 9227,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "refs": ["assets/ui/retrato_morduk.png"],
+    "prompt": "Full-body front view of the character in image 1 standing straight in a relaxed A-pose, looking straight at the camera, arms slightly away from the body, empty open hands, feet apart, whole body visible from horns to boots, centered. Bald orange-tanned horned warlord with pointed ears, steel brow circlet, glowing faceted crystal left eye, sly grin, dark fur collar, riveted dark iron breastplate, studded leather belt, dark trousers and heavy iron-buckled boots. No long cloak, no cape, no weapon. Rendered as a 3D character from a modern animated feature film: smooth matte materials, soft even studio lighting, appealing stylized proportions, no outlines. Plain pure white background, no floor shadow, no text."
+  }
+]

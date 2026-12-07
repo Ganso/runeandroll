@@ -142,6 +142,69 @@ static func scene(scene_id: String, hero_id: String) -> Array[Dictionary]:
 					),
 				},
 			]
+		"intro_cap2":
+			return [
+				{
+					"speaker": I18n.pick("Tía Ortiga", "Aunt Nettle"),
+					"role": I18n.pick("Herbolaria", "Herbalist"),
+					"portrait": "retrato_ortiga.png",
+					"text": I18n.pick(
+						"Más allá de la cueva os esperan gólems de piedra y los cultistas de Morduk. Cuidado con sus gemas malditas.",
+						"Beyond the cave, stone golems and Morduk's cultists await. Watch out for their cursed gems."
+					),
+				},
+				{
+					"speaker": hname,
+					"role": I18n.pick("Héroe", "Hero"),
+					"portrait": hport,
+					"text": I18n.pick(
+						"Nada nos detendrá hasta recuperar el trébol entero.",
+						"Nothing will stop us until we recover the entire clover."
+					),
+				},
+			]
+		"jefe_cripta":
+			return [
+				{
+					"speaker": I18n.pick("Caballero Óseo", "Bone Knight"),
+					"role": I18n.pick("Guardián de la Cripta", "Crypt Guardian"),
+					"portrait": "retrato_cosme.png",
+					"text": I18n.pick(
+						"«Ningún vivo cruza este altar con la segunda hoja del trébol.»",
+						"\"No living soul crosses this altar with the second clover leaf.\""
+					),
+				},
+			]
+		"jefe_morduk":
+			return [
+				{
+					"speaker": I18n.pick("Morduk el Bizco", "Morduk the Squint"),
+					"role": I18n.pick("Señor del Bastión", "Bastion Warlord"),
+					"portrait": "retrato_morduk.png",
+					"text": I18n.pick(
+						"¡Así que tumbaste a Rasca! Ven a probar mi cristal del destino y mis bombas del Bastión.",
+						"So you felled Scratch! Come test my crystal of fate and my Bastion bombs."
+					),
+				},
+				{
+					"speaker": hname,
+					"role": I18n.pick("Héroe", "Hero"),
+					"portrait": hport,
+					"text": _hero_rasca_reply(hero_id),
+				},
+			]
+		"victoria_cap2":
+			return [
+				{
+					"speaker": I18n.pick("Cosme", "Cosmo"),
+					"role": I18n.pick("Bardo narrador", "Storyteller bard"),
+					"portrait": "retrato_cosme.png",
+					"text": I18n.pick(
+						"¡Morduk derrotado! El Bastión cae y la suerte vuelve por fin a Valdetrébol.",
+						"Morduk defeated! The Bastion falls and luck finally returns to Clovervale."
+					),
+				},
+			]
 		_:
 			return []
 

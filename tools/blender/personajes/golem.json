@@ -1,0 +1,35 @@
+{
+ "_nota": "Coordenadas en píxeles de golem_malla_entrada.png (1024x1024).",
+ "imagen": "tools/arte/generado/golem_malla_entrada.png",
+ "animaciones": "goblin",
+ "mirar": "izquierda",
+ "mano_arma": "L",
+
+ "pelvis": [512, 535],
+ "espina": [512, 435],
+ "pecho": [512, 335],
+ "cuello": [512, 265],
+ "cabeza": [512, 175],
+ "coronilla": [512, 85],
+
+ "hombro.R": [355, 315],
+ "codo.R": [315, 445],
+ "muneca.R": [295, 550],
+ "mano.R": [295, 615],
+ "hombro.L": [650, 315],
+ "codo.L": [690, 445],
+ "muneca.L": [705, 550],
+ "mano.L": [705, 615],
+
+ "cadera.R": [425, 580],
+ "rodilla.R": [420, 720],
+ "tobillo.R": [405, 865],
+ "cadera.L": [585, 580],
+ "rodilla.L": [595, 720],
+ "tobillo.L": [610, 865],
+
+ "ojos": [
+  {"centro": [465, 168], "radio": [20, 14], "parpado": [465, 186], "pestana": [45, 55, 50]},
+  {"centro": [545, 168], "radio": [20, 14], "parpado": [545, 186], "pestana": [45, 55, 50]}
+ ]
+}

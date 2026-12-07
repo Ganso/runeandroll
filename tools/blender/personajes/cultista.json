@@ -1,0 +1,35 @@
+{
+ "_nota": "Coordenadas en píxeles de cultista_malla_entrada.png (1024x1024).",
+ "imagen": "tools/arte/generado/cultista_malla_entrada.png",
+ "animaciones": "goblin",
+ "mirar": "izquierda",
+ "mano_arma": "L",
+
+ "pelvis": [500, 505],
+ "espina": [500, 420],
+ "pecho": [500, 335],
+ "cuello": [500, 265],
+ "cabeza": [500, 185],
+ "coronilla": [500, 82],
+
+ "hombro.R": [405, 300],
+ "codo.R": [375, 415],
+ "muneca.R": [355, 515],
+ "mano.R": [355, 565],
+ "hombro.L": [595, 300],
+ "codo.L": [625, 415],
+ "muneca.L": [645, 515],
+ "mano.L": [645, 565],
+
+ "cadera.R": [445, 560],
+ "rodilla.R": [440, 710],
+ "tobillo.R": [425, 865],
+ "cadera.L": [555, 560],
+ "rodilla.L": [565, 710],
+ "tobillo.L": [585, 865],
+
+ "ojos": [
+  {"centro": [475, 175], "radio": [16, 12], "parpado": [475, 192], "pestana": [45, 32, 60]},
+  {"centro": [525, 175], "radio": [16, 12], "parpado": [525, 192], "pestana": [45, 32, 60]}
+ ]
+}

@@ -21,8 +21,8 @@ func _init() -> void:
 			return
 		prev_shape = str(lvl["shape"])
 		if (n - 1) % 10 == 9:
-			if str(lvl["tag"]) != "jefe" or str(lvl["enemies"][0]["id"]) != "rasca":
-				push_error("Missing Rasca boss at level %d" % n)
+			if str(lvl["tag"]) != "jefe" or not (str(lvl["enemies"][0]["id"]) in ["rasca", "caballero_cripta", "morduk"]):
+				push_error("Missing Boss at level %d: %s" % [n, str(lvl["enemies"][0]["id"])])
 				quit(1)
 				return
 

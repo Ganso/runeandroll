@@ -163,6 +163,7 @@ var force_boosters := false
 var force_cheats := false
 var force_layers := false
 var force_map := false
+var force_map_chapter := 0
 var force_intro := false
 var force_title := false
 var force_tutorial := 0
@@ -297,7 +298,12 @@ var cheats_panel: Panel
 var cheats_dim: ColorRect
 var title_overlay: Control
 var map_overlay: Control
+var map_bg_rect: TextureRect
+var map_title_lbl: Label
 var map_status_lbl: Label
+var map_reset_lbl: Label
+var map_nodes_layer: Control
+var map_chapter_loaded := 0
 var map_paths_node: Node2D
 var map_path_lines: Array[Line2D] = []
 var map_path_edges: Array[Vector2i] = []
@@ -372,7 +378,10 @@ func _ready() -> void:
 		elif a.begins_with("--capas="):
 			force_layers = a.get_slice("=", 1) == "1"
 		elif a.begins_with("--mapa="):
-			force_map = a.get_slice("=", 1) == "1"
+			var mv := int(a.get_slice("=", 1))
+			if mv >= 1:
+				force_map = true
+				force_map_chapter = mv
 		elif a.begins_with("--intro="):
 			force_intro = a.get_slice("=", 1) == "1"
 		elif a.begins_with("--portada="):
@@ -484,6 +493,8 @@ func _ready() -> void:
 		title_overlay.visible = true
 		sfx.play_menu_music()
 	elif force_map:
+		if force_map_chapter >= 1:
+			exp_state["chapter"] = force_map_chapter
 		_open_map(true)
 	elif force_selector:
 		_show_selector(true)
@@ -741,12 +752,21 @@ func _configure_enemy(idx: int, eid: String) -> void:
 	var e: Combatant = enemies[idx]
 	var ed := Rules.get_enemy(eid)
 	var base_h: float = e.get_meta("base_h")
-	var h := hero_h * 1.15 if eid == "rasca" else base_h * float(ed["scale"])
-	if eid == "rasca":
+	var h := base_h * float(ed["scale"])
+	if eid == "golem":
+		h = hero_h * 1.08
+	elif eid == "caballero_cripta":
+		h = hero_h * 1.14
+		e.plate_lift = 0.0
+	elif eid == "rasca":
+		h = hero_h * 1.18
+		e.plate_lift = 0.0
+	elif eid == "morduk":
+		h = hero_h * 1.22
 		e.plate_lift = 0.0
 	e.set_meta("enemy_id", eid)
 	e.set_meta("revived", false)
-	if eid == "rasca":
+	if eid in ["rasca", "caballero_cripta", "morduk"]:
 		rasca_phase2 = false
 		rasca_lair_counter = 0
 	e.intent = ed["intent"]
@@ -773,6 +793,18 @@ func _configure_enemy(idx: int, eid: String) -> void:
 		use_tint = false
 	elif eid == "arana" and ResourceLoader.exists("res://assets/personajes/arana/reposo/01.png"):
 		art = "res://assets/personajes/arana"
+		use_tint = false
+	elif eid == "golem" and ResourceLoader.exists("res://assets/personajes/golem/reposo/01.png"):
+		art = "res://assets/personajes/golem"
+		use_tint = false
+	elif eid == "cultista" and ResourceLoader.exists("res://assets/personajes/cultista/reposo/01.png"):
+		art = "res://assets/personajes/cultista"
+		use_tint = false
+	elif eid == "caballero_cripta" and ResourceLoader.exists("res://assets/personajes/caballero_cripta/reposo/01.png"):
+		art = "res://assets/personajes/caballero_cripta"
+		use_tint = false
+	elif eid == "morduk" and ResourceLoader.exists("res://assets/personajes/morduk/reposo/01.png"):
+		art = "res://assets/personajes/morduk"
 		use_tint = false
 	if ResourceLoader.exists(art + "/reposo/01.png"):
 		e.setup(art, {"reposo": true, "reposo_parpadeo": false, "ataque": false, "golpe": false, "muerte": false}, h, true)
@@ -1771,7 +1803,13 @@ func _describe_at(pos: Vector2) -> Array[String]:
 				"estallido": extra += I18n.pick("\n• Potenciador Estallido: limpia un área 3×3 con crítico.", "\n• Blast booster: clears a 3x3 area with a crit.")
 				"destino": extra += I18n.pick("\n• Dado del Destino: limpia todas las gemas de un tipo.", "\n• Fate Die: clears all gems of one kind.")
 		if traps.has(c):
-			extra += (I18n.pick("\n• Trampa de Escarcha: combina la gema para romper el hielo.", "\n• Frost Trap: match the gem to shatter the ice.")) if traps[c]["kind"] == "escarcha" else (I18n.pick("\n• Telaraña: bloquea el arrastre; libérala combinándola.", "\n• Cobweb: blocks dragging; free it by matching."))
+			var tkind := str(traps[c]["kind"])
+			if tkind == "escarcha":
+				extra += I18n.pick("\n• Trampa de Escarcha: combina la gema para romper el hielo.", "\n• Frost Trap: match the gem to shatter the ice.")
+			elif tkind == "podredumbre":
+				extra += I18n.pick("\n• Gema maldita (%d asaltos): purifícala combinándola o sufriras 3 de daño.", "\n• Cursed gem (%d turns): match it to cleanse or take 3 damage.") % int(traps[c].get("turns", 2))
+			else:
+				extra += I18n.pick("\n• Telaraña: bloquea el arrastre; libérala combinándola.", "\n• Cobweb: blocks dragging; free it by matching.")
 		if bombs.has(c):
 			extra += I18n.pick("\n• Bomba (%d asaltos): explota por 2d6 si llega a 0. Combínala para desactivarla.", "\n• Bomb (%d turns): explodes at 0. Match it to defuse.") % bombs[c]["turns"]
 		return [base_h[0], base_h[1] + extra]
@@ -2171,7 +2209,16 @@ func _input(event: InputEvent) -> void:
 					return
 			var mhw := (W - 64) * 0.5
 			if Rect2(24, H - 74, mhw, 52).has_point(pos):
-				_reset_expedition()
+				if int(exp_state.get("chapter", 1)) == 1 and bool(exp_state.get("victory", false)):
+					Expedition.advance_chapter(exp_state)
+					Expedition.save_state(exp_state)
+					_refresh_map()
+					if not Expedition.has_seen_dialogue(exp_state, "intro_cap2") and capture_path == "":
+						Expedition.mark_dialogue_seen(exp_state, "intro_cap2")
+						Expedition.save_state(exp_state)
+						_start_dialogue("intro_cap2")
+				else:
+					_reset_expedition()
 				return
 			if Rect2(40 + mhw, H - 74, mhw, 52).has_point(pos):
 				_open_map(false)
@@ -3399,10 +3446,12 @@ func _victory() -> void:
 		_set_busy(false)
 		_refresh_header()
 		_open_map(true)
-		if bool(exp_state.get("victory", false)) and not Expedition.has_seen_dialogue(exp_state, "victoria_cap1") and capture_path == "":
-			Expedition.mark_dialogue_seen(exp_state, "victoria_cap1")
-			Expedition.save_state(exp_state)
-			_start_dialogue("victoria_cap1")
+		if bool(exp_state.get("victory", false)) and capture_path == "":
+			var vscene := "victoria_cap2" if int(exp_state.get("chapter", 1)) >= 2 else "victoria_cap1"
+			if not Expedition.has_seen_dialogue(exp_state, vscene):
+				Expedition.mark_dialogue_seen(exp_state, vscene)
+				Expedition.save_state(exp_state)
+				_start_dialogue(vscene)
 		return
 	if level_mode:
 		var clear_xp := CombatLevels.victory_xp_bonus(current_level_num)
@@ -3434,10 +3483,12 @@ func _victory() -> void:
 		_set_busy(false)
 		_refresh_header()
 		_open_map(true)
-		if bool(exp_state.get("victory", false)) and not Expedition.has_seen_dialogue(exp_state, "victoria_cap1") and capture_path == "":
-			Expedition.mark_dialogue_seen(exp_state, "victoria_cap1")
-			Expedition.save_state(exp_state)
-			_start_dialogue("victoria_cap1")
+		if bool(exp_state.get("victory", false)) and capture_path == "":
+			var vscene := "victoria_cap2" if int(exp_state.get("chapter", 1)) >= 2 else "victoria_cap1"
+			if not Expedition.has_seen_dialogue(exp_state, vscene):
+				Expedition.mark_dialogue_seen(exp_state, vscene)
+				Expedition.save_state(exp_state)
+				_start_dialogue(vscene)
 		return
 	wave += 1
 	_spawn_wave()
@@ -3474,7 +3525,8 @@ func _spawn_wave() -> void:
 	_update_arena_bg()
 	var menu_open := (title_overlay != null and title_overlay.visible) or (levels_overlay != null and levels_overlay.visible) or (map_overlay != null and map_overlay.visible) or (selector_overlay != null and selector_overlay.visible)
 	if not menu_open:
-		var is_boss_wave := (str(current_level_def.get("tag", "")) == "jefe") if level_mode else _wave_roster(wave).has("rasca")
+		var wr := _wave_roster(wave)
+		var is_boss_wave := (str(current_level_def.get("tag", "")) == "jefe") if level_mode else (wr.has("rasca") or wr.has("caballero_cripta") or wr.has("morduk"))
 		if is_boss_wave:
 			sfx.play_boss_music()
 		else:
@@ -3521,7 +3573,9 @@ func _spawn_wave() -> void:
 		for _b in int(current_level_def.get("init_bombs", 0)):
 			_place_bomb()
 		if str(current_level_def.get("tag", "")) == "jefe":
-			fx.exclaim(I18n.pick("¡Jefe: Rasca!", "Boss: Scratch!"), Vector2(W / 2, ARENA_Y + 120), [Color(1, 0.45, 0.25), Color(1, 0.85, 0.3)])
+			var boss_eid := str(enemies[0].get_meta("enemy_id", "rasca")) if not enemies.is_empty() else "rasca"
+			var bname := str(Rules.get_enemy(boss_eid)["name"]).replace(" (Jefe)", "").replace(" (Boss)", "")
+			fx.exclaim(I18n.pick("¡Jefe: %s!", "Boss: %s!") % bname, Vector2(W / 2, ARENA_Y + 120), [Color(1, 0.45, 0.25), Color(1, 0.85, 0.3)])
 		if hp_assist < 0.999:
 			_record_roll(I18n.pick("Ánimo de Cosme: Enemigos debilitados (-%d %% PG) tras tu último intento.", "Cosmo's Cheer: Enemies weakened (-%d%% HP) after your last try.") % int(round((1.0 - hp_assist) * 100.0)))
 		return
@@ -3567,8 +3621,11 @@ func _spawn_wave() -> void:
 	_refresh_header()
 	if not tutorial_active and hp_assist < 0.999:
 		_record_roll(I18n.pick("Ánimo de Cosme: Enemigos debilitados (-%d %% PG) tras tu último intento.", "Cosmo's Cheer: Enemies weakened (-%d%% HP) after your last try.") % int(round((1.0 - hp_assist) * 100.0)))
-	if roster.has("rasca"):
-		fx.exclaim(I18n.pick("¡Jefe: Rasca!", "Boss: Scratch!"), Vector2(W / 2, ARENA_Y + 120), [Color(1, 0.45, 0.25), Color(1, 0.85, 0.3)])
+	for boss_eid in ["rasca", "caballero_cripta", "morduk"]:
+		if roster.has(boss_eid):
+			var bname := str(Rules.get_enemy(boss_eid)["name"]).replace(" (Jefe)", "").replace(" (Boss)", "")
+			fx.exclaim(I18n.pick("¡Jefe: %s!", "Boss: %s!") % bname, Vector2(W / 2, ARENA_Y + 120), [Color(1, 0.45, 0.25), Color(1, 0.85, 0.3)])
+			break
 	if not roster.is_empty():
 		sfx.play_enemy_taunt(roster[0])
 
@@ -3580,13 +3637,15 @@ func _enemy_act(e: Combatant) -> void:
 	var hd := Rules.get_hero(hero_id)
 	var eid: String = e.get_meta("enemy_id", "goblin")
 	var ed := Rules.get_enemy(eid)
-	if eid == "rasca" and e.hp <= e.hp_max / 2 and not rasca_phase2:
+	var is_boss_unit := eid in ["rasca", "caballero_cripta", "morduk"]
+	if is_boss_unit and e.hp <= e.hp_max / 2 and not rasca_phase2:
 		rasca_phase2 = true
 		e.sprite.self_modulate = Color(1.35, 0.72, 0.68)
-		fx.exclaim(I18n.pick("¡Furia de Rasca!", "Scratch's Fury!"), e.head_point(), [Color(1, 0.35, 0.2), Color(1, 0.85, 0.3)])
-		_record_roll(I18n.pick("¡Rasca entra en Fase 2 (+1 ataque y daño)!", "Scratch enters Phase 2 (+1 attack & damage)!"))
-	var e_atk := int(e.get_meta("atk", int(ed["atk"]))) + (1 if (eid == "rasca" and rasca_phase2) else 0)
-	var e_dmg_bonus := int(e.get_meta("dmg_bonus", int(ed["dmg_bonus"]))) + (1 if (eid == "rasca" and rasca_phase2) else 0)
+		var fury_msg := I18n.pick("¡Furia de %s!", "%s's Fury!") % str(ed["name"]).replace(" (Jefe)", "")
+		fx.exclaim(fury_msg, e.head_point(), [Color(1, 0.35, 0.2), Color(1, 0.85, 0.3)])
+		_record_roll(I18n.pick("¡%s entra en Fase 2 (+1 ataque y daño)!", "%s enters Phase 2 (+1 attack & damage)!") % str(ed["name"]))
+	var e_atk := int(e.get_meta("atk", int(ed["atk"]))) + (1 if (is_boss_unit and rasca_phase2) else 0)
+	var e_dmg_bonus := int(e.get_meta("dmg_bonus", int(ed["dmg_bonus"]))) + (1 if (is_boss_unit and rasca_phase2) else 0)
 	var e_dmg_sides := int(e.get_meta("dmg_sides", int(ed["dmg_sides"])))
 	var opts := {
 		"advantage": reckless,
@@ -3595,10 +3654,15 @@ func _enemy_act(e: Combatant) -> void:
 		"arcane_shield_ready": hero_id == "theobald" and mana >= 1,
 	}
 	var res := Rules.resolve_enemy_attack(rng, ed["name"], e_atk, e_dmg_sides, e_dmg_bonus, int(hd["ac"]) + bonus_ac, opts)
-	if eid == "rasca" and rasca_phase2:
+	if is_boss_unit and rasca_phase2:
 		rasca_lair_counter += 1
 		if rasca_lair_counter % 2 == 0:
-			_apply_trap("escarcha")
+			if eid == "morduk" and bombs.size() < 2:
+				_place_bomb()
+			elif eid == "caballero_cripta":
+				_apply_trap("telarana")
+			else:
+				_apply_trap("escarcha")
 	dice.position = Vector2((hero.position.x + e.position.x) * 0.5 - Die3D.SIZE * 0.5, ARENA_Y + (H - ARENA_Y) * 0.3)
 	e.play("ataque")
 	sfx.play_dice()
@@ -3637,7 +3701,7 @@ func _enemy_act(e: Combatant) -> void:
 
 	if not dying:
 		await _tick_bombs()
-		if e.intent == "escarcha" or e.intent == "telarana":
+		if e.intent in ["escarcha", "telarana", "podredumbre"]:
 			_apply_trap(e.intent)
 			sfx.play_enemy_taunt(e.get_meta("enemy_id", "goblin"))
 		elif e.intent == "bomba" and bombs.size() < 2:
@@ -3782,6 +3846,18 @@ func _tick_bombs() -> void:
 			_apply_hero_damage(int(res["damage"]))
 		else:
 			b["label"].text = "B%d" % b["turns"]
+	for c in traps.keys().duplicate():
+		var t: Dictionary = traps[c]
+		if str(t.get("kind", "")) != "podredumbre":
+			continue
+		t["turns"] = int(t.get("turns", 2)) - 1
+		if int(t["turns"]) <= 0:
+			_clear_cell_hazards(c)
+			fx.burst(_cell_centre(c), Color(0.45, 1.0, 0.42), 18, 220.0, 0.4)
+			_record_roll(I18n.pick("¡Maldición sin purificar! Sufres 3 de daño.", "Uncleansed curse! You take 3 damage."))
+			_apply_hero_damage(3)
+		elif t.has("label") and is_instance_valid(t["label"]):
+			t["label"].text = str(int(t["turns"]))
 
 
 func _apply_trap(kind: String) -> void:
@@ -3791,22 +3867,30 @@ func _apply_trap(kind: String) -> void:
 			candidates.append(c)
 	if candidates.is_empty():
 		return
-	for i in mini(2, candidates.size()):
+	var count := 1 if kind == "podredumbre" else 2
+	for i in mini(count, candidates.size()):
 		var pick: Vector2i = candidates[rng.randi() % candidates.size()]
 		candidates.erase(pick)
-		var bg := Color(0.45, 0.8, 1.0, 0.38) if kind == "escarcha" else Color(0.95, 0.95, 0.98, 0.25)
-		var bd := Color(0.75, 0.94, 1.0, 0.9) if kind == "escarcha" else Color(0.92, 0.92, 0.96, 0.85)
+		var bg := Color(0.45, 0.8, 1.0, 0.38) if kind == "escarcha" else (Color(0.2, 0.72, 0.28, 0.36) if kind == "podredumbre" else Color(0.95, 0.95, 0.98, 0.25))
+		var bd := Color(0.75, 0.94, 1.0, 0.9) if kind == "escarcha" else (Color(0.45, 1.0, 0.45, 0.95) if kind == "podredumbre" else Color(0.92, 0.92, 0.96, 0.85))
 		var p := _panel(hazards_layer, Vector2(board_ox, board_oy) + Vector2(pick) * cell_px + Vector2(4, 4), Vector2(cell_px - 8, cell_px - 8), bg, bd, 10, 3)
 		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var tr_rect := TextureRect.new()
-		tr_rect.texture = load("res://assets/ui/trampa_%s.png" % kind)
+		var tex_path := "res://assets/ui/intencion_podredumbre.png" if kind == "podredumbre" else ("res://assets/ui/trampa_%s.png" % kind)
+		if ResourceLoader.exists(tex_path):
+			tr_rect.texture = load(tex_path)
 		tr_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr_rect.stretch_mode = TextureRect.STRETCH_SCALE
 		tr_rect.position = Vector2(2, 2)
 		tr_rect.size = Vector2(cell_px - 12, cell_px - 12)
 		tr_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		p.add_child(tr_rect)
-		traps[pick] = {"kind": kind, "node": p}
+		var entry := {"kind": kind, "node": p}
+		if kind == "podredumbre":
+			entry["turns"] = 2
+			var clbl := _label(p, "2", Vector2(cell_px - 28, cell_px - 28), 14, Color(0.8, 1.0, 0.75), 3)
+			entry["label"] = clbl
+		traps[pick] = entry
 		fx.burst(_cell_centre(pick), bd, 8, 160.0, 0.3)
 
 
@@ -4027,15 +4111,15 @@ func _build_map_overlays() -> void:
 	map_overlay.visible = false
 	overlay_layer.add_child(map_overlay)
 
-	var bg_rect := TextureRect.new()
-	bg_rect.size = Vector2(W, H)
-	bg_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bg_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	map_bg_rect = TextureRect.new()
+	map_bg_rect.size = Vector2(W, H)
+	map_bg_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	map_bg_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	if ResourceLoader.exists("res://assets/fondos/mapa_cap1.png"):
-		bg_rect.texture = load("res://assets/fondos/mapa_cap1.png")
+		map_bg_rect.texture = load("res://assets/fondos/mapa_cap1.png")
 	elif ResourceLoader.exists("res://assets/fondos/posada_musgoviejo.png"):
-		bg_rect.texture = load("res://assets/fondos/posada_musgoviejo.png")
-	map_overlay.add_child(bg_rect)
+		map_bg_rect.texture = load("res://assets/fondos/posada_musgoviejo.png")
+	map_overlay.add_child(map_bg_rect)
 
 	var top_scrim := ColorRect.new()
 	top_scrim.size = Vector2(W, 130)
@@ -4043,8 +4127,8 @@ func _build_map_overlays() -> void:
 	map_overlay.add_child(top_scrim)
 
 	var hdr := _panel(map_overlay, Vector2(18, 16), Vector2(W - 36, 96), Color(0.1, 0.08, 0.15, 0.90), Color(0.88, 0.7, 0.34), 16, 2)
-	var title := _label(hdr, I18n.pick("Cap. 1 · Bosque de Musgoviejo", "Ch. 1 · Oldmoss Forest"), Vector2(18, 12), 23, Color(1, 0.9, 0.58), 5)
-	title.add_theme_font_override("font", serif)
+	map_title_lbl = _label(hdr, I18n.pick("Cap. 1 · Bosque de Musgoviejo", "Ch. 1 · Oldmoss Forest"), Vector2(18, 12), 23, Color(1, 0.9, 0.58), 5)
+	map_title_lbl.add_theme_font_override("font", serif)
 	map_status_lbl = _label(hdr, "", Vector2(18, 50), 16, Color(0.96, 0.88, 0.62), 3)
 
 	var map_hero_btn := _panel(hdr, Vector2(W - 36 - 216, 16), Vector2(204, 62), Color(0.16, 0.13, 0.25), Color(0.85, 0.68, 0.34), 12, 2)
@@ -4060,70 +4144,10 @@ func _build_map_overlays() -> void:
 
 	map_paths_node = Node2D.new()
 	map_overlay.add_child(map_paths_node)
-	map_path_lines.clear()
-	map_path_edges.clear()
-	var nodes := Expedition.chapter_nodes()
-	for i in nodes.size():
-		var p_from: Vector2 = nodes[i].get("pos", Vector2(0.5, 0.5))
-		var from_px := Vector2(p_from.x * W, p_from.y * H)
-		for nxt in nodes[i].get("next", []):
-			var ni := int(nxt)
-			var p_to: Vector2 = nodes[ni].get("pos", Vector2(0.5, 0.5))
-			var to_px := Vector2(p_to.x * W, p_to.y * H)
-			var ln := Line2D.new()
-			ln.add_point(from_px)
-			ln.add_point(to_px)
-			ln.width = 6.0
-			ln.default_color = Color(0.95, 0.9, 0.78, 0.42)
-			ln.antialiased = true
-			map_paths_node.add_child(ln)
-			map_path_lines.append(ln)
-			map_path_edges.append(Vector2i(i, ni))
-
-	map_node_centers.clear()
-	map_node_panels.clear()
-	map_node_titles.clear()
-	map_node_subs.clear()
-	map_node_badges.clear()
-	var type_icons := {
-		"combate": "⚔",
-		"elite": "⚔⚔",
-		"suceso": "?",
-		"hoguera": "▲",
-		"tienda": "✦",
-		"jefe": "★",
-	}
-	for i in nodes.size():
-		var nd: Dictionary = nodes[i]
-		var np: Vector2 = nd.get("pos", Vector2(0.5, 0.5))
-		var ctr := Vector2(np.x * W, np.y * H)
-		map_node_centers.append(ctr)
-
-		var med := _panel(map_overlay, ctr - Vector2(36, 36), Vector2(72, 72), Color(0.14, 0.11, 0.22, 0.94), Color(0.85, 0.7, 0.35), 36, 3)
-		var npc_file := str(nd.get("npc", ""))
-		if npc_file != "" and ResourceLoader.exists("res://assets/ui/%s" % npc_file):
-			var nimg := TextureRect.new()
-			nimg.texture = load("res://assets/ui/%s" % npc_file)
-			nimg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			nimg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			nimg.position = Vector2(6, 6)
-			nimg.size = Vector2(60, 60)
-			med.add_child(nimg)
-		else:
-			var ilbl := _label(med, str(type_icons.get(str(nd["type"]), "•")), Vector2(0, 14), 28, Color(1, 0.92, 0.65), 4)
-			ilbl.size = Vector2(72, 42)
-			ilbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-
-		var pill := _panel(map_overlay, ctr + Vector2(-78, 38), Vector2(156, 26), Color(0.08, 0.06, 0.14, 0.9), Color(0.55, 0.45, 0.3), 10, 1)
-		var nt := _label(pill, str(nd["title"]), Vector2(4, 3), 12, Color(1, 0.95, 0.85), 3)
-		nt.size = Vector2(148, 20)
-		nt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-
-		var nb := _label(med, "", Vector2(44, -6), 14, Color(0.55, 1.0, 0.62), 3)
-		map_node_panels.append(med)
-		map_node_titles.append(nt)
-		map_node_subs.append(nt)
-		map_node_badges.append(nb)
+	map_nodes_layer = Control.new()
+	map_nodes_layer.size = Vector2(W, H)
+	map_nodes_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	map_overlay.add_child(map_nodes_layer)
 
 	map_hero_token = _panel(map_overlay, Vector2(0.32 * W - 27, 0.78 * H - 27), Vector2(54, 54), Color(0.18, 0.14, 0.28), Color(1, 0.86, 0.34), 27, 3)
 	map_hero_token_img = TextureRect.new()
@@ -4135,15 +4159,16 @@ func _build_map_overlays() -> void:
 
 	var mhw := (W - 64) * 0.5
 	var reset_btn := _panel(map_overlay, Vector2(24, H - 74), Vector2(mhw, 52), Color(0.24, 0.14, 0.18, 0.95), Color(0.9, 0.55, 0.45), 14, 2)
-	var rl := _label(reset_btn, I18n.pick("Nueva expedición", "New expedition"), Vector2(0, 13), 19, Color(1, 0.92, 0.86), 4)
-	rl.add_theme_font_override("font", serif)
-	rl.size = Vector2(mhw, 28)
-	rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	map_reset_lbl = _label(reset_btn, I18n.pick("Nueva expedición", "New expedition"), Vector2(0, 13), 19, Color(1, 0.92, 0.86), 4)
+	map_reset_lbl.add_theme_font_override("font", serif)
+	map_reset_lbl.size = Vector2(mhw, 28)
+	map_reset_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var back_btn := _panel(map_overlay, Vector2(40 + mhw, H - 74), Vector2(mhw, 52), Color(0.14, 0.18, 0.26, 0.95), Color(0.6, 0.78, 0.95), 14, 2)
 	var bl := _label(back_btn, I18n.pick("Volver a portada", "Back to title"), Vector2(0, 13), 19, Color(0.92, 0.96, 1), 4)
 	bl.add_theme_font_override("font", serif)
 	bl.size = Vector2(mhw, 28)
 	bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_rebuild_map_nodes(1)
 
 	event_panel = _panel(overlay_layer, Vector2(48, BOARD_Y + 40), Vector2(W - 96, 440), Color(0.1, 0.08, 0.16, 0.97), Color(0.92, 0.76, 0.36), 20, 3)
 	event_panel.visible = false
@@ -4229,8 +4254,17 @@ func _build_map_overlays() -> void:
 	var cat := Expedition.shop_catalog()
 	for idx in cat.size():
 		var sb := _panel(shop_panel, Vector2(24, 168 + idx * 88), Vector2(W - 128, 76), Color(0.16, 0.14, 0.24), Color(0.65, 0.78, 0.95), 14, 2)
-		var sl := _label(sb, "", Vector2(18, 10), 17, Color(1, 0.95, 0.88), 3)
-		sl.size = Vector2(W - 164, 56)
+		var ipath := str(cat[idx].get("icon", ""))
+		if ipath != "" and ResourceLoader.exists(ipath):
+			var ire := TextureRect.new()
+			ire.texture = load(ipath)
+			ire.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ire.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ire.position = Vector2(14, 12)
+			ire.size = Vector2(52, 52)
+			sb.add_child(ire)
+		var sl := _label(sb, "", Vector2(78, 10), 17, Color(1, 0.95, 0.88), 3)
+		sl.size = Vector2(W - 224, 56)
 		sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		shop_item_btns.append(sb)
 		shop_item_lbls.append(sl)
@@ -4313,7 +4347,99 @@ func _open_map(show_it: bool) -> void:
 			_start_dialogue("intro_historia")
 
 
+func _rebuild_map_nodes(ch: int) -> void:
+	map_chapter_loaded = ch
+	if map_bg_rect != null:
+		var mpath := Expedition.chapter_map(ch)
+		if ResourceLoader.exists(mpath):
+			map_bg_rect.texture = load(mpath)
+	if map_title_lbl != null:
+		map_title_lbl.text = Expedition.chapter_title(ch)
+	if map_paths_node != null:
+		for c in map_paths_node.get_children():
+			c.queue_free()
+	if map_nodes_layer != null:
+		for c in map_nodes_layer.get_children():
+			c.queue_free()
+	map_path_lines.clear()
+	map_path_edges.clear()
+	var nodes := Expedition.chapter_nodes(ch)
+	for i in nodes.size():
+		var p_from: Vector2 = nodes[i].get("pos", Vector2(0.5, 0.5))
+		var from_px := Vector2(p_from.x * W, p_from.y * H)
+		for nxt in nodes[i].get("next", []):
+			var ni := int(nxt)
+			var p_to: Vector2 = nodes[ni].get("pos", Vector2(0.5, 0.5))
+			var to_px := Vector2(p_to.x * W, p_to.y * H)
+			var ln := Line2D.new()
+			ln.add_point(from_px)
+			ln.add_point(to_px)
+			ln.width = 6.0
+			ln.default_color = Color(0.95, 0.9, 0.78, 0.42)
+			ln.antialiased = true
+			map_paths_node.add_child(ln)
+			map_path_lines.append(ln)
+			map_path_edges.append(Vector2i(i, ni))
+
+	map_node_centers.clear()
+	map_node_panels.clear()
+	map_node_titles.clear()
+	map_node_subs.clear()
+	map_node_badges.clear()
+	var type_icons := {
+		"combate": "⚔",
+		"elite": "⚔⚔",
+		"suceso": "?",
+		"hoguera": "▲",
+		"tienda": "✦",
+		"jefe": "★",
+	}
+	for i in nodes.size():
+		var nd: Dictionary = nodes[i]
+		var np: Vector2 = nd.get("pos", Vector2(0.5, 0.5))
+		var ctr := Vector2(np.x * W, np.y * H)
+		map_node_centers.append(ctr)
+
+		var med := _panel(map_nodes_layer, ctr - Vector2(36, 36), Vector2(72, 72), Color(0.14, 0.11, 0.22, 0.94), Color(0.85, 0.7, 0.35), 36, 3)
+		var npc_file := str(nd.get("npc", ""))
+		var fallback_icon := "menu_tienda.png" if str(nd["type"]) == "tienda" else ("menu_hoguera.png" if str(nd["type"]) == "hoguera" else "")
+		if npc_file != "" and ResourceLoader.exists("res://assets/ui/%s" % npc_file):
+			var nimg := TextureRect.new()
+			nimg.texture = load("res://assets/ui/%s" % npc_file)
+			nimg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			nimg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			nimg.position = Vector2(6, 6)
+			nimg.size = Vector2(60, 60)
+			med.add_child(nimg)
+		elif fallback_icon != "" and ResourceLoader.exists("res://assets/ui/%s" % fallback_icon):
+			var fimg := TextureRect.new()
+			fimg.texture = load("res://assets/ui/%s" % fallback_icon)
+			fimg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			fimg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			fimg.position = Vector2(10, 10)
+			fimg.size = Vector2(52, 52)
+			med.add_child(fimg)
+		else:
+			var ilbl := _label(med, str(type_icons.get(str(nd["type"]), "•")), Vector2(0, 14), 28, Color(1, 0.92, 0.65), 4)
+			ilbl.size = Vector2(72, 42)
+			ilbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+		var pill := _panel(map_nodes_layer, ctr + Vector2(-78, 38), Vector2(156, 26), Color(0.08, 0.06, 0.14, 0.9), Color(0.55, 0.45, 0.3), 10, 1)
+		var nt := _label(pill, str(nd["title"]), Vector2(4, 3), 12, Color(1, 0.95, 0.85), 3)
+		nt.size = Vector2(148, 20)
+		nt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+		var nb := _label(med, "", Vector2(44, -6), 14, Color(0.55, 1.0, 0.62), 3)
+		map_node_panels.append(med)
+		map_node_titles.append(nt)
+		map_node_subs.append(nt)
+		map_node_badges.append(nb)
+
+
 func _refresh_map() -> void:
+	var ch := int(exp_state.get("chapter", 1))
+	if ch != map_chapter_loaded:
+		_rebuild_map_nodes(ch)
 	var hd := Rules.get_hero(hero_id)
 	if map_hero_portrait != null:
 		map_hero_portrait.texture = load("res://assets/ui/retrato_%s.png" % hero_id)
@@ -4327,8 +4453,13 @@ func _refresh_map() -> void:
 	var cur_gold := int(exp_state.get("gold", gold))
 	var cur_bdmg := int(exp_state.get("bonus_damage", bonus_dmg))
 	var vic := bool(exp_state.get("victory", false))
-	var state_tag := I18n.pick(" · ¡Capítulo 1 completado!", " · Chapter 1 complete!") if vic else ""
+	var state_tag := (I18n.pick(" · ¡Capítulo %d completado!", " · Chapter %d complete!") % ch) if vic else ""
 	map_status_lbl.text = I18n.pick("%s Nv.%d · %d/%d PG · %d oro · +%d daño%s", "%s Lv.%d · %d/%d HP · %d gold · +%d dmg%s") % [hd["name"], hero_level, cur_hp, base_max, cur_gold, cur_bdmg, state_tag]
+	if map_reset_lbl != null:
+		if ch == 1 and vic:
+			map_reset_lbl.text = I18n.pick("Ir al Capítulo 2 →", "Continue to Chapter 2 →")
+		else:
+			map_reset_lbl.text = I18n.pick("Nueva expedición", "New expedition")
 
 	var completed: Array = exp_state.get("completed", [])
 	var avail := Expedition.available_node_indices(exp_state)
@@ -4420,24 +4551,29 @@ func _enter_map_node(idx: int) -> void:
 			_open_map(false)
 			_spawn_wave()
 			_refresh_header()
-			if str(node["type"]) == "jefe" and not Expedition.has_seen_dialogue(exp_state, "jefe_rasca") and capture_path == "":
-				Expedition.mark_dialogue_seen(exp_state, "jefe_rasca")
+			if str(node["id"]) == "c2_cripta" and not Expedition.has_seen_dialogue(exp_state, "jefe_cripta") and capture_path == "":
+				Expedition.mark_dialogue_seen(exp_state, "jefe_cripta")
 				Expedition.save_state(exp_state)
-				_start_dialogue("jefe_rasca")
+				_start_dialogue("jefe_cripta")
+			elif str(node["type"]) == "jefe" and capture_path == "":
+				var jscene := "jefe_morduk" if int(exp_state.get("chapter", 1)) >= 2 else "jefe_rasca"
+				if not Expedition.has_seen_dialogue(exp_state, jscene):
+					Expedition.mark_dialogue_seen(exp_state, jscene)
+					Expedition.save_state(exp_state)
+					_start_dialogue(jscene)
 		"suceso":
 			event_resolved = false
-			event_body.text = I18n.pick(
-				"Un carro volcado bloquea el Puente de Piedra y un viajero pide ayuda. Tira 1d20 + FUE contra dificultad 11.",
-				"An overturned cart blocks Stone Bridge and a traveler cries for help. Roll 1d20 + STR against difficulty 11."
-			)
-			event_btn_lbl.text = I18n.pick("Tirar 1d20 (FUE vs CD 11)", "Roll 1d20 (STR vs DC 11)")
+			var ev_dc := int(node.get("dc", 11))
+			event_body.text = "%s — %s. %s" % [
+				str(node.get("title", "")),
+				str(node.get("subtitle", "")),
+				I18n.pick("Tira 1d20 + FUE contra dificultad %d.", "Roll 1d20 + STR against difficulty %d.") % ev_dc,
+			]
+			event_btn_lbl.text = I18n.pick("Tirar 1d20 (FUE vs CD %d)", "Roll 1d20 (STR vs DC %d)") % ev_dc
 			event_panel.visible = true
 		"hoguera":
 			camp_resolved = false
-			camp_body.text = I18n.pick(
-				"Las brasas del Viejo Roble ofrecen un respiro seguro antes de acercarte a la guarida.",
-				"The Old Oak embers offer a safe breather before approaching the lair."
-			)
+			camp_body.text = "%s — %s." % [str(node.get("title", "")), str(node.get("subtitle", ""))]
 			camp_btn_lbl.text = I18n.pick("Descansar junto al fuego", "Rest by the fire")
 			camp_panel.visible = true
 		"tienda":
@@ -4447,26 +4583,31 @@ func _enter_map_node(idx: int) -> void:
 
 func _on_event_action() -> void:
 	if not event_resolved:
-		var res := Expedition.resolve_skill_check(rng, 2, 11)
+		var node := Expedition.current_node(exp_state)
+		var dc := int(node.get("dc", 11))
+		var sg := int(node.get("success_gold", 14))
+		var sx := int(node.get("success_xp", 12))
+		var fd := int(node.get("fail_damage", 3))
+		var res := Expedition.resolve_skill_check(rng, 2, dc)
 		sfx.play_dice()
 		if bool(res["success"]):
 			sfx.play_event_success()
 			sfx.play_coins()
-			exp_state["gold"] = int(exp_state.get("gold", 0)) + 14
+			exp_state["gold"] = int(exp_state.get("gold", 0)) + sg
 			gold = int(exp_state["gold"])
-			_gain_xp(12)
+			_gain_xp(sx)
 			exp_state["xp"] = xp
 			event_body.text = I18n.pick(
-				"Tirada: %d + 2 = %d (CD 11). ¡Éxito! Despejas el paso y recibes +14 oro y +12 PX.",
-				"Roll: %d + 2 = %d (DC 11). Success! You clear the bridge and earn +14 gold and +12 XP."
-			) % [int(res["roll"]), int(res["total"])]
+				"Tirada: %d + 2 = %d (CD %d). ¡Éxito! Superas la prueba y recibes +%d oro y +%d PX.",
+				"Roll: %d + 2 = %d (DC %d). Success! You clear the hazard and earn +%d gold and +%d XP."
+			) % [int(res["roll"]), int(res["total"]), dc, sg, sx]
 		else:
-			hp = maxi(1, hp - 3)
+			hp = maxi(1, hp - fd)
 			exp_state["hp"] = hp
 			event_body.text = I18n.pick(
-				"Tirada: %d + 2 = %d (CD 11). Un madero se suelta y sufres 3 de daño al cruzar.",
-				"Roll: %d + 2 = %d (DC 11). A beam snaps loose and you take 3 damage crossing."
-			) % [int(res["roll"]), int(res["total"])]
+				"Tirada: %d + 2 = %d (CD %d). Fallas la maniobra y sufres %d de daño.",
+				"Roll: %d + 2 = %d (DC %d). You slip and take %d damage."
+			) % [int(res["roll"]), int(res["total"]), dc, fd]
 		Expedition.complete_node(exp_state, int(exp_state.get("node_index", 0)))
 		Expedition.save_state(exp_state)
 		event_resolved = true
@@ -4479,9 +4620,11 @@ func _on_event_action() -> void:
 
 func _on_camp_action() -> void:
 	if not camp_resolved:
+		var node := Expedition.current_node(exp_state)
+		var hpct := float(node.get("heal_pct", 0.45))
 		var hd := Rules.get_hero(hero_id)
 		var base_max := int(hd["hp"]) + (hero_level - 1) * 2
-		var res := Expedition.apply_campfire(exp_state, base_max, 0.45)
+		var res := Expedition.apply_campfire(exp_state, base_max, hpct)
 		hp_max = int(res["max_hp"])
 		hp = int(res["hp"])
 		sfx.play_campfire()
@@ -4574,15 +4717,31 @@ func _build_title_overlay() -> void:
 	ltut.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	var btn_exp := _panel(title_overlay, Vector2(90, 588), Vector2(W - 180, 70), Color(0.16, 0.24, 0.18, 0.96), Color(0.95, 0.72, 0.25), 16, 3)
+	if ResourceLoader.exists("res://assets/ui/menu_historia.png"):
+		var iexp := TextureRect.new()
+		iexp.texture = load("res://assets/ui/menu_historia.png")
+		iexp.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		iexp.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		iexp.position = Vector2(14, 13)
+		iexp.size = Vector2(44, 44)
+		btn_exp.add_child(iexp)
 	var lexp := _label(btn_exp, I18n.pick("Modo Historia · Expedición", "Story Mode · Expedition"), Vector2(0, 10), 22, Color(1, 0.96, 0.88), 5)
 	lexp.add_theme_font_override("font", serif)
 	lexp.size = Vector2(W - 180, 30)
 	lexp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var lexp_sub := _label(btn_exp, I18n.pick("EN DESARROLLO · Fase temprana (Cap. 1)", "IN DEVELOPMENT · Early build (Ch. 1)"), Vector2(0, 40), 13, Color(1, 0.84, 0.34), 3)
+	var lexp_sub := _label(btn_exp, I18n.pick("Acto I y Acto II (Cap. 1–2)", "Act I & Act II (Ch. 1–2)"), Vector2(0, 40), 13, Color(1, 0.84, 0.34), 3)
 	lexp_sub.size = Vector2(W - 180, 22)
 	lexp_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	var btn_free := _panel(title_overlay, Vector2(90, 676), Vector2(W - 180, 70), Color(0.16, 0.14, 0.24, 0.96), Color(0.68, 0.8, 0.96), 16, 3)
+	if ResourceLoader.exists("res://assets/ui/menu_combate.png"):
+		var icmb := TextureRect.new()
+		icmb.texture = load("res://assets/ui/menu_combate.png")
+		icmb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icmb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icmb.position = Vector2(14, 13)
+		icmb.size = Vector2(44, 44)
+		btn_free.add_child(icmb)
 	var lfree := _label(btn_free, I18n.pick("Combate por niveles", "Combat Stages"), Vector2(0, 18), 24, Color(0.94, 0.96, 1.0), 5)
 	lfree.add_theme_font_override("font", serif)
 	lfree.size = Vector2(W - 180, 34)
@@ -5067,19 +5226,25 @@ func _apply_single_hazard(kind: String) -> void:
 	if candidates.is_empty():
 		return
 	var pick: Vector2i = candidates[rng.randi() % candidates.size()]
-	var bg := Color(0.45, 0.8, 1.0, 0.38) if kind == "escarcha" else Color(0.95, 0.95, 0.98, 0.25)
-	var bd := Color(0.75, 0.94, 1.0, 0.9) if kind == "escarcha" else Color(0.92, 0.92, 0.96, 0.85)
+	var bg := Color(0.45, 0.8, 1.0, 0.38) if kind == "escarcha" else (Color(0.2, 0.72, 0.28, 0.36) if kind == "podredumbre" else Color(0.95, 0.95, 0.98, 0.25))
+	var bd := Color(0.75, 0.94, 1.0, 0.9) if kind == "escarcha" else (Color(0.45, 1.0, 0.45, 0.95) if kind == "podredumbre" else Color(0.92, 0.92, 0.96, 0.85))
 	var p := _panel(hazards_layer, Vector2(board_ox, board_oy) + Vector2(pick) * cell_px + Vector2(4, 4), Vector2(cell_px - 8, cell_px - 8), bg, bd, 10, 3)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tr_rect := TextureRect.new()
-	tr_rect.texture = load("res://assets/ui/trampa_%s.png" % kind)
+	var tex_path := "res://assets/ui/intencion_podredumbre.png" if kind == "podredumbre" else ("res://assets/ui/trampa_%s.png" % kind)
+	if ResourceLoader.exists(tex_path):
+		tr_rect.texture = load(tex_path)
 	tr_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr_rect.stretch_mode = TextureRect.STRETCH_SCALE
 	tr_rect.position = Vector2(2, 2)
 	tr_rect.size = Vector2(cell_px - 12, cell_px - 12)
 	tr_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(tr_rect)
-	traps[pick] = {"kind": kind, "node": p}
+	var entry := {"kind": kind, "node": p}
+	if kind == "podredumbre":
+		entry["turns"] = 2
+		entry["label"] = _label(p, "2", Vector2(cell_px - 28, cell_px - 28), 14, Color(0.8, 1.0, 0.75), 3)
+	traps[pick] = entry
 
 
 func _update_moves_badge() -> void:
@@ -5159,8 +5324,16 @@ func _build_levels_overlay() -> void:
 
 	var lhw := (W - 72) * 0.5
 	var shop_b := _panel(levels_overlay, Vector2(28, H - 84), Vector2(lhw, 52), Color(0.11, 0.09, 0.16, 0.9), Color(0.45, 0.4, 0.32), 14, 1)
-	levels_shop_btn_lbl = _label(shop_b, I18n.pick("Oro: %d · Tienda tras jefe", "Gold: %d · Shop after boss") % 0, Vector2(0, 15), 16, Color(0.92, 0.84, 0.62), 3)
-	levels_shop_btn_lbl.size = Vector2(lhw, 24)
+	if ResourceLoader.exists("res://assets/ui/menu_tienda.png"):
+		var ishp := TextureRect.new()
+		ishp.texture = load("res://assets/ui/menu_tienda.png")
+		ishp.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ishp.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ishp.position = Vector2(10, 8)
+		ishp.size = Vector2(36, 36)
+		shop_b.add_child(ishp)
+	levels_shop_btn_lbl = _label(shop_b, I18n.pick("Oro: %d · Tienda tras jefe", "Gold: %d · Shop after boss") % 0, Vector2(34, 15), 15, Color(0.92, 0.84, 0.62), 3)
+	levels_shop_btn_lbl.size = Vector2(lhw - 42, 24)
 	levels_shop_btn_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	var back_b := _panel(levels_overlay, Vector2(44 + lhw, H - 84), Vector2(lhw, 52), Color(0.2, 0.14, 0.22), Color(0.85, 0.68, 0.4), 14, 2)
@@ -5343,10 +5516,24 @@ func _build_levels_shop_overlay() -> void:
 	sht.add_theme_font_override("font", serif)
 	levels_shop_gold_lbl = _label(levels_shop_panel, "", Vector2(26, 56), 19, Color(1, 0.86, 0.42), 3)
 	levels_shop_item_lbls.clear()
+	var shop_icons := [
+		"res://assets/ui/tienda_coraza.png",
+		"res://assets/ui/tienda_filo.png",
+		"res://assets/ui/tienda_botas.png",
+		"res://assets/ui/tienda_amuleto.png",
+	]
 	for idx in 4:
 		var sb := _panel(levels_shop_panel, Vector2(24, 104 + idx * 92), Vector2(W - 128, 80), Color(0.16, 0.14, 0.24), Color(0.65, 0.78, 0.95), 14, 2)
-		var sl := _label(sb, "", Vector2(18, 10), 17, Color(1, 0.95, 0.88), 3)
-		sl.size = Vector2(W - 164, 60)
+		if idx < shop_icons.size() and ResourceLoader.exists(shop_icons[idx]):
+			var ire := TextureRect.new()
+			ire.texture = load(shop_icons[idx])
+			ire.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ire.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ire.position = Vector2(14, 14)
+			ire.size = Vector2(52, 52)
+			sb.add_child(ire)
+		var sl := _label(sb, "", Vector2(78, 10), 17, Color(1, 0.95, 0.88), 3)
+		sl.size = Vector2(W - 224, 60)
 		sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		levels_shop_item_lbls.append(sl)
 	var scb := _panel(levels_shop_panel, Vector2(40, 482), Vector2(W - 160, 56), Color(0.18, 0.24, 0.18), Color(0.55, 0.9, 0.58), 14, 2)

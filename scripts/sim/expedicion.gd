@@ -110,21 +110,154 @@ const CHAPTER_1_EN := {
 }
 
 
+const CHAPTER_2 := [
+	{
+		"id": "c2_desfiladero",
+		"type": "combate",
+		"title": "Desfiladero Rúnico",
+		"subtitle": "Gólem rúnico y cultista en el paso",
+		"enemies": 2,
+		"roster": ["golem", "cultista"],
+		"forma": "puente",
+		"bg": "fragua",
+		"boss": false,
+		"wave_base": 4,
+		"pos": Vector2(0.49, 0.72),
+		"next": [1, 2],
+	},
+	{
+		"id": "c2_forja",
+		"type": "suceso",
+		"title": "Puente de la Fragua",
+		"subtitle": "Zarza vigila el mecanismo del puente",
+		"npc": "retrato_zarza.png",
+		"dc": 12,
+		"stat": "fue",
+		"success_gold": 18,
+		"success_xp": 18,
+		"fail_damage": 4,
+		"pos": Vector2(0.30, 0.56),
+		"next": [3],
+	},
+	{
+		"id": "c2_galeria",
+		"type": "combate",
+		"title": "Galería de Hueso",
+		"subtitle": "Esqueleto y cultista (+22 oro)",
+		"enemies": 2,
+		"roster": ["esqueleto", "cultista"],
+		"forma": "pilares",
+		"bg": "cripta",
+		"bonus_gold": 22,
+		"boss": false,
+		"wave_base": 4,
+		"pos": Vector2(0.71, 0.56),
+		"next": [3],
+	},
+	{
+		"id": "c2_cripta",
+		"type": "elite",
+		"title": "Altar de la Cripta",
+		"subtitle": "El Caballero Óseo guarda la segunda hoja",
+		"enemies": 2,
+		"roster": ["caballero_cripta", "cultista"],
+		"forma": "escudo",
+		"bg": "cripta",
+		"boss": false,
+		"wave_base": 5,
+		"pos": Vector2(0.49, 0.42),
+		"next": [4, 5],
+	},
+	{
+		"id": "c2_buhonero",
+		"type": "tienda",
+		"title": "Puesto de Brom",
+		"subtitle": "Provisiones antes del Bastión",
+		"npc": "retrato_brom.png",
+		"pos": Vector2(0.26, 0.29),
+		"next": [6],
+	},
+	{
+		"id": "c2_hoguera",
+		"type": "hoguera",
+		"title": "Santuario de Ortiga",
+		"subtitle": "Tía Ortiga aviva unas brasas seguras",
+		"npc": "retrato_ortiga.png",
+		"heal_pct": 0.50,
+		"pos": Vector2(0.72, 0.30),
+		"next": [6],
+	},
+	{
+		"id": "c2_morduk",
+		"type": "jefe",
+		"title": "Bastión de Morduk",
+		"subtitle": "Morduk el Bizco aguarda en su trono",
+		"enemies": 3,
+		"roster": ["morduk", "golem", "cultista"],
+		"forma": "cruz",
+		"bg": "bastion",
+		"npc": "retrato_morduk.png",
+		"boss": true,
+		"wave_base": 6,
+		"pos": Vector2(0.51, 0.16),
+		"next": [],
+	},
+]
+
+
+const CHAPTER_2_EN := {
+	"c2_desfiladero": {"title": "Runic Gorge", "subtitle": "Runic golem and cultist on the pass"},
+	"c2_forja": {"title": "Forge Bridge", "subtitle": "Bramble watches the bridge mechanism"},
+	"c2_galeria": {"title": "Bone Gallery", "subtitle": "Skeleton and cultist (+22 gold)"},
+	"c2_cripta": {"title": "Crypt Altar", "subtitle": "The Bone Knight guards the second leaf"},
+	"c2_buhonero": {"title": "Brom's Stall", "subtitle": "Supplies before the Bastion"},
+	"c2_hoguera": {"title": "Nettle's Shrine", "subtitle": "Aunt Nettle tends safe embers"},
+	"c2_morduk": {"title": "Morduk's Bastion", "subtitle": "Morduk the Squint awaits on his throne"},
+}
+
+
 static func _localize_node(nd: Dictionary) -> Dictionary:
 	if I18n.is_en():
 		var nid := str(nd.get("id", ""))
 		if CHAPTER_1_EN.has(nid):
 			nd["title"] = CHAPTER_1_EN[nid]["title"]
 			nd["subtitle"] = CHAPTER_1_EN[nid]["subtitle"]
+		elif CHAPTER_2_EN.has(nid):
+			nd["title"] = CHAPTER_2_EN[nid]["title"]
+			nd["subtitle"] = CHAPTER_2_EN[nid]["subtitle"]
 	return nd
 
 
-static func chapter_nodes() -> Array:
-	var out: Array = CHAPTER_1.duplicate(true)
+static func _raw_chapter(ch: int) -> Array:
+	return CHAPTER_2 if ch >= 2 else CHAPTER_1
+
+
+static func chapter_nodes(ch: int = 1) -> Array:
+	var out: Array = _raw_chapter(ch).duplicate(true)
 	if I18n.is_en():
 		for i in out.size():
 			out[i] = _localize_node(out[i])
 	return out
+
+
+static func chapter_map(ch: int = 1) -> String:
+	return "res://assets/fondos/mapa_cap2.png" if ch >= 2 else "res://assets/fondos/mapa_cap1.png"
+
+
+static func chapter_title(ch: int = 1) -> String:
+	if ch >= 2:
+		return I18n.pick("Cap. 2 · Cripta y Bastión", "Ch. 2 · Crypt & Bastion")
+	return I18n.pick("Cap. 1 · Bosque de Musgoviejo", "Ch. 1 · Oldmoss Forest")
+
+
+static func advance_chapter(state: Dictionary) -> Dictionary:
+	var next_ch := mini(2, int(state.get("chapter", 1)) + 1)
+	state["chapter"] = next_ch
+	state["node_index"] = 0
+	state["last_node"] = -1
+	state["completed"] = []
+	state["victory"] = false
+	return state
 
 
 static func new_run(hero_id: String = "ulf") -> Dictionary:
@@ -149,10 +282,12 @@ static func new_run(hero_id: String = "ulf") -> Dictionary:
 
 
 static func current_node(state: Dictionary) -> Dictionary:
+	var ch := int(state.get("chapter", 1))
+	var arr := _raw_chapter(ch)
 	var idx := int(state.get("node_index", 0))
-	if idx < 0 or idx >= CHAPTER_1.size():
+	if idx < 0 or idx >= arr.size():
 		return {}
-	return _localize_node(CHAPTER_1[idx].duplicate(true))
+	return _localize_node(arr[idx].duplicate(true))
 
 
 static func resolve_skill_check(rng: RandomNumberGenerator, stat_mod: int, dc: int = 11) -> Dictionary:
@@ -190,18 +325,21 @@ static func shop_catalog() -> Array:
 			"name": I18n.pick("Poción de Musgo", "Moss Potion"),
 			"desc": I18n.pick("Recupera +8 PG al instante", "Restores +8 HP instantly"),
 			"cost": 10,
+			"icon": "res://assets/ui/tienda_pocion.png",
 		},
 		{
 			"id": "amuleto_roble",
 			"name": I18n.pick("Amuleto de Roble", "Oak Charm"),
 			"desc": I18n.pick("+3 PG máximos y +3 PG", "+3 max HP and +3 HP"),
 			"cost": 12,
+			"icon": "res://assets/ui/tienda_roble.png",
 		},
 		{
 			"id": "piedra_afilado",
 			"name": I18n.pick("Piedra de Afilar", "Whetstone"),
 			"desc": I18n.pick("+1 al daño de tus ataques", "+1 damage on your attacks"),
 			"cost": 14,
+			"icon": "res://assets/ui/tienda_piedra.png",
 		},
 	]
 
@@ -240,27 +378,29 @@ static func available_node_indices(state: Dictionary) -> Array[int]:
 	var out: Array[int] = []
 	if bool(state.get("victory", false)):
 		return out
+	var arr := _raw_chapter(int(state.get("chapter", 1)))
 	var last := int(state.get("last_node", -1))
 	if last < 0:
 		out.append(0)
 		return out
-	if last < CHAPTER_1.size():
-		var next_arr: Array = CHAPTER_1[last].get("next", [])
+	if last < arr.size():
+		var next_arr: Array = arr[last].get("next", [])
 		for n in next_arr:
 			out.append(int(n))
 	return out
 
 
 static func complete_node(state: Dictionary, idx: int) -> Dictionary:
+	var arr := _raw_chapter(int(state.get("chapter", 1)))
 	var completed: Array = state.get("completed", [])
-	if idx >= 0 and idx < CHAPTER_1.size() and not completed.has(idx):
+	if idx >= 0 and idx < arr.size() and not completed.has(idx):
 		completed.append(idx)
 	state["completed"] = completed
 	state["last_node"] = idx
-	if idx >= 0 and idx < CHAPTER_1.size():
-		var nxt: Array = CHAPTER_1[idx].get("next", [])
-		if bool(CHAPTER_1[idx].get("boss", false)) or nxt.is_empty():
-			state["node_index"] = CHAPTER_1.size() - 1
+	if idx >= 0 and idx < arr.size():
+		var nxt: Array = arr[idx].get("next", [])
+		if bool(arr[idx].get("boss", false)) or nxt.is_empty():
+			state["node_index"] = arr.size() - 1
 			state["victory"] = true
 		else:
 			state["node_index"] = int(nxt[0])

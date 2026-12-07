@@ -1,0 +1,42 @@
+{
+ "_nota": "Coordenadas en píxeles de morduk_malla_entrada.png (1024x1024).",
+ "imagen": "tools/arte/generado/morduk_malla_entrada.png",
+ "animaciones": "goblin",
+ "mirar": "izquierda",
+ "mano_arma": "L",
+
+ "pelvis": [500, 505],
+ "espina": [500, 420],
+ "pecho": [500, 330],
+ "cuello": [500, 255],
+ "cabeza": [500, 178],
+ "coronilla": [500, 82],
+
+ "hombro.R": [385, 300],
+ "codo.R": [350, 420],
+ "muneca.R": [338, 520],
+ "mano.R": [338, 575],
+ "hombro.L": [615, 300],
+ "codo.L": [650, 420],
+ "muneca.L": [662, 520],
+ "mano.L": [662, 575],
+
+ "cadera.R": [435, 565],
+ "rodilla.R": [425, 715],
+ "tobillo.R": [415, 870],
+ "cadera.L": [565, 565],
+ "rodilla.L": [575, 715],
+ "tobillo.L": [585, 870],
+
+ "arma": {
+  "malla": "tools/arte/generado/garrote_orco.blend",
+  "largo": 1.05,
+  "agarre": 0.16,
+  "agarre_tipo": "perpendicular"
+ },
+
+ "ojos": [
+  {"centro": [472, 175], "radio": [15, 11], "parpado": [472, 192], "pestana": [110, 62, 42]},
+  {"centro": [525, 175], "radio": [15, 11], "parpado": [525, 192], "pestana": [110, 62, 42]}
+ ]
+}
