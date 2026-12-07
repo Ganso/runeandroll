@@ -1744,7 +1744,7 @@ func _apply_levelup(choice: int) -> void:
 			exp_state["xp"] = xp
 			exp_state["hp"] = hp
 			exp_state["max_hp"] = hp_max
-			exp_state["subclass"] = hero_subclass
+			Expedition.set_hero_subclass(exp_state, hero_id, hero_subclass)
 			exp_state["bonus_atk"] = bonus_atk
 			exp_state["bonus_ac"] = bonus_ac
 			exp_state["extra_attack"] = extra_attack
@@ -1995,7 +1995,7 @@ func _process(delta: float) -> void:
 			guide_hl_b.modulate.a = pulse_a
 	if busy or celebrating:
 		return
-	if pending_levelup > hero_level and capture_path == "":
+	if (pending_levelup > hero_level or (pending_levelup >= 3 and hero_subclass == "")) and capture_path == "":
 		_open_levelup(pending_levelup)
 		return
 	if dying:
@@ -2490,6 +2490,15 @@ func _apply_hero(new_id: String) -> void:
 			hp = mini(hp_max, int(exp_state["hp"]))
 		else:
 			hp = hp_max
+		hero_subclass = Expedition.get_hero_subclass(exp_state, hero_id)
+		subclass_rune = {}
+		if hero_subclass != "":
+			for sub in Rules.get_subclasses(hero_id):
+				if str(sub["id"]) == hero_subclass:
+					subclass_rune = sub["rune"]
+					break
+			if subclass_rune.is_empty():
+				hero_subclass = ""
 	else:
 		hp_max = int(hd["hp"]) + (hero_level - 1) * 2
 		hp = hp_max
@@ -3659,7 +3668,7 @@ func _victory() -> void:
 		exp_state["gold"] = gold
 		exp_state["xp"] = xp
 		exp_state["level"] = hero_level
-		exp_state["subclass"] = hero_subclass
+		Expedition.set_hero_subclass(exp_state, hero_id, hero_subclass)
 		exp_state["bonus_atk"] = bonus_atk
 		exp_state["bonus_ac"] = bonus_ac
 		exp_state["extra_attack"] = extra_attack
@@ -4807,13 +4816,15 @@ func _enter_map_node(idx: int) -> void:
 	var hd := Rules.get_hero(hero_id)
 	xp = int(exp_state.get("xp", xp))
 	hero_level = maxi(1, int(exp_state.get("level", hero_level)))
-	hero_subclass = str(exp_state.get("subclass", ""))
+	hero_subclass = Expedition.get_hero_subclass(exp_state, hero_id)
 	subclass_rune = {}
 	if hero_subclass != "":
 		for sub in Rules.get_subclasses(hero_id):
 			if str(sub["id"]) == hero_subclass:
 				subclass_rune = sub["rune"]
 				break
+		if subclass_rune.is_empty():
+			hero_subclass = ""
 	ultimate_rune = Rules.get_ultimate_rune(hero_id) if hero_level >= 5 else {}
 	bonus_dmg = int(exp_state.get("bonus_damage", 0))
 	bonus_atk = int(exp_state.get("bonus_atk", 0))

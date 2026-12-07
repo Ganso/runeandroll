@@ -103,3 +103,12 @@ func _test_advance_and_save_load() -> void:
 	Expedition.complete_node(loaded, 6)
 	_assert(bool(loaded.get("victory", false)), "Completing node 6 sets victory")
 	_assert(Expedition.available_node_indices(loaded).is_empty(), "No available nodes after victory")
+
+	var sub_state := Expedition.new_run("ulf")
+	sub_state["level"] = 4
+	Expedition.set_hero_subclass(sub_state, "ulf", "berserker")
+	_assert(Expedition.get_hero_subclass(sub_state, "ulf") == "berserker", "Ulf subclass saved")
+	_assert(Expedition.get_hero_subclass(sub_state, "hildur") == "", "Hildur has no subclass yet after switching from Ulf")
+	Expedition.set_hero_subclass(sub_state, "hildur", "vengadora")
+	_assert(Expedition.get_hero_subclass(sub_state, "hildur") == "vengadora", "Hildur subclass saved")
+	_assert(Expedition.get_hero_subclass(sub_state, "ulf") == "berserker", "Ulf subclass preserved independently")

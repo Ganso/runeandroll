@@ -306,6 +306,7 @@ static func new_run(hero_id: String = "ulf") -> Dictionary:
 		"bonus_ac": 0,
 		"extra_attack": false,
 		"subclass": "",
+		"subclasses": {},
 		"shop_stock": {},
 		"relics": [],
 		"tutorial_done": false,
@@ -529,6 +530,12 @@ static func load_state(path: String = SAVE_PATH) -> Dictionary:
 		parsed["last_node"] = int(comp[comp.size() - 1]) if not comp.is_empty() else -1
 	if not parsed.has("subclass"):
 		parsed["subclass"] = ""
+	if not (parsed.get("subclasses") is Dictionary):
+		parsed["subclasses"] = {}
+	var leg_sub := str(parsed.get("subclass", ""))
+	var leg_hid := str(parsed.get("hero_id", ""))
+	if leg_sub != "" and leg_hid != "" and not (parsed["subclasses"] as Dictionary).has(leg_hid):
+		parsed["subclasses"][leg_hid] = leg_sub
 	if not parsed.has("bonus_atk"):
 		parsed["bonus_atk"] = 0
 	if not parsed.has("bonus_ac"):
@@ -554,6 +561,22 @@ static func mark_dialogue_seen(state: Dictionary, scene_id: String) -> void:
 	if not seen.has(scene_id):
 		seen.append(scene_id)
 	state["seen_dialogues"] = seen
+
+
+static func get_hero_subclass(state: Dictionary, hid: String) -> String:
+	var subs: Variant = state.get("subclasses", {})
+	if subs is Dictionary and (subs as Dictionary).has(hid):
+		return str(subs[hid])
+	if str(state.get("hero_id", "")) == hid:
+		return str(state.get("subclass", ""))
+	return ""
+
+
+static func set_hero_subclass(state: Dictionary, hid: String, sub_id: String) -> void:
+	if not (state.get("subclasses") is Dictionary):
+		state["subclasses"] = {}
+	state["subclasses"][hid] = sub_id
+	state["subclass"] = sub_id
 
 
 static func clear_save(path: String = SAVE_PATH) -> void:
