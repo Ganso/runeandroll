@@ -514,8 +514,10 @@ func _ready() -> void:
 	if force_forma != "":
 		_apply_board_shape(force_forma, active_colors)
 	if force_traps:
+		cursed_tip_shown = true
 		_apply_trap("telarana")
 		_apply_trap("escarcha")
+		_apply_trap("podredumbre")
 	if force_levelup:
 		_open_levelup(2)
 	if force_cheats:
