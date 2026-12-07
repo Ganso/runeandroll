@@ -80,7 +80,7 @@ const LEVEL_XP := [0, 0, 240, 680, 1400, 2400]
 const ENEMIES := {
 	"goblin": {
 		"name": "Goblin",
-		"hp": 16,
+		"hp": 32,
 		"ac": 13,
 		"atk": 4,
 		"dmg_sides": 4,
@@ -94,7 +94,7 @@ const ENEMIES := {
 	},
 	"chaman": {
 		"name": "Chamán",
-		"hp": 18,
+		"hp": 36,
 		"ac": 12,
 		"atk": 4,
 		"dmg_sides": 4,
@@ -108,7 +108,7 @@ const ENEMIES := {
 	},
 	"trampero": {
 		"name": "Trampero",
-		"hp": 17,
+		"hp": 34,
 		"ac": 13,
 		"atk": 4,
 		"dmg_sides": 4,
@@ -122,7 +122,7 @@ const ENEMIES := {
 	},
 	"artificiero": {
 		"name": "Artificiero",
-		"hp": 22,
+		"hp": 44,
 		"ac": 13,
 		"atk": 4,
 		"dmg_sides": 4,
@@ -136,7 +136,7 @@ const ENEMIES := {
 	},
 	"rasca": {
 		"name": "Rasca (Jefe)",
-		"hp": 46,
+		"hp": 92,
 		"ac": 14,
 		"atk": 5,
 		"dmg_sides": 6,
@@ -150,7 +150,7 @@ const ENEMIES := {
 	},
 	"esqueleto": {
 		"name": "Esqueleto",
-		"hp": 22,
+		"hp": 44,
 		"ac": 13,
 		"atk": 4,
 		"dmg_sides": 6,
@@ -165,7 +165,7 @@ const ENEMIES := {
 	},
 	"arana": {
 		"name": "Araña gigante",
-		"hp": 18,
+		"hp": 36,
 		"ac": 13,
 		"atk": 4,
 		"dmg_sides": 4,
@@ -179,7 +179,7 @@ const ENEMIES := {
 	},
 	"golem": {
 		"name": "Gólem rúnico",
-		"hp": 24,
+		"hp": 48,
 		"ac": 14,
 		"atk": 4,
 		"dmg_sides": 6,
@@ -193,7 +193,7 @@ const ENEMIES := {
 	},
 	"cultista": {
 		"name": "Cultista",
-		"hp": 19,
+		"hp": 38,
 		"ac": 13,
 		"atk": 5,
 		"dmg_sides": 4,
@@ -207,7 +207,7 @@ const ENEMIES := {
 	},
 	"caballero_cripta": {
 		"name": "Caballero Óseo",
-		"hp": 54,
+		"hp": 108,
 		"ac": 15,
 		"atk": 6,
 		"dmg_sides": 8,
@@ -221,7 +221,7 @@ const ENEMIES := {
 	},
 	"morduk": {
 		"name": "Morduk (Jefe)",
-		"hp": 64,
+		"hp": 128,
 		"ac": 15,
 		"atk": 6,
 		"dmg_sides": 8,
@@ -515,7 +515,7 @@ static func resolve_enemy_attack(
 	var dmg := 0
 	if hit:
 		var dr := roll_dice(rng, 2 if crit else 1, enemy_dmg_sides)
-		dmg = dr["total"] + enemy_dmg_bonus
+		dmg = (dr["total"] + enemy_dmg_bonus) * 2
 		if resistance:
 			dmg = maxi(1, dmg / 2)
 
@@ -604,9 +604,9 @@ static func resolve_death_save(rng: RandomNumberGenerator) -> Dictionary:
 
 static func resolve_bomb_damage(rng: RandomNumberGenerator) -> Dictionary:
 	var r := roll_dice(rng, 1, 6)
-	var total: int = int(r["total"]) + 2
+	var total: int = (int(r["total"]) + 2) * 2
 	return {
 		"damage": total,
 		"rolls": r["rolls"],
-		"formula": I18n.pick("Bomba: ¡estalla! 1d6+2 (%s) = %d daño", "Bomb: Boom! 1d6+2 (%s) = %d dmg") % [str(r["rolls"]), total],
+		"formula": I18n.pick("Bomba: ¡estalla! (1d6+2)x2 = %d daño", "Bomb: Boom! (1d6+2)x2 = %d dmg") % total,
 	}

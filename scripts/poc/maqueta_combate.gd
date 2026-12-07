@@ -784,6 +784,15 @@ func _build_arena() -> void:
 
 func _configure_enemy(idx: int, eid: String) -> void:
 	var e: Combatant = enemies[idx]
+	if not e.has_meta("base_pos"):
+		e.set_meta("base_pos", e.position)
+	var base_pos: Vector2 = e.get_meta("base_pos")
+	e.position = base_pos
+	if e.has_meta("shadow"):
+		var sh0: Polygon2D = e.get_meta("shadow")
+		if not sh0.has_meta("base_pos"):
+			sh0.set_meta("base_pos", sh0.position)
+		sh0.position = sh0.get_meta("base_pos")
 	var ed := Rules.get_enemy(eid)
 	var base_h: float = e.get_meta("base_h")
 	var h := base_h * float(ed["scale"])
@@ -796,8 +805,12 @@ func _configure_enemy(idx: int, eid: String) -> void:
 		h = hero_h * 1.18
 		e.plate_lift = 0.0
 	elif eid == "morduk":
-		h = hero_h * 1.22
+		h = hero_h * 1.04
 		e.plate_lift = 0.0
+		e.position = base_pos + Vector2(0, 30)
+		if e.has_meta("shadow"):
+			var sh_m: Polygon2D = e.get_meta("shadow")
+			sh_m.position = Vector2(sh_m.get_meta("base_pos")) + Vector2(0, 30)
 	e.set_meta("enemy_id", eid)
 	e.set_meta("revived", false)
 	if eid in ["rasca", "caballero_cripta", "morduk"]:
@@ -1016,7 +1029,7 @@ func _apply_board_shape(shape_name: String, colors_count: int = 6, preset: Array
 
 func _sanitize_initial_board() -> void:
 	var allowed := KINDS.slice(0, clampi(active_colors, 3, KINDS.size()))
-	for _pass in 12:
+	for _pass in 40:
 		var pre := _find_matches()
 		if pre.is_empty():
 			break
@@ -1024,16 +1037,30 @@ func _sanitize_initial_board() -> void:
 			var r_cells: Array = r["cells"]
 			if r_cells.is_empty():
 				continue
-			var mid: Vector2i = r_cells[r_cells.size() / 2]
-			if not gems.has(mid):
-				continue
-			var cur_k: String = gems[mid].get_meta("kind")
-			for alt in allowed:
-				if alt != cur_k:
-					gems[mid].set_meta("kind", alt)
-					gems[mid].texture = gem_tex[alt]
-					if _find_matches().size() < pre.size():
-						break
+			var fixed := false
+			for ci in range(1, r_cells.size(), 2):
+				var mid: Vector2i = r_cells[ci]
+				if not gems.has(mid):
+					continue
+				var cur_k: String = gems[mid].get_meta("kind")
+				for alt in allowed:
+					if alt != cur_k:
+						gems[mid].set_meta("kind", alt)
+						gems[mid].texture = gem_tex[alt]
+						if _find_matches().size() < pre.size():
+							fixed = true
+							break
+				if fixed:
+					break
+			if not fixed:
+				var fallback: Vector2i = r_cells[r_cells.size() / 2]
+				if gems.has(fallback):
+					var fk: String = gems[fallback].get_meta("kind")
+					for alt in allowed:
+						if alt != fk:
+							gems[fallback].set_meta("kind", alt)
+							gems[fallback].texture = gem_tex[alt]
+							break
 	if _find_valid_move().is_empty():
 		for _try in 8:
 			for c in gems.keys():
@@ -1972,9 +1999,14 @@ func _process(delta: float) -> void:
 		_open_levelup(pending_levelup)
 		return
 	if dying:
-		death_timer -= delta
-		if death_timer <= 0.0:
-			_run_death_save()
+		if not quiet_mode or auto_play:
+			death_timer -= delta
+			if death_timer <= 0.0:
+				_run_death_save()
+		else:
+			var valid_d := _find_valid_move()
+			if valid_d.is_empty():
+				_shuffle_board()
 		return
 
 	# Auto-shuffle if no moves exist; otherwise pulse a hint after 5 s idle in Manual.
@@ -3011,6 +3043,8 @@ func _after_player_turn() -> void:
 			if e.hp > 0:
 				e.initiative += step
 		await _tick_bombs()
+		if dying and not auto_play:
+			await _run_death_save()
 	if level_mode:
 		moves_left = maxi(0, moves_left - 1)
 		_update_moves_badge()
@@ -3743,6 +3777,8 @@ func _spawn_wave() -> void:
 			target_shape = BoardShapes.pick_wave_shape(wave, current_shape)
 		if target_shape != current_shape or active_colors != 6 or (expedition_active and exp_wave_idx == 0):
 			_apply_board_shape(target_shape, 6)
+		else:
+			_sanitize_initial_board()
 	var roster := _wave_roster(wave)
 	for i in enemies.size():
 		_configure_enemy(i, roster[i % roster.size()])
@@ -3881,6 +3917,8 @@ func _enemy_act(e: Combatant) -> void:
 
 	if not dying:
 		await _tick_bombs()
+		if dying and not auto_play:
+			await _run_death_save()
 		if e.intent in ["escarcha", "telarana", "podredumbre"]:
 			_apply_trap(e.intent)
 			sfx.play_enemy_taunt(e.get_meta("enemy_id", "goblin"))

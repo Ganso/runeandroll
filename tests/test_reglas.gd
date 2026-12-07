@@ -116,7 +116,7 @@ func _test_progression_and_enemies() -> void:
 	var brng := RandomNumberGenerator.new()
 	brng.seed = 12
 	var b := Rules.resolve_bomb_damage(brng)
-	_check(b["damage"] >= 3 and b["damage"] <= 8, "bomb deals 1d6+2 damage")
+	_check(b["damage"] >= 6 and b["damage"] <= 16, "bomb deals (1d6+2)x2 damage")
 	var arng := RandomNumberGenerator.new()
 	arng.seed = 33
 	var boosted := Rules.resolve_hero_attack(arng, "ulf", 5, 0, {"forced_crit": true, "bonus_atk": 2, "bonus_dmg": 4})
@@ -143,9 +143,9 @@ func _test_balance_ttk() -> void:
 
 func _test_060_enemies_and_subclasses() -> void:
 	var sk := Rules.get_enemy("esqueleto")
-	_check(int(sk["hp"]) >= 20 and bool(sk.get("revives", false)), "esqueleto configured with revive")
+	_check(int(sk["hp"]) >= 40 and bool(sk.get("revives", false)), "esqueleto configured with revive")
 	var sp := Rules.get_enemy("arana")
-	_check(int(sp["hp"]) == 18 and sp["intent"] == "telarana", "arana configured with telarana")
+	_check(int(sp["hp"]) == 36 and sp["intent"] == "telarana", "arana configured with telarana")
 	for hid in ["ulf", "hildur", "theobald", "elowen"]:
 		for br in Rules.get_hero(hid)["runes"]:
 			_check(str(br["name"]).length() <= 10, "%s base rune '%s' <= 10 chars" % [hid, br["name"]])
