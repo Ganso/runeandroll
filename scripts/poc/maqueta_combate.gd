@@ -241,6 +241,8 @@ var tut_card_bomb_dropped := false
 var guide_pulse_t := 0.0
 var expedition_active := false
 var exp_state: Dictionary = {}
+var exp_wave_idx := 0
+var exp_wave_total := 1
 var n_enemies := 3
 var next_shine := 1.0
 var serif: Font
@@ -624,6 +626,12 @@ func _wave_roster(w: int) -> Array[String]:
 		return out
 	if expedition_active:
 		var nd := Expedition.current_node(exp_state)
+		var warr: Array = nd.get("waves", [])
+		if not warr.is_empty() and exp_wave_idx < warr.size():
+			var out: Array[String] = []
+			for id in warr[exp_wave_idx]:
+				out.append(str(id))
+			return out
 		var r: Array = nd.get("roster", [])
 		if not r.is_empty():
 			var out: Array[String] = []
@@ -1656,6 +1664,8 @@ func _refresh_header(animate := false) -> void:
 			wave_label.text = I18n.pick("Nv. %d · Nivel %d · PX %d/%d", "Lv. %d · Stage %d · XP %d/%d") % [hero_level, current_level_num, xp, next_xp]
 		else:
 			wave_label.text = I18n.pick("Nv. %d (Máx.) · Nivel %d", "Lv. %d (Max) · Stage %d") % [hero_level, current_level_num]
+	elif expedition_active and exp_wave_total > 1:
+		wave_label.text = I18n.pick("Nv. %d · Ol. %d/%d · PX %d", "Lv. %d · Wave %d/%d · XP %d") % [hero_level, exp_wave_idx + 1, exp_wave_total, xp]
 	else:
 		wave_label.text = I18n.pick("Nv. %d · Ol. %d · PX %d", "Lv. %d · Wave %d · XP %d") % [hero_level, wave, xp]
 
@@ -3468,6 +3478,15 @@ func _victory() -> void:
 		_show_level_result(stars)
 		return
 	if expedition_active:
+		if exp_wave_idx + 1 < exp_wave_total:
+			exp_wave_idx += 1
+			hero.play("reposo")
+			celebrating = false
+			_set_busy(false)
+			fx.exclaim(I18n.pick("¡Oleada %d/%d!", "Wave %d/%d!") % [exp_wave_idx + 1, exp_wave_total], Vector2(W / 2, ARENA_Y + 120), [Color(1, 0.78, 0.3), Color(1, 0.45, 0.35)])
+			_spawn_wave()
+			_refresh_header()
+			return
 		var node := Expedition.current_node(exp_state)
 		gold += 8 + int(node.get("bonus_gold", 0))
 		exp_state["hero_id"] = hero_id
@@ -3602,7 +3621,7 @@ func _spawn_wave() -> void:
 				enemies[i].hp_max = hp_cap
 				enemies[i].hp = hp_cap
 				enemies[i].damage(0)
-		elif tutorial_active and i >= roster.size():
+		elif (tutorial_active or expedition_active) and i >= roster.size():
 			enemies[i].hp = 0
 			enemies[i].visible = false
 			if enemies[i].has_meta("shadow"):
@@ -3613,10 +3632,31 @@ func _spawn_wave() -> void:
 			if enemies[i].has_meta("shadow"):
 				var sh: Polygon2D = enemies[i].get_meta("shadow")
 				sh.visible = true
+			if expedition_active:
+				var ch_exp := int(exp_state.get("chapter", 1))
+				var exp_node := Expedition.current_node(exp_state)
+				var hp_m := 1.50 if ch_exp >= 2 else 1.25
+				if ch_exp >= 2:
+					enemies[i].set_meta("atk", int(enemies[i].get_meta("atk", 4)) + 1)
+					enemies[i].set_meta("dmg_bonus", int(enemies[i].get_meta("dmg_bonus", 1)) + 1)
+				elif str(exp_node.get("type", "")) in ["elite", "jefe"]:
+					enemies[i].set_meta("atk", int(enemies[i].get_meta("atk", 4)) + 1)
+				enemies[i].hp_max = maxi(10, int(round(float(enemies[i].hp_max) * hp_m)))
+				enemies[i].hp = enemies[i].hp_max
+				enemies[i].damage(0)
 			if not tutorial_active and hp_assist < 0.999:
 				enemies[i].hp_max = maxi(8, int(round(float(enemies[i].hp_max) * hp_assist)))
 				enemies[i].hp = enemies[i].hp_max
 				enemies[i].damage(0)
+	if expedition_active and capture_path == "":
+		var ch_h := int(exp_state.get("chapter", 1))
+		var nd_h := Expedition.current_node(exp_state)
+		if ch_h >= 2:
+			_apply_single_hazard("podredumbre")
+			if exp_wave_idx >= 1:
+				_place_bomb()
+		elif str(nd_h.get("type", "")) in ["elite", "jefe"]:
+			_apply_single_hazard("telarana" if exp_wave_idx == 0 else "escarcha")
 	_layout_plates()
 	_select_target(0)
 	_refresh_header()
@@ -3861,6 +3901,40 @@ func _tick_bombs() -> void:
 			t["label"].text = str(int(t["turns"]))
 
 
+func _make_trap_entry(pick: Vector2i, kind: String) -> Dictionary:
+	var bg := Color(0.45, 0.8, 1.0, 0.38) if kind == "escarcha" else (Color(0.18, 0.68, 0.25, 0.22) if kind == "podredumbre" else Color(0.95, 0.95, 0.98, 0.25))
+	var bd := Color(0.75, 0.94, 1.0, 0.9) if kind == "escarcha" else (Color(0.45, 1.0, 0.45, 0.95) if kind == "podredumbre" else Color(0.92, 0.92, 0.96, 0.85))
+	var p := _panel(hazards_layer, Vector2(board_ox, board_oy) + Vector2(pick) * cell_px + Vector2(4, 4), Vector2(cell_px - 8, cell_px - 8), bg, bd, 10, 3)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tr_rect := TextureRect.new()
+	var tex_path := "res://assets/ui/intencion_podredumbre.png" if kind == "podredumbre" else ("res://assets/ui/trampa_%s.png" % kind)
+	if ResourceLoader.exists(tex_path):
+		tr_rect.texture = load(tex_path)
+	tr_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr_rect.stretch_mode = TextureRect.STRETCH_SCALE
+	if kind == "podredumbre":
+		var sz := cell_px * 0.68
+		var off := (cell_px - 8 - sz) * 0.5
+		tr_rect.position = Vector2(off, off)
+		tr_rect.size = Vector2(sz, sz)
+		tr_rect.modulate.a = 0.88
+		var tw := p.create_tween().set_loops()
+		tw.tween_interval(1.1)
+		tw.tween_property(tr_rect, "modulate:a", 0.14, 0.6)
+		tw.tween_interval(0.8)
+		tw.tween_property(tr_rect, "modulate:a", 0.88, 0.6)
+	else:
+		tr_rect.position = Vector2(2, 2)
+		tr_rect.size = Vector2(cell_px - 12, cell_px - 12)
+	tr_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(tr_rect)
+	var entry := {"kind": kind, "node": p}
+	if kind == "podredumbre":
+		entry["turns"] = 2
+		entry["label"] = _label(p, "2", Vector2(cell_px - 28, cell_px - 28), 14, Color(0.8, 1.0, 0.75), 3)
+	return entry
+
+
 func _apply_trap(kind: String) -> void:
 	var candidates: Array[Vector2i] = []
 	for c in gems.keys():
@@ -3872,26 +3946,8 @@ func _apply_trap(kind: String) -> void:
 	for i in mini(count, candidates.size()):
 		var pick: Vector2i = candidates[rng.randi() % candidates.size()]
 		candidates.erase(pick)
-		var bg := Color(0.45, 0.8, 1.0, 0.38) if kind == "escarcha" else (Color(0.2, 0.72, 0.28, 0.36) if kind == "podredumbre" else Color(0.95, 0.95, 0.98, 0.25))
+		traps[pick] = _make_trap_entry(pick, kind)
 		var bd := Color(0.75, 0.94, 1.0, 0.9) if kind == "escarcha" else (Color(0.45, 1.0, 0.45, 0.95) if kind == "podredumbre" else Color(0.92, 0.92, 0.96, 0.85))
-		var p := _panel(hazards_layer, Vector2(board_ox, board_oy) + Vector2(pick) * cell_px + Vector2(4, 4), Vector2(cell_px - 8, cell_px - 8), bg, bd, 10, 3)
-		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var tr_rect := TextureRect.new()
-		var tex_path := "res://assets/ui/intencion_podredumbre.png" if kind == "podredumbre" else ("res://assets/ui/trampa_%s.png" % kind)
-		if ResourceLoader.exists(tex_path):
-			tr_rect.texture = load(tex_path)
-		tr_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr_rect.stretch_mode = TextureRect.STRETCH_SCALE
-		tr_rect.position = Vector2(2, 2)
-		tr_rect.size = Vector2(cell_px - 12, cell_px - 12)
-		tr_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		p.add_child(tr_rect)
-		var entry := {"kind": kind, "node": p}
-		if kind == "podredumbre":
-			entry["turns"] = 2
-			var clbl := _label(p, "2", Vector2(cell_px - 28, cell_px - 28), 14, Color(0.8, 1.0, 0.75), 3)
-			entry["label"] = clbl
-		traps[pick] = entry
 		fx.burst(_cell_centre(pick), bd, 8, 160.0, 0.3)
 	if kind == "podredumbre":
 		_maybe_show_cursed_tip()
@@ -4549,6 +4605,9 @@ func _enter_map_node(idx: int) -> void:
 		"combate", "elite", "jefe":
 			expedition_active = true
 			last_expedition_mode = true
+			exp_wave_idx = 0
+			var warr: Array = node.get("waves", [])
+			exp_wave_total = maxi(1, warr.size())
 			wave = int(node.get("wave_base", 1))
 			n_enemies = int(node.get("enemies", 3))
 			_open_map(false)
@@ -5229,25 +5288,7 @@ func _apply_single_hazard(kind: String) -> void:
 	if candidates.is_empty():
 		return
 	var pick: Vector2i = candidates[rng.randi() % candidates.size()]
-	var bg := Color(0.45, 0.8, 1.0, 0.38) if kind == "escarcha" else (Color(0.2, 0.72, 0.28, 0.36) if kind == "podredumbre" else Color(0.95, 0.95, 0.98, 0.25))
-	var bd := Color(0.75, 0.94, 1.0, 0.9) if kind == "escarcha" else (Color(0.45, 1.0, 0.45, 0.95) if kind == "podredumbre" else Color(0.92, 0.92, 0.96, 0.85))
-	var p := _panel(hazards_layer, Vector2(board_ox, board_oy) + Vector2(pick) * cell_px + Vector2(4, 4), Vector2(cell_px - 8, cell_px - 8), bg, bd, 10, 3)
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var tr_rect := TextureRect.new()
-	var tex_path := "res://assets/ui/intencion_podredumbre.png" if kind == "podredumbre" else ("res://assets/ui/trampa_%s.png" % kind)
-	if ResourceLoader.exists(tex_path):
-		tr_rect.texture = load(tex_path)
-	tr_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr_rect.stretch_mode = TextureRect.STRETCH_SCALE
-	tr_rect.position = Vector2(2, 2)
-	tr_rect.size = Vector2(cell_px - 12, cell_px - 12)
-	tr_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_child(tr_rect)
-	var entry := {"kind": kind, "node": p}
-	if kind == "podredumbre":
-		entry["turns"] = 2
-		entry["label"] = _label(p, "2", Vector2(cell_px - 28, cell_px - 28), 14, Color(0.8, 1.0, 0.75), 3)
-	traps[pick] = entry
+	traps[pick] = _make_trap_entry(pick, kind)
 	if kind == "podredumbre":
 		_maybe_show_cursed_tip()
 

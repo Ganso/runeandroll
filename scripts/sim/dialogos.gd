@@ -168,7 +168,7 @@ static func scene(scene_id: String, hero_id: String) -> Array[Dictionary]:
 				{
 					"speaker": I18n.pick("Caballero Óseo", "Bone Knight"),
 					"role": I18n.pick("Guardián de la Cripta", "Crypt Guardian"),
-					"portrait": "retrato_cosme.png",
+					"portrait": "retrato_caballero_cripta.png",
 					"text": I18n.pick(
 						"«Ningún vivo cruza este altar con la segunda hoja del trébol.»",
 						"\"No living soul crosses this altar with the second clover leaf.\""
