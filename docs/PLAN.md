@@ -80,3 +80,14 @@
 - **Respaldo e historial:** Respaldo obligatorio de originales a `~/GusDatos/Codigo/GeeseBumps/RuneAndRoll/originales/` tras cada lote de arte/audio, y commit + push en `main` tras cada hito.
 - **Niveles de dificultad posteriores:** Reservar la activación obligatoria del modo Reloj en dificultades avanzadas (independientemente de la preferencia del jugador), en lugar de dejarlo siempre opcional.
 - **Privacidad y ética:** Cero anuncios, cero monetización predatoria y cero permiso `INTERNET` en Android.
+
+
+---
+
+## Reevaluación integral de progresión, economía y jugabilidad (v0.9.12, 07-12-2026)
+
+1. **Tablero limpio y aislamiento de oleadas**: `_sanitize_initial_board()` garantiza cero tríos iniciales y al menos una jugada válida; `wave_token` invalida cascadas pendientes entre oleadas de Expedición para que ningún jefe reciba daño automático al cargar.
+2. **Persistencia de subclase (Nv. 3) y progresión**: `exp_state` guarda `subclass`, `bonus_atk`, `bonus_ac`, `extra_attack`, `bonus_max_hp` y `relics`. `_open_levelup()` nunca omite la elección de subclase aunque se suban varios niveles de golpe. Curva `LEVEL_XP` calibrada en `[0, 0, 240, 680, 1400, 2400]` para alcanzar Nv. 3 en Rasca y Nv. 5 ante Morduk.
+3. **Economía del Puesto de Brom**: Precios escalados por capítulo (`25/45/55` oro en Cap. 1 y `35/75/90` oro en Cap. 2), límite de existencias por visita (`2` pociones, `1` amuleto, `1` piedra de afilar), botín de oro moderado (`45 %` en Expedición) y botón dinámico «Continuar hacia Morduk» en Cap. 2.
+4. **Disyuntiva real y vista previa de ruta**: Las rutas de combate ofrecen reliquias exclusivas (`+1 al ataque` en Senda de Telarañas; `+1 daño y +3 PG máx.` en Galería de Hueso) y al pulsar cualquier nodo se abre una vista previa con riesgo, oleadas y recompensas antes de entrar.
+5. **Reequilibrio de combate**: `Escudo Arcano` de Theobald cuesta `2` maná (`+4 CA`, `max_mana: 10`), curación de poción moderada (`×0.72`), iniciativa enemiga en Modo Historia (`0.28–0.37`) y Ánimo de Cosme escalado para garantizar victoria en `<= 3` reintentos cuando el jugador se atasca.

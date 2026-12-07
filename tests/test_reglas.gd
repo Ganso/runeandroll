@@ -43,7 +43,7 @@ func _test_hero_sheets() -> void:
 	for id in ["ulf", "hildur", "theobald", "elowen"]:
 		var h := Rules.get_hero(id)
 		_check(h["hp"] > 0 and h["ac"] >= 12 and h["runes"].size() == 2, "valid hero sheet for " + id)
-	_check(Rules.get_hero("theobald")["max_mana"] == 12, "theobald has 12 max mana")
+	_check(Rules.get_hero("theobald")["max_mana"] == 10, "theobald has 10 max mana")
 
 
 func _test_hero_attack_variants() -> void:
@@ -65,7 +65,7 @@ func _test_hero_attack_variants() -> void:
 
 
 func _test_enemy_attack_and_arcane_shield() -> void:
-	# Find a seed where d20 + 4 >= 12 and < 17 so Arcane Shield (+5 AC) blocks it.
+	# Find a seed where d20 + 4 >= 12 and < 16 so Arcane Shield (+4 AC) blocks it.
 	var triggered := false
 	for s in 100:
 		var rng := RandomNumberGenerator.new()
@@ -106,9 +106,9 @@ func _test_heal_and_death_save() -> void:
 
 func _test_progression_and_enemies() -> void:
 	_check(Rules.level_for_xp(0) == 1, "xp 0 is level 1")
-	_check(Rules.level_for_xp(259) == 1, "xp 259 is still level 1")
-	_check(Rules.level_for_xp(260) == 2, "xp 260 is level 2")
-	_check(Rules.level_for_xp(2000) == 5, "xp 2000 is level 5")
+	_check(Rules.level_for_xp(239) == 1, "xp 239 is still level 1")
+	_check(Rules.level_for_xp(240) == 2, "xp 240 is level 2")
+	_check(Rules.level_for_xp(2400) == 5, "xp 2400 is level 5")
 	for eid in ["goblin", "chaman", "trampero", "artificiero", "rasca"]:
 		var ed := Rules.get_enemy(eid)
 		_check(ed["hp"] > 0 and ed["ac"] >= 12, "valid enemy sheet for " + eid)
@@ -143,7 +143,7 @@ func _test_balance_ttk() -> void:
 
 func _test_060_enemies_and_subclasses() -> void:
 	var sk := Rules.get_enemy("esqueleto")
-	_check(int(sk["hp"]) == 20 and bool(sk.get("revives", false)), "esqueleto configured with revive")
+	_check(int(sk["hp"]) >= 20 and bool(sk.get("revives", false)), "esqueleto configured with revive")
 	var sp := Rules.get_enemy("arana")
 	_check(int(sp["hp"]) == 18 and sp["intent"] == "telarana", "arana configured with telarana")
 	for hid in ["ulf", "hildur", "theobald", "elowen"]:

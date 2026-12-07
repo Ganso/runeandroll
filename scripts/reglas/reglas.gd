@@ -7,7 +7,7 @@ const HEROES := {
 	"ulf": {
 		"name": "Ulf",
 		"class_name": "Bárbaro",
-		"hp": 20,
+		"hp": 22,
 		"ac": 13,
 		"attack_bonus": 4,
 		"dmg_count": 1,
@@ -49,17 +49,17 @@ const HEROES := {
 		"dmg_bonus": 1,
 		"hit_die": 8,
 		"con_mod": 2,
-		"max_mana": 12,
+		"max_mana": 10,
 		"runes": [
 			{"id": "proyectil", "name": "Proyectil", "cost": 2, "type": "active", "desc": "3 dardos mágicos de 1d3+1 que nunca fallan"},
-			{"id": "escudo_arcano", "name": "Escudo", "cost": 1, "type": "reaction", "desc": "Reacción automática (+5 CA) ante un golpe que iba a acertar"},
+			{"id": "escudo_arcano", "name": "Escudo", "cost": 2, "type": "reaction", "desc": "Reacción automática (+4 CA, 2 maná) ante un golpe"},
 		],
 	},
 	"elowen": {
 		"name": "Elowen",
 		"class_name": "Exploradora",
-		"hp": 18,
-		"ac": 14,
+		"hp": 19,
+		"ac": 15,
 		"attack_bonus": 5,
 		"dmg_count": 1,
 		"dmg_sides": 6,
@@ -75,7 +75,7 @@ const HEROES := {
 }
 
 
-const LEVEL_XP := [0, 0, 260, 650, 1200, 2000]
+const LEVEL_XP := [0, 0, 240, 680, 1400, 2400]
 
 const ENEMIES := {
 	"goblin": {
@@ -122,7 +122,7 @@ const ENEMIES := {
 	},
 	"artificiero": {
 		"name": "Artificiero",
-		"hp": 20,
+		"hp": 22,
 		"ac": 13,
 		"atk": 4,
 		"dmg_sides": 4,
@@ -150,7 +150,7 @@ const ENEMIES := {
 	},
 	"esqueleto": {
 		"name": "Esqueleto",
-		"hp": 20,
+		"hp": 22,
 		"ac": 13,
 		"atk": 4,
 		"dmg_sides": 6,
@@ -286,7 +286,7 @@ const HEROES_EN := {
 		"class_name": "Wizard",
 		"runes": [
 			{"name": "Missile", "desc": "3 magic bolts of 1d3+1 that never miss"},
-			{"name": "Shield", "desc": "Auto reaction (+5 AC) against a blow that would hit"},
+			{"name": "Shield", "desc": "Auto reaction (+4 AC, 2 mana) against an incoming hit"},
 		],
 	},
 	"elowen": {
@@ -507,8 +507,8 @@ static func resolve_enemy_attack(
 	var hit: bool = crit or (not fumble and total >= hero_ac)
 	var shielded := false
 
-	# Theobald's automatic reaction: spend 1 mana for +5 AC only when it actually turns a hit into a miss.
-	if hit and not crit and arcane_shield_ready and total < hero_ac + 5:
+	# Theobald's automatic reaction: spend 2 mana for +4 AC only when it actually turns a hit into a miss.
+	if hit and not crit and arcane_shield_ready and total < hero_ac + 4:
 		hit = false
 		shielded = true
 
@@ -528,7 +528,7 @@ static func resolve_enemy_attack(
 
 	var outcome := I18n.pick("falla", "miss")
 	if shielded:
-		outcome = I18n.pick("Escudo arcano (+5 CA) -> falla", "Arcane Shield (+5 AC) -> miss")
+		outcome = I18n.pick("Escudo arcano (+4 CA) -> falla", "Arcane Shield (+4 AC) -> miss")
 	elif crit:
 		outcome = I18n.pick("crítico · %d daño", "crit · %d dmg") % dmg
 	elif hit:
@@ -562,13 +562,15 @@ static func resolve_heal(
 		var r2 := roll_dice(rng, count, sides)
 		if r2["total"] > r1["total"]:
 			best = r2
-	var heal := maxi(1, best["total"] + h["con_mod"] + extra_gems)
+	var capped_extra := mini(extra_gems, 2)
+	var dice_heal := maxi(1, int(ceil(float(best["total"]) * 0.72)))
+	var heal := maxi(1, dice_heal + h["con_mod"] + capped_extra)
 	return {
 		"heal": heal,
 		"rolls": best["rolls"],
-		"formula": I18n.pick("Poción: %dd%d (%d) + %d%s = %d PG", "Potion: %dd%d (%d) + %d%s = %d HP") % [
-			count, sides, best["total"], h["con_mod"],
-			(" +%d" % extra_gems if extra_gems > 0 else ""), heal
+		"formula": I18n.pick("Poción: %d + %d%s = %d PG", "Potion: %d + %d%s = %d HP") % [
+			dice_heal, h["con_mod"],
+			(" +%d" % capped_extra if capped_extra > 0 else ""), heal
 		],
 	}
 

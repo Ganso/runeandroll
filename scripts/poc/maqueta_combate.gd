@@ -103,6 +103,7 @@ var max_mana := 10
 var gold := 37
 var xp := 0
 var wave := 1
+var wave_token := 0
 var guard := 0
 
 var hp_bar: ColorRect
@@ -164,6 +165,8 @@ var force_cheats := false
 var force_layers := false
 var force_map := false
 var force_map_chapter := 0
+var force_preview_node := -1
+var force_exp_shop := false
 var force_intro := false
 var force_title := false
 var force_tutorial := 0
@@ -327,8 +330,15 @@ var camp_btn_lbl: Label
 var camp_resolved := false
 var shop_panel: Panel
 var shop_gold_lbl: Label
+var shop_continue_lbl: Label
 var shop_item_btns: Array[Panel] = []
 var shop_item_lbls: Array[Label] = []
+var node_preview_panel: Panel
+var node_preview_title: Label
+var node_preview_type: Label
+var node_preview_body: Label
+var node_preview_icon: TextureRect
+var node_preview_idx := -1
 var lock_layer: CanvasLayer
 var hud_layer: CanvasLayer
 var fx_layer: CanvasLayer
@@ -385,6 +395,10 @@ func _ready() -> void:
 			if mv >= 1:
 				force_map = true
 				force_map_chapter = mv
+		elif a.begins_with("--vista_nodo="):
+			force_preview_node = int(a.get_slice("=", 1))
+		elif a.begins_with("--tienda_exp="):
+			force_exp_shop = a.get_slice("=", 1) == "1"
 		elif a.begins_with("--intro="):
 			force_intro = a.get_slice("=", 1) == "1"
 		elif a.begins_with("--portada="):
@@ -499,6 +513,15 @@ func _ready() -> void:
 		if force_map_chapter >= 1:
 			exp_state["chapter"] = force_map_chapter
 		_open_map(true)
+		if force_preview_node >= 0:
+			exp_state["last_node"] = 0
+			_refresh_map()
+			_open_node_preview(force_preview_node)
+		elif force_exp_shop:
+			exp_state["gold"] = 135
+			Expedition.reset_shop_stock(exp_state)
+			_refresh_shop()
+			shop_panel.visible = true
 	elif force_selector:
 		_show_selector(true)
 	elif capture_path == "" and not hero_explicit:
@@ -986,6 +1009,54 @@ func _apply_board_shape(shape_name: String, colors_count: int = 6, preset: Array
 				kind = _random_kind()
 				guard_loops += 1
 			_new_gem(p, kind, false)
+
+	if preset.is_empty():
+		_sanitize_initial_board()
+
+
+func _sanitize_initial_board() -> void:
+	var allowed := KINDS.slice(0, clampi(active_colors, 3, KINDS.size()))
+	for _pass in 12:
+		var pre := _find_matches()
+		if pre.is_empty():
+			break
+		for r in pre:
+			var r_cells: Array = r["cells"]
+			if r_cells.is_empty():
+				continue
+			var mid: Vector2i = r_cells[r_cells.size() / 2]
+			if not gems.has(mid):
+				continue
+			var cur_k: String = gems[mid].get_meta("kind")
+			for alt in allowed:
+				if alt != cur_k:
+					gems[mid].set_meta("kind", alt)
+					gems[mid].texture = gem_tex[alt]
+					if _find_matches().size() < pre.size():
+						break
+	if _find_valid_move().is_empty():
+		for _try in 8:
+			for c in gems.keys():
+				if specials.has(c) or traps.has(c) or bombs.has(c):
+					continue
+				var rk := _random_kind()
+				gems[c].set_meta("kind", rk)
+				gems[c].texture = gem_tex[rk]
+			for _p in 12:
+				var pre2 := _find_matches()
+				if pre2.is_empty():
+					break
+				for r in pre2:
+					var mid2: Vector2i = r["cells"][r["cells"].size() / 2]
+					if gems.has(mid2):
+						var ck: String = gems[mid2].get_meta("kind")
+						for alt in allowed:
+							if alt != ck:
+								gems[mid2].set_meta("kind", alt)
+								gems[mid2].texture = gem_tex[alt]
+								break
+			if _find_matches().is_empty() and not _find_valid_move().is_empty():
+				break
 
 
 func _set_busy(state: bool, reason := "Resolviendo jugada...") -> void:
@@ -1559,7 +1630,7 @@ func _open_pause(show_it: bool) -> void:
 func _open_levelup(lvl: int) -> void:
 	pending_levelup = lvl
 	levelup_auto_timer = 4.5 if auto_play else 0.0
-	if lvl == 3 and hero_subclass == "":
+	if lvl >= 3 and hero_subclass == "":
 		var subs := Rules.get_subclasses(hero_id)
 		levelup_title.text = I18n.pick("¡Nivel 3! Elige subclase", "Level 3! Choose a subclass")
 		levelup_opt_a_title.text = subs[0]["name"]
@@ -1609,25 +1680,34 @@ func _apply_levelup(choice: int) -> void:
 		if CombatLevels.level_for_xp(xp) > hero_level and capture_path == "":
 			pending_levelup = hero_level + 1
 	else:
-		if hero_level == 3 and hero_subclass == "":
+		if hero_level >= 3 and hero_subclass == "":
 			var subs := Rules.get_subclasses(hero_id)
 			var picked: Dictionary = subs[clampi(choice, 0, 1)]
 			hero_subclass = str(picked["id"])
 			subclass_rune = picked["rune"]
-			hp_max += 2
-			hp = mini(hp_max, hp + 4)
-			_record_roll(I18n.pick("Subclase %s: desbloqueas la runa %s (+2 PG máx.).", "Subclass %s: unlocked %s rune (+2 max HP).") % [picked["name"], subclass_rune["name"]])
+			hp_max += 3
+			hp = mini(hp_max, hp + 5)
+			if expedition_active:
+				exp_state["bonus_max_hp"] = int(exp_state.get("bonus_max_hp", 0)) + 3
+			_record_roll(I18n.pick("Subclase %s: desbloqueas la runa %s (+3 PG máx.).", "Subclass %s: unlocked %s rune (+3 max HP).") % [picked["name"], subclass_rune["name"]])
 		elif choice == 0:
-			hp_max += 4
+			hp_max += 5
 			hp = hp_max
 			bonus_ac += 1
-			_record_roll(I18n.pick("Nivel %d (Temple): +4 PG máx., cura completa y +1 CA.", "Level %d (Fortitude): +4 max HP, full heal and +1 AC.") % hero_level)
+			if expedition_active:
+				exp_state["bonus_max_hp"] = int(exp_state.get("bonus_max_hp", 0)) + 5
+			_record_roll(I18n.pick("Nivel %d (Temple): +5 PG máx., cura completa y +1 CA.", "Level %d (Fortitude): +5 max HP, full heal and +1 AC.") % hero_level)
 		else:
+			hp_max += 2
+			hp = mini(hp_max, hp + 2)
 			bonus_atk += 1
 			bonus_dmg += 1
 			if hero_level >= 5:
 				extra_attack = true
-			_record_roll(I18n.pick("Nivel %d (Fuerza): +1 ataque, +1 daño%s.", "Level %d (Might): +1 attack, +1 damage%s.") % [hero_level, I18n.pick(" y Ataque extra", " and Extra Attack") if hero_level >= 5 else ""])
+			if expedition_active:
+				exp_state["bonus_max_hp"] = int(exp_state.get("bonus_max_hp", 0)) + 2
+				exp_state["bonus_damage"] = int(exp_state.get("bonus_damage", 0)) + 1
+			_record_roll(I18n.pick("Nivel %d (Fuerza): +2 PG máx., +1 ataque, +1 daño%s.", "Level %d (Might): +2 max HP, +1 attack, +1 damage%s.") % [hero_level, I18n.pick(" y Ataque extra", " and Extra Attack") if hero_level >= 5 else ""])
 		if hero_level >= 5 and ultimate_rune.is_empty():
 			ultimate_rune = Rules.get_ultimate_rune(hero_id)
 			_record_roll(I18n.pick("Nivel 5: Desbloqueas la runa definitiva %s.", "Level 5: Unlocked ultimate rune %s.") % ultimate_rune["name"])
@@ -1637,6 +1717,10 @@ func _apply_levelup(choice: int) -> void:
 			exp_state["xp"] = xp
 			exp_state["hp"] = hp
 			exp_state["max_hp"] = hp_max
+			exp_state["subclass"] = hero_subclass
+			exp_state["bonus_atk"] = bonus_atk
+			exp_state["bonus_ac"] = bonus_ac
+			exp_state["extra_attack"] = extra_attack
 			Expedition.save_state(exp_state)
 		if Rules.level_for_xp(xp) > hero_level and capture_path == "":
 			pending_levelup = hero_level + 1
@@ -2197,8 +2281,17 @@ func _input(event: InputEvent) -> void:
 			if Rect2(48 + 40, BOARD_Y + 60 + 316, W - 176, 56).has_point(pos):
 				_on_camp_action()
 			return
+		if node_preview_panel != null and node_preview_panel.visible:
+			var np_hw := (W - 148) * 0.5 - 8
+			if Rect2(48 + 26, BOARD_Y + 20 + 362, np_hw, 56).has_point(pos):
+				_confirm_node_preview()
+				return
+			if Rect2(48 + 26 + np_hw + 16, BOARD_Y + 20 + 362, np_hw, 56).has_point(pos):
+				_close_node_preview()
+				return
+			return
 		if shop_panel.visible:
-			var cat := Expedition.shop_catalog()
+			var cat := Expedition.shop_catalog(int(exp_state.get("chapter", 1)))
 			for idx in cat.size():
 				if Rect2(40 + 24, BOARD_Y + 10 + 168 + idx * 88, W - 128, 76).has_point(pos):
 					_on_shop_buy(cat[idx]["id"])
@@ -2215,10 +2308,8 @@ func _input(event: InputEvent) -> void:
 				var ctr := map_node_centers[idx]
 				if Rect2(ctr - Vector2(44, 44), Vector2(88, 96)).has_point(pos):
 					if avail.has(idx):
-						sfx.play_map_step()
-						exp_state["node_index"] = idx
-						retry_losses = 0
-						_with_loading(func(): _enter_map_node(idx))
+						sfx.play_click()
+						_open_node_preview(idx)
 					return
 			var mhw := (W - 64) * 0.5
 			if Rect2(24, H - 74, mhw, 52).has_point(pos):
@@ -2290,7 +2381,7 @@ func _input(event: InputEvent) -> void:
 func _handle_tap(pos: Vector2) -> void:
 	if intro_active or (tut_card_panel != null and tut_card_panel.visible):
 		return
-	if title_overlay.visible or selector_overlay.visible or levelup_panel.visible or cosme_panel.visible or log_drawer.visible or cheats_panel.visible or map_overlay.visible or event_panel.visible or camp_panel.visible or shop_panel.visible or (levels_overlay != null and levels_overlay.visible) or (level_result_panel != null and level_result_panel.visible) or (dialogue_panel != null and dialogue_panel.visible) or (quick_help_panel != null and quick_help_panel.visible):
+	if title_overlay.visible or selector_overlay.visible or levelup_panel.visible or cosme_panel.visible or log_drawer.visible or cheats_panel.visible or map_overlay.visible or event_panel.visible or camp_panel.visible or shop_panel.visible or (node_preview_panel != null and node_preview_panel.visible) or (levels_overlay != null and levels_overlay.visible) or (level_result_panel != null and level_result_panel.visible) or (dialogue_panel != null and dialogue_panel.visible) or (quick_help_panel != null and quick_help_panel.visible):
 		return
 	if Rect2(W - 138, 18, 56, 56).has_point(pos):
 		_open_quick_help(true)
@@ -2361,8 +2452,15 @@ func _apply_hero(new_id: String) -> void:
 	hero.sprite.self_modulate = Color(0.86, 0.84, 0.82) if hero_id == "theobald" else Color.WHITE
 	hero.sprite.animation_looped.connect(_on_hero_looped)
 	portrait_rect.texture = load("res://assets/ui/retrato_%s.png" % hero_id)
-	hp_max = int(hd["hp"]) + (hero_level - 1) * 2
-	hp = hp_max
+	if expedition_active or (map_overlay != null and map_overlay.visible):
+		hp_max = int(hd["hp"]) + int(exp_state.get("bonus_max_hp", 0))
+		if int(exp_state.get("hp", -1)) > 0:
+			hp = mini(hp_max, int(exp_state["hp"]))
+		else:
+			hp = hp_max
+	else:
+		hp_max = int(hd["hp"]) + (hero_level - 1) * 2
+		hp = hp_max
 	temp_hp = 0
 	max_mana = hd["max_mana"]
 	mana = mini(mana, max_mana)
@@ -2788,7 +2886,7 @@ func _shuffle_board() -> void:
 
 func _try_swap(a: Vector2i, b: Vector2i) -> void:
 	var tut_step_before := tutorial_step
-	var wave_before := wave
+	var token_before := wave_token
 	_set_busy(true, I18n.pick("Resolviendo jugada…", "Resolving move…"))
 	sfx.play_swap()
 	var ga: Sprite2D = gems[a]
@@ -2799,7 +2897,7 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 	tw.tween_property(ga, "position", _cell_centre(b), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(gb, "position", _cell_centre(a), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	await tw.finished
-	if wave != wave_before or tutorial_step != tut_step_before or not gems.has(a) or not gems.has(b) or not is_instance_valid(ga) or not is_instance_valid(gb):
+	if wave_token != token_before or tutorial_step != tut_step_before or not gems.has(a) or not gems.has(b) or not is_instance_valid(ga) or not is_instance_valid(gb):
 		return
 	_swap_cell_data(a, b)
 
@@ -2808,14 +2906,16 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 		ga.remove_meta("busy")
 		gb.remove_meta("busy")
 		await _fire_combo(a, b)
-		if wave != wave_before or tutorial_step != tut_step_before:
+		if wave_token != token_before or tutorial_step != tut_step_before:
 			return
 		var post_runs := _find_matches()
 		if not post_runs.is_empty():
 			await _resolve_runs(post_runs, Vector2i(-1, -1))
-		if wave != wave_before or tutorial_step != tut_step_before:
+		if wave_token != token_before or tutorial_step != tut_step_before:
 			return
 		await _after_player_turn()
+		if wave_token != token_before:
+			return
 		if tutorial_active and tutorial_step == tut_step_before:
 			guide_idx += 1
 		_set_busy(false)
@@ -2829,14 +2929,16 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 		ga.remove_meta("busy")
 		gb.remove_meta("busy")
 		await _fire_destino(dcell, target_kind)
-		if wave != wave_before or tutorial_step != tut_step_before:
+		if wave_token != token_before or tutorial_step != tut_step_before:
 			return
 		var post_runs := _find_matches()
 		if not post_runs.is_empty():
 			await _resolve_runs(post_runs, Vector2i(-1, -1))
-		if wave != wave_before or tutorial_step != tut_step_before:
+		if wave_token != token_before or tutorial_step != tut_step_before:
 			return
 		await _after_player_turn()
+		if wave_token != token_before:
+			return
 		if tutorial_active and tutorial_step == tut_step_before:
 			guide_idx += 1
 		_set_busy(false)
@@ -2849,6 +2951,8 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 		back.tween_property(ga, "position", _cell_centre(a), 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		back.parallel().tween_property(gb, "position", _cell_centre(b), 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		await back.finished
+		if wave_token != token_before or tutorial_step != tut_step_before:
+			return
 		_swap_cell_data(a, b)
 		ga.remove_meta("busy")
 		gb.remove_meta("busy")
@@ -2857,9 +2961,11 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 	ga.remove_meta("busy")
 	gb.remove_meta("busy")
 	await _resolve_runs(runs, b)
-	if wave != wave_before or tutorial_step != tut_step_before:
+	if wave_token != token_before or tutorial_step != tut_step_before:
 		return
 	await _after_player_turn()
+	if wave_token != token_before:
+		return
 	if tutorial_active and tutorial_step == tut_step_before:
 		guide_idx += 1
 	_set_busy(false)
@@ -2893,7 +2999,14 @@ func _swap_cell_data(a: Vector2i, b: Vector2i) -> void:
 
 func _after_player_turn() -> void:
 	if quiet_mode:
-		var step := float(current_level_def.get("init_step", 0.34)) if level_mode else 0.34
+		var step := float(current_level_def.get("init_step", 0.34)) if level_mode else 0.38
+		if expedition_active:
+			var ch_s := int(exp_state.get("chapter", 1))
+			var nd_t := str(Expedition.current_node(exp_state).get("type", "combate"))
+			if ch_s >= 2:
+				step = 0.37 if nd_t in ["elite", "jefe"] else 0.33
+			else:
+				step = 0.32 if nd_t in ["elite", "jefe"] else 0.28
 		for e in enemies:
 			if e.hp > 0:
 				e.initiative += step
@@ -2952,7 +3065,7 @@ func _attach_special_badge(c: Vector2i, stype: String) -> void:
 
 
 func _resolve_runs(runs: Array, focus: Vector2i) -> void:
-	var wave_before := wave
+	var token_before := wave_token
 	var tut_step_before := tutorial_step
 	var cascade := 0
 	while not runs.is_empty() and cascade < 25:
@@ -3021,6 +3134,8 @@ func _resolve_runs(runs: Array, focus: Vector2i) -> void:
 				_attach_special_badge(c, spawn_specials[c])
 
 		await get_tree().create_timer(0.16).timeout
+		if wave_token != token_before or tutorial_step != tut_step_before:
+			return
 		_collapse_and_refill()
 
 		var primary_kind: String = runs[0]["kind"]
@@ -3028,7 +3143,7 @@ func _resolve_runs(runs: Array, focus: Vector2i) -> void:
 		var extra_gems: int = maxi(0, cleared.size() - 3)
 		last_cells = primary_cells
 		await _resolve(primary_kind, _cell_centre(primary_cells[1]), extra_gems, cascade >= 2, false)
-		if wave != wave_before or tutorial_step != tut_step_before:
+		if wave_token != token_before or tutorial_step != tut_step_before:
 			return
 
 		for sg in triggered_sprites:
@@ -3037,7 +3152,7 @@ func _resolve_runs(runs: Array, focus: Vector2i) -> void:
 			for sc in specials.keys():
 				if gems.get(sc) == sg:
 					await _fire_special_cell(sc)
-					if wave != wave_before or tutorial_step != tut_step_before:
+					if wave_token != token_before or tutorial_step != tut_step_before:
 						return
 					break
 
@@ -3083,17 +3198,19 @@ func _collapse_and_refill() -> void:
 
 func _trigger_special(c: Vector2i) -> void:
 	var tut_step_before := tutorial_step
-	var wave_before := wave
+	var token_before := wave_token
 	_set_busy(true, I18n.pick("Activando potenciador…", "Activating booster…"))
 	await _fire_special_cell(c)
-	if wave != wave_before or tutorial_step != tut_step_before:
+	if wave_token != token_before or tutorial_step != tut_step_before:
 		return
 	var runs := _find_matches()
 	if not runs.is_empty():
 		await _resolve_runs(runs, Vector2i(-1, -1))
-	if wave != wave_before or tutorial_step != tut_step_before:
+	if wave_token != token_before or tutorial_step != tut_step_before:
 		return
 	await _after_player_turn()
+	if wave_token != token_before:
+		return
 	if tutorial_active and tutorial_step == tut_step_before:
 		guide_idx += 1
 	_set_busy(false)
@@ -3293,7 +3410,7 @@ func _resolve(kind: String, from: Vector2, extra_gems := 0, impulse := false, fo
 			if forced_crit:
 				await _activate_rune(0, true)
 		"oro":
-			var gain := (rng.randi_range(3, 9) + extra_gems) * (2 if forced_crit else 1)
+			var gain := (rng.randi_range(2, 4) + mini(extra_gems, 2)) * (2 if forced_crit else 1) if expedition_active else (rng.randi_range(3, 9) + extra_gems) * (2 if forced_crit else 1)
 			var arrive := func() -> void:
 				gold += gain
 				_refresh_header()
@@ -3399,7 +3516,10 @@ func _hero_attack(from: Vector2, extra_gems := 0, impulse := false, forced_crit 
 
 func _defeat(foe: Combatant) -> void:
 	var ed := Rules.get_enemy(foe.get_meta("enemy_id", "goblin"))
-	gold += int(ed["gold"])
+	var g_drop := int(ed["gold"])
+	if expedition_active:
+		g_drop = maxi(1, int(round(float(g_drop) * 0.45)))
+	gold += g_drop
 	_gain_xp(int(ed["xp"]))
 	var last_alive := enemies.all(func(e: Combatant): return e.hp == 0)
 	if last_alive and capture_path == "":
@@ -3491,12 +3611,24 @@ func _victory() -> void:
 			return
 		var node := Expedition.current_node(exp_state)
 		gold += 8 + int(node.get("bonus_gold", 0))
+		var relic_lbl := Expedition.apply_node_relic(exp_state, node)
+		if relic_lbl != "":
+			bonus_atk = int(exp_state.get("bonus_atk", bonus_atk))
+			bonus_dmg = int(exp_state.get("bonus_damage", bonus_dmg))
+			var hd_r := Rules.get_hero(hero_id)
+			hp_max = int(hd_r["hp"]) + int(exp_state.get("bonus_max_hp", 0))
+			hp = mini(hp_max, hp + int(node.get("relic", {}).get("hp", 0)))
+			_record_roll(I18n.pick("Reliquia obtenida: %s", "Relic earned: %s") % relic_lbl)
 		exp_state["hero_id"] = hero_id
 		exp_state["hp"] = hp
 		exp_state["max_hp"] = hp_max
 		exp_state["gold"] = gold
 		exp_state["xp"] = xp
 		exp_state["level"] = hero_level
+		exp_state["subclass"] = hero_subclass
+		exp_state["bonus_atk"] = bonus_atk
+		exp_state["bonus_ac"] = bonus_ac
+		exp_state["extra_attack"] = extra_attack
 		Expedition.complete_node(exp_state, int(exp_state.get("node_index", 0)))
 		Expedition.save_state(exp_state)
 		expedition_active = false
@@ -3544,6 +3676,7 @@ func _update_arena_bg() -> void:
 
 
 func _spawn_wave() -> void:
+	wave_token += 1
 	_update_arena_bg()
 	var menu_open := (title_overlay != null and title_overlay.visible) or (levels_overlay != null and levels_overlay.visible) or (map_overlay != null and map_overlay.visible) or (selector_overlay != null and selector_overlay.visible)
 	if not menu_open:
@@ -3608,7 +3741,7 @@ func _spawn_wave() -> void:
 			target_shape = str(nd.get("forma", "cuadro8"))
 		else:
 			target_shape = BoardShapes.pick_wave_shape(wave, current_shape)
-		if target_shape != current_shape or active_colors != 6:
+		if target_shape != current_shape or active_colors != 6 or (expedition_active and exp_wave_idx == 0):
 			_apply_board_shape(target_shape, 6)
 	var roster := _wave_roster(wave)
 	for i in enemies.size():
@@ -3637,12 +3770,16 @@ func _spawn_wave() -> void:
 			if expedition_active:
 				var ch_exp := int(exp_state.get("chapter", 1))
 				var exp_node := Expedition.current_node(exp_state)
-				var hp_m := 1.50 if ch_exp >= 2 else 1.25
+				var hp_m := 1.20 if ch_exp >= 2 else 1.05
 				if ch_exp >= 2:
 					enemies[i].set_meta("atk", int(enemies[i].get_meta("atk", 4)) + 1)
 					enemies[i].set_meta("dmg_bonus", int(enemies[i].get_meta("dmg_bonus", 1)) + 1)
 				elif str(exp_node.get("type", "")) in ["elite", "jefe"]:
 					enemies[i].set_meta("atk", int(enemies[i].get_meta("atk", 4)) + 1)
+				if retry_losses >= 1:
+					enemies[i].set_meta("atk", maxi(1, int(enemies[i].get_meta("atk", 4)) - (2 if retry_losses >= 3 else 1)))
+				if retry_losses >= 2:
+					enemies[i].set_meta("dmg_bonus", maxi(0, int(enemies[i].get_meta("dmg_bonus", 1)) - (2 if retry_losses >= 3 else 1)))
 				enemies[i].hp_max = maxi(10, int(round(float(enemies[i].hp_max) * hp_m)))
 				enemies[i].hp = enemies[i].hp_max
 				enemies[i].damage(0)
@@ -3694,7 +3831,7 @@ func _enemy_act(e: Combatant) -> void:
 		"advantage": reckless,
 		"disadvantage": guard > 0,
 		"resistance": furia_left > 0,
-		"arcane_shield_ready": hero_id == "theobald" and mana >= 1,
+		"arcane_shield_ready": hero_id == "theobald" and mana >= 2,
 	}
 	var res := Rules.resolve_enemy_attack(rng, ed["name"], e_atk, e_dmg_sides, e_dmg_bonus, int(hd["ac"]) + bonus_ac, opts)
 	if is_boss_unit and rasca_phase2:
@@ -3725,7 +3862,7 @@ func _enemy_act(e: Combatant) -> void:
 			tw.tween_callback(func(): guard_bubble.visible = false)
 
 	if res["shielded"]:
-		mana -= 1
+		mana -= 2
 		_refresh_header()
 		sfx.play_shield()
 		fx.burst(hero.chest_point(), Color(0.68, 0.45, 1.0), 22, 260.0)
@@ -4330,10 +4467,40 @@ func _build_map_overlays() -> void:
 		shop_item_btns.append(sb)
 		shop_item_lbls.append(sl)
 	var scb := _panel(shop_panel, Vector2(40, 498), Vector2(W - 160, 56), Color(0.18, 0.24, 0.18), Color(0.55, 0.9, 0.58), 14, 2)
-	var scl := _label(scb, I18n.pick("Continuar hacia Rasca", "Continue toward Scratch"), Vector2(0, 14), 20, Color(1, 0.96, 0.88), 4)
-	scl.add_theme_font_override("font", serif)
-	scl.size = Vector2(W - 160, 28)
-	scl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	shop_continue_lbl = _label(scb, I18n.pick("Continuar hacia Rasca", "Continue toward Scratch"), Vector2(0, 14), 20, Color(1, 0.96, 0.88), 4)
+	shop_continue_lbl.add_theme_font_override("font", serif)
+	shop_continue_lbl.size = Vector2(W - 160, 28)
+	shop_continue_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	node_preview_panel = _panel(overlay_layer, Vector2(48, BOARD_Y + 20), Vector2(W - 96, 444), Color(0.10, 0.08, 0.16, 0.98), Color(0.92, 0.78, 0.36), 20, 3)
+	node_preview_panel.visible = false
+	var np_ico_box := _panel(node_preview_panel, Vector2(24, 22), Vector2(72, 72), Color(0.16, 0.13, 0.25), Color(0.92, 0.78, 0.36), 14, 2)
+	node_preview_icon = TextureRect.new()
+	node_preview_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	node_preview_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	node_preview_icon.position = Vector2(6, 6)
+	node_preview_icon.size = Vector2(60, 60)
+	np_ico_box.add_child(node_preview_icon)
+	node_preview_title = _label(node_preview_panel, "", Vector2(110, 22), 23, Color(1, 0.92, 0.62), 5)
+	node_preview_title.add_theme_font_override("font", serif)
+	node_preview_title.size = Vector2(W - 224, 34)
+	node_preview_type = _label(node_preview_panel, "", Vector2(110, 58), 16, Color(0.76, 0.86, 1.0), 3)
+	node_preview_type.size = Vector2(W - 224, 26)
+	var np_body_box := _panel(node_preview_panel, Vector2(24, 110), Vector2(W - 144, 232), Color(0.14, 0.11, 0.22, 0.95), Color(0.45, 0.42, 0.62), 14, 1)
+	node_preview_body = _label(np_body_box, "", Vector2(18, 16), 17, Color(0.94, 0.92, 0.88), 3)
+	node_preview_body.size = Vector2(W - 180, 200)
+	node_preview_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var np_hw := (W - 148) * 0.5 - 8
+	var np_go := _panel(node_preview_panel, Vector2(26, 362), Vector2(np_hw, 56), Color(0.18, 0.28, 0.18), Color(0.55, 0.92, 0.58), 14, 2)
+	var np_go_lbl := _label(np_go, I18n.pick("Entrar", "Enter"), Vector2(0, 14), 20, Color(1, 0.96, 0.88), 4)
+	np_go_lbl.add_theme_font_override("font", serif)
+	np_go_lbl.size = Vector2(np_hw, 28)
+	np_go_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var np_bk := _panel(node_preview_panel, Vector2(26 + np_hw + 16, 362), Vector2(np_hw, 56), Color(0.22, 0.14, 0.18), Color(0.86, 0.52, 0.56), 14, 2)
+	var np_bk_lbl := _label(np_bk, I18n.pick("Volver al mapa", "Back to map"), Vector2(0, 14), 19, Color(1, 0.94, 0.9), 4)
+	np_bk_lbl.add_theme_font_override("font", serif)
+	np_bk_lbl.size = Vector2(np_hw, 28)
+	np_bk_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 
 func _show_cosme_retry() -> void:
@@ -4506,7 +4673,7 @@ func _refresh_map() -> void:
 		map_hero_portrait.texture = load("res://assets/ui/retrato_%s.png" % hero_id)
 	if map_hero_lbl != null:
 		map_hero_lbl.text = str(hd["name"])
-	var base_max := int(hd["hp"]) + (hero_level - 1) * 2 + int(exp_state.get("bonus_max_hp", 0))
+	var base_max := int(hd["hp"]) + int(exp_state.get("bonus_max_hp", 0))
 	if int(exp_state.get("hp", -1)) <= 0:
 		exp_state["hp"] = base_max
 		exp_state["max_hp"] = base_max
@@ -4573,9 +4740,14 @@ func _reset_expedition() -> void:
 	gold = int(exp_state["gold"])
 	xp = 0
 	hero_level = 1
+	hero_subclass = ""
+	subclass_rune = {}
 	ultimate_rune = {}
 	retry_losses = 0
 	bonus_dmg = 0
+	bonus_atk = 0
+	bonus_ac = 0
+	extra_attack = false
 	exp_state["hp"] = hp
 	exp_state["max_hp"] = hp_max
 	Expedition.save_state(exp_state)
@@ -4597,12 +4769,24 @@ func _enter_map_node(idx: int) -> void:
 	var hd := Rules.get_hero(hero_id)
 	xp = int(exp_state.get("xp", xp))
 	hero_level = maxi(1, int(exp_state.get("level", hero_level)))
+	hero_subclass = str(exp_state.get("subclass", ""))
+	subclass_rune = {}
+	if hero_subclass != "":
+		for sub in Rules.get_subclasses(hero_id):
+			if str(sub["id"]) == hero_subclass:
+				subclass_rune = sub["rune"]
+				break
 	ultimate_rune = Rules.get_ultimate_rune(hero_id) if hero_level >= 5 else {}
 	bonus_dmg = int(exp_state.get("bonus_damage", 0))
-	hp_max = int(hd["hp"]) + (hero_level - 1) * 2 + int(exp_state.get("bonus_max_hp", 0))
+	bonus_atk = int(exp_state.get("bonus_atk", 0))
+	bonus_ac = int(exp_state.get("bonus_ac", 0))
+	extra_attack = bool(exp_state.get("extra_attack", false))
+	hp_max = int(hd["hp"]) + int(exp_state.get("bonus_max_hp", 0))
 	if int(exp_state.get("hp", -1)) > 0:
 		hp = mini(hp_max, int(exp_state["hp"]))
 	gold = int(exp_state.get("gold", gold))
+	if hero_level >= 3 and hero_subclass == "" and capture_path == "":
+		pending_levelup = hero_level
 	match str(node["type"]):
 		"combate", "elite", "jefe":
 			expedition_active = true
@@ -4641,6 +4825,7 @@ func _enter_map_node(idx: int) -> void:
 			camp_btn_lbl.text = I18n.pick("Descansar junto al fuego", "Rest by the fire")
 			camp_panel.visible = true
 		"tienda":
+			Expedition.reset_shop_stock(exp_state)
 			_refresh_shop()
 			shop_panel.visible = true
 
@@ -4687,7 +4872,7 @@ func _on_camp_action() -> void:
 		var node := Expedition.current_node(exp_state)
 		var hpct := float(node.get("heal_pct", 0.45))
 		var hd := Rules.get_hero(hero_id)
-		var base_max := int(hd["hp"]) + (hero_level - 1) * 2
+		var base_max := int(hd["hp"])
 		var res := Expedition.apply_campfire(exp_state, base_max, hpct)
 		hp_max = int(res["max_hp"])
 		hp = int(res["hp"])
@@ -4703,18 +4888,84 @@ func _on_camp_action() -> void:
 		_refresh_map()
 
 
+func _open_node_preview(idx: int) -> void:
+	var ch := int(exp_state.get("chapter", 1))
+	var nodes := Expedition.chapter_nodes(ch)
+	if idx < 0 or idx >= nodes.size():
+		return
+	var nd: Dictionary = nodes[idx]
+	node_preview_idx = idx
+	node_preview_title.text = str(nd.get("title", ""))
+	var t := str(nd.get("type", "combate"))
+	var type_labels := {
+		"combate": I18n.pick("Combate", "Combat"),
+		"elite": I18n.pick("Combate élite", "Elite combat"),
+		"jefe": I18n.pick("Jefe del capítulo", "Chapter boss"),
+		"suceso": I18n.pick("Suceso · Prueba de habilidad", "Event · Skill check"),
+		"hoguera": I18n.pick("Hoguera · Descanso", "Campfire · Rest"),
+		"tienda": I18n.pick("Puesto de Brom · Tienda", "Brom's Stall · Shop"),
+	}
+	node_preview_type.text = str(type_labels.get(t, t))
+	var preview_txt := str(nd.get("preview", nd.get("subtitle", "")))
+	var avail := Expedition.available_node_indices(exp_state)
+	if avail.size() > 1:
+		preview_txt += "\n\n" + I18n.pick(
+			"Disyuntiva: Puedes elegir entre dos caminos en el mapa antes de continuar.",
+			"Fork in the road: You can compare both paths on the map before committing."
+		)
+	node_preview_body.text = preview_txt
+	var npc_file := str(nd.get("npc", ""))
+	var icon_path := ""
+	if npc_file != "" and ResourceLoader.exists("res://assets/ui/%s" % npc_file):
+		icon_path = "res://assets/ui/%s" % npc_file
+	elif t in ["combate", "elite", "jefe"] and ResourceLoader.exists("res://assets/gemas/espada.png"):
+		icon_path = "res://assets/gemas/espada.png"
+	elif t == "hoguera" and ResourceLoader.exists("res://assets/ui/menu_hoguera.png"):
+		icon_path = "res://assets/ui/menu_hoguera.png"
+	elif t == "tienda" and ResourceLoader.exists("res://assets/ui/menu_tienda.png"):
+		icon_path = "res://assets/ui/menu_tienda.png"
+	if icon_path != "":
+		node_preview_icon.texture = load(icon_path)
+	overlay_layer.move_child(node_preview_panel, -1)
+	node_preview_panel.visible = true
+
+
+func _close_node_preview() -> void:
+	node_preview_idx = -1
+	if node_preview_panel != null:
+		node_preview_panel.visible = false
+
+
+func _confirm_node_preview() -> void:
+	var idx := node_preview_idx
+	_close_node_preview()
+	if idx < 0:
+		return
+	sfx.play_map_step()
+	exp_state["node_index"] = idx
+	retry_losses = 0
+	_with_loading(func(): _enter_map_node(idx))
+
+
 func _refresh_shop() -> void:
+	var ch := int(exp_state.get("chapter", 1))
 	var cur_gold := int(exp_state.get("gold", gold))
 	shop_gold_lbl.text = I18n.pick("Oro disponible: %d", "Available gold: %d") % cur_gold
-	var cat := Expedition.shop_catalog()
+	var cat := Expedition.shop_catalog(ch)
 	for i in cat.size():
 		var it: Dictionary = cat[i]
-		shop_item_lbls[i].text = I18n.pick("%s (%d oro)\n%s", "%s (%d gold)\n%s") % [it["name"], int(it["cost"]), it["desc"]]
+		var rem := Expedition.shop_item_stock(exp_state, str(it["id"]))
+		var max_s := int(it.get("max_stock", 1))
+		var stock_tag := I18n.pick("Agotado", "Sold out") if rem <= 0 else I18n.pick("Disp.: %d/%d", "Stock: %d/%d") % [rem, max_s]
+		shop_item_lbls[i].text = I18n.pick("%s (%d oro · %s)\n%s", "%s (%d gold · %s)\n%s") % [it["name"], int(it["cost"]), stock_tag, it["desc"]]
+		shop_item_btns[i].modulate.a = 0.48 if rem <= 0 else 1.0
+	if shop_continue_lbl != null:
+		shop_continue_lbl.text = I18n.pick("Continuar hacia Morduk", "Continue toward Morduk") if ch >= 2 else I18n.pick("Continuar hacia Rasca", "Continue toward Scratch")
 
 
 func _on_shop_buy(item_id: String) -> void:
 	var hd := Rules.get_hero(hero_id)
-	var base_max := int(hd["hp"]) + (hero_level - 1) * 2
+	var base_max := int(hd["hp"])
 	var res := Expedition.buy_shop_item(exp_state, item_id, base_max)
 	if bool(res["ok"]):
 		sfx.play_coins()
@@ -5497,12 +5748,18 @@ func _refresh_levels_overlay() -> void:
 		var def := CombatLevels.generate(lvl_n)
 		var locked := lvl_n > unlocked_until
 		var t := str(def["tag"])
+		var boss_tag_label: String = str(tag_names.get(t, t))
+		if t == "jefe":
+			var l_en: Array = def.get("enemies", [])
+			var boss_eid := str(l_en[0]["id"]) if not l_en.is_empty() else "rasca"
+			var bname := str(Rules.get_enemy(boss_eid)["name"]).replace(" (Jefe)", "").replace(" (Boss)", "")
+			boss_tag_label = I18n.pick("Jefe: %s", "Boss: %s") % bname
 		var sb: StyleBoxFlat = levels_cards[idx].get_theme_stylebox("panel")
 		sb.border_color = Color(0.32, 0.3, 0.38) if locked else tag_cols.get(t, Color(0.7, 0.7, 0.8))
 		sb.bg_color = Color(0.1, 0.08, 0.14, 0.8) if locked else Color(0.16, 0.13, 0.25, 0.96)
 		levels_card_nums[idx].text = I18n.pick("Nivel %d", "Stage %d") % lvl_n
 		levels_card_nums[idx].modulate.a = 0.45 if locked else 1.0
-		levels_card_tags[idx].text = I18n.pick("Bloqueado", "Locked") if locked else ("%s · %d %s · %s" % [tag_names.get(t, t), int(def["moves"]), I18n.pick("mov", "moves"), BoardShapes.shape_label(str(def["shape"]))])
+		levels_card_tags[idx].text = I18n.pick("Bloqueado", "Locked") if locked else ("%s · %d %s · %s" % [boss_tag_label, int(def["moves"]), I18n.pick("mov", "moves"), BoardShapes.shape_label(str(def["shape"]))])
 		levels_card_tags[idx].modulate.a = 0.45 if locked else 1.0
 		var earned := int(stars_dict.get(str(lvl_n), 0))
 		var st_txt := ""

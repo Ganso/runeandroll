@@ -30,6 +30,10 @@ func _test_chapter_1_route() -> void:
 	_assert(nodes[5]["type"] == "hoguera", "Node 5 must be hoguera")
 	_assert(nodes[6]["type"] == "jefe", "Node 6 must be jefe")
 	_assert(bool(nodes[6]["boss"]) == true, "Node 6 must have boss=true")
+	for nd in nodes:
+		_assert(str(nd.get("preview", "")) != "", "Node %s has preview text" % str(nd.get("id", "")))
+	for nd2 in Expedition.chapter_nodes(2):
+		_assert(str(nd2.get("preview", "")) != "", "Ch2 node %s has preview text" % str(nd2.get("id", "")))
 
 
 func _test_skill_check() -> void:
@@ -50,21 +54,31 @@ func _test_campfire_and_shop() -> void:
 	_assert(int(camp["healed"]) == 8, "Campfire heals 45% of 18 = 8")
 	_assert(int(st["hp"]) == 16, "HP updated to 16")
 
-	st["gold"] = 25
+	st["gold"] = 150
+	Expedition.reset_shop_stock(st)
 	var buy_hp := Expedition.buy_shop_item(st, "amuleto_roble", 18)
-	_assert(bool(buy_hp["ok"]), "Can buy amuleto_roble")
-	_assert(int(st["gold"]) == 13, "Gold deducted")
+	_assert(bool(buy_hp["ok"]), "Can buy amuleto_roble (cost 45)")
+	_assert(int(st["gold"]) == 105, "Gold deducted (150 - 45 = 105)")
 	_assert(int(st["bonus_max_hp"]) == 3, "Bonus max HP +3")
 	_assert(int(st["hp"]) == 19, "HP healed +3 up to 21")
+	var buy_hp_2 := Expedition.buy_shop_item(st, "amuleto_roble", 18)
+	_assert(not bool(buy_hp_2["ok"]), "Cannot buy second amuleto_roble (stock limit 1)")
 
 	var buy_dmg := Expedition.buy_shop_item(st, "piedra_afilado", 18)
-	_assert(not bool(buy_dmg["ok"]), "Cannot buy piedra_afilado with 13 gold")
-	_assert(int(st["gold"]) == 13, "Gold unchanged on failed buy")
+	_assert(bool(buy_dmg["ok"]), "Can buy piedra_afilado with 105 gold (cost 55)")
+	_assert(int(st["gold"]) == 50, "Gold is 50 after piedra_afilado")
+	st["gold"] = 10
+	var buy_fail := Expedition.buy_shop_item(st, "pocion", 18)
+	_assert(not bool(buy_fail["ok"]), "Cannot buy pocion with 10 gold")
+	_assert(int(st["gold"]) == 10, "Gold unchanged on failed buy")
 
 
 func _test_advance_and_save_load() -> void:
 	var st := Expedition.new_run("ulf")
 	st["gold"] = 33
+	st["subclass"] = "evoker"
+	st["bonus_atk"] = 1
+	st["extra_attack"] = true
 	_assert(Expedition.available_node_indices(st) == [0], "Start exposes only node 0")
 	Expedition.complete_node(st, 0)
 	_assert(Expedition.available_node_indices(st) == [1, 2], "Node 0 branches to [1, 2]")
@@ -72,8 +86,14 @@ func _test_advance_and_save_load() -> void:
 	_assert(Expedition.save_state(st, TEST_SAVE), "Save succeeds")
 	var loaded := Expedition.load_state(TEST_SAVE)
 	_assert(str(loaded.get("hero_id", "")) == "ulf", "Loaded hero_id matches")
+	_assert(str(loaded.get("subclass", "")) == "evoker", "Loaded subclass matches")
+	_assert(int(loaded.get("bonus_atk", 0)) == 1, "Loaded bonus_atk matches")
+	_assert(bool(loaded.get("extra_attack", false)), "Loaded extra_attack matches")
 	_assert(int(loaded.get("gold", 0)) == 33, "Loaded gold matches")
 	_assert(int(loaded.get("last_node", -1)) == 0, "Loaded last_node matches")
+	var nodes_c1 := Expedition.chapter_nodes(1)
+	var rel_lbl := Expedition.apply_node_relic(loaded, nodes_c1[2])
+	_assert(rel_lbl != "" and int(loaded.get("bonus_atk", 0)) == 2, "Combat branch relic grants +1 atk")
 	Expedition.complete_node(loaded, 2)
 	_assert(Expedition.available_node_indices(loaded) == [3], "Branch 2 leads to node 3")
 	Expedition.complete_node(loaded, 3)

@@ -124,3 +124,25 @@ Cambios aplicados en `scripts/reglas/reglas.gd` y `scripts/poc/maqueta_combate.g
 | Manual Óptimo | Hildur | 100.0% | 92.3% | 39.7% | **62.3%** | 121 s |
 | Manual Óptimo | Theobald | 99.7% | 88.0% | 29.3% | **34.7%** | 63 s |
 | Manual Óptimo | Elowen | 97.7% | 75.3% | 16.3% | **23.3%** | 73 s |
+
+
+---
+
+## 4. Calibración integral de Campaña Completa (`v0.9.12`, 07-12-2026)
+
+**Herramienta:** [simular_historia.gd](file:///home/ganso/codigo/runeandroll/tools/simular_historia.gd) (`N = 100` campañas completas Cap. 1 → Cap. 2 por héroe y perfil, con oleadas dobles/triples, Puesto de Brom con existencias limitadas, reliquias de ruta y Ánimo de Cosme).
+
+| Perfil | Héroe | Campaña sin muertes (Try 1) | Victoria en <= 3 reintentos | Muertes med. / campaña | Nivel en Rasca | Nivel en Morduk |
+|---|---|---:|---:|---:|---:|---:|
+| Casual | Ulf | 0.0% | 82.0% | 7.99 | 3.1 | 5.0 |
+| Casual | Hildur | 4.0% | 97.0% | 3.80 | 3.1 | 5.0 |
+| Casual | Theobald | 0.0% | 81.0% | 7.92 | 3.0 | 5.0 |
+| Casual | Elowen | 0.0% | 86.0% | 6.55 | 3.0 | 5.0 |
+| Medio | Ulf | 10.0% | 99.0% | 2.83 | 3.0 | 5.0 |
+| Medio | Hildur | 28.0% | 100.0% | 1.71 | 3.0 | 5.0 |
+| Medio | Theobald | 2.0% | 96.0% | 3.75 | 2.9 | 5.0 |
+| Medio | Elowen | 13.0% | 95.0% | 2.64 | 2.9 | 5.0 |
+| Óptimo | Ulf | 34.0% | 100.0% | 1.25 | 2.9 | 5.0 |
+| Óptimo | Hildur | 51.0% | 100.0% | 0.72 | 3.0 | 5.0 |
+| Óptimo | Theobald | 24.0% | 99.0% | 1.74 | 2.8 | 5.0 |
+| Óptimo | Elowen | 33.0% | 100.0% | 1.12 | 2.7 | 5.0 |
