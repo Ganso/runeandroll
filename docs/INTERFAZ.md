@@ -184,3 +184,5 @@ Casual se abre desde la portada. Cosme presenta Casual, Tutorial, Historia y Com
 La tarjeta de Cosme conserva los iconos de los botones que destaca. Casual usa la ilustración de la Posada del Musgoviejo como fondo, con una capa oscura para mantener el contraste del tablero y los controles.
 
 El tablero de Casual utiliza el mismo marco de madera, base oscura y damero suave que el combate. El marco se ajusta al tamaño de la forma de cada nivel.
+
+El nivel, el estado de la partida, los objetivos, las herramientas y los consejos de Casual se apoyan en paneles oscuros con un borde dorado. El mapa usa ese mismo acabado en sus cabeceras.

@@ -136,6 +136,25 @@ func label(parent: Control, title: String, font_size := 24) -> Label:
 	return item
 
 
+func text_panel(parent: Control) -> VBoxContainer:
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.13, 0.09, 0.19, 0.96)
+	style.border_color = Color(0.72, 0.57, 0.33, 0.88)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(10)
+	style.content_margin_left = 16
+	style.content_margin_right = 16
+	style.content_margin_top = 10
+	style.content_margin_bottom = 10
+	panel.add_theme_stylebox_override("panel", style)
+	parent.add_child(panel)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 5)
+	panel.add_child(content)
+	return content
+
+
 func message(title: String, body: String, translated := true) -> AcceptDialog:
 	var dialog := AcceptDialog.new()
 	dialog.title = I18n.t(title)
@@ -156,13 +175,14 @@ func show_map() -> void:
 	column.add_child(header)
 	button(header, tr_key("back"), func(): get_tree().change_scene_to_file("res://main.tscn"))
 	button(header, tr_key("help"), show_help)
-	label(column, tr_key("title"), 42)
-	label(column, tr_key("total", [save.progress.total_stars()]))
+	var map_heading := text_panel(column)
+	label(map_heading, tr_key("title"), 42)
+	label(map_heading, tr_key("total", [save.progress.total_stars()]))
 	var unlocked := int(save.progress.data.nivel)
 	page = clampi(page, 0, (unlocked - 1) / 15)
 	if not save.progress.data.en_curso.is_empty():
 		button(column, tr_key("resume"), func(): board = save.restore_board(); show_board())
-	label(column, tr_key("episode", [page + 1]))
+	label(text_panel(column), tr_key("episode", [page + 1]))
 	var grid := GridContainer.new()
 	grid.columns = 3
 	column.add_child(grid)
@@ -280,15 +300,16 @@ func show_board() -> void:
 			pause.custom_action.connect(func(_action):
 				pause.queue_free()
 				show_map()))
-	label(column, tr_key("level", [int(run.nivel)]), 38)
+	var status := text_panel(column)
+	label(status, tr_key("level", [int(run.nivel)]), 38)
 	var stars := 0
 	for threshold in run.definicion.estrellas:
 		if board.score >= int(threshold):
 			stars += 1
 	if board.state == "ganado":
 		stars = int(run.resultado.get("estrellas", stars))
-	label(column, tr_key("hud", [board.moves_left, board.score, stars]))
-	label(column, goal_text(board.goals), 20)
+	label(status, tr_key("hud", [board.moves_left, board.score, stars]))
+	label(status, goal_text(board.goals), 20)
 	update_guide(run)
 
 	surface = Control.new()
@@ -319,7 +340,7 @@ func show_board() -> void:
 	surface.gui_input.connect(board_input)
 	column.add_child(surface)
 	var tools := HBoxContainer.new()
-	column.add_child(tools)
+	text_panel(column).add_child(tools)
 	for tool in TOOLS:
 		var count := int(save.progress.data.potenciadores[tool])
 		var unlocked: bool = int(save.progress.data.nivel) >= int(TOOLS[tool])
@@ -331,9 +352,9 @@ func show_board() -> void:
 		item.tooltip_text = tr_key("rule_" + tool)
 		item.modulate = Color("#ffd479") if armed == tool else Color.WHITE
 	if armed != "":
-		label(column, tr_key("rule_" + armed), 19)
+		label(text_panel(column), tr_key("rule_" + armed), 19)
 	elif guide_text != "":
-		label(column, guide_text, 19)
+		label(text_panel(column), guide_text, 19)
 	if not run.resultado.is_empty():
 		show_result(run)
 
