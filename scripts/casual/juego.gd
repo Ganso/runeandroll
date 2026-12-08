@@ -34,6 +34,18 @@ var finishing := false
 var guide_marks: Array[Vector2i] = []
 var guide_text := ""
 var guide_uid := 0
+var menu_overlay: Control
+var pause_taps := 0
+var last_pause_tap := 0
+var cheats_visible := false
+var cheat_bot := false
+var cheat_tools := false
+var quick_animations := false
+var show_flashes := true
+
+const CHEATS := ["ganar", "nivel_1", "nivel_10", "perder", "movimientos", "especiales", "prismas",
+	"barajar", "potenciadores", "reiniciar_pot", "caja", "bot", "victoria", "derrota", "presenta"]
+
 
 
 func _ready() -> void:
@@ -61,14 +73,24 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("ui_cancel") or busy:
 		return
 	get_viewport().set_input_as_handled()
-	if is_instance_valid(surface):
-		show_map()
+	if is_instance_valid(menu_overlay):
+		close_menu()
+	elif is_instance_valid(surface):
+		open_pause()
 	else:
 		get_tree().change_scene_to_file("res://main.tscn")
 
 
 func _process(_delta: float) -> void:
-	if not is_instance_valid(surface) or busy or board == null or board.state != "jugando":
+	if not is_instance_valid(surface) or busy or is_instance_valid(menu_overlay) or is_instance_valid(modal) or board == null or board.state != "jugando":
+		return
+	if cheat_bot and Time.get_ticks_msec() - last_action > 800:
+		last_action = Time.get_ticks_msec()
+		var next := CasualBot.choose(board, hint_rng)
+		if next.has("tap"):
+			act(next.tap)
+		elif next.has("swap"):
+			act(next.swap[0], next.swap[1])
 		return
 	if Time.get_ticks_msec() - last_action > 6000 and hint == OUTSIDE:
 		var action := CasualBot.choose(board, hint_rng)
@@ -285,21 +307,7 @@ func goal_text(goals: Array) -> String:
 func show_board() -> void:
 	var column := base()
 	var run: Dictionary = save.progress.data.en_curso
-	var header := HBoxContainer.new()
-	column.add_child(header)
-	button(header, tr_key("map"), func():
-		if not busy:
-			show_map())
-	button(header, tr_key("help"), func():
-		if not busy:
-			show_help())
-	button(header, tr_key("pause"), func():
-		if not busy:
-			var pause := message("casual_pause", "casual_paused")
-			pause.add_button(tr_key("map"), true, "map")
-			pause.custom_action.connect(func(_action):
-				pause.queue_free()
-				show_map()))
+	build_combat_header(column)
 	var status := text_panel(column)
 	label(status, tr_key("level", [int(run.nivel)]), 38)
 	var stars := 0
@@ -343,7 +351,7 @@ func show_board() -> void:
 	text_panel(column).add_child(tools)
 	for tool in TOOLS:
 		var count := int(save.progress.data.potenciadores[tool])
-		var unlocked: bool = int(save.progress.data.nivel) >= int(TOOLS[tool])
+		var unlocked: bool = cheat_tools or int(save.progress.data.nivel) >= int(TOOLS[tool])
 		var item := button(tools, "%d" % count if unlocked else tr_key("level", [TOOLS[tool]]), func(): choose_tool(tool))
 		item.icon = texture(ART + tool + ".png")
 		item.expand_icon = true
@@ -492,11 +500,13 @@ func draw_board() -> void:
 	if visual != null:
 		for piece in pieces.values():
 			draw_piece(piece.kind, piece.colour, Rect2(piece.at * CELL + Vector2(4, 4), Vector2(62, 62)))
-		for cell in glow:
+		for cell in glow if show_flashes else []:
 			surface.draw_circle(Vector2(cell) * CELL + Vector2(35, 35), 25, Color(1.0, 0.78, 0.44, 0.53))
 
 
 func board_input(event: InputEvent) -> void:
+	if is_instance_valid(menu_overlay):
+		return
 	if busy:
 		if finishing and ((event is InputEventMouseButton and event.pressed) or (event is InputEventScreenTouch and event.pressed)):
 			fast_finish = true
@@ -598,7 +608,7 @@ func act(a: Vector2i, b := OUTSIDE, tool := "") -> void:
 func play_steps(steps: Array, before: Dictionary) -> void:
 	visual = CasualBoard.from_dict(before)
 	pieces.clear()
-	fast_finish = false
+	fast_finish = quick_animations
 	finishing = false
 	for i in CasualBoard.N:
 		if visual.uid[i] > 0:
@@ -714,3 +724,258 @@ func show_help() -> void:
 	for item in hints:
 		label(content, item, 22)
 	dialog.size = Vector2i(610, 580)
+
+
+func combat_style(fill: Color, border: Color, radius: int, width: int) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.border_color = border
+	style.set_corner_radius_all(radius)
+	style.set_border_width_all(width)
+	return style
+
+
+func combat_button(parent: Control, title: String, action: Callable, fill: Color, border: Color) -> Button:
+	var item := button(parent, title, action)
+	item.add_theme_font_override("font", preload("res://assets/ui/fuente_serif.ttf"))
+	item.add_theme_color_override("font_color", Color(1, 0.94, 0.78))
+	item.add_theme_stylebox_override("normal", combat_style(fill, border, 14, 2))
+	item.add_theme_stylebox_override("hover", combat_style(fill.lightened(0.13), border.lightened(0.16), 14, 2))
+	item.add_theme_stylebox_override("pressed", combat_style(fill.lightened(0.22), border, 14, 2))
+	return item
+
+
+func build_combat_header(column: VBoxContainer) -> void:
+	var bar := NinePatchRect.new()
+	bar.texture = preload("res://assets/ui/tablilla.png")
+	bar.patch_margin_left = 44
+	bar.patch_margin_right = 44
+	bar.patch_margin_top = 26
+	bar.patch_margin_bottom = 26
+	bar.custom_minimum_size.y = 92
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(bar)
+	var row := HBoxContainer.new()
+	row.position = Vector2(16, 18)
+	row.add_theme_constant_override("separation", 6)
+	bar.add_child(row)
+	var fill := Color(0.14, 0.11, 0.22, 0.94)
+	var gold := Color(0.85, 0.68, 0.34)
+	var menu := combat_button(row, tr_key("menu"), func():
+		if not busy:
+			show_map(), fill, gold)
+	menu.custom_minimum_size.x = 130
+	var spacer := Control.new()
+	spacer.custom_minimum_size.x = 354
+	row.add_child(spacer)
+	var help := combat_button(row, "?", func():
+		if not busy:
+			show_help(), fill, gold)
+	help.custom_minimum_size.x = 56
+	help.tooltip_text = tr_key("help")
+	var pause := combat_button(row, "II", open_pause, fill, gold)
+	pause.custom_minimum_size.x = 56
+	pause.tooltip_text = tr_key("pause")
+
+
+func close_menu() -> void:
+	cheats_visible = false
+	if not is_instance_valid(menu_overlay):
+		return
+	remove_child(menu_overlay)
+	menu_overlay.queue_free()
+	menu_overlay = null
+	last_action = Time.get_ticks_msec()
+
+
+func menu_panel() -> VBoxContainer:
+	close_menu()
+	var dim := ColorRect.new()
+	dim.color = Color(0.03, 0.02, 0.06, 0.72)
+	dim.z_index = 10
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(dim)
+	menu_overlay = dim
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size.x = 560
+	var style := combat_style(Color(0.1, 0.08, 0.16, 0.97), Color(0.95, 0.78, 0.35), 20, 3)
+	style.content_margin_left = 24
+	style.content_margin_right = 24
+	style.content_margin_top = 12
+	style.content_margin_bottom = 24
+	panel.add_theme_stylebox_override("panel", style)
+	center.add_child(panel)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 12)
+	panel.add_child(content)
+	return content
+
+
+func menu_heading(parent: VBoxContainer, title: String, action: Callable) -> void:
+	var heading := button(parent, title, action)
+	heading.add_theme_font_override("font", preload("res://assets/ui/fuente_serif.ttf"))
+	heading.add_theme_font_size_override("font_size", 28)
+	heading.add_theme_color_override("font_color", Color(1, 0.9, 0.55))
+	heading.flat = true
+	heading.custom_minimum_size.y = 58
+
+
+func open_pause() -> void:
+	if busy or board == null:
+		return
+	pause_taps = 0
+	last_pause_tap = 0
+	var content := menu_panel()
+	menu_heading(content, tr_key("pause"), tap_pause_title)
+	var settings := Color(0.16, 0.14, 0.24)
+	var blue := Color(0.65, 0.78, 0.95)
+	combat_button(content, tr_key("resume_short"), close_menu, Color(0.16, 0.26, 0.18), Color(0.54, 0.9, 0.58))
+	combat_button(content, tr_key("sound_off" if sfx.muted else "sound_on"), func():
+		sfx.set_muted(not sfx.muted)
+		refresh_pause(), settings, blue)
+	combat_button(content, tr_key("fast_on" if quick_animations else "fast_off"), func():
+		quick_animations = not quick_animations
+		refresh_pause(), settings, blue)
+	combat_button(content, tr_key("flashes_on" if show_flashes else "flashes_off"), func():
+		show_flashes = not show_flashes
+		refresh_pause(), settings, blue)
+	combat_button(content, tr_key("language"), func():
+		I18n.set_lang("es" if I18n.is_en() else "en", true)
+		close_menu()
+		show_board()
+		open_pause(), settings, blue)
+	combat_button(content, tr_key("restart"), confirm_restart, Color(0.2, 0.15, 0.24), Color(0.88, 0.72, 0.4))
+	combat_button(content, tr_key("map"), func(): close_menu(); show_map(), settings, blue)
+	combat_button(content, tr_key("back"), func(): get_tree().change_scene_to_file("res://main.tscn"),
+		Color(0.28, 0.14, 0.16), Color(0.95, 0.52, 0.45))
+
+
+func refresh_pause() -> void:
+	# Defer rebuilding until the current button signal is done.
+	open_pause.call_deferred()
+
+
+func tap_pause_title() -> void:
+	var now := Time.get_ticks_msec()
+	if now - last_pause_tap > 2500:
+		pause_taps = 0
+	last_pause_tap = now
+	pause_taps += 1
+	if pause_taps == 5:
+		sfx.play_victory()
+		open_cheats()
+
+
+func confirm_restart() -> void:
+	var n := int(save.progress.data.en_curso.nivel)
+	var dialog := message("casual_restart", "casual_restart_question")
+	dialog.add_cancel_button(tr_key("back"))
+	dialog.confirmed.connect(func(): close_menu(); start_fresh(n))
+
+
+func start_fresh(n: int) -> void:
+	if save.close_attempt() == OK:
+		start(n)
+	else:
+		message("casual_error", "casual_write")
+
+
+func open_cheats() -> void:
+	var content := menu_panel()
+	cheats_visible = true
+	menu_heading(content, tr_key("cheats"), func(): pass)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 8)
+	content.add_child(grid)
+	for id in CHEATS:
+		var caption := tr_key("cheat_" + id)
+		if id == "bot":
+			caption = tr_key("cheat_bot_on" if cheat_bot else "cheat_bot_off")
+		var item := combat_button(grid, caption, func(): apply_cheat(id),
+			Color(0.24, 0.12, 0.2), Color(0.89, 0.57, 0.58))
+		item.custom_minimum_size.x = 250
+		item.add_theme_font_size_override("font_size", 18)
+	combat_button(content, tr_key("resume_short"), close_menu, Color(0.16, 0.26, 0.18), Color(0.54, 0.9, 0.58))
+
+
+func apply_cheat(id: String) -> void:
+	if busy or not cheats_visible or board.state != "jugando":
+		return
+	var n := int(save.progress.data.en_curso.nivel)
+	close_menu()
+	match id:
+		"bot":
+			cheat_bot = not cheat_bot
+			return
+		"victoria":
+			message("casual_win", tr_key("result_win", [3, board.score]), false)
+			return
+		"derrota":
+			message("casual_lose", "casual_result_movimientos")
+			return
+		"presenta":
+			var feature := CasualLevels.introduces(n)
+			message("casual_help", "casual_rule_" + (feature if feature != "" else "rayo"))
+			return
+		"nivel_1", "nivel_10":
+			var target := n + (1 if id == "nivel_1" else 10)
+			if save.commit(func(p: CasualProgress):
+				for stage in range(n, target):
+					if p.stars_of(stage) == 0:
+						p._set_stars(stage, 3)
+				p.data.nivel = maxi(int(p.data.nivel), target)
+				p.data.en_curso = {}) == OK:
+				start(target)
+			else:
+				message("casual_error", "casual_write")
+			return
+		"caja", "potenciadores", "reiniciar_pot":
+			if save.commit(func(p: CasualProgress):
+				if id == "caja":
+					p.data.caja = int(CasualData.cfg().caja.estrellas) - 1
+				else:
+					var count := int(CasualData.cfg().potenciadores.tope if id == "potenciadores" else CasualData.cfg().potenciadores.regalo)
+					for key in TOOLS:
+						p.data.potenciadores[key] = count) == OK:
+				cheat_tools = cheat_tools or id != "caja"
+				show_board()
+			else:
+				message("casual_error", "casual_write")
+			return
+	var moves_before_final := board.moves_left
+	match id:
+		"ganar":
+			for goal in board.goals:
+				goal.hecho = int(goal.n)
+			board.score = maxi(board.score, int(save.progress.data.en_curso.definicion.estrellas[2]))
+			board.state = "ganado"
+		"perder":
+			board.moves_left = 0
+			board.lost_why = "movimientos"
+			board.state = "perdido"
+		"movimientos":
+			board.add_moves(10)
+		"especiales", "prismas":
+			var cells := board._cells_where(func(i): return board.kind[i] == CasualBoard.CANDY and board.lock[i] == 0)
+			cells.shuffle()
+			var kinds := [CasualBoard.BOLT_H, CasualBoard.BOLT_V, CasualBoard.BUBBLE, CasualBoard.DRONE, CasualBoard.PRISM]
+			for index in mini(cells.size(), 2 if id == "prismas" else 6):
+				var i: int = cells[index]
+				var kind: int = CasualBoard.PRISM if id == "prismas" else kinds[index % kinds.size()]
+				board.kind[i] = kind
+				if kind == CasualBoard.PRISM:
+					board.colour[i] = -1
+		"barajar":
+			board._shuffle(false)
+		_:
+			return
+	if save.checkpoint(board, "", moves_before_final) != OK:
+		board = save.restore_board()
+		message("casual_error", "casual_write")
+		return
+	show_board()

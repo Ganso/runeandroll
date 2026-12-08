@@ -186,3 +186,7 @@ La tarjeta de Cosme conserva los iconos de los botones que destaca. Casual usa l
 El tablero de Casual utiliza el mismo marco de madera, base oscura y damero suave que el combate. El marco se ajusta al tamaño de la forma de cada nivel.
 
 El nivel, el estado de la partida, los objetivos, las herramientas y los consejos de Casual se apoyan en paneles oscuros con un borde dorado. El mapa usa ese mismo acabado en sus cabeceras.
+
+La barra de Casual toma la tablilla y los botones de ayuda y pausa de Combate. Menú abre el mapa. Pausa conserva el diseño del combate y permite reanudar, ajustar sonido, animación y destellos, cambiar idioma, reiniciar el intento o regresar al mapa o la portada.
+
+Cinco toques seguidos sobre el título «Pausa» abren los trucos. El panel reúne las quince opciones de Dulce Voltaje. Las vistas previas no cambian la partida y los trucos que modifican el progreso se guardan en la partida de Casual.

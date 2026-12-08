@@ -27,6 +27,15 @@ func run_test() -> void:
 	if game.board == null:
 		quit(1)
 		return
+	game.open_pause()
+	for tap in 4:
+		game.tap_pause_title()
+	check(game.pause_taps == 4 and not game.cheats_visible, "Four taps leave the pause menu open")
+	game.tap_pause_title()
+	check(game.cheats_visible, "Fifth tap opens the cheats panel")
+	game.apply_cheat("movimientos")
+	check(game.board.moves_left == 30, "Casual cheat adds ten moves")
+	check(CasualSave.new(profile).restore_board().moves_left == 30, "Cheat writes to the Casual save")
 	var before: int = game.board.moves_left
 	game.act(Vector2i(4, 4), Vector2i(4, 5))
 	while game.busy:
