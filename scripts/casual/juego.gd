@@ -19,6 +19,10 @@ var board_bounds := Rect2i()
 var board_back := StyleBoxFlat.new()
 var modal: RuneDialog
 var piece_tip: PanelContainer
+var held_control: Button
+var held_at := 0
+var held_shown := false
+var held_description: Callable
 var busy := false
 var down_at := 0
 var last_action := 0
@@ -89,6 +93,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(_delta: float) -> void:
 	if not is_instance_valid(surface) or busy or is_instance_valid(menu_overlay) or is_instance_valid(modal) or board == null or board.state != "jugando":
 		return
+	if is_instance_valid(held_control) and not held_shown and Time.get_ticks_msec() - held_at >= 450:
+		held_shown = true
+		held_description.call()
 	if pressed != OUTSIDE and Time.get_ticks_msec() - down_at >= 450 and not is_instance_valid(piece_tip):
 		show_piece_tip(pressed)
 	if not guide_step.is_empty():
@@ -115,7 +122,7 @@ func tr_key(key: String, args: Array = []) -> String:
 
 
 func base() -> VBoxContainer:
-	hide_piece_tip()
+	cancel_context_hold()
 	pressed = OUTSIDE
 	if is_instance_valid(root):
 		remove_child(root)
@@ -353,7 +360,7 @@ func goal_text(goals: Array) -> String:
 	var lines := PackedStringArray()
 	for goal in goals:
 		var kind := str(goal.tipo)
-		var progress := int(goal.get("hecho", 0))
+		var progress := board.score if kind == "puntos" and board != null else int(goal.get("hecho", 0))
 		var target := int(goal.get("n", 0))
 		var name := tr_key("goal_" + kind)
 		if kind == "recoger":
@@ -367,15 +374,7 @@ func show_board() -> void:
 	var run: Dictionary = save.progress.data.en_curso
 	build_combat_header(column)
 	var status := text_panel(column)
-	label(status, tr_key("level", [int(run.nivel)]), 38)
-	var stars := 0
-	for threshold in run.definicion.estrellas:
-		if board.score >= int(threshold):
-			stars += 1
-	if board.state == "ganado":
-		stars = int(run.resultado.get("estrellas", stars))
-	label(status, tr_key("hud", [board.moves_left, board.score, stars]))
-	label(status, goal_text(board.goals), 20)
+	build_objectives(status, run)
 	update_guide(run)
 	if guide_text != "":
 		var instruction := HBoxContainer.new()
@@ -427,18 +426,97 @@ func show_board() -> void:
 	for tool in TOOLS:
 		var count := int(save.progress.data.potenciadores[tool])
 		var unlocked: bool = cheat_tools or int(save.progress.data.nivel) >= int(TOOLS[tool])
-		var item := button(tools, "%d" % count if unlocked else tr_key("level", [TOOLS[tool]]), func(): choose_tool(tool))
+		var enabled := unlocked and count > 0 and board.state == "jugando"
+		var caption := "%d" % count if unlocked else tr_key("level", [TOOLS[tool]])
+		var action := func():
+			if enabled:
+				choose_tool(tool)
+		var item := button(tools, caption, action)
 		item.icon = texture(ART + tool + ".png")
 		item.expand_icon = true
-		item.custom_minimum_size = Vector2(145, 66)
-		RuneUi.button_skin(item, RuneUi.BUTTON, RuneUi.GOLD, 16)
-		item.disabled = not unlocked or count == 0 or board.state != "jugando"
-		item.tooltip_text = tr_key("rule_" + tool)
-		item.modulate = Color("#ffd479") if armed == tool else Color.WHITE
+		item.custom_minimum_size = Vector2(0, 62)
+		item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		RuneUi.button_skin(item, RuneUi.BUTTON, RuneUi.GOLD if enabled else Color("#675771"), 16)
+		item.modulate = Color("#ffd479") if armed == tool else (Color.WHITE if enabled else Color("#b4a9be"))
+		var detail := tr_key("rule_" + tool) + "\n" + tr_key("stock", [count]) if unlocked else tr_key("rule_" + tool) + "\n" + tr_key("tool_locked", [TOOLS[tool]])
+		bind_context(item, tr_key("help_" + tool), detail, item.icon, action)
 	if armed != "":
 		label(text_panel(column), tr_key("rule_" + armed), 19)
 	if not run.resultado.is_empty():
 		show_result(run)
+
+
+func build_objectives(status: VBoxContainer, run: Dictionary) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	status.add_child(row)
+	var moves := label(row, "%s\n%s" % [tr_key("level", [int(run.nivel)]), tr_key("moves_short", [board.moves_left])], 21)
+	moves.custom_minimum_size.x = 112
+	moves.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if board.moves_left <= 3:
+		moves.add_theme_color_override("font_color", Color("#ffaaa1"))
+	for goal in board.goals:
+		var done := board.score if goal.tipo == "puntos" else int(goal.hecho)
+		var remaining := maxi(0, int(goal.n) - done)
+		var item := button(row, str(remaining) if remaining > 0 else "★", func(): pass)
+		item.icon = goal_icon(goal)
+		item.expand_icon = true
+		item.custom_minimum_size = Vector2(0, 58)
+		item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		RuneUi.button_skin(item, RuneUi.BUTTON, RuneUi.GOLD, 20)
+		bind_context(item, tr_key("objective"), goal_text([goal]), item.icon, func():
+			show_context(tr_key("objective"), goal_text([goal]), item.icon, item.get_global_rect().get_center(), false))
+	var score := HBoxContainer.new()
+	status.add_child(score)
+	label(score, tr_key("points", [board.score]), 17)
+	var track := ProgressBar.new()
+	var thresholds: Array = run.definicion.estrellas
+	track.max_value = maxf(1, float(thresholds.back()) * 1.1)
+	track.value = board.score
+	track.show_percentage = false
+	track.custom_minimum_size.y = 25
+	track.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	track.add_theme_stylebox_override("background", RuneUi.box(Color("#241830"), Color("#846642"), 8, 1))
+	track.add_theme_stylebox_override("fill", RuneUi.box(Color("#b18037"), RuneUi.GOLD, 8, 1))
+	score.add_child(track)
+	for threshold in thresholds:
+		var mark := RuneUi.label_text("★" if board.score >= int(threshold) else "☆", 18, RuneUi.GOLD)
+		var fraction := clampf(float(threshold) / track.max_value, 0.025, 0.97)
+		track.add_child(mark)
+		mark.anchor_left = fraction
+		mark.anchor_right = fraction
+		mark.offset_left = -9
+
+
+func bind_context(item: Button, title: String, detail: String, icon: Texture2D, action: Callable) -> void:
+	item.gui_input.connect(func(event: InputEvent):
+		var mouse: bool = event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT
+		var touch: bool = event is InputEventScreenTouch and not ProjectSettings.get_setting("input_devices/pointing/emulate_mouse_from_touch")
+		if not mouse and not touch:
+			return
+		item.accept_event()
+		if busy or is_instance_valid(modal) or is_instance_valid(menu_overlay):
+			cancel_context_hold()
+			return
+		if event.pressed:
+			held_control = item
+			held_at = Time.get_ticks_msec()
+			held_shown = false
+			held_description = func(): show_context(title, detail, icon, item.get_global_rect().get_center(), false)
+		elif held_control == item:
+			var short := not held_shown and Time.get_ticks_msec() - held_at < 450
+			cancel_context_hold()
+			if short:
+				action.call())
+	item.mouse_exited.connect(func():
+		if held_control == item:
+			cancel_context_hold())
+
+
+func cancel_context_hold() -> void:
+	held_control = null
+	held_description = Callable()
+	hide_piece_tip()
 
 
 func guide_cell(value: Variant, uid: int, from := OUTSIDE) -> Vector2i:
@@ -645,7 +723,7 @@ func board_input(event: InputEvent) -> void:
 		hide_piece_tip()
 		pressed = OUTSIDE
 		return
-	var was_held := Time.get_ticks_msec() - down_at >= 450 and pressed == cell
+	var was_held := pressed != OUTSIDE and (is_instance_valid(piece_tip) or Time.get_ticks_msec() - down_at >= 450)
 	hide_piece_tip()
 	if was_held:
 		pressed = OUTSIDE
@@ -841,17 +919,34 @@ func show_piece_tip(cell: Vector2i) -> void:
 	if board.mask[i] == 0:
 		return
 	var kind: String = CasualBoard.KIND_NAMES[board.kind[i]]
-	var title := tr_key("piece_" + kind)
-	var detail := title
-	if board.colour[i] >= 0:
-		title = tr_key("gem_" + GEMS[board.colour[i]]) if kind == "caramelo" else title
+	var id: String = "rayo" if kind.begins_with("rayo_") else kind
+	var title := tr_key("help_" + id)
+	var detail := tr_key("rule_" + id)
+	var icon := texture(ART + id + ".png") if id in ["dron", "gatito", "cristal", "glitch"] else null
 	if kind == "caramelo":
+		title = tr_key("gem_" + GEMS[board.colour[i]])
 		detail = tr_key("rule_swipe")
-	for row: Array in [[board.lock[i], "candado"], [board.virus[i], "virus"], [board.tile[i], "losa"]]:
+		icon = goal_icon({"tipo": "recoger", "color": board.colour[i]})
+	elif kind == "vacio":
+		title = tr_key("piece_vacio")
+		detail = ""
+	var modifiers: Array[String] = []
+	for row: Array in [[board.coin[i], "premio"], [board.lock[i], "candado"], [board.virus[i], "virus"], [board.tile[i], "losa"]]:
 		if int(row[0]) > 0:
-			detail += "\n" + tr_key("rule_" + str(row[1]))
+			var name := tr_key("help_" + str(row[1]))
+			if row[1] in ["virus", "losa"]:
+				name += " (%d)" % row[0]
+			modifiers.append(name + " · " + tr_key("rule_" + str(row[1])))
 	if board.layers[i] > 0:
-		detail += " (%d)" % board.layers[i]
+		modifiers.append(tr_key("layers", [board.layers[i]]))
+	if not modifiers.is_empty():
+		detail += "\n" + "\n".join(modifiers)
+	var at := surface.get_global_transform() * ((Vector2(cell) + Vector2(0.5, 0.5)) * CELL)
+	show_context(title, detail, icon, at)
+
+
+func show_context(title: String, detail: String, icon: Texture2D, at: Vector2, above := true) -> void:
+	hide_piece_tip()
 	piece_tip = PanelContainer.new()
 	piece_tip.custom_minimum_size.x = 420
 	piece_tip.z_index = 5
@@ -863,13 +958,27 @@ func show_piece_tip(cell: Vector2i) -> void:
 	style.content_margin_bottom = 12
 	piece_tip.add_theme_stylebox_override("panel", style)
 	add_child(piece_tip)
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	piece_tip.add_child(row)
+	if icon != null:
+		var picture := TextureRect.new()
+		picture.texture = icon
+		picture.custom_minimum_size = Vector2(44, 44)
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(picture)
 	var words := VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	piece_tip.add_child(words)
+	row.add_child(words)
 	words.add_child(RuneUi.label_text(title, 19, Color(1, 0.9, 0.55), true))
 	words.add_child(RuneUi.label_text(detail, 15, Color(0.92, 0.92, 0.95)))
-	var at := surface.get_global_transform() * (Vector2(cell) * CELL)
-	piece_tip.position = Vector2(clampf(at.x - 175, 12, size.x - 432), maxf(12, at.y - 180))
+	piece_tip.size.x = 420
+	var height := piece_tip.get_combined_minimum_size().y
+	var y := at.y - height - 42 if above or at.y > size.y * 0.55 else at.y + 42
+	piece_tip.position = Vector2(clampf(at.x - 210, 12, size.x - 432), clampf(y, 12, size.y - height - 12))
 
 
 func show_help() -> void:
@@ -929,7 +1038,11 @@ func build_combat_header(column: VBoxContainer) -> void:
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(bar)
 	var row := HBoxContainer.new()
-	row.position = Vector2(16, 18)
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 16
+	row.offset_right = -16
+	row.offset_top = 18
+	row.offset_bottom = -18
 	row.add_theme_constant_override("separation", 6)
 	bar.add_child(row)
 	var fill := Color(0.14, 0.11, 0.22, 0.94)
@@ -939,7 +1052,7 @@ func build_combat_header(column: VBoxContainer) -> void:
 			show_map(), fill, gold)
 	menu.custom_minimum_size.x = 130
 	var spacer := Control.new()
-	spacer.custom_minimum_size.x = 354
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(spacer)
 	var help := combat_button(row, "?", func():
 		if not busy:
@@ -962,6 +1075,7 @@ func close_menu() -> void:
 
 
 func menu_panel() -> VBoxContainer:
+	cancel_context_hold()
 	close_menu()
 	var dim := ColorRect.new()
 	dim.color = Color(0.03, 0.02, 0.06, 0.72)

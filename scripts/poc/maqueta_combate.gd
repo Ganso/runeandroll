@@ -5120,6 +5120,7 @@ func _build_title_overlay() -> void:
 	help_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	var btn_tut := _panel(title_overlay, Vector2(90, 500), Vector2(W - 180, 70), Color(0.24, 0.18, 0.1, 0.96), Color(0.95, 0.78, 0.34), 16, 3)
+	_menu_icon(btn_tut, "retrato_cosme")
 	var ltut := _label(btn_tut, I18n.pick("Tutorial paso a paso", "Step-by-step Tutorial"), Vector2(0, 18), 24, Color(1, 0.94, 0.8), 5)
 	ltut.add_theme_font_override("font", serif)
 	ltut.size = Vector2(W - 180, 34)
@@ -6299,14 +6300,18 @@ func _tick_auto_modals(delta: float) -> void:
 			_on_tut_card_ok()
 
 func _menu_icon(parent: Control, asset: String) -> void:
+	var medallion := _panel(parent, Vector2(12, 9), Vector2(52, 52), Color("#24182f"), RuneUi.GOLD, 26, 2)
+	medallion.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var icon := TextureRect.new()
 	icon.texture = load("res://assets/ui/%s.png" % asset)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.position = Vector2(14, 11)
-	icon.size = Vector2(48, 48)
+	icon.position = Vector2(4, 4)
+	icon.size = Vector2(44, 44)
+	icon.material = ShaderMaterial.new()
+	icon.material.shader = preload("res://shaders/medallon.gdshader")
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(icon)
+	medallion.add_child(icon)
 
 
 func _show_casual_menu_intro(step: int) -> void:
