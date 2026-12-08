@@ -6011,6 +6011,9 @@ func _close_levels_shop() -> void:
 		_start_procedural_level(current_level_num + 1)
 
 
+var reset_description: Label
+
+
 func _build_reset_overlay() -> void:
 	reset_dim = ColorRect.new()
 	reset_dim.color = Color(0.03, 0.02, 0.06, 0.76)
@@ -6024,11 +6027,11 @@ func _build_reset_overlay() -> void:
 	rt.add_theme_font_override("font", serif)
 	rt.size = Vector2(W - 180, 36)
 	rt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var rb := _label(reset_panel, I18n.pick("Se borrarán todos los niveles desbloqueados, estrellas, mejoras de tienda, oro y la partida actual de Expedición.", "All unlocked stages, stars, shop upgrades, gold and your current Expedition run will be erased."), Vector2(24, 74), 18, Color(0.92, 0.9, 0.88), 3)
-	rb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	rb.custom_minimum_size = Vector2(W - 188, 110)
-	rb.size = Vector2(W - 188, 110)
-	rb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	reset_description = _label(reset_panel, I18n.pick("Se borrará el progreso de Historia, Combate y Casual, incluidas las partidas en curso.", "Story, Combat and Casual progress will be erased, including any unfinished games."), Vector2(24, 74), 18, Color(0.92, 0.9, 0.88), 3)
+	reset_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	reset_description.custom_minimum_size = Vector2(W - 188, 110)
+	reset_description.size = Vector2(W - 188, 110)
+	reset_description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	var rbw := (W - 188) * 0.5 - 8
 	var btn_yes := _panel(reset_panel, Vector2(24, 204), Vector2(rbw, 56), Color(0.32, 0.13, 0.15), Color(0.95, 0.45, 0.42), 14, 2)
@@ -6052,6 +6055,9 @@ func _open_reset_confirm(show_it: bool) -> void:
 
 
 func _confirm_reset_progress() -> void:
+	if CasualSave.new().reset() != OK:
+		reset_description.text = I18n.pick("No se pudo borrar el progreso de Casual. Puedes volver a intentarlo.", "Casual progress could not be reset. You can try again.")
+		return
 	_open_reset_confirm(false)
 	level_progress = CombatLevels.reset_progress()
 	Expedition.clear_save()

@@ -47,12 +47,20 @@ func commit(edit: Callable) -> Error:
 	return OK
 
 
+func reset() -> Error:
+	var previous_error := load_error
+	load_error = OK
+	var error := commit(func(p: CasualProgress): p.data = CasualProgress.fresh())
+	if error != OK:
+		load_error = previous_error
+	return error
+
+
 func start(n: int) -> Error:
 	if n < 1 or n > int(progress.data.nivel) or not progress.data.en_curso.is_empty():
 		return ERR_INVALID_PARAMETER
 	return commit(func(p: CasualProgress):
-		var attempt := p.attempt(n)
-		p.next_attempt(n)
+		var attempt := p.next_attempt(n)
 		var definition := CasualLevels.generate(n)
 		var board := CasualBoard.from_level(definition, CasualLevels.attempt_seed(n, attempt))
 		board.add_moves(p.mercy_moves(n))
