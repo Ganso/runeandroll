@@ -50,6 +50,12 @@ func _initialize() -> void:
 		ok(r.ok, "la jugada guiada del nivel %d vale" % n)
 		if expect[n] >= 0:
 			ok(r.steps.any(func(s): return s.t == "special_new" and s.kind == CasualBoard.KIND_NAMES[expect[n]]), "el nivel %d crea su especial" % n)
+	var blade_lesson := CasualLevels.generate(3)
+	for attempt in range(1, 65):
+		var b := CasualBoard.from_level(blade_lesson, CasualLevels.attempt_seed(3, attempt))
+		var r := b.swap(Vector2i(3, 5), Vector2i(3, 6))
+		ok(r.ok and r.steps.any(func(s): return s.t == "special_new" and s.c == Vector2i(3, 6) and s.kind == "rayo_v"),
+			"el intercambio guiado crea un Filo en su destino, intento %d" % attempt)
 	# Every shape can be filled.
 	for k in CasualData.shapes():
 		var b := CasualBoard.from_level({"forma": k, "colores": 6, "movimientos": 20, "objetivos": [{"tipo": "puntos", "n": 1000}]}, 1)

@@ -359,7 +359,8 @@ func present_next(notices: Array[String]) -> void:
 		var id: String = notices.pop_front()
 		if id in save.progress.data.tutoriales:
 			continue
-		var dialog := message("casual_help", "casual_rule_" + id)
+		var body := "casual_lesson_prize" if id == "premio" else "casual_rule_" + id
+		var dialog := message("casual_help", body)
 		var acknowledge := func():
 			if save.commit(func(p: CasualProgress): p.data.tutoriales.append(id)) != OK:
 				message("casual_error", "casual_write")
@@ -586,7 +587,13 @@ func update_guide(run: Dictionary) -> void:
 		return
 	guide_step = step
 	guide_marks = targets
-	guide_text = tr_key("lesson_" + str(step.texto).trim_prefix("m3_tut_"))
+	var lesson := str(step.texto).trim_prefix("m3_tut_")
+	if level == 3 and run.definicion.preset != CasualLevels.generate(3).preset:
+		if lesson == "rayo":
+			lesson = "legacy_special"
+		elif lesson == "rayo_toca" and board.kind[CasualBoard.idx(targets[0].x, targets[0].y)] == CasualBoard.BUBBLE:
+			lesson = "burbuja_toca"
+	guide_text = tr_key("lesson_" + lesson)
 
 
 func guide_allows(a: Vector2i, b: Vector2i, tool: String) -> bool:
@@ -814,9 +821,10 @@ func act(a: Vector2i, b := OUTSIDE, tool := "") -> void:
 	if not guide_step.is_empty():
 		var uid := 0
 		for step in result.steps:
-			if step.t == "special_new":
+			if step.t == "special_new" and (uid == 0 or step.c in guide_marks):
 				uid = int(step.uid)
-				break
+				if step.c in guide_marks:
+					break
 		var steps: Array = save.progress.data.en_curso.definicion.guia
 		var next := guide_index + 1
 		if next < steps.size() and not guide_playable(steps[next], guide_targets(steps[next], uid)):

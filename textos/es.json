@@ -121,6 +121,8 @@
   "casual_paused": "Tu tablero está guardado.",
   "casual_begin": "Empezar",
   "casual_replace": "Si abres otro nivel, se cerrará el intento en curso.",
+  "casual_lesson_prize": "En el modo Casual, combina una gema con insignia para recoger su premio.",
+  "casual_lesson_legacy_special": "Haz el intercambio marcado para crear un potenciador.",
   "casual_lesson_desliza": "Desliza la espada marcada hacia abajo para alinear tres espadas.",
   "casual_lesson_rayo": "Alinea cuatro runas para crear un Filo.",
   "casual_lesson_rayo_toca": "Toca el Filo marcado para barrer su línea.",

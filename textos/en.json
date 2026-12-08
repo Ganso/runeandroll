@@ -121,6 +121,8 @@
   "casual_paused": "Your board is saved.",
   "casual_begin": "Start",
   "casual_replace": "Starting another level closes the current attempt.",
+  "casual_lesson_prize": "In Casual mode, match a gem with a badge to collect its prize.",
+  "casual_lesson_legacy_special": "Make the marked swap to create a special.",
   "casual_lesson_desliza": "Swipe the marked sword down to match three swords.",
   "casual_lesson_rayo": "Match four runes in a line to create a Blade.",
   "casual_lesson_rayo_toca": "Tap the marked Blade to clear its line.",
