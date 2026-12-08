@@ -24,6 +24,9 @@ static func button_skin(item: Button, fill := BUTTON, border := GOLD, font_size 
 	item.add_theme_font_size_override("font_size", font_size)
 	item.add_theme_color_override("font_color", CREAM)
 	item.add_theme_color_override("font_disabled_color", Color(0.68, 0.65, 0.72))
+	var focus := box(Color.TRANSPARENT, CREAM, 14, 2)
+	focus.draw_center = false
+	item.add_theme_stylebox_override("focus", focus)
 	item.add_theme_stylebox_override("normal", box(fill, border, 14, 2))
 	item.add_theme_stylebox_override("hover", box(fill.lightened(0.13), border.lightened(0.16), 14, 2))
 	item.add_theme_stylebox_override("pressed", box(fill.lightened(0.22), border, 14, 2))

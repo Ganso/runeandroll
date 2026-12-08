@@ -25,6 +25,8 @@ var held_at := 0
 var held_shown := false
 var held_description: Callable
 var busy := false
+var press_origin := Vector2.ZERO
+var hold_possible := false
 var down_at := 0
 var last_action := 0
 var hint := OUTSIDE
@@ -107,7 +109,7 @@ func _process(_delta: float) -> void:
 	if is_instance_valid(held_control) and not held_shown and Time.get_ticks_msec() - held_at >= 450:
 		held_shown = true
 		held_description.call()
-	if pressed != OUTSIDE and Time.get_ticks_msec() - down_at >= 450 and not is_instance_valid(piece_tip):
+	if hold_possible and pressed != OUTSIDE and Time.get_ticks_msec() - down_at >= 450 and not is_instance_valid(piece_tip):
 		show_piece_tip(pressed)
 	if not guide_step.is_empty():
 		surface.queue_redraw()
@@ -748,6 +750,24 @@ func board_input(event: InputEvent) -> void:
 		return
 	if board.state != "jugando":
 		return
+	if event is InputEventMouseMotion or event is InputEventScreenDrag:
+		if pressed == OUTSIDE or is_instance_valid(piece_tip):
+			return
+		var delta: Vector2 = event.position - press_origin
+		if delta.length() > 16.0:
+			hold_possible = false
+		if delta.length() >= CELL * 0.35 and armed != "martillo":
+			var direction := Vector2i(signi(int(delta.x)), 0) if absf(delta.x) > absf(delta.y) else Vector2i(0, signi(int(delta.y)))
+			var from := pressed
+			var target := from + direction
+			pressed = OUTSIDE
+			selected = OUTSIDE
+			if CasualBoard.inb(target.x, target.y) and board.mask[CasualBoard.idx(target.x, target.y)] != 0:
+				hint = OUTSIDE
+				hint_end = OUTSIDE
+				last_action = Time.get_ticks_msec()
+				act(from, target, armed)
+		return
 	var pointer: Vector2
 	var down: bool
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
@@ -760,6 +780,10 @@ func board_input(event: InputEvent) -> void:
 		return
 	var cell := Vector2i(((pointer - board_offset) / CELL).floor())
 	if down:
+		if not CasualBoard.inb(cell.x, cell.y) or board.mask[CasualBoard.idx(cell.x, cell.y)] == 0:
+			return
+		press_origin = pointer
+		hold_possible = true
 		pressed = cell
 		down_at = Time.get_ticks_msec()
 		return
@@ -767,7 +791,9 @@ func board_input(event: InputEvent) -> void:
 		hide_piece_tip()
 		pressed = OUTSIDE
 		return
-	var was_held := pressed != OUTSIDE and (is_instance_valid(piece_tip) or Time.get_ticks_msec() - down_at >= 450)
+	if pressed == OUTSIDE:
+		return
+	var was_held := is_instance_valid(piece_tip) or (hold_possible and Time.get_ticks_msec() - down_at >= 450)
 	hide_piece_tip()
 	if was_held:
 		pressed = OUTSIDE
