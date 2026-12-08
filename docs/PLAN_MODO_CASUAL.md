@@ -277,3 +277,81 @@ La regresión de Rune & Roll quedó en verde tras repetir `test_dialogos.gd` con
 ## Estado integrado de F4–F9
 
 Se incorporaron los catorce recursos aprobados, el acceso Casual, el mapa, el tablero con reproducción de eventos, la guía de Cosme y las ayudas de partida. La verificación headless y la comparación estratificada están recogidas en [la entrega de Casual](evidencias/casual_entrega.md). Allí se indican también las comprobaciones que requieren pantalla, dispositivo o almacenamiento externo.
+
+## Revisión de integración tras las pruebas de juego del 8 de diciembre
+
+**Objetivo de aceptación.** Alguien que entre desde la portada por primera vez debe poder identificar qué recoger, hacer su primera combinación siguiendo las indicaciones y entender qué cambió en el marcador. Un jugador que vuelva a un nivel avanzado debe poder consultar cualquier objetivo, herramienta o modificador sin gastar una jugada. La referencia de comportamiento es la recreativa de Dulce Voltaje. La referencia visual y de interacción es el combate de Rune & Roll, con la voz y los diálogos de Cosme de Historia.
+
+### R0. Fijar la referencia y reproducir los defectos
+
+El comparador devolvió **889 registros idénticos** durante esta revisión. Compara simulación con entradas equivalentes. Hay una diferencia antes de entrar al motor: En la recreativa, el primer tablero se construye con el valor devuelto por `next_attempt` (1). En `CasualSave.start` se lee el contador antes de incrementarlo (0). Así, incluso con el mismo nivel fijo pueden cambiar las casillas aleatorias. El nivel 1 original y el importado especifican **25 casillas, cinco colores, 20 movimientos y 12 piezas del color 0** (espadas en Rune & Roll). Mantener las máscaras progresivas dentro de la cuadrícula lógica de 9×9 y el generador actual. Pasar a 8×8 obligaría a modificar los niveles y las jugadas que enseñan.
+
+1. Preparar perfiles desechables independientes para ambos juegos. Registrar revisión, nivel, intento, semilla, máscara, distribución inicial y acción indicada. Comparar arranque normal desde portada, repetición y continuación tras cerrar. Capturar el primer fotograma interactivo tras cerrar los avisos.
+2. En la copia local de Notrunner, tomar como referencia `scripts/mundo/m3/recreativa.gd` (entrada, guías, consultas, HUD y resultado), `tablero_vista.gd` (secuencia visual) y `textos/{es,en}/recreativa.md`. En Rune & Roll, usar `scripts/casual/juego.gd`, `scripts/sim/casual/guardado.gd`, `scripts/poc/maqueta_combate.gd` y `docs/INTERFAZ.md`. Archivar pares equivalentes por acción, además de las capturas del resultado.
+3. Recorrer mapa, bloqueo, récord, presentación de novedad, pista por inactividad, pausa, ayuda, trucos, reintento, victoria, derrota, recompensa y continuación. Registrar por fila el disparador original, la respuesta esperada en Rune & Roll, la diferencia observada y la prueba que la cubre. Las equivalencias de nombres y el arte aprobado están en las secciones anteriores.
+
+### R1. Restablecimiento y continuidad del guardado
+
+La confirmación de portada llama a `CombatLevels.reset_progress()` y `Expedition.clear_save()`. Omite el fichero propio de Casual. Corregir esto antes de probar la bienvenida en perfiles supuestamente limpios.
+
+- Añadir la operación de restablecimiento al propietario del guardado Casual y llamarla desde la confirmación existente. Mencionar Historia, Combate y Casual en la pregunta ES/EN. Cancelar conserva los tres. Confirmar limpia desbloqueos, récords, inventario ganado, intentos, ayudas vistas, resultados pendientes y tablero en curso. Recargar cualquier copia en memoria. Comprobar el resultado de escritura antes de anunciar éxito y permitir reintentar un fallo.
+- Conservar preferencias de idioma y presentación general del menú. El nivel 1 recupera su propia guía. Corregir la selección de semilla para intentos nuevos. Las partidas ya abiertas se reconstruyen desde su tablero serializado.
+- Prueba obligatoria desde la portada con un perfil temporal que tenga niveles abiertos y un premio pendiente. Cancelar, cerrar, verificar que sigue todo. Confirmar, cerrar por completo, abrir, comprobar que solo el nivel 1 es accesible y que no se paga el premio anterior. Comparar los intentos primero y segundo con la recreativa.
+
+### R2. Recuperar la enseñanza durante la partida
+
+Hoy `update_guide` elige el paso según si la puntuación vale cero, y guarda en memoria el identificador de la pieza. En el original cada paso tiene texto, gesto y destino, y la entrada comprueba que se ha hecho la acción correspondiente. La presentación de una novedad, la guía obligatoria y la pista por inactividad cumplen funciones distintas.
+
+| Nivel | Qué se debe ver y hacer | Comprobación jugable |
+|---|---|---|
+| 1 | Cosme indica que se deslice la espada central una casilla hacia abajo. Resaltar ambas casillas y animar el gesto desde el primer instante jugable. | Intercambiar (4,4) y (4,5) en cualquiera de los dos sentidos. Antes de hacerlo se ve la meta de 12 espadas. Después baja el contador y queda libre el tablero. |
+| 2 | Presentar la gema con premio, con el distintivo aprobado y la explicación de cómo cobrarlo. | Cerrar el aviso, mantener sobre la pieza y comprobar la recompensa al recogerla. |
+| 3 y 5 | Formar el Filo o el Estallido y después indicar que se toque el especial creado. | La marca sigue a esa pieza si cae. Tocar otra pieza conserva el paso. |
+| 7 | Crear el equivalente al prisma y guiar su intercambio con la pieza inferior. | La flecha usa la posición final del especial después de la caída. |
+| 8 | Explicar el martillo, permitir seleccionarlo y marcar el objetivo concreto. | Garantizar la carga didáctica como en origen. Consultarlo o tocar otra casilla no la consume. |
+| 9 | Crear el duende y tocarlo. | Seguir el especial recién creado y dejar ver su vuelo hasta el objetivo. |
+| 4, 6, 10 y posteriores | Respetar los niveles sin gesto prescrito. Presentar las novedades y desbloqueos según el calendario. | Revisar, entre otros, sello, baldosa doble, cristal, reliquia, zarza y maldición en su primera aparición. |
+
+- Leer el campo `texto` de cada paso del JSON, traducir su intención con el vocabulario de Rune & Roll y mostrarla en el componente de Cosme. Situar la indicación junto al área activa y comprobarla en pantalla corta. La guía no debe quedar escondida debajo de las herramientas. Suprimir las pistas automáticas competidoras mientras enseña Cosme.
+- Guardar paso, identificador estable del especial creado y avisos pendientes con la misma operación que guarda la jugada. Validar gesto y destino antes de gastar movimientos o inventario. Marcar los pasos vistos al completarse. Si una cascada destruye el objetivo, aplicar la salida del original y liberar el tablero. En guardados antiguos sin estos campos, iniciar la guía si el tablero conserva su apertura y liberar cualquier paso irrecuperable.
+- Probar entrada errónea, acierto, cierre entre pasos, cierre durante un aviso, reintento y vuelta a un nivel ya aprendido. Verificar que repetir o reanudar nunca duplique una recompensa. Comparar los consejos por inactividad y por acontecimientos con el catálogo original, traducir los aplicables y comprobar que pausa o un diálogo detienen sus temporizadores.
+
+### R3. Portada, cabecera y objetivos
+
+- **Portada.** Mantener el dibujo Casual A. Componerlo dentro de un medallón circular con máscara, fondo y aro dorado del mismo diámetro visible, grosor y posición que Historia y Combate. Usar un retrato de Cosme en un medallón equivalente para el botón Tutorial. Reservar la misma columna de icono en ambas tarjetas. Mantener el botón «?» independiente junto al idioma. Revisar también las copias de las tarjetas iluminadas por Cosme.
+- **Cabecera.** En `build_combat_header` el separador mide 354 unidades. Anclar la fila al ancho interior de la tablilla, conservar Menú a la izquierda y usar un separador expansible antes de «?» y «II». Medir en captura el margen derecho con relación a la cabecera de Combate y verificar que ambas zonas pulsables coinciden con sus dibujos.
+- **Marcador.** Reproducir la lectura de `_draw_top`: Movimientos restantes destacados, una ficha por objetivo con su imagen y cantidad **pendiente**, estrella de completado y barra de puntos con los tres umbrales de la definición. Aplicar madera, tipografía, runas y dorados del juego. Ampliar el resolvedor `goal_icon` del mapa y compartirlo entre mapa, partida y ayuda. Para recogida usar la runa del color solicitado. Para puntos usar la puntuación actual. Para obstáculos y rescates usar el contador del objetivo. Acotar a cero. Mantener sobre la ficha explica la acción, la meta y cuánto falta.
+- **Barra inferior.** Sustituir los cuatro mínimos fijos de 145 por cuatro columnas de igual peso que ocupen el ancho interior. Conservar orden, icono, existencias o nivel de desbloqueo y estado seleccionado. Alinear los extremos con el panel superior. Verificar visualmente nivel 1, nivel 18 y una partida con herramientas agotadas.
+- **Aceptación.** En 720×1280 y 480×854, en ES y EN, capturar uno, dos y tres objetivos, incluidos puntos, mezcla de objetivos y uno completado. Comprobar margen exterior simétrico, textos legibles, tablero accesible y ausencia de solapes con ayudas. Si falta altura, compactar separaciones y agrupar puntuación y estrellas antes de reducir las piezas.
+
+### R4. Ayuda contextual táctil y de escritorio
+
+La barra actual depende de `tooltip_text` y desactiva botones enteros. La consulta de casilla añade sello, maldición y baldosa, pero omite `board.coin`. Basar todas las descripciones en el estado real y en las reglas bilingües de la ayuda rápida.
+
+1. Aplicar el gesto de Combate de 0,45 s a tablero, objetivos y las cuatro herramientas. Pulsación breve selecciona o ejecuta según el poder. Mantener abre la ficha y consume únicamente el gesto. Soltar, arrastrar fuera, pausar o cambiar de pantalla la cierra. Los elementos bloqueados y agotados siguen admitiendo consulta.
+2. En martillo, guante, remezcla y bolsa +5 explicar la acción, si requiere destino y su estado actual. Ensayar el caso más peligroso: Mantener sobre la bolsa o la remezcla y soltar debe dejar idénticos inventario, tablero y movimientos.
+3. En las piezas presentar nombre, icono y efecto. Añadir la propiedad de premio aunque coincida con otra capa. Para sellos indicar qué hay debajo, para cristal y baldosa las capas pendientes y para maldición su contador. Contrastar con `_cell_hint` y las reglas de cobro efectivas del motor. Ajustar la ficha al borde visible y alejarla del dedo. Probar ratón y evento táctil, especialmente en las cuatro esquinas.
+4. Capturar la misma gema antes y después de recibir un modificador, una con premio y sello, una herramienta bloqueada y una disponible. Contrastar iconos y terminología con «?».
+
+### R5. Recuperar las animaciones de la recreativa
+
+El reproductor actual ya recibe intercambios, fusiones, golpes, vuelos, caídas y final. En el vuelo ilumina origen y destino, en las caídas conserva solo el último nodo del camino, y en la limpieza retira inmediatamente las piezas. Portar la interpretación visual de `tablero_vista.gd` usando sprites y efectos de Rune & Roll en `scripts/ui/fx.gd`. Conservar el orden de eventos del motor y representar el estado anterior hasta que cada evento termine.
+
+| Secuencia | Trabajo y evidencia esperada |
+|---|---|
+| Intercambio y error | Desplazar ambas piezas. Para gesto inválido, ida y vuelta sin gasto. Durante guía incorrecta, volver a señalar el destino correcto. |
+| Combinación y nacimiento | Converger las piezas hacia el punto de creación, fragmentos del color real, aparición reconocible del nuevo especial. Mantener su identidad durante toda la secuencia. |
+| Filo, Estallido, Destino y duende | Haz sobre la fila o columna afectada, onda desde el centro, enlaces a las piezas convertidas y vuelo visible hasta el blanco con impacto. Usar la lista efectiva de celdas también en combinaciones de dos especiales. |
+| Daño, premio y caída | Mostrar rotura de capas, recogida del premio, salida de reliquia y avance de zarza o maldición en la casilla correcta. Recorrer los nodos de cada caída y entrada. Conservar las superposiciones durante el movimiento que corresponda. |
+| Cascada y cierre | Sincronizar sonido, énfasis de oleada y avance de objetivos. Mostrar conversión de movimientos sobrantes y resolución final antes de estrellas y recompensa. Grabar también una derrota sin celebración. |
+
+Probar reproducción normal, animación rápida y destellos desactivados. En las tres debe verse qué casillas cambian y coincidir tablero final, puntuación, inventario y resultado. Descartar efectos atrasados al abandonar la escena. Medir tiempos de fotograma en la mayor cascada reproducible, reutilizar partículas si es necesario y comprobar que el botón de pausa no ejecuta acciones sobre un tablero intermedio.
+
+### R6. Verificación y entrega
+
+R1 precede a las pruebas con perfil limpio. R2 y R3 definen dónde aparecen el gesto y el marcador. Cerrar R4 sobre sus controles definitivos y R5 con las mismas semillas. Hacer después un recorrido completo sin trucos desde portada hasta ganar el nivel 1. Reservar los perfiles preparados y los trucos para reproducir los casos avanzados.
+
+- Automatizar las regresiones de semilla inicial, restauración del paso guiado, objetivo destruido, consulta sin gasto, objetivo completado, y reinicio confirmado o cancelado. Ejecutar `tests/test_casual_*.gd` y el resto de `tests/test_*.gd` con Godot headless y perfil aislado. Ejecutar `python3 tools/textos.py` y `python3 tools/comparar_casual.py`. Registrar errores de Godot además del código de salida.
+- Extender `tools/capturar_interfaz_casual.gd` con portada, Cosme, primer turno, segundo paso, marcador múltiple, cuatro herramientas y consultas superpuestas. Entregar por Telegram comparativas visibles y vídeo corto de un Filo, vuelo, cascada y cierre. Una captura fija no valida movimiento, ritmo ni una pulsación larga.
+- Verificar por entrada real el reinicio desde portada y la ayuda por pulsación mantenida. Identificar plataforma y tamaño en las evidencias. Distinguir las pruebas con ratón, táctiles simuladas y táctiles en dispositivo. Registrar cualquier caso sin ejecutar.
+- Cerrar la matriz de R0 fila a fila. Un comportamiento diferente necesita una razón concreta de adaptación a Rune & Roll y una prueba. La coincidencia del motor por sí sola deja pendientes la enseñanza, el ritmo visual y las consultas.
