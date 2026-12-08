@@ -1,0 +1,31 @@
+{
+ "_doc": "Escrito por tools/m3_calibrar.gd: holgura por etiqueta y ritmo por tipo de objetivo (sustituye a los valores de data/m3.json).",
+ "holgura": {
+  "dificil": 1.57,
+  "muy_dificil": 0.93,
+  "normal": 2.63,
+  "respiro": 1.7
+ },
+ "ritmo": {
+  "encender": [
+   2.0,
+   2.3
+  ],
+  "gatitos": [
+   0.58,
+   0.65
+  ],
+  "ppm": [
+   596,
+   721
+  ],
+  "recoger": [
+   1.89,
+   2.29
+  ],
+  "romper": [
+   0.96,
+   1.12
+  ]
+ }
+}

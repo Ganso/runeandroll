@@ -240,3 +240,36 @@ Cada fase termina con los entregables y controles indicados. Ejecutarlas en orde
 5. Medir rendimiento y legibilidad; si se genera APK, ejecutar auditoría de permisos. Actualizar GDD, interfaz, plan principal, instrucciones y registro de pruebas; dejar documentación y estado de cada fase al día.
 
 **Entregables:** Informe de pruebas y balance, evidencias revisadas y documentación actualizada. **Cierre:** Pruebas obligatorias superadas o incidencias explicitadas, recorridos verificados y ninguna regresión conocida sin documentar. La publicación y sus pasos se realizan solo cuando formen parte de una orden de publicación aplicable.
+
+## Estado antes de la F4
+
+F1 y F2 implementadas con el motor, los presets y el generador de Notrunner fijados a la revisión indicada en la línea base. El comparador `python3 tools/comparar_casual.py` contrastó 889 registros idénticos entre definiciones, tableros iniciales y jugadas. Las suites portadas comprobaron 800 niveles y 480 jugadas del bot, además de casos específicos de especiales, obstáculos y combinaciones.
+
+F3 implementada con `CasualSave` y `CasualProgress`. Las transacciones guardan tablero, RNG, gasto de herramientas y resultado juntos. La recompensa local conserva estrellas, cajas, herramientas y logros. Las gemas premiadas incrementan un contador propio. Las cajas conservan dos tiradas de herramientas y se retira la tirada extra vinculada a agotar la colección de pegatinas. El archivo con datos inválidos se preserva y devuelve un error de recuperación a la futura interfaz. La persistencia se probó en Godot nativo. Falta comprobar IndexedDB cuando exista una escena web jugable.
+
+La vista llamará a `checkpoint` una vez por jugada aceptada. Para una victoria debe pasar los movimientos que quedarían tras la acción y antes del final automático. La pantalla de resultado se restaura desde `en_curso.resultado` y se cierra con `close_attempt` tras la decisión del jugador.
+
+### Propuestas de arte para elegir antes de generar
+
+Las seis gemas, el retrato de Cosme y las bases de Filo, Estallido y Destino se reutilizan. Cada fila corresponde a un recurso o familia de estados que sí requiere imagen propia. Todos deben distinguirse por su silueta y compartir el acabado 3D toon de Rune & Roll.
+
+| Recurso | Opción A | Opción B | Opción C |
+|---|---|---|---|
+| Icono de portada | Tres gemas en fila con destello dorado | Tablilla con tres gemas engastadas | Tres gemas sobre un fragmento de tablero |
+| Duende | Gema alada con núcleo luminoso | Escarabajo de latón con gema | Luciérnaga de cristal con estela corta |
+| Reliquia viajera | Relicario redondo de asa ancha | Cofre pequeño con cierre circular | Farol de viaje con cristal ámbar |
+| Salida de reliquia | Pedestal bajo con flecha hacia abajo | Arco de piedra abierto por abajo | Bandeja de latón con muesca central |
+| Cristal arcano | Bloque facetado con una a tres bandas | Geoda con uno a tres núcleos visibles | Placas de cristal superpuestas |
+| Zarza invasora | Nudo de ramas con espinas | Enredadera espiral con brote | Mata oscura con tres puntas claras |
+| Sello | Broche de latón con dos abrazaderas | Cera con borde dentado y cinta | Anillo de hierro con cerrojo |
+| Baldosa rúnica | Losa con uno o dos marcos grabados | Mosaico con uno o dos círculos | Tablilla con una o dos hendiduras |
+| Maldición | Placa oscura con contador marfil | Mancha púrpura con contador en cartela | Marca de tinta con contador dentro de un aro |
+| Insignia de premio | Sello dorado con estrella hueca | Roseta de latón con cintas | Rombo dorado con orificio central |
+| Martillo | Mazo de herrero con mango corto | Martillo de joyero con cabeza estrecha | Mazo de piedra con aro de latón |
+| Guante | Guante de cuero abierto | Guante con dos dedos extendidos | Guantelete ligero con palma visible |
+| Remezcla | Dos flechas curvas cruzadas | Dos fichas recorriendo un círculo | Dos runas alrededor de un remolino |
+| Bolsa de movimientos | Saquito con etiqueta «+5» | Morral con cierre y etiqueta «+5» | Bolsa abierta con fichas y «+5» |
+
+La opción A de cada fila forma la propuesta inicial. El «+5» de la herramienta y los contadores de Maldición son capas de interfaz para mantener la lectura a escala pequeña. Preparar las variantes de daño del Cristal y los estados de la Baldosa en la misma tanda que su recurso base.
+
+La regresión de Rune & Roll quedó en verde tras repetir `test_dialogos.gd` con el idioma español. Su primera ejecución en el perfil limpio heredó el inglés del sistema y falló la expectativa de nombre español. El test de guardado de Casual pasó por separado.

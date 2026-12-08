@@ -1,0 +1,15 @@
+{
+ "_doc": "Dulce Voltaje (docs/versiones/DULCE_VOLTAJE.md). puntos: §4.10. calendario: nivel desde el que entra cada mecánica y su tarjeta (§6.3). pesos: tipos de objetivo del generador (§6.5). holgura y ritmo: valores de arranque que sustituye data/m3_calibracion.json (§6.6). potenciadores: tope y regalo inicial (§7.4). caja: estrellas por caja y pesos de potenciadores (§7.3). ayuda: fallos que dan movimientos y que permiten pasar (§7.5). logros: §Anexo C.",
+ "puntos": {"linea": 20, "especial": 30, "crea_rayo": 60, "crea_dron": 60, "crea_burbuja": 120, "crea_prisma": 200,
+            "capa": 40, "losa": 100, "gatito": 1000, "virus": 200, "voltaje": 300},
+ "calendario": {"premio": 2, "rayo": 3, "burbuja": 5, "prisma": 7, "potenciadores": 8, "dron": 9, "losa": 11, "combo": 12,
+                "cristal": 16, "gatito": 21, "candado": 26, "dobles": 31, "glitch": 36, "cristal3": 46, "virus": 56},
+ "pesos": {"encender": 30, "recoger": 20, "romper": 20, "gatitos": 15, "puntos": 5, "mixto": 10},
+ "holgura": {"respiro": 1.5, "normal": 1.25, "dificil": 1.05, "muy_dificil": 0.95},
+ "ritmo": {"recoger": [1.4, 1.7], "encender": [2.0, 2.3], "gatitos": [0.8, 0.9], "romper": [1.2, 1.4], "ppm": [450, 550]},
+ "potenciadores": {"tope": 9, "regalo": 3, "ids": ["martillo", "guante", "remezcla", "pila"]},
+ "caja": {"estrellas": 20, "pesos": {"martillo": 30, "guante": 25, "remezcla": 20, "pila": 25}},
+ "ayuda": {"mas3": 3, "mas5": 5, "saltar": 6},
+ "logros": ["primera", "cascada_8", "dos_prismas", "dos_burbujas", "fiesta", "por_los_pelos", "perfeccion_30", "nivel_100",
+            "gatitos_50", "antivirus", "sin_trampa", "maraton"]
+}

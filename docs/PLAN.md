@@ -91,3 +91,7 @@
 3. **Economía del Puesto de Brom**: Precios escalados por capítulo (`25/45/55` oro en Cap. 1 y `35/75/90` oro en Cap. 2), límite de existencias por visita (`2` pociones, `1` amuleto, `1` piedra de afilar), botín de oro moderado (`45 %` en Expedición) y botón dinámico «Continuar hacia Morduk» en Cap. 2.
 4. **Disyuntiva real y vista previa de ruta**: Las rutas de combate ofrecen reliquias exclusivas (`+1 al ataque` en Senda de Telarañas; `+1 daño y +3 PG máx.` en Galería de Hueso) y al pulsar cualquier nodo se abre una vista previa con riesgo, oleadas y recompensas antes de entrar.
 5. **Reequilibrio de combate**: `Escudo Arcano` de Theobald cuesta `2` maná (`+4 CA`, `max_mana: 10`), curación de poción moderada (`×0.72`), iniciativa enemiga en Modo Historia (`0.28–0.37`) y Ánimo de Cosme escalado para garantizar victoria en `<= 3` reintentos cuando el jugador se atasca.
+
+## Modo Casual
+
+Las fases F0–F3 cubren la auditoría, el motor 9×9, los niveles y el guardado independiente. La F4 empieza con la elección de recursos visuales. El [plan de Casual](PLAN_MODO_CASUAL.md) recoge los resultados y las tres propuestas por recurso.

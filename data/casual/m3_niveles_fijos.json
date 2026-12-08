@@ -1,0 +1,315 @@
+{
+ "_doc": "Los diez primeros niveles de Dulce Voltaje, a mano (docs/versiones/DULCE_VOLTAJE.md §6.2). preset: . al azar, a–f color fijo. guia: pasos del tutorial; «nuevo» es la casilla donde nació el especial y «abajo» la de debajo. presenta: tarjeta del elemento que estrena. Los siete primeros van en tableros pequeños (mini5, mini5x7, mini7x6, cuadro7) para no agobiar al empezar.",
+ "lista": [
+  {
+   "n": 1,
+   "forma": "mini5",
+   "colores": 5,
+   "movimientos": 20,
+   "objetivos": [
+    {
+     "tipo": "recoger",
+     "color": 0,
+     "n": 12
+    }
+   ],
+   "preset": [
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    "....a....",
+    "..aab....",
+    ".........",
+    ".........",
+    "........."
+   ],
+   "guia": [
+    {
+     "de": [
+      4,
+      4
+     ],
+     "a": [
+      4,
+      5
+     ],
+     "texto": "m3_tut_desliza"
+    }
+   ],
+   "etiqueta": "normal"
+  },
+  {
+   "n": 2,
+   "forma": "mini5x7",
+   "colores": 5,
+   "movimientos": 18,
+   "objetivos": [
+    {
+     "tipo": "recoger",
+     "color": 1,
+     "n": 12
+    },
+    {
+     "tipo": "recoger",
+     "color": 2,
+     "n": 12
+    }
+   ],
+   "presenta": "premio",
+   "etiqueta": "normal"
+  },
+  {
+   "n": 3,
+   "forma": "mini7x6",
+   "colores": 5,
+   "movimientos": 18,
+   "objetivos": [
+    {
+     "tipo": "puntos",
+     "n": 2000
+    }
+   ],
+   "preset": [
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    "...a.....",
+    ".aaba....",
+    ".........",
+    "........."
+   ],
+   "guia": [
+    {
+     "de": [
+      3,
+      5
+     ],
+     "a": [
+      3,
+      6
+     ],
+     "texto": "m3_tut_rayo"
+    },
+    {
+     "toca": "nuevo",
+     "texto": "m3_tut_rayo_toca"
+    }
+   ],
+   "etiqueta": "normal"
+  },
+  {
+   "n": 4,
+   "forma": "mini7x6",
+   "colores": 5,
+   "movimientos": 20,
+   "objetivos": [
+    {
+     "tipo": "recoger",
+     "color": 3,
+     "n": 18
+    },
+    {
+     "tipo": "recoger",
+     "color": 4,
+     "n": 18
+    }
+   ],
+   "etiqueta": "normal"
+  },
+  {
+   "n": 5,
+   "forma": "cuadro7",
+   "colores": 5,
+   "movimientos": 20,
+   "objetivos": [
+    {
+     "tipo": "recoger",
+     "color": 1,
+     "n": 24
+    }
+   ],
+   "preset": [
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    "....a....",
+    "....a....",
+    "..aaba...",
+    "........."
+   ],
+   "guia": [
+    {
+     "de": [
+      4,
+      7
+     ],
+     "a": [
+      5,
+      7
+     ],
+     "texto": "m3_tut_burbuja"
+    },
+    {
+     "toca": "nuevo",
+     "texto": "m3_tut_burbuja_toca"
+    }
+   ],
+   "etiqueta": "normal"
+  },
+  {
+   "n": 6,
+   "forma": "cuadro7",
+   "colores": 5,
+   "movimientos": 22,
+   "objetivos": [
+    {
+     "tipo": "puntos",
+     "n": 3500
+    }
+   ],
+   "etiqueta": "normal"
+  },
+  {
+   "n": 7,
+   "forma": "cuadro7",
+   "colores": 5,
+   "movimientos": 22,
+   "objetivos": [
+    {
+     "tipo": "recoger",
+     "color": 2,
+     "n": 22
+    },
+    {
+     "tipo": "recoger",
+     "color": 4,
+     "n": 22
+    }
+   ],
+   "preset": [
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    "....a....",
+    "..aabaa..",
+    "....c....",
+    "........."
+   ],
+   "guia": [
+    {
+     "de": [
+      4,
+      5
+     ],
+     "a": [
+      4,
+      6
+     ],
+     "texto": "m3_tut_prisma"
+    },
+    {
+     "de": "nuevo",
+     "a": "abajo",
+     "texto": "m3_tut_prisma_usa"
+    }
+   ],
+   "etiqueta": "normal"
+  },
+  {
+   "n": 8,
+   "forma": "ojo",
+   "colores": 5,
+   "movimientos": 20,
+   "objetivos": [
+    {
+     "tipo": "recoger",
+     "color": 0,
+     "n": 30
+    }
+   ],
+   "guia": [
+    {
+     "potenciador": "martillo",
+     "toca": [
+      4,
+      4
+     ],
+     "texto": "m3_tut_pot"
+    }
+   ],
+   "etiqueta": "normal"
+  },
+  {
+   "n": 9,
+   "forma": "cuadro9",
+   "colores": 5,
+   "movimientos": 22,
+   "objetivos": [
+    {
+     "tipo": "recoger",
+     "color": 0,
+     "n": 15
+    },
+    {
+     "tipo": "recoger",
+     "color": 3,
+     "n": 15
+    },
+    {
+     "tipo": "recoger",
+     "color": 4,
+     "n": 15
+    }
+   ],
+   "preset": [
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    "...aa....",
+    "...aba...",
+    "........."
+   ],
+   "guia": [
+    {
+     "de": [
+      4,
+      7
+     ],
+     "a": [
+      5,
+      7
+     ],
+     "texto": "m3_tut_dron"
+    },
+    {
+     "toca": "nuevo",
+     "texto": "m3_tut_dron_toca"
+    }
+   ],
+   "etiqueta": "normal"
+  },
+  {
+   "n": 10,
+   "forma": "ojo",
+   "colores": 6,
+   "movimientos": 22,
+   "etiqueta": "dificil",
+   "objetivos": [
+    {
+     "tipo": "puntos",
+     "n": 6500
+    }
+   ]
+  }
+ ]
+}
