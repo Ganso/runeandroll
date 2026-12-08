@@ -34,7 +34,8 @@ var fast_finish := false
 var finishing := false
 var guide_marks: Array[Vector2i] = []
 var guide_text := ""
-var guide_uid := 0
+var guide_step := {}
+var guide_index := 0
 var menu_overlay: Control
 var pause_taps := 0
 var last_pause_tap := 0
@@ -59,6 +60,7 @@ func _ready() -> void:
 	elif not save.progress.data.en_curso.is_empty():
 		board = save.restore_board()
 		show_board()
+		present_level(int(save.progress.data.en_curso.nivel))
 	elif not save.progress.data.visto:
 		show_map()
 		var intro := message("casual_title", "casual_intro")
@@ -89,6 +91,9 @@ func _process(_delta: float) -> void:
 		return
 	if pressed != OUTSIDE and Time.get_ticks_msec() - down_at >= 450 and not is_instance_valid(piece_tip):
 		show_piece_tip(pressed)
+	if not guide_step.is_empty():
+		surface.queue_redraw()
+		return
 	if cheat_bot and Time.get_ticks_msec() - last_action > 800:
 		last_action = Time.get_ticks_msec()
 		var next := CasualBot.choose(board, hint_rng)
@@ -296,6 +301,7 @@ func start(n: int) -> void:
 	if not current.is_empty() and current.nivel == n and current.resultado.is_empty():
 		board = save.restore_board()
 		show_board()
+		present_level(n)
 		return
 	if not current.is_empty() and save.close_attempt() != OK:
 		message("casual_error", "casual_write")
@@ -303,7 +309,6 @@ func start(n: int) -> void:
 	if save.start(n) != OK:
 		message("casual_error", "casual_write")
 		return
-	save.commit(func(p: CasualProgress): p.data.visto = true)
 	board = save.restore_board()
 	armed = ""
 	selected = OUTSIDE
@@ -311,10 +316,16 @@ func start(n: int) -> void:
 	hint_end = OUTSIDE
 	last_action = Time.get_ticks_msec()
 	show_board()
+	present_level(n)
+
+
+func present_level(n: int) -> void:
+	if board.state != "jugando":
+		return
 	var definition: Dictionary = save.progress.data.en_curso.definicion
 	var notices: Array[String] = []
 	var feature := str(definition.get("presenta", CasualLevels.introduces(n)))
-	if feature != "":
+	if definition.has("presenta") or feature in ["losa", "combo", "cristal", "gatito", "candado", "dobles", "glitch", "virus"]:
 		notices.append(feature)
 	for tool in TOOLS:
 		if TOOLS[tool] == n and tool not in notices:
@@ -328,9 +339,13 @@ func present_next(notices: Array[String]) -> void:
 		if id in save.progress.data.tutoriales:
 			continue
 		var dialog := message("casual_help", "casual_rule_" + id)
-		dialog.confirmed.connect(func():
-			save.commit(func(p: CasualProgress): p.data.tutoriales.append(id))
-			present_next(notices))
+		var acknowledge := func():
+			if save.commit(func(p: CasualProgress): p.data.tutoriales.append(id)) != OK:
+				message("casual_error", "casual_write")
+				return
+			present_next(notices)
+		dialog.confirmed.connect(acknowledge)
+		dialog.canceled.connect(acknowledge)
 		return
 
 
@@ -362,6 +377,16 @@ func show_board() -> void:
 	label(status, tr_key("hud", [board.moves_left, board.score, stars]))
 	label(status, goal_text(board.goals), 20)
 	update_guide(run)
+	if guide_text != "":
+		var instruction := HBoxContainer.new()
+		text_panel(column).add_child(instruction)
+		var portrait := TextureRect.new()
+		portrait.texture = preload("res://assets/ui/retrato_cosme.png")
+		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		portrait.custom_minimum_size = Vector2(52, 52)
+		instruction.add_child(portrait)
+		label(instruction, guide_text, 19).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	surface = Control.new()
 	surface.custom_minimum_size = Vector2.ONE * CELL * CasualBoard.W
@@ -412,51 +437,67 @@ func show_board() -> void:
 		item.modulate = Color("#ffd479") if armed == tool else Color.WHITE
 	if armed != "":
 		label(text_panel(column), tr_key("rule_" + armed), 19)
-	elif guide_text != "":
-		var guide := label(text_panel(column), guide_text, 15)
-		guide.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if not run.resultado.is_empty():
 		show_result(run)
+
+
+func guide_cell(value: Variant, uid: int, from := OUTSIDE) -> Vector2i:
+	if value is Array:
+		return Vector2i(int(value[0]), int(value[1]))
+	if value == "abajo" and from != OUTSIDE:
+		return from + Vector2i.DOWN
+	if value == "nuevo" and uid > 0:
+		var slot := board.uid.find(uid)
+		if slot >= 0:
+			return CasualBoard.cell(slot)
+	return OUTSIDE
+
+
+func guide_targets(step: Dictionary, uid: int) -> Array[Vector2i]:
+	if step.has("toca"):
+		return [guide_cell(step.toca, uid)]
+	var from := guide_cell(step.de, uid)
+	return [from, guide_cell(step.a, uid, from)]
+
+
+func guide_playable(step: Dictionary, targets: Array[Vector2i]) -> bool:
+	for cell in targets:
+		if not CasualBoard.inb(cell.x, cell.y) or board.mask[CasualBoard.idx(cell.x, cell.y)] == 0:
+			return false
+	if str(step.get("toca")) == "nuevo" or str(step.get("de")) == "nuevo":
+		var cell := targets[0]
+		return CasualBoard.is_special(board.kind[CasualBoard.idx(cell.x, cell.y)])
+	return true
 
 
 func update_guide(run: Dictionary) -> void:
 	guide_marks.clear()
 	guide_text = ""
-	if board.state != "jugando":
+	guide_step = {}
+	var steps: Array = run.definicion.get("guia", [])
+	var uid := int(run.get("guia_uid", 0))
+	var level := int(run.nivel)
+	var at_opening := board.score == 0 and board.moves_left == int(run.definicion.movimientos) + save.progress.mercy_moves(level)
+	guide_index = int(run.get("guia_paso", 0 if at_opening else steps.size()))
+	if board.state != "jugando" or guide_index >= steps.size() or "guia_%d" % level in save.progress.data.tutoriales:
 		return
-	var guide: Array = run.definicion.get("guia", [])
-	if guide.is_empty():
+	var step: Dictionary = steps[guide_index]
+	var targets := guide_targets(step, uid)
+	if not guide_playable(step, targets):
 		return
-	var index := 0 if board.score == 0 else 1
-	var introduction := str(CasualLevels.introduces(int(run.nivel)))
-	if index >= guide.size():
-		return
-	var step: Dictionary = guide[index]
-	if index == 1 and guide_uid <= 0:
-		return
-	for key in ["de", "a", "toca"]:
-		var value: Variant = step.get(key)
-		var cell := OUTSIDE
-		if value is Array:
-			cell = Vector2i(int(value[0]), int(value[1]))
-		elif value is String:
-			var slot := board.uid.find(guide_uid)
-			if slot >= 0:
-				cell = CasualBoard.cell(slot)
-				if value == "abajo":
-					cell += Vector2i.DOWN
-		if CasualBoard.inb(cell.x, cell.y) and board.mask[CasualBoard.idx(cell.x, cell.y)] != 0:
-			guide_marks.append(cell)
-	if guide_marks.is_empty():
-		return
-	if index == 1:
-		guide_text = tr_key("guide_swap" if introduction == "prisma" else "guide_tap")
-	elif int(run.nivel) == 1:
-		guide_text = tr_key("first_move")
-	elif step.has("potenciador"):
-		guide_text = tr_key("rule_martillo")
-	else:
-		guide_text = tr_key("rule_" + introduction)
+	guide_step = step
+	guide_marks = targets
+	guide_text = tr_key("lesson_" + str(step.texto).trim_prefix("m3_tut_"))
+
+
+func guide_allows(a: Vector2i, b: Vector2i, tool: String) -> bool:
+	if guide_step.is_empty():
+		return true
+	if tool != str(guide_step.get("potenciador", "")):
+		return false
+	if guide_marks.size() == 1:
+		return b == OUTSIDE and a == guide_marks[0]
+	return (a == guide_marks[0] and b == guide_marks[1]) or (b == guide_marks[0] and a == guide_marks[1])
 
 
 func show_result(run: Dictionary) -> void:
@@ -565,7 +606,7 @@ func draw_board() -> void:
 		var from := Vector2(guide_marks[0]) * CELL + Vector2(35, 35)
 		var to := Vector2(guide_marks[1]) * CELL + Vector2(35, 35)
 		var direction := (to - from).normalized()
-		var end := to - direction * 13.0
+		var end := to - direction * (16.0 + 5.0 * sin(Time.get_ticks_msec() * 0.008))
 		var wing := direction.orthogonal() * 9.0
 		surface.draw_line(from + direction * 15.0, end, Color(1, 0.88, 0.32), 5, true)
 		surface.draw_colored_polygon(PackedVector2Array([end, end - direction * 14 + wing, end - direction * 14 - wing]), Color(1, 0.88, 0.32))
@@ -627,7 +668,7 @@ func board_input(event: InputEvent) -> void:
 
 
 func choose_tool(id: String) -> void:
-	if busy:
+	if busy or (not guide_step.is_empty() and id != guide_step.get("potenciador", "")):
 		return
 	if id in ["pila", "remezcla"]:
 		act(Vector2i.ZERO, OUTSIDE, id)
@@ -639,8 +680,12 @@ func choose_tool(id: String) -> void:
 func act(a: Vector2i, b := OUTSIDE, tool := "") -> void:
 	pressed = OUTSIDE
 	hide_piece_tip()
+	if not guide_allows(a, b, tool):
+		selected = OUTSIDE
+		sfx.play_invalid()
+		surface.queue_redraw()
+		return
 	var before := board.to_dict()
-	guide_uid = 0
 	var moves_before_final := board.moves_left - (1 if tool == "" else 0)
 	var result: Dictionary
 	if tool != "":
@@ -654,16 +699,23 @@ func act(a: Vector2i, b := OUTSIDE, tool := "") -> void:
 		sfx.play_invalid()
 		surface.queue_redraw()
 		return
-	if save.checkpoint(board, tool, moves_before_final) != OK:
+	var tutorial := {}
+	if not guide_step.is_empty():
+		var uid := 0
+		for step in result.steps:
+			if step.t == "special_new":
+				uid = int(step.uid)
+				break
+		var steps: Array = save.progress.data.en_curso.definicion.guia
+		var next := guide_index + 1
+		if next < steps.size() and not guide_playable(steps[next], guide_targets(steps[next], uid)):
+			next = steps.size()
+		tutorial = {"index": next, "uid": uid}
+	if save.checkpoint(board, tool, moves_before_final, tutorial) != OK:
 		board = save.restore_board()
 		message("casual_error", "casual_write")
 		return
 	armed = ""
-	if int(before.puntos) == 0:
-		for step in result.steps:
-			if step.t == "special_new":
-				guide_uid = int(step.uid)
-				break
 	busy = true
 	guide_marks.clear()
 	await play_steps(result.steps, before)

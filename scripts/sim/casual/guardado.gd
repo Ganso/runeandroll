@@ -64,8 +64,13 @@ func start(n: int) -> Error:
 		var definition := CasualLevels.generate(n)
 		var board := CasualBoard.from_level(definition, CasualLevels.attempt_seed(n, attempt))
 		board.add_moves(p.mercy_moves(n))
+		var guide_done: bool = "guia_%d" % n in p.data.tutoriales
+		if not guide_done and definition.get("guia", []).any(func(step): return step.has("potenciador")):
+			p.data.potenciadores.martillo = maxi(1, int(p.data.potenciadores.martillo))
+		p.data.visto = true
 		p.data.en_curso = {"nivel": n, "intento": attempt, "definicion": definition,
-			"tablero": board.to_dict(), "herramientas": false, "resultado": {}})
+			"tablero": board.to_dict(), "herramientas": false, "resultado": {},
+			"guia_paso": definition.get("guia", []).size() if guide_done else 0, "guia_uid": 0})
 
 
 func restore_board() -> CasualBoard:
@@ -74,7 +79,7 @@ func restore_board() -> CasualBoard:
 
 
 # Keep the settled board, inventory and result in the same transaction.
-func checkpoint(board: CasualBoard, booster := "", moves_before_final := -1) -> Error:
+func checkpoint(board: CasualBoard, booster := "", moves_before_final := -1, tutorial := {}) -> Error:
 	var current: Dictionary = progress.data.en_curso
 	if board == null or current.is_empty() or not current.resultado.is_empty():
 		return ERR_INVALID_PARAMETER
@@ -85,6 +90,12 @@ func checkpoint(board: CasualBoard, booster := "", moves_before_final := -1) -> 
 	return commit(func(p: CasualProgress):
 		var run: Dictionary = p.data.en_curso
 		run.tablero = board.to_dict()
+		if not tutorial.is_empty():
+			run.guia_paso = tutorial.index
+			run.guia_uid = tutorial.uid
+			var key := "guia_%d" % int(run.nivel)
+			if tutorial.index >= run.definicion.get("guia", []).size() and key not in p.data.tutoriales:
+				p.data.tutoriales.append(key)
 		if booster != "":
 			p.use_booster(booster)
 			run.herramientas = true
