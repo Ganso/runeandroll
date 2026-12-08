@@ -27,6 +27,9 @@ func run_test() -> void:
 	if game.board == null:
 		quit(1)
 		return
+	var opening_hash: int = game.board.state_hash()
+	game.act(Vector2i(4, 4), Vector2i(4, 3))
+	check(game.board.state_hash() == opening_hash, "A different swap does not spend the guided move")
 	game.open_pause()
 	for tap in 4:
 		game.tap_pause_title()
@@ -66,6 +69,29 @@ func run_test() -> void:
 		await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(OS.get_environment("CASUAL_CAPTURE"))
+	if is_instance_valid(game.modal):
+		game.modal.queue_free()
+		await process_frame
+	saved.close_attempt()
+	saved.commit(func(progress: CasualProgress): progress.data.nivel = 3)
+	game.save = saved
+	game.start(3)
+	check(game.guide_marks.size() == 2, "Level 3 teaches how to create a Blade")
+	var targets: Array = game.guide_marks.duplicate()
+	if targets.size() == 2:
+		game.quick_animations = true
+		game.act(targets[0], targets[1])
+		while game.busy:
+			await process_frame
+		var second: Array = game.guide_marks.duplicate()
+		game.save = CasualSave.new(profile)
+		game.start(3)
+		check(second.size() == 1 and game.guide_marks == second, "The second step follows the Blade through save and resume")
+		if second.size() == 1:
+			game.act(second[0])
+			while game.busy:
+				await process_frame
+			check("guia_3" in game.save.progress.data.tutoriales, "Activation finishes the saved lesson")
 	game.queue_free()
 	await process_frame
 	DirAccess.remove_absolute(profile)

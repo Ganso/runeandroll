@@ -16,6 +16,8 @@ func _initialize() -> void:
 	var save := CasualSave.new(path)
 	check(save.start(1) == OK, "Start writes a playable attempt")
 	var board := save.restore_board()
+	var first := CasualBoard.from_level(CasualLevels.generate(1), CasualLevels.attempt_seed(1, 1))
+	check(board.state_hash() == first.state_hash(), "First attempt uses the original seed")
 	var resumed := CasualSave.new(path)
 	check(resumed.load_error == OK and resumed.restore_board().state_hash() == board.state_hash(),
 		"Reopen preserves board and RNG")
@@ -53,6 +55,10 @@ func _initialize() -> void:
 	var corrupt := CasualSave.new(path)
 	check(corrupt.load_error == ERR_FILE_CORRUPT and corrupt.start(1) != OK, "Preserve a corrupt save for recovery")
 	check(FileAccess.get_file_as_string(path) == '{"schema":1,"progress":{}}', "Corrupt save remains intact")
+	check(corrupt.reset() == OK, "Explicit reset can replace a corrupt save")
+	var reset := CasualSave.new(path)
+	check(reset.progress.data.nivel == 1 and reset.progress.data.en_curso.is_empty() and reset.progress.data.estrellas == "" and reset.progress.data.records.is_empty() and reset.progress.data.tutoriales.is_empty() and not reset.progress.data.visto,
+		"Reset restores only fresh Casual progress")
 	var unavailable := CasualSave.new(path.path_join("missing.json"))
 	check(unavailable.start(1) != OK and unavailable.progress.data.en_curso.is_empty(), "Failed write preserves memory")
 	check(FileAccess.get_file_as_bytes(CombatLevels.SAVE_PATH) == combat_before, "Combat save unchanged")

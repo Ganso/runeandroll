@@ -499,6 +499,8 @@ func build_objectives(status: VBoxContainer, run: Dictionary) -> void:
 	track.add_theme_stylebox_override("fill", RuneUi.box(Color("#b18037"), RuneUi.GOLD, 8, 1))
 	score.add_child(track)
 	for threshold in thresholds:
+		if int(threshold) <= 0:
+			continue
 		var mark := RuneUi.label_text("★" if board.score >= int(threshold) else "☆", 18, RuneUi.GOLD)
 		var fraction := clampf(float(threshold) / track.max_value, 0.025, 0.97)
 		track.add_child(mark)
@@ -912,7 +914,8 @@ func play_steps(steps: Array, before: Dictionary) -> void:
 				if not fast_finish and not glow.is_empty():
 					var at := cell_screen(glow[0])
 					if int(step.wave) > 1 and int(step.wave) > last_wave:
-						fx.exclaim(tr_key("cascade", [int(step.wave)]), at, [RuneUi.GOLD, RuneUi.BLUE])
+						var center := Vector2(board_bounds.get_center()) - Vector2(0, 0.6)
+						fx.exclaim(tr_key("cascade", [int(step.wave)]), cell_screen(center), [RuneUi.GOLD, RuneUi.BLUE])
 					elif earned > 0:
 						fx.number("+%d" % earned, at, RuneUi.GOLD)
 					await animate_effect("ring", glow[0], glow[0], 0.14)
@@ -1136,12 +1139,18 @@ func show_context(title: String, detail: String, icon: Texture2D, at: Vector2, a
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(words)
-	words.add_child(RuneUi.label_text(title, 19, Color(1, 0.9, 0.55), true))
-	words.add_child(RuneUi.label_text(detail, 15, Color(0.92, 0.92, 0.95)))
-	piece_tip.size.x = 420
-	var height := piece_tip.get_combined_minimum_size().y
-	var y := at.y - height - 42 if above or at.y > size.y * 0.55 else at.y + 42
-	piece_tip.position = Vector2(clampf(at.x - 210, 12, size.x - 432), clampf(y, 12, size.y - height - 12))
+	var heading := RuneUi.label_text(title, 19, RuneUi.GOLD, true)
+	var body := RuneUi.label_text(detail, 15, Color(0.92, 0.92, 0.95))
+	for item in [heading, body]:
+		item.custom_minimum_size.x = 332
+		item.size.x = 332
+		words.add_child(item)
+	var tip := piece_tip
+	tip.resized.connect(func():
+		var y := at.y - tip.size.y - 42 if above or at.y > size.y * 0.55 else at.y + 42
+		tip.position = Vector2(clampf(at.x - tip.size.x * 0.5, 12, size.x - tip.size.x - 12),
+			clampf(y, 12, maxf(12, size.y - tip.size.y - 12))))
+	tip.reset_size()
 
 
 func show_help() -> void:
