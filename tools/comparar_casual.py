@@ -1,4 +1,5 @@
 """Compare the Casual port against the pinned Notrunner checkout."""
+import argparse
 import os
 from pathlib import Path
 import subprocess
@@ -30,17 +31,20 @@ func _initialize() -> void:
 """
 
 
-def trace(project, script, env):
+def trace(project, script, env, prefix):
     result = subprocess.run(
         [GODOT, "--headless", "--path", project, "--script", script],
         capture_output=True, text=True, check=True, timeout=90, env=env,
     )
     if "ERROR:" in result.stderr:
         raise SystemExit(result.stderr)
-    return [line for line in result.stdout.splitlines() if line.startswith("PARITY ")]
+    return [line for line in result.stdout.splitlines() if line.startswith(prefix)]
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--calibrar", action="store_true", help="Compare 160 complete games instead of move traces")
+    args = parser.parse_args()
     revision = subprocess.check_output(["git", "-C", SOURCE, "rev-parse", "HEAD"], text=True).strip()
     if revision != REVISION:
         raise SystemExit(f"Use Notrunner revision {REVISION} for the comparison")
@@ -52,17 +56,21 @@ def main():
         folder = Path(directory)
         original = folder / "original.gd"
         port = folder / "casual.gd"
-        original.write_text(PROBE)
-        port.write_text(PROBE.replace("M3", "Casual"))
+        probe = (ROOT / "tools/calibrar_casual.gd").read_text().replace("Casual", "M3") if args.calibrar else PROBE
+        prefix = ("RESULT ", "SUMMARY ") if args.calibrar else "PARITY "
+        original.write_text(probe)
+        port.write_text(probe.replace("M3", "Casual"))
         env = dict(os.environ, XDG_DATA_HOME=str(folder / "data"), XDG_CONFIG_HOME=str(folder / "config"))
-        expected = trace(SOURCE, original, env)
-        actual = trace(ROOT, port, env)
+        expected = trace(SOURCE, original, env, prefix)
+        actual = trace(ROOT, port, env, prefix)
         if not expected or expected != actual:
             for index, (first, second) in enumerate(zip(expected, actual)):
                 if first != second:
                     raise SystemExit(f"First divergence at record {index + 1}")
             raise SystemExit(f"Different trace lengths: {len(expected)} and {len(actual)}")
         print(f"Casual parity: {len(actual)} identical records")
+        if args.calibrar:
+            print(actual[-1])
 
 
 if __name__ == "__main__":

@@ -176,3 +176,7 @@ Encima de la cabeza, en una **plaquita** de 150×44 que sigue al sprite (con su 
 | Fondo de la arena | Musgoviejo, de ComfyUI |
 | Enemigos | Goblin hecho (cinco animaciones con muerte); huecos probados de 1 a 4 en 16:9 y 20:9 |
 | Motas, impactos, números, sacudida, brillo | Hechos en la maqueta (`scripts/ui/fx.gd`, `shaders/brillo_pantalla.gdshader`) |
+
+## Portada y tablero de Casual
+
+Casual se abre desde la portada. Cosme presenta Casual, Tutorial, Historia y Combate por niveles al aparecer por primera vez la guía de este menú. El acceso «Conocer los modos» la vuelve a mostrar. Desde Casual se puede consultar el mapa de episodios y reanudar el tablero guardado. La cabecera indica movimientos, puntos y progreso de los objetivos. El tablero acepta toques y deslizamientos, y mantener pulsada una pieza muestra su descripción.

@@ -303,6 +303,10 @@ var levelup_auto_timer := 0.0
 var cheats_panel: Panel
 var cheats_dim: ColorRect
 var title_overlay: Control
+var casual_intro: Control
+var force_casual_intro := false
+const CASUAL_INTRO_PATH := "user://presentacion_menu.json"
+const CASUAL_BUTTON := Rect2(90, 412, 540, 70)
 var map_overlay: Control
 var map_bg_rect: TextureRect
 var map_title_lbl: Label
@@ -401,6 +405,8 @@ func _ready() -> void:
 			force_exp_shop = a.get_slice("=", 1) == "1"
 		elif a.begins_with("--intro="):
 			force_intro = a.get_slice("=", 1) == "1"
+		elif a == "--presentacion-menu=1":
+			force_casual_intro = true
 		elif a.begins_with("--portada="):
 			force_title = a.get_slice("=", 1) == "1"
 		elif a.begins_with("--tutorial="):
@@ -506,8 +512,10 @@ func _ready() -> void:
 		var intro := IntroGeeseBumps.new()
 		add_child(intro)
 		intro.show_logo_static()
-	elif force_title:
+	elif force_title or force_casual_intro:
 		title_overlay.visible = true
+		if force_casual_intro:
+			_show_casual_menu_intro(0)
 		sfx.play_menu_music()
 	elif force_map:
 		if force_map_chapter >= 1:
@@ -529,7 +537,10 @@ func _ready() -> void:
 		sfx.play_menu_music()
 		intro_active = true
 		var intro := IntroGeeseBumps.new()
-		intro.finished.connect(func(): intro_active = false)
+		intro.finished.connect(func():
+			intro_active = false
+			if not FileAccess.file_exists(CASUAL_INTRO_PATH):
+				_show_casual_menu_intro(0))
 		add_child(intro)
 		intro.play()
 	if capture_path != "":
@@ -2067,6 +2078,11 @@ func _set_selected(c: Vector2i) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if is_instance_valid(casual_intro):
+		if event.is_action_pressed("ui_cancel"):
+			_close_casual_menu_intro()
+			get_viewport().set_input_as_handled()
+		return
 	if intro_active:
 		return
 	if not (event is InputEventMouseButton or event is InputEventMouseMotion):
@@ -2192,6 +2208,14 @@ func _input(event: InputEvent) -> void:
 					return
 			return
 		if title_overlay.visible:
+			if is_instance_valid(casual_intro):
+				return
+			if CASUAL_BUTTON.has_point(pos):
+				get_tree().change_scene_to_file("res://scenes/casual.tscn")
+				return
+			if Rect2(120, 900, 480, 54).has_point(pos):
+				_show_casual_menu_intro(0)
+				return
 			if Rect2(W - 144, 24, 120, 44).has_point(pos):
 				I18n.set_lang("es" if I18n.is_en() else "en", true)
 				_with_loading(func(): get_tree().reload_current_scene())
@@ -5062,7 +5086,7 @@ func _build_title_overlay() -> void:
 	llng.size = Vector2(120, 24)
 	llng.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-	var logo_box := _panel(title_overlay, Vector2(56, 180), Vector2(W - 112, 240), Color(0.09, 0.07, 0.14, 0.84), Color(0.95, 0.78, 0.34), 24, 3)
+	var logo_box := _panel(title_overlay, Vector2(56, 135), Vector2(W - 112, 240), Color(0.09, 0.07, 0.14, 0.84), Color(0.95, 0.78, 0.34), 24, 3)
 	var logo_tex := TextureRect.new()
 	logo_tex.texture = load("res://assets/marca/logo.png")
 	logo_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -5073,6 +5097,22 @@ func _build_title_overlay() -> void:
 	var sub_t := _label(logo_box, I18n.pick("Un match-3 de dados y mazmorras", "A dice & dungeon match-3"), Vector2(0, 174), 22, Color(0.92, 0.9, 0.86), 4)
 	sub_t.size = Vector2(W - 112, 36)
 	sub_t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	var casual := _panel(title_overlay, CASUAL_BUTTON.position, CASUAL_BUTTON.size, Color("#352449"), Color("#d6a9fa"), 16, 3)
+	var casual_label := _label(casual, I18n.t("casual_title"), Vector2(70, 18), 24, Color.WHITE)
+	casual_label.add_theme_font_override("font", serif)
+	if ResourceLoader.exists("res://assets/ui/menu_casual.png"):
+		var icon := TextureRect.new()
+		icon.texture = load("res://assets/ui/menu_casual.png")
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.position = Vector2(14, 11)
+		icon.size = Vector2(48, 48)
+		casual.add_child(icon)
+	var replay := _panel(title_overlay, Vector2(120, 900), Vector2(480, 54), Color("#302340"), Color("#a38ab7"), 14, 2)
+	var replay_label := _label(replay, I18n.t("casual_menu_replay"), Vector2(0, 12), 21, Color.WHITE)
+	replay_label.size.x = 480
+	replay_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	var btn_tut := _panel(title_overlay, Vector2(90, 500), Vector2(W - 180, 70), Color(0.24, 0.18, 0.1, 0.96), Color(0.95, 0.78, 0.34), 16, 3)
 	var ltut := _label(btn_tut, I18n.pick("Tutorial paso a paso", "Step-by-step Tutorial"), Vector2(0, 18), 24, Color(1, 0.94, 0.8), 5)
@@ -6269,3 +6309,68 @@ func _tick_auto_modals(delta: float) -> void:
 			_advance_dialogue()
 		"tut_card":
 			_on_tut_card_ok()
+
+func _show_casual_menu_intro(step: int) -> void:
+	if is_instance_valid(casual_intro):
+		title_overlay.remove_child(casual_intro)
+		casual_intro.queue_free()
+	casual_intro = Control.new()
+	casual_intro.size = Vector2(W, H)
+	casual_intro.mouse_filter = Control.MOUSE_FILTER_STOP
+	title_overlay.add_child(casual_intro)
+	var dim := ColorRect.new()
+	dim.color = Color(0.06, 0.03, 0.10, 0.68)
+	dim.size = casual_intro.size
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	casual_intro.add_child(dim)
+	if step > 0:
+		var y := 412.0 + 88.0 * (step - 1)
+		var focus := _panel(casual_intro, Vector2(90, y), Vector2(540, 70), Color("#36254b"), Color("#ffd978"), 16, 4)
+		var key := ["casual_title", "", "", ""][step - 1] as String
+		var text := I18n.t(key) if key != "" else str([
+			I18n.pick("Tutorial paso a paso", "Step-by-step Tutorial"),
+			I18n.pick("Modo Historia · Expedición", "Story Mode · Expedition"),
+			I18n.pick("Combate por niveles", "Combat Stages")][step - 2])
+		var focus_text := _label(focus, text, Vector2(20, 17), 25, Color.WHITE)
+		focus_text.size.x = 500
+		focus_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var card_y := 765.0 if step < 3 else 205.0
+	var card := _panel(casual_intro, Vector2(35, card_y), Vector2(650, 252), Color("#251a35"), Color("#dfbc70"), 18, 3)
+	var portrait := TextureRect.new()
+	portrait.texture = preload("res://assets/ui/retrato_cosme.png")
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.position = Vector2(20, 24)
+	portrait.size = Vector2(106, 106)
+	card.add_child(portrait)
+	var body := _label(card, I18n.t("casual_menu_%d" % step), Vector2(147, 30), 24, Color.WHITE)
+	body.size = Vector2(470, 140)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var commands := HBoxContainer.new()
+	commands.position = Vector2(24, 180)
+	card.add_child(commands)
+	var prev := _casual_menu_button(commands, "casual_menu_previous", func(): _show_casual_menu_intro(step - 1))
+	prev.disabled = step == 0
+	_casual_menu_button(commands, "casual_menu_skip", _close_casual_menu_intro)
+	if step < 4:
+		_casual_menu_button(commands, "casual_continue", func(): _show_casual_menu_intro(step + 1))
+	else:
+		_casual_menu_button(commands, "casual_menu_choose", _close_casual_menu_intro)
+
+
+func _casual_menu_button(parent: Control, key: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = I18n.t(key)
+	button.custom_minimum_size = Vector2(192, 52)
+	button.add_theme_font_size_override("font_size", 22)
+	button.pressed.connect(action)
+	parent.add_child(button)
+	return button
+
+
+func _close_casual_menu_intro() -> void:
+	var file := FileAccess.open(CASUAL_INTRO_PATH, FileAccess.WRITE) if not force_casual_intro else null
+	if file:
+		file.store_string('{"schema":1,"menu_intro_completed":true}')
+		file.close()
+	casual_intro.queue_free()
+	casual_intro = null

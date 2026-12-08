@@ -958,3 +958,7 @@ evidencias por Telegram y la documentación al día.
    cámara lenta.
 8. **Victoria**: 150 PX (50 por cabeza, desafío 1/4) + 6 de Estrellas, 11 de oro y una daga
    (botín fijo del goblin A, que se ve en el bestiario).
+
+## Casual
+
+Casual es un modo de puzles con objetivos y movimientos limitados por nivel. Sus diez primeros niveles guían al jugador y los siguientes se generan por episodios. El tablero lógico admite formas dentro de una cuadrícula de 9×9 y conserva las reglas de Dulce Voltaje. El [plan de Casual](PLAN_MODO_CASUAL.md) recoge los objetivos, las herramientas, la conversión de especiales y el alcance de su progreso.

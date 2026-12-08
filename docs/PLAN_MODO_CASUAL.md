@@ -273,3 +273,7 @@ Las seis gemas, el retrato de Cosme y las bases de Filo, Estallido y Destino se 
 La opción A de cada fila forma la propuesta inicial. El «+5» de la herramienta y los contadores de Maldición son capas de interfaz para mantener la lectura a escala pequeña. Preparar las variantes de daño del Cristal y los estados de la Baldosa en la misma tanda que su recurso base.
 
 La regresión de Rune & Roll quedó en verde tras repetir `test_dialogos.gd` con el idioma español. Su primera ejecución en el perfil limpio heredó el inglés del sistema y falló la expectativa de nombre español. El test de guardado de Casual pasó por separado.
+
+## Estado integrado de F4–F9
+
+Se incorporaron los catorce recursos aprobados, el acceso Casual, el mapa, el tablero con reproducción de eventos, la guía de Cosme y las ayudas de partida. La verificación headless y la comparación estratificada están recogidas en [la entrega de Casual](evidencias/casual_entrega.md). Allí se indican también las comprobaciones que requieren pantalla, dispositivo o almacenamiento externo.

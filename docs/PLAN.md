@@ -95,3 +95,5 @@
 ## Modo Casual
 
 Las fases F0–F3 cubren la auditoría, el motor 9×9, los niveles y el guardado independiente. La F4 empieza con la elección de recursos visuales. El [plan de Casual](PLAN_MODO_CASUAL.md) recoge los resultados y las tres propuestas por recurso.
+
+F4–F8 incorporadas en el juego. La portada incluye Casual y la presentación de Cosme. El modo tiene mapa, tablero, guardado, herramientas y ayuda en ES/EN. Las [evidencias de Casual](evidencias/casual_entrega.md) documentan la verificación y lo que queda por comprobar fuera del entorno headless.

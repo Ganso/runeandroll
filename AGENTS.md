@@ -113,3 +113,5 @@ Reglas que salieron de fallos (no repetirlos):
 - Código e identificadores en inglés, con comentarios en inglés que explican el porqué. Documentos, textos
   y commits en español. Commits con prefijo: `feat(…)`, `fix(…)`, `arte: …`, `docs: …`, `build: …`.
 - Ningún cambio está terminado hasta que la documentación lo refleja.
+
+**Casual** usa `scenes/casual.tscn`, `scripts/casual/juego.gd` y `scripts/sim/casual/`. Consultar el [plan y las equivalencias de piezas](docs/PLAN_MODO_CASUAL.md). Las pruebas headless de Casual son `tests/test_casual_*.gd` y la comparación de revisiones se ejecuta con `python3 tools/comparar_casual.py`. Para abrir la guía de Cosme en una captura, usar `--presentacion-menu=1`.
