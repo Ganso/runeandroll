@@ -391,16 +391,23 @@ func show_board() -> void:
 	var status := text_panel(column)
 	build_objectives(status, run)
 	update_guide(run)
-	if guide_text != "":
-		var instruction := HBoxContainer.new()
-		text_panel(column).add_child(instruction)
-		var portrait := TextureRect.new()
-		portrait.texture = preload("res://assets/ui/retrato_cosme.png")
-		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		portrait.custom_minimum_size = Vector2(52, 52)
-		instruction.add_child(portrait)
-		label(instruction, guide_text, 19).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if not run.definicion.get("guia", []).is_empty():
+		var lesson_slot := Control.new()
+		lesson_slot.custom_minimum_size.y = 76
+		lesson_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		column.add_child(lesson_slot)
+		if guide_text != "":
+			var lesson_panel := text_panel(lesson_slot)
+			lesson_panel.get_parent().set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			var instruction := HBoxContainer.new()
+			lesson_panel.add_child(instruction)
+			var portrait := TextureRect.new()
+			portrait.texture = preload("res://assets/ui/retrato_cosme.png")
+			portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			portrait.custom_minimum_size = Vector2(52, 52)
+			instruction.add_child(portrait)
+			label(instruction, guide_text, 19).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	surface = Control.new()
 	surface.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

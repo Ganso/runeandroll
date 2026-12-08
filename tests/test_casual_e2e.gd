@@ -39,10 +39,14 @@ func run_test() -> void:
 	game.apply_cheat("movimientos")
 	check(game.board.moves_left == 30, "Casual cheat adds ten moves")
 	check(CasualSave.new(profile).restore_board().moves_left == 30, "Cheat writes to the Casual save")
+	await process_frame
+	var board_rect: Rect2 = game.surface.get_global_rect()
 	var before: int = game.board.moves_left
 	game.act(Vector2i(4, 4), Vector2i(4, 5))
 	while game.busy:
 		await process_frame
+	await process_frame
+	check(game.surface.get_global_rect() == board_rect, "The board does not move or resize when the guide ends")
 	check(game.board.moves_left == before - 1, "Guided move consumes one move")
 	var saved := CasualSave.new(profile)
 	check(saved.restore_board().state_hash() == game.board.state_hash(), "Scene writes settled puzzle")
