@@ -304,6 +304,7 @@ var cheats_panel: Panel
 var cheats_dim: ColorRect
 var title_overlay: Control
 var casual_intro: Control
+var casual_mode_cards: Array[Control] = []
 var force_casual_intro := false
 const CASUAL_INTRO_PATH := "user://presentacion_menu.json"
 const CASUAL_BUTTON := Rect2(90, 412, 540, 70)
@@ -539,7 +540,7 @@ func _ready() -> void:
 		var intro := IntroGeeseBumps.new()
 		intro.finished.connect(func():
 			intro_active = false
-			if not FileAccess.file_exists(CASUAL_INTRO_PATH):
+			if title_overlay.visible and not FileAccess.file_exists(CASUAL_INTRO_PATH):
 				_show_casual_menu_intro(0))
 		add_child(intro)
 		intro.play()
@@ -1374,26 +1375,34 @@ func _build_overlays() -> void:
 	dialogue_panel.visible = false
 	var dlg_frame := _panel(dialogue_panel, Vector2(18, 52), Vector2(144, 144), Color(0.17, 0.13, 0.24), Color(0.94, 0.76, 0.36), 14, 2)
 	dialogue_portrait = TextureRect.new()
+	dialogue_portrait.name = "Portrait"
 	dialogue_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	dialogue_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	dialogue_portrait.position = Vector2(4, 4)
 	dialogue_portrait.size = Vector2(136, 136)
+	dlg_frame.name = "PortraitFrame"
 	dlg_frame.add_child(dialogue_portrait)
 	dialogue_speaker_lbl = _label(dialogue_panel, "", Vector2(180, 18), 22, Color(1, 0.9, 0.56), 4)
+	dialogue_speaker_lbl.name = "Speaker"
 	dialogue_speaker_lbl.add_theme_font_override("font", serif)
 	dialogue_speaker_lbl.size = Vector2(W - 48 - 300, 28)
 	dialogue_role_lbl = _label(dialogue_panel, "", Vector2(180, 46), 14, Color(0.76, 0.78, 0.88), 3)
+	dialogue_role_lbl.name = "Role"
 	dialogue_role_lbl.size = Vector2(W - 48 - 200, 20)
 	dialogue_body_lbl = _label(dialogue_panel, "", Vector2(180, 74), 17, Color(0.96, 0.95, 0.92), 3)
+	dialogue_body_lbl.name = "Body"
 	dialogue_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dialogue_body_lbl.custom_minimum_size = Vector2(W - 48 - 200, 128)
 	dialogue_body_lbl.size = Vector2(W - 48 - 200, 128)
 	var skip_btn := _panel(dialogue_panel, Vector2(W - 48 - 110, 14), Vector2(94, 34), Color(0.18, 0.14, 0.24), Color(0.68, 0.62, 0.78), 10, 2)
+	skip_btn.name = "Skip"
 	var skip_lbl := _label(skip_btn, I18n.pick("Saltar", "Skip"), Vector2(0, 6), 15, Color(0.92, 0.9, 0.96), 3)
 	skip_lbl.size = Vector2(94, 22)
 	skip_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var next_btn := _panel(dialogue_panel, Vector2(W - 48 - 196, 214), Vector2(178, 48), Color(0.18, 0.26, 0.18), Color(0.55, 0.9, 0.58), 12, 2)
+	next_btn.name = "Next"
 	dialogue_next_lbl = _label(next_btn, I18n.pick("Siguiente", "Next"), Vector2(0, 11), 19, Color(1, 0.96, 0.88), 4)
+	dialogue_next_lbl.name = "Caption"
 	dialogue_next_lbl.size = Vector2(178, 26)
 	dialogue_next_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
@@ -5144,6 +5153,8 @@ func _build_title_overlay() -> void:
 	lfree.size = Vector2(W - 180, 34)
 	lfree.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
+	casual_mode_cards.assign([casual, btn_tut, btn_exp, btn_free])
+
 	var btn_reset := _panel(title_overlay, Vector2(120, 764), Vector2(W - 240, 54), Color(0.24, 0.12, 0.14, 0.95), Color(0.92, 0.45, 0.42), 14, 2)
 	var lrst := _label(btn_reset, I18n.pick("Reiniciar progreso", "Reset progress"), Vector2(0, 13), 19, Color(1, 0.9, 0.86), 4)
 	lrst.add_theme_font_override("font", serif)
@@ -6128,33 +6139,8 @@ func _qh_section(parent: VBoxContainer, title_txt: String, col: Color) -> void:
 
 
 func _qh_row(parent: VBoxContainer, icon_path: String, title_txt: String, desc_txt: String) -> void:
-	var row := Panel.new()
-	row.custom_minimum_size = Vector2(W - 124, 58)
-	row.mouse_filter = Control.MOUSE_FILTER_PASS
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.14, 0.11, 0.22, 0.94)
-	st.border_color = Color(0.45, 0.38, 0.56, 0.75)
-	st.set_border_width_all(1)
-	st.set_corner_radius_all(12)
-	row.add_theme_stylebox_override("panel", st)
-	parent.add_child(row)
-	if icon_path != "" and ResourceLoader.exists(icon_path):
-		var ire := TextureRect.new()
-		ire.texture = load(icon_path)
-		ire.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ire.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		ire.position = Vector2(10, 8)
-		ire.size = Vector2(42, 42)
-		ire.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(ire)
-	var tl := _label(row, title_txt, Vector2(64, 6), 16, Color(1, 0.93, 0.68), 3)
-	tl.add_theme_font_override("font", serif)
-	tl.size = Vector2(W - 196, 22)
-	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var dl := _label(row, desc_txt, Vector2(64, 29), 14, Color(0.9, 0.9, 0.92), 2)
-	dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dl.size = Vector2(W - 196, 24)
-	dl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var icon: Texture2D = load(icon_path) if icon_path != "" and ResourceLoader.exists(icon_path) else null
+	RuneUi.help_row(parent, icon, title_txt, desc_txt)
 
 
 func _build_quick_help_overlay() -> void:
@@ -6323,62 +6309,56 @@ func _show_casual_menu_intro(step: int) -> void:
 	casual_intro.mouse_filter = Control.MOUSE_FILTER_STOP
 	title_overlay.add_child(casual_intro)
 	var dim := ColorRect.new()
-	dim.color = Color(0.06, 0.03, 0.10, 0.68)
+	dim.color = dialogue_dim.color
 	dim.size = casual_intro.size
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	casual_intro.add_child(dim)
 	if step > 0:
-		var y := 412.0 + 88.0 * (step - 1)
-		var focus := _panel(casual_intro, Vector2(90, y), Vector2(540, 70), Color("#36254b"), Color("#ffd978"), 16, 4)
-		var key := ["casual_title", "", "", ""][step - 1] as String
-		var text := I18n.t(key) if key != "" else str([
-			I18n.pick("Tutorial paso a paso", "Step-by-step Tutorial"),
-			I18n.pick("Modo Historia · Expedición", "Story Mode · Expedition"),
-			I18n.pick("Combate por niveles", "Combat Stages")][step - 2])
-		var icon_asset: String = ["menu_casual", "", "menu_historia", "menu_combate"][step - 1]
-		if icon_asset != "":
-			_menu_icon(focus, icon_asset)
-		var inset := 70 if icon_asset != "" else 20
-		var focus_text := _label(focus, text, Vector2(inset, 17), 25, Color.WHITE)
-		focus_text.size.x = 520 - inset
-		focus_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var card_y := 765.0 if step < 3 else 205.0
-	var card := _panel(casual_intro, Vector2(35, card_y), Vector2(650, 252), Color("#251a35"), Color("#dfbc70"), 18, 3)
-	var portrait := TextureRect.new()
+		var source := casual_mode_cards[step - 1]
+		var focus: Control = source.duplicate()
+		casual_intro.add_child(focus)
+		var outline := RuneUi.box(Color.TRANSPARENT, RuneUi.GOLD, 16, 3)
+		var ring := Panel.new()
+		ring.add_theme_stylebox_override("panel", outline)
+		ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		focus.add_child(ring)
+	var vignette: Control = dialogue_panel.duplicate()
+	casual_intro.add_child(vignette)
+	vignette.position.y = minf(H - 326, 764.0) if step < 3 else 122.0
+	vignette.show()
+	var portrait: TextureRect = vignette.get_node(dialogue_panel.get_path_to(dialogue_portrait))
 	portrait.texture = preload("res://assets/ui/retrato_cosme.png")
-	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	portrait.position = Vector2(20, 24)
-	portrait.size = Vector2(106, 106)
-	card.add_child(portrait)
-	var body := RichTextLabel.new()
-	body.position = Vector2(147, 30)
-	body.size = Vector2(470, 140)
-	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	body.scroll_active = false
-	body.add_theme_font_override("normal_font", sans)
-	body.add_theme_font_size_override("normal_font_size", 24)
+	var speaker: Label = vignette.get_node(dialogue_panel.get_path_to(dialogue_speaker_lbl))
+	speaker.text = I18n.pick("Cosme", "Cosmo")
+	var role: Label = vignette.get_node(dialogue_panel.get_path_to(dialogue_role_lbl))
+	role.text = I18n.pick("Bardo narrador", "Storyteller bard")
+	var body: Label = vignette.get_node(dialogue_panel.get_path_to(dialogue_body_lbl))
 	body.text = I18n.t("casual_menu_%d" % step)
-	card.add_child(body)
-	var commands := HBoxContainer.new()
-	commands.position = Vector2(24, 180)
-	card.add_child(commands)
-	var prev := _casual_menu_button(commands, "casual_menu_previous", func(): _show_casual_menu_intro(step - 1))
-	prev.disabled = step == 0
-	_casual_menu_button(commands, "casual_menu_skip", _close_casual_menu_intro)
-	if step < 4:
-		_casual_menu_button(commands, "casual_continue", func(): _show_casual_menu_intro(step + 1))
-	else:
-		_casual_menu_button(commands, "casual_menu_choose", _close_casual_menu_intro)
+	var next: Label = vignette.get_node(dialogue_panel.get_path_to(dialogue_next_lbl))
+	if step == 4:
+		next.text = I18n.t("casual_menu_choose")
+	if step > 0:
+		var back: Panel = next.get_parent().duplicate()
+		back.position.x -= 190
+		var text: Label = back.get_child(0)
+		text.text = I18n.t("casual_menu_previous")
+		vignette.add_child(back)
+		_casual_vignette_hit(back, func(): _show_casual_menu_intro(step - 1))
+	_casual_vignette_hit(next.get_parent(), func():
+		if step == 4:
+			_close_casual_menu_intro()
+		else:
+			_show_casual_menu_intro(step + 1))
+	_casual_vignette_hit(vignette.get_node("Skip"), _close_casual_menu_intro)
 
 
-func _casual_menu_button(parent: Control, key: String, action: Callable) -> Button:
-	var button := Button.new()
-	button.text = I18n.t(key)
-	button.custom_minimum_size = Vector2(192, 52)
-	button.add_theme_font_size_override("font_size", 22)
-	button.pressed.connect(action)
-	parent.add_child(button)
-	return button
+func _casual_vignette_hit(panel: Control, action: Callable) -> void:
+	var hit := Button.new()
+	hit.flat = true
+	hit.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hit.pressed.connect(action)
+	panel.add_child(hit)
 
 
 func _close_casual_menu_intro() -> void:

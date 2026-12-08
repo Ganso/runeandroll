@@ -1,5 +1,6 @@
 """Compare the Casual port against the pinned Notrunner checkout."""
 import argparse
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -59,7 +60,16 @@ def main():
         probe = (ROOT / "tools/calibrar_casual.gd").read_text().replace("Casual", "M3") if args.calibrar else PROBE
         prefix = ("RESULT ", "SUMMARY ") if args.calibrar else "PARITY "
         original.write_text(probe)
-        port.write_text(probe.replace("M3", "Casual"))
+        # Compare inherited rules using the original geometry. The live game
+        # deliberately rotates this one shape.
+        shapes = json.loads((SOURCE / "data/m3_formas.json").read_text())
+        rows = json.dumps(shapes["corazon"]["filas"])
+        port_probe = probe.replace("M3", "Casual")
+        port.write_text(port_probe.replace(
+            "func _initialize() -> void:\n",
+            f'func _initialize() -> void:\n\tCasualData.shapes()["corazon"].filas = {rows}\n',
+            1,
+        ))
         env = dict(os.environ, XDG_DATA_HOME=str(folder / "data"), XDG_CONFIG_HOME=str(folder / "config"))
         expected = trace(SOURCE, original, env, prefix)
         actual = trace(ROOT, port, env, prefix)

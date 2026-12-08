@@ -17,7 +17,8 @@ var root: Control
 var surface: Control
 var board_bounds := Rect2i()
 var board_back := StyleBoxFlat.new()
-var modal: AcceptDialog
+var modal: RuneDialog
+var piece_tip: PanelContainer
 var busy := false
 var down_at := 0
 var last_action := 0
@@ -73,7 +74,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("ui_cancel") or busy:
 		return
 	get_viewport().set_input_as_handled()
-	if is_instance_valid(menu_overlay):
+	if is_instance_valid(modal):
+		modal.canceled.emit()
+	elif is_instance_valid(menu_overlay):
 		close_menu()
 	elif is_instance_valid(surface):
 		open_pause()
@@ -84,6 +87,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(_delta: float) -> void:
 	if not is_instance_valid(surface) or busy or is_instance_valid(menu_overlay) or is_instance_valid(modal) or board == null or board.state != "jugando":
 		return
+	if pressed != OUTSIDE and Time.get_ticks_msec() - down_at >= 450 and not is_instance_valid(piece_tip):
+		show_piece_tip(pressed)
 	if cheat_bot and Time.get_ticks_msec() - last_action > 800:
 		last_action = Time.get_ticks_msec()
 		var next := CasualBot.choose(board, hint_rng)
@@ -105,6 +110,8 @@ func tr_key(key: String, args: Array = []) -> String:
 
 
 func base() -> VBoxContainer:
+	hide_piece_tip()
+	pressed = OUTSIDE
 	if is_instance_valid(root):
 		remove_child(root)
 		root.queue_free()
@@ -141,19 +148,14 @@ func button(parent: Control, title: String, action: Callable) -> Button:
 	var item := Button.new()
 	item.text = title
 	item.custom_minimum_size.y = 56
-	item.add_theme_font_override("font", preload("res://assets/ui/fuente_sans.ttf"))
-	item.add_theme_font_size_override("font_size", 23)
+	RuneUi.button_skin(item)
 	item.pressed.connect(action)
 	parent.add_child(item)
 	return item
 
 
 func label(parent: Control, title: String, font_size := 24) -> Label:
-	var item := Label.new()
-	item.text = title
-	item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	item.add_theme_font_override("font", preload("res://assets/ui/fuente_sans.ttf"))
-	item.add_theme_font_size_override("font_size", font_size)
+	var item := RuneUi.label_text(title, font_size, RuneUi.CREAM, font_size >= 24)
 	parent.add_child(item)
 	return item
 
@@ -177,51 +179,92 @@ func text_panel(parent: Control) -> VBoxContainer:
 	return content
 
 
-func message(title: String, body: String, translated := true) -> AcceptDialog:
-	var dialog := AcceptDialog.new()
-	dialog.title = I18n.t(title)
-	dialog.dialog_text = I18n.t(body) if translated else body
-	dialog.ok_button_text = tr_key("continue")
-	dialog.exclusive = true
+func message(title: String, body: String, translated := true, width := 632.0) -> RuneDialog:
+	if is_instance_valid(modal):
+		modal.hide()
+		modal.queue_free()
+	var dialog := RuneDialog.new()
 	add_child(dialog)
+	dialog.build(I18n.t(title), I18n.t(body) if translated else body, tr_key("continue"), width)
 	modal = dialog
 	dialog.confirmed.connect(dialog.queue_free)
 	dialog.canceled.connect(dialog.queue_free)
-	dialog.popup_centered(Vector2i(610, 190))
+	last_action = Time.get_ticks_msec()
 	return dialog
 
 
 func show_map() -> void:
 	var column := base()
-	var header := HBoxContainer.new()
-	column.add_child(header)
-	button(header, tr_key("back"), func(): get_tree().change_scene_to_file("res://main.tscn"))
-	button(header, tr_key("help"), show_help)
-	var map_heading := text_panel(column)
-	label(map_heading, tr_key("title"), 42)
-	label(map_heading, tr_key("total", [save.progress.total_stars()]))
+	var backdrop := root as ColorRect
+	backdrop.color = Color(0.06, 0.05, 0.11, 0.96)
+	for child in backdrop.get_children():
+		if child is TextureRect or child is ColorRect:
+			child.hide()
+	var heading := HBoxContainer.new()
+	column.add_child(heading)
+	var title := label(heading, tr_key("title"), 28)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var stars_label := label(heading, "★ %d" % save.progress.total_stars(), 24)
+	stars_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	var actions := HBoxContainer.new()
+	column.add_child(actions)
+	button(actions, tr_key("back"), func(): get_tree().change_scene_to_file("res://main.tscn")).custom_minimum_size.x = 130
+	button(actions, "?", show_help).custom_minimum_size.x = 56
 	var unlocked := int(save.progress.data.nivel)
-	page = clampi(page, 0, (unlocked - 1) / 15)
+	page = clampi(page, 0, (unlocked - 1) / CasualLevels.EPISODE)
 	if not save.progress.data.en_curso.is_empty():
-		button(column, tr_key("resume"), func(): board = save.restore_board(); show_board())
-	label(text_panel(column), tr_key("episode", [page + 1]))
-	var grid := GridContainer.new()
-	grid.columns = 3
-	column.add_child(grid)
-	for n in range(page * 15 + 1, page * 15 + 16):
-		var stars := save.progress.stars_of(n)
-		var stage := button(grid, "%d   %s" % [n, "★".repeat(stars)], func(): request_level(n))
-		stage.custom_minimum_size = Vector2(193, 84)
-		stage.disabled = n > unlocked
-		if n <= unlocked:
-			var definition := CasualLevels.generate(n)
-			stage.icon = goal_icon(definition.objetivos[0])
-			stage.expand_icon = true
-			stage.tooltip_text = goal_text(definition.objetivos) + "\n" + tr_key("record", [save.progress.record_of(n)])
+		button(actions, tr_key("resume"), func(): board = save.restore_board(); show_board())
 	var nav := HBoxContainer.new()
 	column.add_child(nav)
-	button(nav, "‹", func(): page -= 1; show_map()).disabled = page == 0
-	button(nav, "›", func(): page += 1; show_map()).disabled = (page + 1) * 15 >= unlocked
+	var previous := button(nav, "‹", func(): page -= 1; show_map())
+	previous.custom_minimum_size = Vector2(88, 46)
+	previous.disabled = page == 0
+	var episode := label(nav, tr_key("episode", [page + 1]), 24)
+	episode.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	episode.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	episode.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var following := button(nav, "›", func(): page += 1; show_map())
+	following.custom_minimum_size = Vector2(88, 46)
+	following.disabled = (page + 1) * CasualLevels.EPISODE >= unlocked
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	column.add_child(grid)
+	for n in range(page * CasualLevels.EPISODE + 1, (page + 1) * CasualLevels.EPISODE + 1):
+		var stars := save.progress.stars_of(n)
+		var stage := button(grid, "", func(): request_level(n))
+		stage.custom_minimum_size = Vector2(193, 128)
+		stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		stage.disabled = n > unlocked
+		RuneUi.button_skin(stage, Color(0.14, 0.11, 0.22), RuneUi.GOLD if n == unlocked else Color(0.65, 0.55, 0.35))
+		var content := VBoxContainer.new()
+		content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		content.offset_left = 12
+		content.offset_top = 8
+		content.offset_right = -12
+		stage.add_child(content)
+		var level_label := label(content, tr_key("level", [n]), 24)
+		if stage.disabled:
+			level_label.modulate = Color(0.62, 0.60, 0.67)
+			label(content, tr_key("locked"), 16)
+			continue
+		var definition := CasualLevels.generate(n)
+		stage.tooltip_text = goal_text(definition.objetivos) + "\n" + tr_key("record", [save.progress.record_of(n)])
+		var row := HBoxContainer.new()
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		content.add_child(row)
+		for goal in definition.objetivos:
+			var icon := TextureRect.new()
+			icon.texture = goal_icon(goal)
+			icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			icon.custom_minimum_size = Vector2(26, 26)
+			icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			row.add_child(icon)
+		label(row, tr_key("moves_short", [int(definition.movimientos)]), 16).autowrap_mode = TextServer.AUTOWRAP_OFF
+		content.add_child(RuneUi.label_text("★".repeat(stars) + "☆".repeat(3 - stars), 24, Color(1, 0.85, 0.32)))
 
 
 func goal_icon(goal: Dictionary) -> Texture2D:
@@ -242,7 +285,7 @@ func request_level(n: int) -> void:
 	var current: Dictionary = save.progress.data.en_curso
 	if not current.is_empty() and current.resultado.is_empty() and current.nivel != n:
 		var dialog := message("casual_title", "casual_replace")
-		dialog.add_cancel_button(tr_key("back"))
+		dialog.add_cancel_button(tr_key("cancel"))
 		dialog.confirmed.connect(func(): start(n))
 	else:
 		start(n)
@@ -346,7 +389,14 @@ func show_board() -> void:
 	surface.add_child(frame)
 	surface.draw.connect(draw_board)
 	surface.gui_input.connect(board_input)
-	column.add_child(surface)
+	surface.mouse_exited.connect(func():
+		pressed = OUTSIDE
+		hide_piece_tip())
+	var board_margin := MarginContainer.new()
+	board_margin.add_theme_constant_override("margin_top", 17)
+	board_margin.add_theme_constant_override("margin_bottom", 17)
+	column.add_child(board_margin)
+	board_margin.add_child(surface)
 	var tools := HBoxContainer.new()
 	text_panel(column).add_child(tools)
 	for tool in TOOLS:
@@ -356,13 +406,15 @@ func show_board() -> void:
 		item.icon = texture(ART + tool + ".png")
 		item.expand_icon = true
 		item.custom_minimum_size = Vector2(145, 66)
+		RuneUi.button_skin(item, RuneUi.BUTTON, RuneUi.GOLD, 16)
 		item.disabled = not unlocked or count == 0 or board.state != "jugando"
 		item.tooltip_text = tr_key("rule_" + tool)
 		item.modulate = Color("#ffd479") if armed == tool else Color.WHITE
 	if armed != "":
 		label(text_panel(column), tr_key("rule_" + armed), 19)
 	elif guide_text != "":
-		label(text_panel(column), guide_text, 19)
+		var guide := label(text_panel(column), guide_text, 15)
+		guide.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if not run.resultado.is_empty():
 		show_result(run)
 
@@ -410,28 +462,40 @@ func update_guide(run: Dictionary) -> void:
 func show_result(run: Dictionary) -> void:
 	var n := int(run.nivel)
 	var won := board.state == "ganado"
-	var result := message("casual_win" if won else "casual_lose",
-		tr_key("result_win", [int(run.resultado.estrellas), board.score]) if won else tr_key("result_" + board.lost_why), false)
+	var summary := tr_key("result_win", [int(run.resultado.estrellas), board.score]) if won else tr_key("result_" + board.lost_why)
 	if won and run.resultado.get("caja", false):
-		result.dialog_text += "\n" + tr_key("star_box")
+		summary += "\n" + tr_key("star_box")
 	for id in run.resultado.get("potenciadores", {}):
-		result.dialog_text += "\n+%d · %s" % [run.resultado.potenciadores[id], tr_key("tool_" + id)]
-	result.ok_button_text = tr_key("map" if won else "retry")
-	result.confirmed.connect(func():
-		if save.close_attempt() != OK:
-			message("casual_error", "casual_write")
-			return
-		page = (int(save.progress.data.nivel) - 1) / 15
-		if won:
-			show_map()
-		else:
-			start(n))
+		summary += "\n+%d · %s" % [run.resultado.potenciadores[id], tr_key("tool_" + id)]
+	var result := stage_result(won, int(run.resultado.get("estrellas", 0)), summary)
+	result.ok_button_text = tr_key("next_level" if won else "retry")
+	result.confirmed.connect(func(): start_fresh(n + 1 if won else n))
+	result.add_button(tr_key("map"), true, "map")
 	if not won and save.progress.can_skip(n):
 		result.add_button(tr_key("skip"), true, "skip")
-		result.custom_action.connect(func(_action):
-			if save.commit(func(p: CasualProgress): p.skip(n); p.data.en_curso = {}) == OK:
-				result.queue_free()
-				show_map())
+	result.custom_action.connect(func(action: String):
+		if action == "skip":
+			if save.commit(func(p: CasualProgress): p.skip(n); p.data.en_curso = {}) != OK:
+				message("casual_error", "casual_write")
+				return
+		elif save.close_attempt() != OK:
+			message("casual_error", "casual_write")
+			return
+		result.queue_free()
+		page = (int(save.progress.data.nivel) - 1) / CasualLevels.EPISODE
+		show_map())
+
+
+func stage_result(won: bool, stars: int, summary: String) -> RuneDialog:
+	var result := message("casual_win" if won else "casual_lose", summary, false, 580)
+	result.body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if won:
+		var rating := RuneUi.label_text("★".repeat(stars) + "☆".repeat(3 - stars), 46, Color(1, 0.86, 0.32))
+		rating.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		result.content.add_child(rating)
+		result.content.move_child(rating, result.body.get_index())
+	RuneUi.button_skin(result.primary, Color(0.16, 0.26, 0.18), Color(0.54, 0.9, 0.58))
+	return result
 
 
 func texture(path: String) -> Texture2D:
@@ -497,6 +561,14 @@ func draw_board() -> void:
 				surface.draw_string(get_theme_default_font(), rect.position + Vector2(44, 58), str(board.layers[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, 21)
 		if cell == selected or cell == hint or cell == hint_end or cell in guide_marks:
 			surface.draw_rect(rect, Color("#ffd479"), false, 4)
+	if guide_marks.size() == 2:
+		var from := Vector2(guide_marks[0]) * CELL + Vector2(35, 35)
+		var to := Vector2(guide_marks[1]) * CELL + Vector2(35, 35)
+		var direction := (to - from).normalized()
+		var end := to - direction * 13.0
+		var wing := direction.orthogonal() * 9.0
+		surface.draw_line(from + direction * 15.0, end, Color(1, 0.88, 0.32), 5, true)
+		surface.draw_colored_polygon(PackedVector2Array([end, end - direction * 14 + wing, end - direction * 14 - wing]), Color(1, 0.88, 0.32))
 	if visual != null:
 		for piece in pieces.values():
 			draw_piece(piece.kind, piece.colour, Rect2(piece.at * CELL + Vector2(4, 4), Vector2(62, 62)))
@@ -529,22 +601,13 @@ func board_input(event: InputEvent) -> void:
 		down_at = Time.get_ticks_msec()
 		return
 	if not CasualBoard.inb(cell.x, cell.y) or board.mask[CasualBoard.idx(cell.x, cell.y)] == 0:
+		hide_piece_tip()
+		pressed = OUTSIDE
 		return
-	if Time.get_ticks_msec() - down_at >= 450 and pressed == cell:
-		var index := CasualBoard.idx(cell.x, cell.y)
-		var id: String = CasualBoard.KIND_NAMES[board.kind[index]]
-		var detail := tr_key("piece_" + id)
-		if board.lock[index] > 0:
-			detail += "\n" + tr_key("rule_candado")
-		if board.virus[index] > 0:
-			detail += "\n" + tr_key("rule_virus") + " (%d)" % board.virus[index]
-		if board.tile[index] > 0:
-			detail += "\n" + tr_key("rule_losa") + " (%d)" % board.tile[index]
-		if board.layers[index] > 0:
-			detail += " (%d)" % board.layers[index]
-		if board.colour[index] >= 0:
-			detail += "\n" + tr_key("gem_" + GEMS[board.colour[index]])
-		message("casual_help", detail, false)
+	var was_held := Time.get_ticks_msec() - down_at >= 450 and pressed == cell
+	hide_piece_tip()
+	if was_held:
+		pressed = OUTSIDE
 		return
 	hint = OUTSIDE
 	hint_end = OUTSIDE
@@ -560,6 +623,7 @@ func board_input(event: InputEvent) -> void:
 	else:
 		selected = OUTSIDE if selected == cell else cell
 		surface.queue_redraw()
+	pressed = OUTSIDE
 
 
 func choose_tool(id: String) -> void:
@@ -573,6 +637,8 @@ func choose_tool(id: String) -> void:
 
 
 func act(a: Vector2i, b := OUTSIDE, tool := "") -> void:
+	pressed = OUTSIDE
+	hide_piece_tip()
 	var before := board.to_dict()
 	guide_uid = 0
 	var moves_before_final := board.moves_left - (1 if tool == "" else 0)
@@ -710,38 +776,93 @@ func move_pieces(targets: Dictionary, duration: float) -> void:
 		pieces[uid].at = Vector2(targets[uid])
 
 
+func hide_piece_tip() -> void:
+	if is_instance_valid(piece_tip):
+		piece_tip.queue_free()
+		piece_tip = null
+
+
+func show_piece_tip(cell: Vector2i) -> void:
+	if not CasualBoard.inb(cell.x, cell.y):
+		return
+	var i := CasualBoard.idx(cell.x, cell.y)
+	if board.mask[i] == 0:
+		return
+	var kind: String = CasualBoard.KIND_NAMES[board.kind[i]]
+	var title := tr_key("piece_" + kind)
+	var detail := title
+	if board.colour[i] >= 0:
+		title = tr_key("gem_" + GEMS[board.colour[i]]) if kind == "caramelo" else title
+	if kind == "caramelo":
+		detail = tr_key("rule_swipe")
+	for row: Array in [[board.lock[i], "candado"], [board.virus[i], "virus"], [board.tile[i], "losa"]]:
+		if int(row[0]) > 0:
+			detail += "\n" + tr_key("rule_" + str(row[1]))
+	if board.layers[i] > 0:
+		detail += " (%d)" % board.layers[i]
+	piece_tip = PanelContainer.new()
+	piece_tip.custom_minimum_size.x = 420
+	piece_tip.z_index = 5
+	piece_tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := RuneUi.box(Color(0.08, 0.06, 0.12, 0.97), Color(0.95, 0.8, 0.38), 14, 3)
+	style.content_margin_left = 16
+	style.content_margin_right = 16
+	style.content_margin_top = 12
+	style.content_margin_bottom = 12
+	piece_tip.add_theme_stylebox_override("panel", style)
+	add_child(piece_tip)
+	var words := VBoxContainer.new()
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	piece_tip.add_child(words)
+	words.add_child(RuneUi.label_text(title, 19, Color(1, 0.9, 0.55), true))
+	words.add_child(RuneUi.label_text(detail, 15, Color(0.92, 0.92, 0.95)))
+	var at := surface.get_global_transform() * (Vector2(cell) * CELL)
+	piece_tip.position = Vector2(clampf(at.x - 175, 12, size.x - 432), maxf(12, at.y - 180))
+
+
 func show_help() -> void:
-	var hints := PackedStringArray()
-	for id in ["swipe", "rayo", "burbuja", "prisma", "dron", "losa", "cristal", "gatito", "candado", "glitch", "virus", "martillo", "guante", "remezcla", "pila"]:
-		hints.append(tr_key("rule_" + id))
-	var dialog := message("casual_help", "", false)
+	hide_piece_tip()
+	var dialog := message("casual_quick_guide", "", false, 660)
+	dialog.ok_button_text = tr_key("understood")
+	var info := PanelContainer.new()
+	var info_style := RuneUi.box(Color(0.18, 0.14, 0.08, 0.96), RuneUi.GOLD, 12, 2)
+	info_style.content_margin_left = 14
+	info_style.content_margin_right = 14
+	info_style.content_margin_top = 12
+	info_style.content_margin_bottom = 12
+	info.add_theme_stylebox_override("panel", info_style)
+	info.add_child(RuneUi.label_text(tr_key("hold_help"), 15, RuneUi.CREAM))
+	dialog.add_content(info)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(570, 510)
-	dialog.add_child(scroll)
+	scroll.custom_minimum_size.y = minf(814, size.y - 280)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	dialog.add_content(scroll)
 	var content := VBoxContainer.new()
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 8)
 	scroll.add_child(content)
-	for item in hints:
-		label(content, item, 22)
-	dialog.size = Vector2i(610, 580)
+	help_group(content, "help_board", Color(0.45, 0.95, 0.65), [
+		["swipe", "res://assets/gemas/espada.png"], ["premio", ART + "premio.png"]])
+	help_group(content, "help_specials", Color(0.45, 0.88, 1.0), [
+		["rayo", "res://assets/ui/potenciador_filo_h.png"], ["burbuja", "res://assets/ui/potenciador_estallido.png"],
+		["prisma", "res://assets/ui/potenciador_destino.png"], ["dron", ART + "dron.png"]])
+	help_group(content, "help_hazards", Color(1.0, 0.56, 0.45), [
+		["losa", ART + "losa.png"], ["cristal", ART + "cristal.png"], ["gatito", ART + "gatito.png"],
+		["candado", ART + "candado.png"], ["glitch", ART + "glitch.png"], ["virus", ART + "virus.png"]])
+	help_group(content, "help_tools", Color(1.0, 0.82, 0.42), [
+		["martillo", ART + "martillo.png"], ["guante", ART + "guante.png"],
+		["remezcla", ART + "remezcla.png"], ["pila", ART + "pila.png"]])
 
 
-func combat_style(fill: Color, border: Color, radius: int, width: int) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = fill
-	style.border_color = border
-	style.set_corner_radius_all(radius)
-	style.set_border_width_all(width)
-	return style
+func help_group(content: VBoxContainer, title: String, color: Color, rows: Array) -> void:
+	content.add_child(RuneUi.label_text(tr_key(title), 19, color, true))
+	for row in rows:
+		RuneUi.help_row(content, texture(row[1]), tr_key("help_" + str(row[0])), tr_key("rule_" + str(row[0])))
 
 
 func combat_button(parent: Control, title: String, action: Callable, fill: Color, border: Color) -> Button:
 	var item := button(parent, title, action)
-	item.add_theme_font_override("font", preload("res://assets/ui/fuente_serif.ttf"))
-	item.add_theme_color_override("font_color", Color(1, 0.94, 0.78))
-	item.add_theme_stylebox_override("normal", combat_style(fill, border, 14, 2))
-	item.add_theme_stylebox_override("hover", combat_style(fill.lightened(0.13), border.lightened(0.16), 14, 2))
-	item.add_theme_stylebox_override("pressed", combat_style(fill.lightened(0.22), border, 14, 2))
+	RuneUi.button_skin(item, fill, border)
 	return item
 
 
@@ -801,7 +922,7 @@ func menu_panel() -> VBoxContainer:
 	dim.add_child(center)
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size.x = 560
-	var style := combat_style(Color(0.1, 0.08, 0.16, 0.97), Color(0.95, 0.78, 0.35), 20, 3)
+	var style := RuneUi.box(Color(0.1, 0.08, 0.16, 0.97), Color(0.95, 0.78, 0.35), 20, 3)
 	style.content_margin_left = 24
 	style.content_margin_right = 24
 	style.content_margin_top = 12
@@ -872,7 +993,8 @@ func tap_pause_title() -> void:
 func confirm_restart() -> void:
 	var n := int(save.progress.data.en_curso.nivel)
 	var dialog := message("casual_restart", "casual_restart_question")
-	dialog.add_cancel_button(tr_key("back"))
+	dialog.ok_button_text = tr_key("restart")
+	dialog.add_cancel_button(tr_key("cancel"))
 	dialog.confirmed.connect(func(): close_menu(); start_fresh(n))
 
 
@@ -897,10 +1019,10 @@ func open_cheats() -> void:
 		if id == "bot":
 			caption = tr_key("cheat_bot_on" if cheat_bot else "cheat_bot_off")
 		var item := combat_button(grid, caption, func(): apply_cheat(id),
-			Color(0.24, 0.12, 0.2), Color(0.89, 0.57, 0.58))
+			RuneUi.BUTTON, RuneUi.BLUE)
 		item.custom_minimum_size.x = 250
 		item.add_theme_font_size_override("font_size", 18)
-	combat_button(content, tr_key("resume_short"), close_menu, Color(0.16, 0.26, 0.18), Color(0.54, 0.9, 0.58))
+	combat_button(content, tr_key("resume_short"), close_menu, Color(0.32, 0.16, 0.18), Color(0.95, 0.55, 0.45))
 
 
 func apply_cheat(id: String) -> void:
@@ -913,10 +1035,10 @@ func apply_cheat(id: String) -> void:
 			cheat_bot = not cheat_bot
 			return
 		"victoria":
-			message("casual_win", tr_key("result_win", [3, board.score]), false)
+			stage_result(true, 3, tr_key("result_win", [3, board.score]))
 			return
 		"derrota":
-			message("casual_lose", "casual_result_movimientos")
+			stage_result(false, 0, tr_key("result_movimientos"))
 			return
 		"presenta":
 			var feature := CasualLevels.introduces(n)

@@ -306,7 +306,7 @@ func bottom_tiles() -> Array:
 
 func _save_load() -> void:
 	var def := {"forma": "corazon", "colores": 6, "movimientos": 30, "objetivos": [{"tipo": "recoger", "color": 2, "n": 30}],
-		"cristal": [[4, 6, 2]], "losas": [[3, 7, 1]], "virus": [[1, 2, 12]]}
+		"cristal": [[2, 4, 2]], "losas": [[1, 3, 1]], "virus": [[6, 1, 12]]}
 	var a := CasualBoard.from_level(def, 99)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5

@@ -190,3 +190,11 @@ El nivel, el estado de la partida, los objetivos, las herramientas y los consejo
 La barra de Casual toma la tablilla y los botones de ayuda y pausa de Combate. Menú abre el mapa. Pausa conserva el diseño del combate y permite reanudar, ajustar sonido, animación y destellos, cambiar idioma, reiniciar el intento o regresar al mapa o la portada.
 
 Cinco toques seguidos sobre el título «Pausa» abren los trucos. El panel reúne las quince opciones de Dulce Voltaje. Las vistas previas no cambian la partida y los trucos que modifican el progreso se guardan en la partida de Casual.
+
+### Revisión completa de Casual
+
+La bienvenida de Cosme reutiliza la viñeta de Historia y destaca copias de las tarjetas reales de portada. La guía rápida comparte los componentes de fila con Combate. Mantener pulsada una pieza muestra una ficha junto al tablero. El mapa toma las tarjetas de niveles, estrellas y controles de episodio de Combate por niveles. La pantalla de juego conserva la tablilla, el marco de madera y los paneles del juego. La guía marca con una flecha el intercambio y las herramientas usan el acabado de los botones de runa. La entrada, las mecánicas nuevas, la confirmación de reinicio y los resultados usan paneles propios del juego.
+
+La forma identificada internamente como `corazon` se gira 90° para los niveles nuevos y los reintentos. Los intentos guardados conservan su máscara anterior al reanudar. Las pruebas de generación comprueban la forma activa y el comparador con Notrunner restaura la geometría original solo dentro de su proceso para comprobar las reglas heredadas.
+
+Las [capturas de la revisión](evidencias/casual-interfaz/) cubren la portada, los cinco pasos de Cosme, el mapa, el tablero inicial, dos configuraciones avanzadas, las ayudas, la pausa, el reinicio, los trucos y ambos resultados. El recorrido se reproduce con `tools/capturar_interfaz_casual.gd`, `-- --portada=1` y la variable `CASUAL_CAPTURAS` apuntando a la carpeta de salida. Usar un perfil temporal para que la prueba empiece desde cero.
