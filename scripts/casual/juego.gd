@@ -15,6 +15,8 @@ var armed := ""
 var page := 0
 var root: Control
 var surface: Control
+var board_bounds := Rect2i()
+var board_back := StyleBoxFlat.new()
 var modal: AcceptDialog
 var busy := false
 var down_at := 0
@@ -290,7 +292,29 @@ func show_board() -> void:
 	update_guide(run)
 
 	surface = Control.new()
-	surface.custom_minimum_size = Vector2(630, 630)
+	surface.custom_minimum_size = Vector2.ONE * CELL * CasualBoard.W
+	surface.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	board_bounds = Rect2i()
+	for i in CasualBoard.N:
+		if board.mask[i] == 0:
+			continue
+		var cell := Rect2i(CasualBoard.cell(i), Vector2i.ONE)
+		board_bounds = cell if not board_bounds.has_area() else board_bounds.merge(cell)
+	board_back.bg_color = Color(0.16, 0.12, 0.2, 0.96)
+	board_back.set_corner_radius_all(10)
+	var frame := NinePatchRect.new()
+	frame.texture = preload("res://assets/ui/marco_tablero.png")
+	frame.patch_margin_left = 54
+	frame.patch_margin_right = 54
+	frame.patch_margin_top = 54
+	frame.patch_margin_bottom = 54
+	frame.draw_center = false
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.z_index = 1
+	frame.scale = Vector2.ONE * 0.72
+	frame.position = Vector2(board_bounds.position) * CELL - Vector2(28, 28)
+	frame.size = (Vector2(board_bounds.size) * CELL + Vector2(56, 56)) / 0.72
+	surface.add_child(frame)
 	surface.draw.connect(draw_board)
 	surface.gui_input.connect(board_input)
 	column.add_child(surface)
@@ -414,12 +438,15 @@ func draw_board() -> void:
 	if board == null:
 		return
 	var model := visual if visual != null else board
+	var bounds_px := Rect2(Vector2(board_bounds.position) * CELL, Vector2(board_bounds.size) * CELL)
+	surface.draw_style_box(board_back, bounds_px.grow(6))
 	for i in CasualBoard.N:
 		if model.mask[i] == 0:
 			continue
 		var cell := CasualBoard.cell(i)
 		var rect := Rect2(Vector2(cell) * CELL + Vector2(4, 4), Vector2(62, 62))
-		surface.draw_rect(rect, Color("#463453"))
+		var cell_tint := Color(1, 1, 1, 0.07 if (cell.x + cell.y) % 2 == 0 else 0.12)
+		surface.draw_rect(Rect2(Vector2(cell) * CELL, Vector2.ONE * CELL), cell_tint)
 		if model.exits.has(i):
 			sprite(ART + "salida.png", Rect2(rect.position + Vector2(38, 40), Vector2(23, 23)))
 		if model.tile[i] > 0:
