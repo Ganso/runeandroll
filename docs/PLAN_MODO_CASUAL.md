@@ -417,3 +417,5 @@ Hacer un pulido acotado de presentación. No cambiar el motor, los objetivos, la
 ### Implementación
 
 Los tres cambios de presentación están incorporados. Se revisaron capturas del mapa, la guía inicial y una partida con tres objetivos y baldosa doble en ES a 720×1280 y EN a 480×854. El capturador general se detuvo en el paso de confirmación de reinicio con puntero. Las capturas del pulido se obtuvieron por separado con un perfil temporal.
+
+**Producción 0.9.17.** GitHub Releases e Itch.io publican los cinco paquetes de Android, web, Linux, Windows y macOS. Se comprobaron los hashes de GitHub, la versión activa de cada canal de Itch y la ficha bilingüe renderizada. Google Play confirmó el código 917 en producción con estado `completed`. El APK y el AAB declaran cero permisos.
