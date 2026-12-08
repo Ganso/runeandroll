@@ -70,6 +70,7 @@ func _ready() -> void:
 	fx.font = RuneUi.SERIF
 	add_child(fx)
 	sfx.play_menu_music()
+	sfx.start_music()
 	last_action = Time.get_ticks_msec()
 	if save.load_error != OK:
 		show_map()
