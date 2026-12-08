@@ -6,6 +6,12 @@ El recorrido headless de Casual verifica la bienvenida del modo, las marcas de l
 
 La comparación diferencial registró 889 estados y acciones idénticos. Las pruebas de niveles hicieron 1706 comprobaciones en una muestra de 800 niveles. Las de tablero hicieron 2545 comprobaciones y 480 jugadas del bot. Las 11 pruebas headless y el validador de 121 claves ES/EN pasaron con un perfil aislado. El test de escena se ejecuta con el audio silenciado para evitar avisos del mezclador al salir en headless.
 
-En este entorno Xvfb no pudo enlazar el socket para renderizar capturas. Quedan por validar el aspecto en el juego renderizado, el manejo en Android físico, la persistencia en Web. El NAS se montó en modo de solo lectura y los originales se conservan en el repositorio.
+La segunda verificación, con acceso a Xvfb, confirmó la [presentación de Cosme](casual-verificacion/cosme.png), el [tablero inicial](casual-verificacion/tablero.png) y la [primera jugada con ratón](casual-verificacion/jugada.png). La captura inicial reveló que el texto de Cosme desbordaba la tarjeta. Se sustituyó por un bloque con ajuste de línea y se revisó el resultado.
+
+El APK de depuración se exportó con identificador `com.geesebumps.runeandroll`. La auditoría confirmó cero permisos y `allowBackup=true`. No había dispositivos conectados a ADB para verificar la instalación y el manejo táctil.
+
+Las cuatro láminas originales quedaron respaldadas en el NAS y se verificaron byte a byte. Telegram confirmó el envío de las cuatro comparativas y de dos capturas de la partida.
 
 La muestra de calibración compara 160 partidas completas con el mismo bot y las mismas semillas mediante `python3 tools/comparar_casual.py --calibrar`. Las dos versiones coincidieron en todos los resultados y puntuaciones. Victorias por grupo: Inicial 39/40, normal 15/24, difícil 31/48, muy difícil 12/24 y respiro 17/24. Estas tasas describen la muestra, no la dificultad para jugadores humanos.
+
+En Chromium, el export Web abrió la portada, inició Casual y guardó la primera jugada en IndexedDB. Tras recargar la página y volver a entrar en Casual, el [tablero reanudado](casual-verificacion/web-reanudado.png) conservó 19 movimientos, 180 puntos y 3 de 12 espadas recogidas.

@@ -6342,9 +6342,15 @@ func _show_casual_menu_intro(step: int) -> void:
 	portrait.position = Vector2(20, 24)
 	portrait.size = Vector2(106, 106)
 	card.add_child(portrait)
-	var body := _label(card, I18n.t("casual_menu_%d" % step), Vector2(147, 30), 24, Color.WHITE)
+	var body := RichTextLabel.new()
+	body.position = Vector2(147, 30)
 	body.size = Vector2(470, 140)
-	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.scroll_active = false
+	body.add_theme_font_override("normal_font", sans)
+	body.add_theme_font_size_override("normal_font_size", 24)
+	body.text = I18n.t("casual_menu_%d" % step)
+	card.add_child(body)
 	var commands := HBoxContainer.new()
 	commands.position = Vector2(24, 180)
 	card.add_child(commands)
