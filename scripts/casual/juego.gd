@@ -90,6 +90,18 @@ func base() -> VBoxContainer:
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
 	root = background
+	var backdrop := TextureRect.new()
+	backdrop.texture = preload("res://assets/fondos/posada_musgoviejo.png")
+	backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.add_child(backdrop)
+	var shade := ColorRect.new()
+	shade.color = Color(0.06, 0.035, 0.10, 0.67)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.add_child(shade)
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["top", "bottom", "left", "right"]:

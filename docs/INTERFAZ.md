@@ -180,3 +180,5 @@ Encima de la cabeza, en una **plaquita** de 150×44 que sigue al sprite (con su 
 ## Portada y tablero de Casual
 
 Casual se abre desde la portada. Cosme presenta Casual, Tutorial, Historia y Combate por niveles al aparecer por primera vez la guía de este menú. El acceso «Conocer los modos» la vuelve a mostrar. Desde Casual se puede consultar el mapa de episodios y reanudar el tablero guardado. La cabecera indica movimientos, puntos y progreso de los objetivos. El tablero acepta toques y deslizamientos, y mantener pulsada una pieza muestra su descripción.
+
+La tarjeta de Cosme conserva los iconos de los botones que destaca. Casual usa la ilustración de la Posada del Musgoviejo como fondo, con una capa oscura para mantener el contraste del tablero y los controles.

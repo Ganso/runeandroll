@@ -5101,14 +5101,7 @@ func _build_title_overlay() -> void:
 	var casual := _panel(title_overlay, CASUAL_BUTTON.position, CASUAL_BUTTON.size, Color("#352449"), Color("#d6a9fa"), 16, 3)
 	var casual_label := _label(casual, I18n.t("casual_title"), Vector2(70, 18), 24, Color.WHITE)
 	casual_label.add_theme_font_override("font", serif)
-	if ResourceLoader.exists("res://assets/ui/menu_casual.png"):
-		var icon := TextureRect.new()
-		icon.texture = load("res://assets/ui/menu_casual.png")
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.position = Vector2(14, 11)
-		icon.size = Vector2(48, 48)
-		casual.add_child(icon)
+	_menu_icon(casual, "menu_casual")
 	var replay := _panel(title_overlay, Vector2(120, 900), Vector2(480, 54), Color("#302340"), Color("#a38ab7"), 14, 2)
 	var replay_label := _label(replay, I18n.t("casual_menu_replay"), Vector2(0, 12), 21, Color.WHITE)
 	replay_label.size.x = 480
@@ -6310,6 +6303,17 @@ func _tick_auto_modals(delta: float) -> void:
 		"tut_card":
 			_on_tut_card_ok()
 
+func _menu_icon(parent: Control, asset: String) -> void:
+	var icon := TextureRect.new()
+	icon.texture = load("res://assets/ui/%s.png" % asset)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.position = Vector2(14, 11)
+	icon.size = Vector2(48, 48)
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(icon)
+
+
 func _show_casual_menu_intro(step: int) -> void:
 	if is_instance_valid(casual_intro):
 		title_overlay.remove_child(casual_intro)
@@ -6331,8 +6335,12 @@ func _show_casual_menu_intro(step: int) -> void:
 			I18n.pick("Tutorial paso a paso", "Step-by-step Tutorial"),
 			I18n.pick("Modo Historia · Expedición", "Story Mode · Expedition"),
 			I18n.pick("Combate por niveles", "Combat Stages")][step - 2])
-		var focus_text := _label(focus, text, Vector2(20, 17), 25, Color.WHITE)
-		focus_text.size.x = 500
+		var icon_asset: String = ["menu_casual", "", "menu_historia", "menu_combate"][step - 1]
+		if icon_asset != "":
+			_menu_icon(focus, icon_asset)
+		var inset := 70 if icon_asset != "" else 20
+		var focus_text := _label(focus, text, Vector2(inset, 17), 25, Color.WHITE)
+		focus_text.size.x = 520 - inset
 		focus_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var card_y := 765.0 if step < 3 else 205.0
 	var card := _panel(casual_intro, Vector2(35, card_y), Vector2(650, 252), Color("#251a35"), Color("#dfbc70"), 18, 3)
