@@ -307,6 +307,7 @@ var casual_intro: Control
 var casual_mode_cards: Array[Control] = []
 var force_casual_intro := false
 const CASUAL_INTRO_PATH := "user://presentacion_menu.json"
+const TITLE_HELP_BUTTON := Rect2(510, 18, 56, 56)
 const CASUAL_BUTTON := Rect2(90, 412, 540, 70)
 var map_overlay: Control
 var map_bg_rect: TextureRect
@@ -540,7 +541,7 @@ func _ready() -> void:
 		var intro := IntroGeeseBumps.new()
 		intro.finished.connect(func():
 			intro_active = false
-			if title_overlay.visible and not FileAccess.file_exists(CASUAL_INTRO_PATH):
+			if title_overlay.visible and not _casual_intro_seen():
 				_show_casual_menu_intro(0))
 		add_child(intro)
 		intro.play()
@@ -2222,7 +2223,7 @@ func _input(event: InputEvent) -> void:
 			if CASUAL_BUTTON.has_point(pos):
 				get_tree().change_scene_to_file("res://scenes/casual.tscn")
 				return
-			if Rect2(120, 900, 480, 54).has_point(pos):
+			if TITLE_HELP_BUTTON.has_point(pos):
 				_show_casual_menu_intro(0)
 				return
 			if Rect2(W - 144, 24, 120, 44).has_point(pos):
@@ -5111,10 +5112,12 @@ func _build_title_overlay() -> void:
 	var casual_label := _label(casual, I18n.t("casual_title"), Vector2(70, 18), 24, Color.WHITE)
 	casual_label.add_theme_font_override("font", serif)
 	_menu_icon(casual, "menu_casual")
-	var replay := _panel(title_overlay, Vector2(120, 900), Vector2(480, 54), Color("#302340"), Color("#a38ab7"), 14, 2)
-	var replay_label := _label(replay, I18n.t("casual_menu_replay"), Vector2(0, 12), 21, Color.WHITE)
-	replay_label.size.x = 480
-	replay_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var help_btn := _panel(title_overlay, TITLE_HELP_BUTTON.position, TITLE_HELP_BUTTON.size,
+		Color(0.14, 0.11, 0.22, 0.94), Color(0.85, 0.68, 0.34), 14, 2)
+	var help_lbl := _label(help_btn, "?", Vector2(0, 11), 26, Color(1, 0.9, 0.58), 5)
+	help_lbl.add_theme_font_override("font", serif)
+	help_lbl.size = Vector2(56, 34)
+	help_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	var btn_tut := _panel(title_overlay, Vector2(90, 500), Vector2(W - 180, 70), Color(0.24, 0.18, 0.1, 0.96), Color(0.95, 0.78, 0.34), 16, 3)
 	var ltut := _label(btn_tut, I18n.pick("Tutorial paso a paso", "Step-by-step Tutorial"), Vector2(0, 18), 24, Color(1, 0.94, 0.8), 5)
@@ -6359,6 +6362,13 @@ func _casual_vignette_hit(panel: Control, action: Callable) -> void:
 	hit.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hit.pressed.connect(action)
 	panel.add_child(hit)
+
+
+func _casual_intro_seen() -> bool:
+	if not FileAccess.file_exists(CASUAL_INTRO_PATH):
+		return false
+	var marker: Variant = JSON.parse_string(FileAccess.get_file_as_string(CASUAL_INTRO_PATH))
+	return marker is Dictionary and marker.get("schema") == 1 and marker.get("menu_intro_completed") == true
 
 
 func _close_casual_menu_intro() -> void:
