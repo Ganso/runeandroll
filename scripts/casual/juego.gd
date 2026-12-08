@@ -35,6 +35,7 @@ var advice: Label
 var hint_rng := RandomNumberGenerator.new()
 var textures := {}
 var sfx := Sfx.new()
+var music_level := -1
 var fx := Fx.new()
 var effect := ""
 var effect_origin := Vector2.ZERO
@@ -223,6 +224,8 @@ func message(title: String, body: String, translated := true, width := 632.0) ->
 
 
 func show_map() -> void:
+	music_level = -1
+	sfx.play_menu_music()
 	var column := base()
 	var backdrop := root as ColorRect
 	backdrop.color = Color(0.06, 0.05, 0.11, 0.96)
@@ -334,6 +337,7 @@ func start(n: int) -> void:
 		message("casual_error", "casual_write")
 		return
 	board = save.restore_board()
+	music_level = -1
 	armed = ""
 	selected = OUTSIDE
 	hint = OUTSIDE
@@ -390,6 +394,12 @@ func goal_text(goals: Array) -> String:
 func show_board() -> void:
 	var column := base()
 	var run: Dictionary = save.progress.data.en_curso
+	if music_level != int(run.nivel):
+		music_level = int(run.nivel)
+		if run.definicion.etiqueta in ["dificil", "muy_dificil"]:
+			sfx.play_boss_music()
+		else:
+			sfx.play_normal_music()
 	build_combat_header(column)
 	var status := text_panel(column)
 	build_objectives(status, run)
