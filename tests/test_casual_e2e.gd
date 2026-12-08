@@ -42,10 +42,26 @@ func run_test() -> void:
 	await process_frame
 	var board_rect: Rect2 = game.surface.get_global_rect()
 	var before: int = game.board.moves_left
-	game.act(Vector2i(4, 4), Vector2i(4, 5))
+	var emulation := "input_devices/pointing/emulate_mouse_from_touch"
+	var previous_setting: bool = ProjectSettings.get_setting(emulation)
+	ProjectSettings.set_setting(emulation, false)
+	var touch := InputEventScreenTouch.new()
+	touch.position = game.cell_screen(Vector2i(4, 4))
+	touch.pressed = true
+	root.push_input(touch, true)
+	var drag := InputEventScreenDrag.new()
+	drag.relative = Vector2(1, 26)
+	drag.position = touch.position + drag.relative
+	root.push_input(drag, true)
+	check(game.board.moves_left == before - 1, "A short swipe acts before lifting the finger")
 	while game.busy:
 		await process_frame
+	touch.pressed = false
+	touch.position = drag.position
+	root.push_input(touch, true)
+	ProjectSettings.set_setting(emulation, previous_setting)
 	await process_frame
+	check(game.selected == game.OUTSIDE, "Lifting the finger after a swap does not select another piece")
 	check(game.surface.get_global_rect() == board_rect, "The board does not move or resize when the guide ends")
 	check(game.board.moves_left == before - 1, "Guided move consumes one move")
 	var saved := CasualSave.new(profile)
