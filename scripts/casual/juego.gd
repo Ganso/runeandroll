@@ -915,7 +915,10 @@ func play_steps(steps: Array, before: Dictionary) -> void:
 					var at := cell_screen(glow[0])
 					if int(step.wave) > 1 and int(step.wave) > last_wave:
 						var center := Vector2(board_bounds.get_center()) - Vector2(0, 0.6)
-						fx.exclaim(tr_key("cascade", [int(step.wave)]), cell_screen(center), [RuneUi.GOLD, RuneUi.BLUE])
+						if show_flashes:
+							fx.exclaim(tr_key("cascade", [int(step.wave)]), cell_screen(center), [RuneUi.GOLD, RuneUi.BLUE])
+						else:
+							fx.number(tr_key("cascade", [int(step.wave)]), cell_screen(center), RuneUi.GOLD)
 					elif earned > 0:
 						fx.number("+%d" % earned, at, RuneUi.GOLD)
 					await animate_effect("ring", glow[0], glow[0], 0.14)

@@ -92,6 +92,44 @@ func run_test() -> void:
 			while game.busy:
 				await process_frame
 			check("guia_3" in game.save.progress.data.tutoriales, "Activation finishes the saved lesson")
+	for level in [5, 7, 8, 9]:
+		if is_instance_valid(game.modal):
+			game.modal.queue_free()
+			await process_frame
+		game.save.close_attempt()
+		game.save.commit(func(progress: CasualProgress): progress.data.nivel = level)
+		game.start(level)
+		if is_instance_valid(game.modal):
+			game.modal.confirmed.emit()
+			await process_frame
+		var lesson: Array = game.save.progress.data.en_curso.definicion.guia
+		var index := 0
+		while not game.guide_marks.is_empty():
+			var marks: Array = game.guide_marks.duplicate()
+			var tool: String = game.guide_step.get("potenciador", "")
+			game.act(marks[0], marks[1] if marks.size() == 2 else game.OUTSIDE, tool)
+			index += 1
+			if index > lesson.size():
+				break
+			while game.busy:
+				await process_frame
+		check(index == lesson.size() and ("guia_%d" % level) in game.save.progress.data.tutoriales,
+			"Every prescribed step plays through at level %d" % level)
+	var settled_hashes: Array[int] = []
+	for mode in ["normal", "rápido", "sin destellos"]:
+		if is_instance_valid(game.modal):
+			game.modal.queue_free()
+			await process_frame
+		check(game.save.reset() == OK, "Reset the test fixture between animation modes")
+		game.quick_animations = mode == "rápido"
+		game.show_flashes = mode != "sin destellos"
+		game.start(1)
+		game.act(Vector2i(4, 4), Vector2i(4, 5))
+		while game.busy:
+			await process_frame
+		settled_hashes.append(game.board.state_hash())
+	check(settled_hashes[0] == settled_hashes[1] and settled_hashes[0] == settled_hashes[2],
+		"Animation settings produce the same settled board")
 	game.queue_free()
 	await process_frame
 	DirAccess.remove_absolute(profile)
