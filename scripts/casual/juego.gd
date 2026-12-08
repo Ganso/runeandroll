@@ -29,6 +29,7 @@ var down_at := 0
 var last_action := 0
 var hint := OUTSIDE
 var hint_end := OUTSIDE
+var advice: Label
 var hint_rng := RandomNumberGenerator.new()
 var textures := {}
 var sfx := Sfx.new()
@@ -119,11 +120,14 @@ func _process(_delta: float) -> void:
 		elif next.has("swap"):
 			act(next.swap[0], next.swap[1])
 		return
-	if Time.get_ticks_msec() - last_action > 6000 and hint == OUTSIDE:
-		var action := CasualBot.choose(board, hint_rng)
+	if Time.get_ticks_msec() - last_action > 6000:
+		var action := CasualBot.choose(board, hint_rng) if hint == OUTSIDE else {}
 		if not action.is_empty():
 			hint = action.tap if action.has("tap") else action.swap[0]
 			hint_end = action.tap if action.has("tap") else action.swap[1]
+			if is_instance_valid(advice) and board.moves_left > 3:
+				advice.text = tr_key("idle_tap" if action.has("tap") else "idle_swap")
+				advice.get_parent().get_parent().show()
 			surface.queue_redraw()
 
 
@@ -453,6 +457,10 @@ func show_board() -> void:
 		bind_context(item, tr_key("help_" + tool), detail, item.icon, action)
 	if armed != "":
 		label(text_panel(column), tr_key("rule_" + armed), 19)
+	if guide_step.is_empty() and armed == "" and board.state == "jugando":
+		var advice_panel := text_panel(column)
+		advice = label(advice_panel, tr_key("few_moves") if board.moves_left <= 3 else "", 17)
+		advice_panel.get_parent().visible = board.moves_left <= 3
 	if not run.resultado.is_empty():
 		show_result(run)
 
@@ -778,6 +786,8 @@ func choose_tool(id: String) -> void:
 func act(a: Vector2i, b := OUTSIDE, tool := "") -> void:
 	pressed = OUTSIDE
 	hide_piece_tip()
+	if busy:
+		return
 	if not guide_allows(a, b, tool):
 		selected = OUTSIDE
 		sfx.play_invalid()
@@ -819,6 +829,7 @@ func act(a: Vector2i, b := OUTSIDE, tool := "") -> void:
 	guide_marks.clear()
 	await play_steps(result.steps, before)
 	busy = false
+	last_action = Time.get_ticks_msec()
 	show_board()
 
 
@@ -997,7 +1008,10 @@ func draw_effect() -> void:
 		"rayo_h", "rayo_v":
 			var axis := Vector2.RIGHT if effect == "rayo_h" else Vector2.DOWN
 			var reach := CELL * maxf(1, effect_progress * CasualBoard.W)
-			surface.draw_line(effect_origin - axis * reach, effect_origin + axis * reach, tint, 10, true)
+			for cell in glow:
+				var at := (Vector2(cell) + Vector2(0.5, 0.5)) * CELL
+				if at.distance_to(effect_origin) <= reach:
+					surface.draw_line(at - axis * CELL * 0.5, at + axis * CELL * 0.5, tint, 10, true)
 		"prisma", "bolt":
 			var points := glow if effect == "prisma" else [effect_origin / CELL - Vector2(0.5, 0.5)]
 			for cell in points:
@@ -1066,7 +1080,12 @@ func show_piece_tip(cell: Vector2i) -> void:
 	var id: String = "rayo" if kind.begins_with("rayo_") else kind
 	var title := tr_key("help_" + id)
 	var detail := tr_key("rule_" + id)
-	var icon := texture(ART + id + ".png") if id in ["dron", "gatito", "cristal", "glitch"] else null
+	var icon: Texture2D
+	if id in ["dron", "gatito", "cristal", "glitch"]:
+		icon = texture(ART + id + ".png")
+	elif kind in ["rayo_h", "rayo_v", "burbuja", "prisma"]:
+		var art_id: String = SPECIALS[["rayo_h", "rayo_v", "burbuja", "prisma"].find(kind)]
+		icon = texture("res://assets/ui/potenciador_%s.png" % art_id)
 	if kind == "caramelo":
 		title = tr_key("gem_" + GEMS[board.colour[i]])
 		detail = tr_key("rule_swipe")
@@ -1126,7 +1145,7 @@ func show_context(title: String, detail: String, icon: Texture2D, at: Vector2, a
 
 
 func show_help() -> void:
-	hide_piece_tip()
+	cancel_context_hold()
 	var dialog := message("casual_quick_guide", "", false, 660)
 	dialog.ok_button_text = tr_key("understood")
 	var info := PanelContainer.new()
