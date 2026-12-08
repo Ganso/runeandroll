@@ -227,27 +227,23 @@ func show_map() -> void:
 	music_level = -1
 	sfx.play_menu_music()
 	var column := base()
-	var backdrop := root as ColorRect
-	backdrop.color = Color(0.06, 0.05, 0.11, 0.96)
-	for child in backdrop.get_children():
-		if child is TextureRect or child is ColorRect:
-			child.hide()
-	var heading := HBoxContainer.new()
-	column.add_child(heading)
-	var title := label(heading, tr_key("title"), 28)
+	var heading := header_row(column)
+	button(heading, tr_key("back"), func(): get_tree().change_scene_to_file("res://main.tscn")).custom_minimum_size.x = 130
+	var title := RuneUi.label_text(tr_key("title"), 28, RuneUi.GOLD, true)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var stars_label := label(heading, "★ %d" % save.progress.total_stars(), 24)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_child(title)
+	var stars_label := RuneUi.label_text("★ %d" % save.progress.total_stars(), 24, RuneUi.GOLD)
 	stars_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	var actions := HBoxContainer.new()
-	column.add_child(actions)
-	button(actions, tr_key("back"), func(): get_tree().change_scene_to_file("res://main.tscn")).custom_minimum_size.x = 130
-	button(actions, "?", show_help).custom_minimum_size.x = 56
-	var unlocked := int(save.progress.data.nivel)
-	page = clampi(page, 0, (unlocked - 1) / CasualLevels.EPISODE)
+	heading.add_child(stars_label)
+	button(heading, "?", show_help).custom_minimum_size.x = 56
+	var actions := text_panel(column)
 	if not save.progress.data.en_curso.is_empty():
 		button(actions, tr_key("resume"), func(): board = save.restore_board(); show_board())
+	var unlocked := int(save.progress.data.nivel)
+	page = clampi(page, 0, (unlocked - 1) / CasualLevels.EPISODE)
 	var nav := HBoxContainer.new()
-	column.add_child(nav)
+	actions.add_child(nav)
 	var previous := button(nav, "‹", func(): page -= 1; show_map())
 	previous.custom_minimum_size = Vector2(88, 46)
 	previous.disabled = page == 0
@@ -269,7 +265,8 @@ func show_map() -> void:
 		stage.custom_minimum_size = Vector2(193, 128)
 		stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		stage.disabled = n > unlocked
-		RuneUi.button_skin(stage, Color(0.14, 0.11, 0.22), RuneUi.GOLD if n == unlocked else Color(0.65, 0.55, 0.35))
+		var edge := RuneUi.GOLD if n == unlocked else (Color("#7fa888") if stars > 0 else Color("#a19070"))
+		RuneUi.button_skin(stage, Color(0.16, 0.13, 0.25, 0.97), edge)
 		var content := VBoxContainer.new()
 		content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -490,20 +487,33 @@ func build_objectives(status: VBoxContainer, run: Dictionary) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	status.add_child(row)
-	var moves := label(row, "%s\n%s" % [tr_key("level", [int(run.nivel)]), tr_key("moves_short", [board.moves_left])], 21)
-	moves.custom_minimum_size.x = 112
-	moves.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	if board.moves_left <= 3:
-		moves.add_theme_color_override("font_color", Color("#ffaaa1"))
+	var move_box := VBoxContainer.new()
+	move_box.custom_minimum_size.x = 112
+	move_box.add_theme_constant_override("separation", 0)
+	row.add_child(move_box)
+	for caption: Label in [
+		RuneUi.label_text(tr_key("level", [int(run.nivel)]), 16, RuneUi.GOLD, true),
+		RuneUi.label_text(str(board.moves_left), 28, Color("#ffaaa1") if board.moves_left <= 3 else RuneUi.CREAM, true),
+		RuneUi.label_text(tr_key("moves_label"), 16, RuneUi.CREAM)
+	]:
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		move_box.add_child(caption)
 	for goal in board.goals:
 		var done := board.score if goal.tipo == "puntos" else int(goal.hecho)
 		var remaining := maxi(0, int(goal.n) - done)
-		var item := button(row, str(remaining) if remaining > 0 else "★", func(): pass)
+		var name := tr_key("goal_" + str(goal.tipo))
+		if goal.tipo == "recoger":
+			name = tr_key("gem_" + GEMS[int(goal.color)])
+		var item := button(row, name + "\n" + (str(remaining) if remaining > 0 else "★"), func(): pass)
 		item.icon = goal_icon(goal)
 		item.expand_icon = true
-		item.custom_minimum_size = Vector2(0, 58)
+		item.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		item.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		item.custom_minimum_size = Vector2(0, 80)
 		item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		RuneUi.button_skin(item, RuneUi.BUTTON, RuneUi.GOLD, 20)
+		RuneUi.button_skin(item, RuneUi.BUTTON, RuneUi.GOLD, 17)
+		item.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+		item.add_theme_color_override("font_color", RuneUi.GOLD if remaining == 0 else RuneUi.CREAM)
 		bind_context(item, tr_key("objective"), goal_text([goal]), item.icon, func():
 			show_context(tr_key("objective"), goal_text([goal]), item.icon, item.get_global_rect().get_center(), false))
 	var score := HBoxContainer.new()
@@ -712,9 +722,8 @@ func draw_board() -> void:
 			sprite(ART + "salida.png", Rect2(rect.position + Vector2(38, 40), Vector2(23, 23)))
 		if model.tile[i] > 0:
 			sprite(ART + "losa.png", rect, Color(1, 1, 1, 0.60))
-			surface.draw_rect(rect, Color("#c290f9"), false, 3)
 			if model.tile[i] > 1:
-				surface.draw_rect(rect.grow(-5), Color("#c290f9"), false, 2)
+				surface.draw_rect(rect.grow(-3), Color("#ac874c"), false, 2)
 		if visual == null:
 			draw_piece(board.kind[i], board.colour[i], rect)
 			if board.lock[i]:
@@ -980,7 +989,7 @@ func play_steps(steps: Array, before: Dictionary) -> void:
 			"hit":
 				var i := CasualBoard.idx(step.c.x, step.c.y)
 				if show_flashes and not fast_finish:
-					fx.burst(cell_screen(step.c), RuneUi.BLUE, 10)
+					fx.burst(cell_screen(step.c), RuneUi.GOLD if step.what == "losa" and int(step.left) == 0 else RuneUi.BLUE, 10)
 				match step.what:
 					"candado":
 						visual.lock[i] = 0
@@ -1254,7 +1263,7 @@ func combat_button(parent: Control, title: String, action: Callable, fill: Color
 	return item
 
 
-func build_combat_header(column: VBoxContainer) -> void:
+func header_row(column: VBoxContainer) -> HBoxContainer:
 	var bar := NinePatchRect.new()
 	bar.texture = preload("res://assets/ui/tablilla.png")
 	bar.patch_margin_left = 44
@@ -1272,6 +1281,11 @@ func build_combat_header(column: VBoxContainer) -> void:
 	row.offset_bottom = -18
 	row.add_theme_constant_override("separation", 6)
 	bar.add_child(row)
+	return row
+
+
+func build_combat_header(column: VBoxContainer) -> void:
+	var row := header_row(column)
 	var fill := Color(0.14, 0.11, 0.22, 0.94)
 	var gold := Color(0.85, 0.68, 0.34)
 	var menu := combat_button(row, tr_key("menu"), func():

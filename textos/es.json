@@ -173,6 +173,7 @@
   "casual_understood": "Entendido",
   "casual_hold_help": "Mantén pulsada una gema o un obstáculo para ver su ayuda.",
   "casual_locked": "Bloqueado",
+  "casual_moves_label": "Movimientos",
   "casual_moves_short": "%d mov.",
   "casual_help_board": "Gemas del tablero",
   "casual_help_specials": "Potenciadores y cascadas",

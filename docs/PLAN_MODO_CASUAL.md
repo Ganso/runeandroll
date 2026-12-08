@@ -413,3 +413,7 @@ Hacer un pulido acotado de presentación. No cambiar el motor, los objetivos, la
 - La cabecera del mapa se reconoce como Rune & Roll y comparte con Combate tablilla, tipografía, márgenes y jerarquía. «Portada», «?», episodio, flechas y reanudar siguen funcionando. Las tarjetas conservan 15 niveles visibles y sus estados de progreso.
 - El marcador deja claro qué hay que hacer, cuánto falta, cuántos movimientos quedan y a qué puntuación corresponden las estrellas. Mantener pulsada una ficha conserva su explicación contextual.
 - Revisar en 720×1280 y 480×854, en ES y EN. Riesgos principales: El tablero pierde alto disponible si el HUD crece; Las cadenas inglesas desbordan una tarjeta; Los iconos de objetivo pueden confundirse con el especial; Quitar el bucle de ocultación del mapa podría dejar elementos de tablero visibles. Mitigación: Reusar la altura actual del HUD, permitir ajuste de línea en etiquetas sin achicar iconos, validar `goal_icon()` y reconstruir el árbol del mapa desde `base()` en vez de esconder nodos compartidos.
+
+### Implementación
+
+Los tres cambios de presentación están incorporados. Se revisaron capturas del mapa, la guía inicial y una partida con tres objetivos y baldosa doble en ES a 720×1280 y EN a 480×854. El capturador general se detuvo en el paso de confirmación de reinicio con puntero. Las capturas del pulido se obtuvieron por separado con un perfil temporal.
