@@ -364,3 +364,7 @@ R1 precede a las pruebas con perfil limpio. R2 y R3 definen dónde aparecen el g
 - **Reproducción.** Casual muestra haces, ondas, trayectorias del duende, recogida de premio, caídas por tramos, cascadas y cierre. Los controles de animación rápida y destellos conservan el resultado de la simulación.
 - **Comprobaciones.** La prueba headless comprueba las seis lecciones, el rechazo del gesto erróneo, la reapertura del paso del Filo y la equivalencia del tablero con tres configuraciones de animación. El capturador prueba las dos decisiones del diálogo de reinicio con el perfil temporal, una consulta del premio y la bolsa bloqueada y disponible sin gasto. Se revisó la interfaz ES a 720×1280 y EN a 480×854. El vídeo usa el primer intercambio por eventos de puntero y resuelve el resto del nivel 1 con el bot sin trucos.
 - **Cobertura.** La revisión gráfica se hizo en escritorio con pantalla virtual. Quedan por medir el rendimiento en un móvil físico y el comportamiento con entrada táctil real. La verificación de eventos y controles cubre los casos anteriores y no constituye una comparación audiovisual fotograma a fotograma de toda la recreativa.
+
+## Correcciones previas a producción
+
+- **Arranque.** Una instalación sin idioma ni presentación guardados muestra «Español» y «English» antes de Cosme. La selección se guarda en el mismo fichero que el selector de portada.

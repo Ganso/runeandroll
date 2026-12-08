@@ -304,6 +304,7 @@ var cheats_panel: Panel
 var cheats_dim: ColorRect
 var title_overlay: Control
 var casual_intro: Control
+var first_language: RuneDialog
 var casual_mode_cards: Array[Control] = []
 var force_casual_intro := false
 const CASUAL_INTRO_PATH := "user://presentacion_menu.json"
@@ -542,7 +543,10 @@ func _ready() -> void:
 		intro.finished.connect(func():
 			intro_active = false
 			if title_overlay.visible and not _casual_intro_seen():
-				_show_casual_menu_intro(0))
+				if I18n.saved_language() == "":
+					_show_first_language()
+				else:
+					_show_casual_menu_intro(0))
 		add_child(intro)
 		intro.play()
 	if capture_path != "":
@@ -2088,6 +2092,8 @@ func _set_selected(c: Vector2i) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if is_instance_valid(first_language):
+		return
 	if is_instance_valid(casual_intro):
 		if event.is_action_pressed("ui_cancel"):
 			_close_casual_menu_intro()
@@ -6312,6 +6318,24 @@ func _menu_icon(parent: Control, asset: String) -> void:
 	icon.material.shader = preload("res://shaders/medallon.gdshader")
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	medallion.add_child(icon)
+
+
+func _show_first_language() -> void:
+	first_language = RuneDialog.new()
+	title_overlay.add_child(first_language)
+	first_language.build("Elige idioma · Choose language", "", "Español", 560)
+	first_language.add_button("English", true, "en")
+	first_language.confirmed.connect(_choose_first_language.bind("es"))
+	first_language.custom_action.connect(_choose_first_language)
+
+
+func _choose_first_language(code: String) -> void:
+	I18n.set_lang(code)
+	if I18n.saved_language() != code:
+		first_language.dialog_text = I18n.pick("No se pudo guardar el idioma.", "The language could not be saved.")
+		first_language.body.show()
+		return
+	get_tree().reload_current_scene()
 
 
 func _show_casual_menu_intro(step: int) -> void:

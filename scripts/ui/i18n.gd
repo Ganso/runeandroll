@@ -8,20 +8,22 @@ static var _lang: String = ""
 static var _cache: Dictionary = {}
 
 
+static func saved_language() -> String:
+	if not FileAccess.file_exists(SETTINGS_PATH):
+		return ""
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(SETTINGS_PATH))
+	if parsed is Dictionary:
+		var code := str(parsed.get("lang", "")).to_lower()
+		if code in ["es", "en"]:
+			return code
+	return ""
+
+
 static func lang() -> String:
 	if _lang == "":
-		if FileAccess.file_exists(SETTINGS_PATH):
-			var f := FileAccess.open(SETTINGS_PATH, FileAccess.READ)
-			if f != null:
-				var parsed: Variant = JSON.parse_string(f.get_as_text())
-				f.close()
-				if parsed is Dictionary:
-					var code := str((parsed as Dictionary).get("lang", "")).to_lower()
-					if code == "es" or code == "en":
-						_lang = code
+		_lang = saved_language()
 		if _lang == "":
-			var sys := OS.get_locale().to_lower()
-			_lang = "es" if sys.begins_with("es") else "en"
+			_lang = "es" if OS.get_locale().to_lower().begins_with("es") else "en"
 	return _lang
 
 
