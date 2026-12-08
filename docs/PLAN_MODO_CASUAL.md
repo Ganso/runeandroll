@@ -1,0 +1,242 @@
+# Plan de desarrollo: Casual y bienvenida de Cosme
+
+**Estado:** Especificación para implementar; no es una descripción de trabajo terminado. El código vigente manda si el documento histórico discrepa. La IA ejecutora leerá este documento completo, `AGENTS.md`, `docs/PLAN.md`, `docs/GDD.md`, `docs/INTERFAZ.md` y `../notrunner/docs/versiones/DULCE_VOLTAJE.md` §§4–8, además del código citado. Registrará el commit de ambos repositorios y el estado de trabajo antes de empezar. No modificará Notrunner.
+
+## 1. Objetivo y decisiones
+
+Añadir «Casual» a la portada: Un juego de puzles match-3 autónomo, sin héroe, combate, dados de rol, maná ni historia obligatoria. Reproducir la estructura, niveles y mecánicas actuales del modo principal de Dulce Voltaje, vestidos con gemas y fantasía de Rune & Roll. Seguir disponibles Tutorial, Historia y Combate por niveles con sus reglas y partidas actuales. Casual tiene partida y recompensas propias y puede jugarse desde el inicio. No hay vidas, anuncios, compras, espera ni tiempo límite.
+
+Al abrir esta versión por primera vez, tanto en instalación nueva como en una instalación anterior, Cosme presenta las cuatro opciones de portada iluminando cada botón. Su guía se puede omitir, volver a abrir y completar sin elegir modo. Casual se explica solo desde el nivel 1 y presenta cada novedad en contexto. Diseñar sin depender de nombres de personajes nuevos.
+
+### Decisión de geometría
+
+**Combatir seguirá en 8×8; Casual usará su propio tablero lógico 9×9**, con formas pequeñas y máscaras de origen. Evidencia: `scripts/poc/maqueta_combate.gd` usa `CELL = 80`, `BOARD_X = 40` y numerosas operaciones fijadas a 8; Notrunner `scripts/sim/m3/tablero.gd` define W/H = 9 y `data/m3_niveles_fijos.json` contiene presets de 9 caracteres y coordenadas 9×9. Su generador y 40 máscaras también dependen de esa geometría. Cambiar todo Rune & Roll a 9×9 alteraría combate, tutorial, trampas, escalado y balance sin necesidad. Un generador 8×8 obligaría a reconstruir presets y guías, remodelar máscaras de 9, ajustar aparición de obstáculos, objetivos y probabilidades de especiales, y recalibrar miles de niveles; preservaría la idea, pero no los niveles pedidos.
+
+En Casual aprovechar un ancho lógico de 640 dentro de 720: 9 celdas de aproximadamente 71,1 unidades, frente a las 80 del combate (11,1 % menos por lado). No es una medida física garantizada: Verificar tacto y legibilidad en dispositivos reales, áreas seguras y distintas relaciones de aspecto. Centrar las formas pequeñas y escalar uniformemente según el espacio disponible, sin ampliar su máscara lógica; casillas vacías fuera de la forma no son jugables. Los controles y objetivos se sitúan fuera del tablero. Si la prueba de dispositivo revela un problema, revisar distribución y gráficos antes de cambiar reglas. No alterar 8×8 ni generador de combate.
+
+## 2. Contrato de conversión de piezas
+
+En Casual, cada color es una familia de gemas, no una acción de combate. Índices del motor y presets se conservan; usar los seis assets existentes de `assets/gemas/`, sin interpretar sus iconos como efectos RPG:
+
+| Índice origen | Pieza de Casual | Aclaración contextual |
+|---|---|---|
+| 0, `a` rosa | Espada roja | Cuenta como gema roja; no ataca. |
+| 1, `b` amarillo | Oro dorado | Cuenta como gema dorada; no añade oro de combate. |
+| 2, `c` cian | Escudo azul | Cuenta como gema azul; no da guardia. |
+| 3, `d` verde | Poción verde | Cuenta como gema verde; no cura. |
+| 4, `e` violeta | Maná violeta | Cuenta como gema violeta; no carga runas. |
+| 5, `f` naranja | Estrella clara | Cuenta como gema clara; no da PX de héroe. |
+
+Los cinco colores de los primeros niveles son índices 0–4; el sexto aparece cuando lo indique el generador. El motor debe usar índices, no inferirlos por color del PNG. Objetivos e información accesible nombran forma y color («Recoge espadas rojas»). Mantener formas distinguibles: Comprobar tamaño real y añadir silueta, marca o contraste si una pareja se confunde. Los porcentajes de aparición son los del motor de Dulce Voltaje, no los pesos RPG `WEIGHTS` de combate.
+
+Las runas activas inferiores de los héroes (`runa_furia`, etc.) no se convierten en hechizos: No hay héroe ni barra de maná. Los **especiales de tablero** sí se traducen con nombres y apariencia familiares, pero se rigen por el motor original de Casual:
+
+| Origen | Nombre Casual | Arte | Creación y efecto |
+|---|---|---|---|
+| Rayo H/V | Filo horizontal/vertical | Adaptar `potenciador_filo_h/v.png`, conservando color de la gema y una flecha de dirección inequívoca. | Cuatro en línea vertical crean horizontal y viceversa; limpia la fila o columna indicada. |
+| Burbuja | Estallido | Adaptar `potenciador_estallido.png`, con halo del color. | L/T/cruz; área de 21 casillas de origen. |
+| Prisma | Dado del Destino | Adaptar `potenciador_destino.png`, multicolor y sin color propio. | Cinco en línea; intercambiado elimina el color elegido. |
+| Dron | **Duende** | Nuevo icono de gema encantada con alas y punto luminoso, sin cara ni personaje nuevo. | Cuadrado 2×2; golpea cruz local y vuela al objetivo según motor. |
+
+Duende es el único especial nuevo imprescindible respecto a los cuatro identificadores de combate: El motor de origen lo necesita para cuadrados y combinaciones. No añadirlo al combate. No inventar reglas para especiales ya existentes: Activación al tocar consume movimiento, deslizamiento, prioridad, combos, cadena y selección de destino siguen el código de Notrunner aunque el especial se llame igual que en combate. La ayuda debe advertir que las piezas funcionan según el modo; verificar que nombres y flechas coinciden con el efecto realmente ejecutado.
+
+**Potenciadores externos:** Cuatro herramientas independientes de los especiales: Martillo (golpea una casilla/capa), Guante (intercambia dos vecinas aunque no formen combinación), Remezcla (baraja) y Bolsa de movimientos (+5). Reutilizar iconos existentes solo si son inequívocos; crear cuatro iconos visualmente coherentes si no lo son. El cuarto reemplaza visualmente la pila sin cambiar sus reglas. Regalo inicial 3 de cada uno, límite 9 y caja por 20 estrellas nuevas según `data/m3.json`; presentar Martillo nivel 8, Guante 12, Remezcla 15 y Bolsa 18 conforme al controlador de origen, aunque la clave genérica `potenciadores` se estrene en 8. Copiar exactamente consumo y condiciones del código `use_booster`, no deducirlos del texto. No añadir otros potenciadores.
+
+**Obstáculos y objetivos:** Losas → Baldosas rúnicas apagadas/encendidas; cristal → Cristal arcano de 1–3 capas; candado → Sello; glitch → Zarza invasora; virus → Maldición con contador; gatito → Reliquia viajera que cae hacia una salida marcada; premiado → Gema con sello de premio. Cada representación necesita icono propio distinguible y contador visible. La reliquia conserva íntegramente física y objetivo de gatito; la zarza crece y la maldición hace perder según código de origen. Las gemas premiadas conceden solo la recompensa interna de Casual; no oro/PX de combate. Dibujar estado de losa sobre la pieza y capas del cristal visibles; pulsación larga debe describir pieza subyacente, capas y objetivo.
+
+## 3. Portada y arte
+
+Portada actual `_build_title_overlay()` en `scripts/poc/maqueta_combate.gd`: Logo, Tutorial, Historia, Combate por niveles, Reiniciar progreso y Salir; `--portada=1` permite inspección. Añadir Casual sin tapar idioma, reinicio, salir ni copyright. Reorganizar los cuatro accesos en columna usando contenedor adaptable, no añadir otro rectángulo fijo sin actualizar su detección de entrada. Orden: Casual, Tutorial, Historia, Combate por niveles. Cada botón debe compartir un único `Control` y señales o rectángulo derivado de su geometría para dibujo, toque y resaltado de Cosme; revisar el manejador actual, que usa coordenadas manuales. Validar Web, donde Salir se oculta, y altura expandida.
+
+**Icono nuevo:** `assets/ui/menu_casual.png`, con original sin comprimir en el NAS de RuneAndRoll. Encargo: Icono cuadrado, fondo transparente, vista frontal, gema violeta facetada junto a dos gemas pequeñas formando una fila, un discreto destello dorado; material 3D toon cálido, bisel y luz como `menu_historia.png` y `menu_combate.png`, sin texto, dado, armas ni personajes. Silueta legible a 44×44, sin detalle fino; exportar al tamaño y márgenes de los iconos actuales tras inspeccionarlos. Comprobar sobre los dos estados del botón y con simulación de escala de grises. Si es generado, respaldar original antes de procesar. Usar `menu_casual.png` también en ayuda/mapa cuando proceda.
+
+## 4. Cosme presenta el menú
+
+### Activación, persistencia y navegación
+
+Crear un guardado de preferencias de interfaz separado, por ejemplo `user://presentacion_menu.json`, con `{ "schema": 1, "menu_intro_completed": true }`. Al abrir la portada normalmente y faltar el marcador, comenzar tras inicializar idioma y disponer los botones. Esto incluye instalaciones anteriores independientemente de que exista `save_runeandroll.json` o `progreso_niveles.json`; no inferir novedad ni borrar nada a partir de esos archivos. No iniciar automáticamente en capturas o argumentos directos de prueba como `--tutorial=`, `--mapa=` y `--niveles=`: Comprobar nombres reales en parser antes de aplicar la exclusión. Añadir argumento específico de depuración `--presentacion-menu=1` que fuerza la guía sin sobrescribir marcador.
+
+La guía es modal mientras se muestra: Capa oscura, borde cálido animado alrededor del botón destacado, retrato existente `assets/ui/retrato_cosme.png`, texto, indicador «N de 5», Continuar, Atrás y Saltar. El resaltado no depende solo del color; evitar destellos fuertes y respetar ajuste existente. La geometría del resaltado se obtiene del botón tras recalcular layout, no de coordenadas duplicadas. Las pulsaciones sobre el fondo o el botón destacado no deben entrar en modos accidentalmente. Botón Atrás en paso 1 deshabilitado. Escape/atrás de Android equivale a Saltar; al finalizar o saltar, persistir `completed` inmediatamente. Al cerrar el proceso antes de completar, comenzar desde el paso 1 al volver; no guardar pasos intermedios. Si falla la escritura, dejar que se juegue y volver a intentar guardarla sin bloquear. Una opción «Conocer los modos» en portada permite repetir manualmente y no modifica otros guardados. Cambio de idioma actualiza el texto y el foco sin perder paso. Texto y controles no se solapan con el elemento resaltado; reposicionar la tarjeta arriba o abajo según espacio y permitir scroll con texto grande.
+
+### Guion inicial: Claves localizadas, texto exacto de partida
+
+1. Sin botón: «Bienvenido a Rune & Roll. Soy Cosme. Te enseño los caminos que puedes tomar.» / «Welcome to Rune & Roll. I'm Cosmo. Let me show you the paths you can take.»
+2. Resaltar Casual: «Si solo quieres resolver puzles y pasar un rato, entra en Casual. Combina gemas, supera niveles y juega a tu ritmo.» / «If you just want to solve puzzles and unwind, choose Casual. Match gems, clear levels and play at your own pace.»
+3. Resaltar Tutorial: «Si quieres conocer la experiencia completa de dados y combates, empieza por el tutorial. Te enseñará a jugar paso a paso.» / «If you want the full dice and combat experience, start with the tutorial. It will teach you step by step.»
+4. Resaltar Historia: «En Historia acompañarás a tus héroes en una expedición, con encuentros, decisiones y recompensas.» / «In Story mode, guide your heroes on an expedition with encounters, choices and rewards.»
+5. Resaltar Combate por niveles: «En Combate por niveles superarás fases de lucha y mejorarás a tus héroes. Elige el camino que más te apetezca.» / «In Combat Stages, fight through stages and improve your heroes. Choose whichever path you like.» Botón final «Elegir modo» / «Choose a mode» cierra la guía y deja portada abierta.
+
+No introducir combate en Casual al explicar «experiencia completa». Probar tanto una instalación anterior con ambos guardados como una nueva, y confirmar que marcar la presentación no cambia bytes de partidas. Revisar reinicio de progreso actual: Debe describir claramente qué borra; no borrar Casual o marcador por accidente. Si el usuario elige un reinicio total, el diálogo debe enumerar los modos afectados y solo borrar lo seleccionado.
+
+## 5. Entrada y enseñanza de Casual
+
+Primera entrada: Antes de generar o mostrar nivel 1, tarjeta de Cosme con «Casual: Combina tres o más gemas iguales para cumplir los objetivos antes de quedarte sin movimientos. No hay prisas: Puedes repetir cualquier nivel.» / «Casual: Match three or more identical gems to complete the goals before you run out of moves. Take your time: You can replay any level.» Botones «Empezar» y «Volver». Volver no consume presentación ni inicia partida; Empezar marca la tarjeta vista, crea nivel 1 y muestra guía de su jugada. Si la app se cierra durante la guía, restaurar su estado o reiniciar el paso en forma segura, nunca dejar input bloqueado. En entradas posteriores: Reanudar partida en curso si existe, o mapa. Aclarar con botón de mapa que puede elegirse un nivel ya superado.
+
+Copiar las tarjetas, textos y secuencia reales de Dulce Voltaje, adaptando términos y traducciones ES/EN a esta tabla; no copiar nombres de monedas o marca. Calendario de `data/m3.json`: Premio 2, Filo 3, Estallido 5, Destino 7, Martillo 8, Duende 9, baldosa 11, combos 12, cristal 16, reliquia 21, sello 26, losa doble 31, zarza 36, cristal de tres capas 46 y maldición 56. Integrar presentación de Guante 12, Remezcla 15 y Bolsa 18. Si coinciden novedades, encolar tarjetas con una sola activa, guardando vistas solo al cerrarlas; permitir continuar sin que se solapen. Guías del preset se portan con coordenadas originales; la pieza especial se sigue por UID tras caer, y si deja de existir se libera la guía, como la corrección documentada del origen.
+
+Durante juego: Cabecera con nivel, movimientos, objetivos con progreso y puntuación/estrellas; pistas de inactividad heredadas del origen si están implementadas, sin ejecutar jugadas por el usuario. Consejos breves en contexto y solo la primera vez, p. ej. «Cuatro en línea crean un Filo», «Mantén pulsado para ver qué hay en una casilla» y «Una baldosa doble necesita dos golpes». Antes de traducir o mostrar un consejo, contrastar el evento y las reglas de activación en origen. No dar consejos en bucle ni pausar cascadas. Botón `?` accesible siempre: Piezas, especiales, obstáculos y herramientas; mostrar ilustración real, descripción, capas y nivel de desbloqueo. Mantener pulsado 0,45 s sobre pieza, objetivo o herramienta muestra información contextual; soltar después no mueve pieza. Mostrar origen y destino permitidos, no señalar piezas inexistentes. Tutoriales saltables y reconsultables sin perder progreso.
+
+## 6. Niveles, motor y datos
+
+Portar con nombres propios y rutas internas `scripts/sim/m3/{datos,tablero,niveles,bot}.gd` y `data/{m3.json,m3_formas.json,m3_niveles_fijos.json,m3_calibracion.json}` desde Notrunner a `scripts/sim/casual/` y `data/casual/`. Registrar commit origen y conservar licencia/procedencia aplicable. Ajustar clases, rutas y pruebas; no depender del otro repositorio en tiempo de ejecución. Eliminar solo dependencias de recompensas externas tras inventariarlas. Portar los niveles fijos 1–10 y generador 11+, formas, semillas, dificultad y calibración. Mantener por versión el generador y los datos requeridos para reconstruir niveles antiguos; guardar en curso el estado serializado completo y RNG. No afirmar que cambiar el generador preserva los niveles: Una versión nueva exige migración o mantener la antigua.
+
+`M3Board.swap`, `tap`, `use_booster`, `to_dict`, `from_dict` son el contrato inicial; inspeccionar las estructuras retornadas y los eventos antes de escribir la vista. Motor resuelve la jugada y vista reproduce pasos en orden. Bloquear input mientras haya animación; al salir o pasar de nivel invalidar la secuencia mediante token; estado persistido solo cuando la jugada esté asentada, de manera que al cerrar durante animación se reanude coherentemente. Al completar objetivos ejecutar final y permitir aceleración por toque; no duplicar premios si se cierra durante la victoria.
+
+Mapa de episodios de 15 niveles, insignias de objetivo, puntuación y hasta tres estrellas como origen. Conservar dificultad normal/difícil/muy difícil/respiro y recuperación tras 3, 5 y 6 fallos según `progreso_m3.gd`; inspeccionar la opción de salto exacta, su elegibilidad y tratamiento de estrellas antes de copiarla. Caja cada 20 estrellas nuevas, sin concesión repetida. Recompensas internas: Herramientas, estrellas y logros de Casual; retirar neobits, PM y pegatinas vinculadas a Notrunner. Los logros que dependan de esas colecciones se adaptan a insignias locales, sin premio de otro modo. Definir explícitamente IDs y condiciones copiando origen; no prometer colección de arte nueva.
+
+## 7. Guardado y aislamiento
+
+Archivo `user://progreso_casual.json`, esquema 1: Versión de generador, nivel desbloqueado, récords y estrellas por nivel, intentos, potenciadores, estrellas gastadas en cajas, logros/insignias, tutoriales vistos y partida en curso con definición, tablero, RNG, movimientos, objetivo, eventos de victoria pendientes y estado de cobro. Conservar la definición de nivel en curso además de versión, para no reconstruirla con datos cambiados. Usar escritura temporal, flush y sustitución con estrategia compatible con Android/Web; verificar semántica real de Godot y persistencia de IndexedDB en Web, sin prometer atomicidad donde no exista. Si falla escritura, avisar sin destruir la última partida válida. Validar esquema y limitar valores antes de usarlos; ante fichero inválido conservar copia y empezar estado recuperable sin tocar otros guardados.
+
+Guardar cada jugada estable, cambio de herramienta, victoria, derrota, tutorial y salida; premios idempotentes mediante ID de victoria y operación única de actualización. Evitar duplicar una caja o un booster tras interrupción. Tests con rutas temporales inyectables: Cerrar tras jugada y victoria, recuperar RNG y continuar; corromper archivo, simular fallo de escritura; comprobar ausencia de cambios en `user://save_runeandroll.json`, `user://progreso_niveles.json` y `user://idioma.json`. La bienvenida tiene su propio archivo y nunca depende del guardado de Casual.
+
+## 8. Secuencia, entregables y criterios
+
+**0. Auditoría:** Registrar `git status`, commits, test inicial, comportamiento real de fuente y dependencias del controlador de Notrunner. Inventariar todos los eventos, combinaciones y reglas de premios, iconos y textos. Documentar diferencias con esta especificación antes de adoptar código. No tocar archivos preexistentes sin relación.
+
+**1. Motor y paridad:** Copiar motor y datos; adaptar tests `../notrunner/tests/test_m3_tablero.gd`, `test_m3_niveles.gd`, `test_m3_bot.gd` y progreso cuando corresponda. Comparar motor original y portado bajo mismo nivel, intento y acciones, normalizando solo nombres visuales: Estado, RNG, objetivos, movimientos, puntuación, pasos y victoria/derrota. Cubrir 1–10, fronteras 11/12/15/16/18/21/26/31/36/46/56, 100, 1000 y 2000, formas con huecos, cadenas y todos los combos. Verificar objetivos válidos, IDs únicos, ningún tablero estable sin movimiento y recuperación de bloqueos según reglas originales. Aceptación: Paridad y tests verdes antes de UI.
+
+**2. Progreso:** Portar y separar progreso, recompensas, reintentos, herramientas y logros. Aceptación: Tests de persistencia, integridad, reanudación, recompensas únicas y aislamiento de modos.
+
+**3. Arte y vista:** Crear icono de portada, icono Duende, herramientas y obstáculos necesarios; tabla de assets con fuente, licencia, ruta original y exportación. Importar Godot; integrar vista separada `scenes/casual.tscn` y `scripts/casual/`, con mapa y animaciones que consumen eventos. Aceptación: Partidas manuales 1–15, victoria, derrota, pausa, salida, reanudación y controles ratón/tacto.
+
+**4. Cosme y ayudas:** Implementar presentación, almacenamiento y localización, luego tutorial de Casual, tarjetas y ayuda contextual. Aceptación: Instalación nueva y actualización con guardados previos; completar/saltar/reabrir, cambio de idioma, interrupción y ausencia de selección accidental. Validar todos los niveles de introducción, incluidos nuevos elementos coincidentes.
+
+**5. Balance y cierre:** Ejecutar bot de origen adaptado con semillas y protocolo reproducibles sobre 1–10 y muestra estratificada hasta al menos 1200, comparando resultados de ambos motores. La referencia histórica informa 72 % normal, 71 % difícil, 21 % muy difícil y 93 % respiro con muestras pequeñas: No tratarlas como umbrales universales ni usar tasas con muestras distintas como prueba de equivalencia. Investigar discrepancias deterministas antes de recalibrar. Jugar manualmente, revisar pantalla en ES/EN, formatos y tamaños, registrar evidencia y rendimiento. Probar Android físico si disponible; declarar limitación si no. Actualizar GDD, interfaz, plan principal, instrucciones y documentación de pruebas con estado real.
+
+## 9. Verificación y riesgos
+
+Ejecutar todos los `tests/test_*.gd` con `~/bin/godot-4-fp --headless --path . --script <test>` y `python3 tools/textos.py`, más tests nuevos. Si un test necesita preparación o falla antes de cambios, documentarlo y no ocultarlo. Ejecutar capturas bajo `xvfb-run` según `AGENTS.md` en portada con cada foco, primer nivel, ayudas, obstáculos, mapa, victoria y derrota, en ambos idiomas; inspeccionarlas. Verificar que cuadros de texto crecen o desplazan, objetivos no quedan ocultos y tamaños permiten interacción. Si se exporta Android, usar `tools/export_android.sh` y auditar manifiesto sin INTERNET. No publicar por el mero hecho de ejecutar el plan.
+
+| Riesgo | Medida y comprobación |
+|---|---|
+| 9×9 queda pequeño al tacto | UI exclusiva sin arena de combate; medir en móvil real y ajustar distribución, nunca cambiar simulación sin nueva decisión. |
+| Mismo nombre, efecto distinto en combate | Ayuda específica del modo y nombres/direcciones visibles; comprobar cada combinación contra motor. |
+| Íconos actuales sugieren ataque/curación | Texto inicial y ayuda explícitos; objetivo por forma y color; sin contadores RPG. |
+| Portar vista de Notrunner arrastra dependencias | Usar motor puro y contrato de eventos; inventariar atlas, audio y estado global antes de portar componentes. |
+| Guardado o victoria duplicados | Archivo aislado, identificación de recompensa, pruebas de interrupción y recuperación. |
+| Tutorial bloqueado por cascada o pieza movida | UID estable, cancelación segura y pruebas de pieza desaparecida. |
+| Cosme se repite o tapa botones | Marcador independiente, botón Saltar/repetir, prueba en instalación anterior y layout dinámico. |
+| Valores de niveles cambian en versiones futuras | Guardar definición y RNG, versionar generador; pruebas de carga con fixtures antiguas. |
+| Alcance infinito y rendimiento | Pruebas hasta niveles altos, historial compacto y perfilado en Android/Web; no garantizar infinitud matemática. |
+| Imágenes nuevas insuficientemente distinguibles | Revisar a escala final, formas y contraste; no depender únicamente del color. |
+| Diferencias del código con documentación antigua | Código y pruebas de origen prevalecen; documentar desviación y justificarla. |
+
+## 10. Fases de desarrollo: Instrucciones de ejecución
+
+Cada fase termina con los entregables y controles indicados. Ejecutarlas en orden: No empezar una fase dependiente si la anterior no supera sus criterios. Los nombres de archivos propuestos pueden ajustarse a las convenciones del proyecto, pero hay que mantener separados el motor, la vista y los guardados. Al cerrar cada fase, actualizar este apartado con fecha, commit de referencia, comandos y resultados; registrar cualquier desviación y su motivo. No declarar probada una función por existir el código.
+
+### Fase 0. Auditoría y preparación
+
+**Ejecutada el 08-12-2026.** Las revisiones de partida, los resultados y el inventario están en [la línea base de Casual](evidencias/casual_linea_base.md). La auditoría confirma que el bot se verifica con las pruebas de tablero y el calibrador, ya que el archivo `test_m3_bot.gd` citado en el plan no existe en la revisión de referencia.
+
+**Depende de:** Nada. **Objetivo:** Dejar una línea base reproducible y comprobar los contratos reales antes de portar.
+
+1. Leer las instrucciones y documentos indicados en el encabezado. Anotar los commits y `git status --short` de Rune & Roll y Notrunner. Preservar todos los cambios preexistentes.
+2. Ejecutar individualmente los tests existentes de Rune & Roll y el validador de textos. Guardar comandos, salidas y fallos previos en `docs/evidencias/casual_linea_base.md`.
+3. Inspeccionar en Notrunner el motor, generador, progreso, pruebas y vista. Documentar entradas, salidas, eventos, RNG, serialización, ayudas por derrota, herramientas, presentación, costes y requisitos de premios. Verificar los nombres reales de las clases y rutas y localizar recursos imprescindibles.
+4. Inspeccionar en Rune & Roll la portada, sus zonas de entrada, cambio de idioma, reinicio, navegación y modo de presentación. Anotar los argumentos de depuración realmente implementados y los puntos de conexión.
+5. Crear en la evidencia un inventario de IDs de piezas, obstáculos y eventos, con el recurso visual previsto para cada uno. Identificar con precisión los elementos aún sin recurso.
+
+**Entregables:** Informe de línea base, tabla de contratos y listado de recursos. **Cierre:** Existe un procedimiento reproducible para arrancar los dos juegos y ejecutar sus pruebas; toda incidencia previa está identificada, no necesariamente corregida si es ajena.
+
+### Fase 1. Datos y motor de tablero
+
+**Depende de:** Fase 0. **Objetivo:** Reproducir la simulación 9×9 sin interfaz.
+
+1. Copiar motor, datos y calibración indicados en §6 a rutas internas; renombrar clases si hace falta y corregir referencias `res://`. Registrar procedencia y commit de origen. No modificar el proyecto fuente.
+2. Verificar carga de configuración y las 40 formas; conservar semilla, RNG, máscaras, reglas de grupos, gravedad, obstáculos, movimientos, puntuación, especiales y eventos. Ninguna regla debe depender de assets, escena o estado de combate.
+3. Adaptar los tests de tablero de origen al proyecto destino. Añadir comprobaciones de serialización y restauración con RNG, UID únicos, partida sin movimientos, cascadas limitadas y tableros con huecos.
+4. Crear pruebas diferenciales ejecutables frente a una copia de referencia fijada a la revisión auditada: Misma definición, semilla y acciones; comparar estado, pasos, puntuación, objetivos y resultado. Explicar cualquier normalización de nombres. Cubrir todos los especiales, combinaciones y obstáculos, incluidos `swap`, `tap` y `use_booster`.
+
+**Entregables:** Motor puro, datos y pruebas. **Cierre:** Tests de tablero y comparaciones diferenciales pasan; el motor funciona headless sin cargar vista ni recursos de Notrunner. No añadir funcionalidades de combate al motor.
+
+### Fase 2. Niveles y generador
+
+**Depende de:** Fase 1. **Objetivo:** Conservar niveles y ritmo de Dulce Voltaje.
+
+1. Portar los diez presets y generador de niveles posteriores, calendario, etiquetas, formas, estrellas y calibración. Mantener exactamente sus coordenadas 9×9 y semillas.
+2. Portar la validación y tests de niveles. Comprobar especialmente que las guías de 1–10 apunten a casillas válidas y produzcan el especial indicado.
+3. Comparar definiciones normalizadas con la fuente para 1–10, fronteras del calendario, cambios de episodio y niveles 100, 1000 y 2000; ejecutar la validación de rango amplio indicada en §8.
+4. Fijar una versión inicial de generador y definir cómo una versión futura conservará datos antiguos; probar la reconstrucción de una definición guardada.
+
+**Entregables:** Generador versionado y tests de paridad de niveles. **Cierre:** Las definiciones comparadas coinciden con la fuente y el rango ensayado no genera niveles inválidos. Si existe una diferencia, detenerse y documentarla antes de continuar.
+
+### Fase 3. Progreso, economía y persistencia
+
+**Depende de:** Fases 1 y 2. **Objetivo:** Hacer que Casual se pueda abandonar y retomar sin afectar otros modos.
+
+1. Portar la progresión de niveles, estrellas, récords, fallos y ayudas, inventario de herramientas, caja y logros, adaptando las recompensas según §§2 y 6. Documentar las reglas exactas extraídas del código de origen.
+2. Crear el archivo y esquema de §7; guardar definición, estado y RNG de partida, además de la versión del generador. Implementar validación, recuperación y un procedimiento de escritura compatible con las plataformas reales.
+3. Hacer idempotentes los premios, cajas y victorias. Guardar en transiciones y tras jugadas estables; definir el comportamiento de cierre durante animación y victoria.
+4. Probar desde rutas temporales inyectables: Primera partida, derrota, ayudas, repetición, interrupción antes y después de la victoria, caja, inventario al máximo, guardado inválido y fallo de escritura. Comparar los guardados de Historia y Combate antes y después.
+
+**Entregables:** Módulo de progreso y pruebas de recuperación. **Cierre:** Reanudar conserva el resultado de continuar sin interrupción; ningún premio se duplica y los guardados de los otros modos permanecen intactos.
+
+### Fase 4. Recursos y lenguaje visual
+
+**Depende de:** Fase 0 y del inventario confirmado en fases 1–3. **Objetivo:** Preparar imágenes inequívocas para representar todas las mecánicas.
+
+1. Revisar a escala real los iconos actuales de portada, gemas y especiales. Crear el icono Casual según §3 y el Duende según §2. Preparar herramientas y obstáculos que no tengan representación apropiada.
+2. Definir para cada ID de motor su textura, nombre localizado, forma, color y estados: Capas, bloqueos, indicadores de objetivo y selección. No cambiar el ID lógico por razones visuales.
+3. Generar o adaptar recursos al estilo del proyecto; preservar los originales sin compresión en el NAS según las instrucciones locales, importar los finales en Godot y documentar procedencia.
+4. Montar una lámina de comprobación con las seis gemas, especiales y todos los obstáculos, incluidos estados similares, al tamaño previsto y en escala de grises. Inspeccionarla y corregir ambigüedades.
+
+**Entregables:** Assets finales, originales respaldados, tabla ID→recurso y lámina revisada. **Cierre:** Cada elemento que puede generar el motor tiene representación legible y distinguible; no hay dependencias de imágenes del otro proyecto en ejecución.
+
+### Fase 5. Tablero interactivo y efectos
+
+**Depende de:** Fases 1–4. **Objetivo:** Jugar niveles completos con el motor portado.
+
+1. Crear la escena y controlador de Casual. Calcular geometría del 9×9 y sus máscaras a partir del tamaño disponible, manteniendo las celdas cuadradas y la zona de objetivos fuera del tablero.
+2. Traducir eventos del motor a animaciones de intercambio, rechazo, creación, activación, daños, caída, aparición, barajado, final y cambios de objetivos. Mostrar capas y marcadores de salida. Usar assets y audio propios.
+3. Conectar ratón y tacto a las acciones del modelo; bloquear input durante animaciones, gestionar cancelación al salir y evitar que una acción se aplique dos veces. Habilitar activación de especiales y herramientas conforme al motor.
+4. Mostrar objetivos, movimientos, puntuación y pausa; gestionar victoria, derrota, final acelerable y reintento. Guardar según fase 3.
+5. Añadir argumentos de depuración aislados para abrir nivel, semilla, victoria y derrota, sin afectar guardados normales; verificar sus nombres contra el parser real.
+
+**Entregables:** Escena jugable con HUD, efectos y pruebas de interacción. **Cierre:** Un nivel fijo y uno generado se completan, se pierden y reanudan con ratón y tacto; la vista termina siempre coincidiendo con el estado del modelo.
+
+### Fase 6. Mapa, navegación y progresión visible
+
+**Depende de:** Fases 3–5. **Objetivo:** Completar el recorrido de juego y conectarlo a la portada.
+
+1. Crear mapa de episodios de 15 niveles con desbloqueo, objetivos, etiquetas, estrellas y récords. Permitir repetir niveles superados, ver el próximo y abrir una partida en curso.
+2. Integrar caja, inventario y ayudas progresivas con el módulo de progreso; presentar recompensas y su límite sin referencias a la economía de combate.
+3. Añadir el botón Casual en la portada, reorganizando controles con geometría compartida para visualización e input. Conectar entrada, regreso y reanudación; comprobar que Tutorial, Historia y Combate siguen funcionando.
+4. Revisar el diálogo de reinicio: Presentar con claridad qué datos se borran; conservar otros modos salvo elección explícita correspondiente.
+
+**Entregables:** Portada conectada, mapa y pantallas de progreso. **Cierre:** Recorrido completo desde portada hasta victoria y vuelta al mapa; cierre y reapertura de aplicación; modos anteriores accesibles con sus partidas intactas.
+
+### Fase 7. Presentación de Cosme y migración de interfaz
+
+**Depende de:** Fase 6. **Objetivo:** Orientar a jugadores nuevos y existentes sin alterar sus partidas.
+
+1. Crear marcador de presentación independiente y detección por ausencia conforme a §4. No utilizar la existencia de partidas para distinguir usuarios nuevos de antiguos.
+2. Implementar cinco pasos localizados con Cosme, foco calculado a partir del botón, Atrás, Continuar, Saltar y cierre final. Mantener la interacción modal sin que los toques activen el botón resaltado.
+3. Ofrecer «Conocer los modos» para repetir la guía; cubrir cambio de idioma, escala, rotación o cambio de tamaño, interrupción y fallo de escritura. No forzar la guía en entradas directas de depuración.
+4. Probar instalación limpia, actualización con guardados de cada modo, reapertura tras finalizar, omisión y repetición manual. Comprobar que los ficheros de progreso anteriores no cambian.
+
+**Entregables:** Guía de portada, marcador y pruebas de flujos. **Cierre:** La presentación aparece una vez en ambos casos de instalación, se puede omitir y repetir, y ninguna opción se activa accidentalmente durante la guía.
+
+### Fase 8. Tutorial y ayuda de Casual
+
+**Depende de:** Fases 5–7. **Objetivo:** Que Casual se explique de forma autónoma y gradual.
+
+1. Añadir la tarjeta de primera entrada y sus decisiones Empezar/Volver; persistirla solo cuando corresponda y conservar la capacidad de consultar ayuda más tarde.
+2. Portar guías y tarjetas de origen, calendario de mecánicas y herramientas, adaptando vocabulario y ambos idiomas. Encolar novedades simultáneas y persistir las tarjetas realmente vistas.
+3. Implementar pulsación larga, ayuda `?`, descripción de capas y piezas subyacentes, consejos contextuales e indicaciones de inactividad disponibles en origen. Respetar bloqueo de input y no superponer consejos a cascadas.
+4. Validar escenarios de pieza guiada que cae o desaparece, salida durante tutorial, saltar guía y reabrir ayuda. Comprobar mecánicas y textos de cada hito del calendario hasta nivel 56.
+
+**Entregables:** Tutorial autónomo, catálogo de ayuda y textos ES/EN. **Cierre:** Una partida nueva puede avanzar sin conocer el combate, todas las mecánicas se explican antes de exigirlas y ninguna guía puede inmovilizar la partida.
+
+### Fase 9. Balance, regresión y entrega
+
+**Depende de:** Fases 1–8. **Objetivo:** Demostrar que el modo está integrado, se comporta como su referencia y es utilizable.
+
+1. Ejecutar las pruebas diferenciales completas y todas las pruebas existentes, además del validador de textos. Guardar informes y semillas; corregir regresiones introducidas.
+2. Ejecutar calibración estratificada con el bot adaptado y el mismo protocolo de origen, como se indica en §8. Anotar muestras y tasas por categoría, sin confundirlas con pruebas humanas.
+3. Jugar manualmente 1–15 y niveles de presentación posteriores, incluidos victoria, derrota, ayudas, herramientas, recompensas y recuperación tras cierre. Verificar opciones de portada, reinicio y guardados anteriores.
+4. Tomar e inspeccionar capturas ES/EN de portada con los focos de Cosme, mapa, tableros pequeños y completos, elementos, ayudas y resultados. Probar distintos tamaños y Web; probar Android físico si está disponible y anotar cualquier limitación.
+5. Medir rendimiento y legibilidad; si se genera APK, ejecutar auditoría de permisos. Actualizar GDD, interfaz, plan principal, instrucciones y registro de pruebas; dejar documentación y estado de cada fase al día.
+
+**Entregables:** Informe de pruebas y balance, evidencias revisadas y documentación actualizada. **Cierre:** Pruebas obligatorias superadas o incidencias explicitadas, recorridos verificados y ninguna regresión conocida sin documentar. La publicación y sus pasos se realizan solo cuando formen parte de una orden de publicación aplicable.
