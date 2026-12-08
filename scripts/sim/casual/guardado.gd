@@ -19,6 +19,11 @@ func _init(save_path := PATH) -> void:
 		load_error = ERR_FILE_CORRUPT
 		return
 	progress = CasualProgress.from(parsed.progress)
+	var run: Dictionary = progress.data.en_curso
+	if not run.is_empty() and run.resultado.is_empty():
+		var revised: Dictionary = CasualLevels.fixed().get(int(run.nivel), {})
+		if revised.has("estrellas"):
+			run.definicion.estrellas = revised.estrellas.duplicate()
 
 
 # Publish memory only after the replacement file has been written.

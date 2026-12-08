@@ -3,6 +3,7 @@
  "lista": [
   {
    "n": 1,
+   "estrellas": [0, 5500, 7000],
    "forma": "mini5",
    "colores": 5,
    "movimientos": 20,
@@ -41,6 +42,7 @@
   },
   {
    "n": 2,
+   "estrellas": [0, 5500, 7500],
    "forma": "mini5x7",
    "colores": 5,
    "movimientos": 18,
@@ -102,6 +104,7 @@
   },
   {
    "n": 4,
+   "estrellas": [0, 6500, 9500],
    "forma": "mini7x6",
    "colores": 5,
    "movimientos": 20,
@@ -121,6 +124,7 @@
   },
   {
    "n": 5,
+   "estrellas": [0, 9000, 11500],
    "forma": "cuadro7",
    "colores": 5,
    "movimientos": 20,
@@ -176,6 +180,7 @@
   },
   {
    "n": 7,
+   "estrellas": [0, 9000, 12000],
    "forma": "cuadro7",
    "colores": 5,
    "movimientos": 22,

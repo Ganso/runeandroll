@@ -64,10 +64,23 @@ def main():
         # deliberately rotates this one shape.
         shapes = json.loads((SOURCE / "data/m3_formas.json").read_text())
         rows = json.dumps(shapes["corazon"]["filas"])
+        # Verify the original tracks with the intentional level 3 and early-star
+        # corrections restored to their source values in this probe only.
+        original_fixed = json.loads((SOURCE / "data/m3_niveles_fijos.json").read_text())["lista"]
+        original_presets = {level["n"]: level["preset"] for level in original_fixed if level["n"] == 3}
+        original_stars = {level["n"]: level.get("estrellas") for level in original_fixed}
+        setup = [f'\tCasualData.shapes()["corazon"].filas = {rows}']
+        for n, preset in original_presets.items():
+            setup.append(f"\tCasualLevels.fixed()[{n}].preset = {json.dumps(preset)}")
+        for n in (1, 2, 4, 5, 7):
+            if original_stars[n] is None:
+                setup.append(f'\tCasualLevels.fixed()[{n}].erase("estrellas")')
+            else:
+                setup.append(f"\tCasualLevels.fixed()[{n}].estrellas = {json.dumps(original_stars[n])}")
         port_probe = probe.replace("M3", "Casual")
         port.write_text(port_probe.replace(
             "func _initialize() -> void:\n",
-            f'func _initialize() -> void:\n\tCasualData.shapes()["corazon"].filas = {rows}\n',
+            "func _initialize() -> void:\n" + "\n".join(setup) + "\n",
             1,
         ))
         env = dict(os.environ, XDG_DATA_HOME=str(folder / "data"), XDG_CONFIG_HOME=str(folder / "config"))
