@@ -51,6 +51,7 @@
   "casual_stock": "In stock: %d",
   "casual_tool_locked": "Unlocks at level %d.",
   "casual_layers": "Layers remaining: %d",
+  "casual_cascade": "Cascade ×%d!",
   "casual_hud": "Moves: %d    Score: %d    Stars: %d",
   "casual_intro": "Match three or more identical gems to meet the goals before you run out of moves. You can replay any level.",
   "casual_first_move": "Swipe the red sword down to match three. Hold a piece to see what it does.",

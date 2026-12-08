@@ -16,6 +16,7 @@ var page := 0
 var root: Control
 var surface: Control
 var board_bounds := Rect2i()
+var board_offset := Vector2.ZERO
 var board_back := StyleBoxFlat.new()
 var modal: RuneDialog
 var piece_tip: PanelContainer
@@ -31,6 +32,12 @@ var hint_end := OUTSIDE
 var hint_rng := RandomNumberGenerator.new()
 var textures := {}
 var sfx := Sfx.new()
+var fx := Fx.new()
+var effect := ""
+var effect_origin := Vector2.ZERO
+var effect_end := Vector2.ZERO
+var effect_progress := 0.0
+const SPARKS := [Color("#ffc48b"), Color("#ffda69"), Color("#9bdaff"), Color("#8dffbb"), Color("#bd9dff"), Color("#fff3ad")]
 var visual: CasualBoard
 var pieces := {}
 var glow: Array = []
@@ -56,6 +63,9 @@ const CHEATS := ["ganar", "nivel_1", "nivel_10", "perder", "movimientos", "espec
 
 func _ready() -> void:
 	add_child(sfx)
+	fx.z_index = 4
+	fx.font = RuneUi.SERIF
+	add_child(fx)
 	sfx.play_menu_music()
 	last_action = Time.get_ticks_msec()
 	if save.load_error != OK:
@@ -388,7 +398,6 @@ func show_board() -> void:
 		label(instruction, guide_text, 19).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	surface = Control.new()
-	surface.custom_minimum_size = Vector2.ONE * CELL * CasualBoard.W
 	surface.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	board_bounds = Rect2i()
 	for i in CasualBoard.N:
@@ -396,6 +405,8 @@ func show_board() -> void:
 			continue
 		var cell := Rect2i(CasualBoard.cell(i), Vector2i.ONE)
 		board_bounds = cell if not board_bounds.has_area() else board_bounds.merge(cell)
+	board_offset = Vector2(0, -board_bounds.position.y * CELL)
+	surface.custom_minimum_size = Vector2(CasualBoard.W, board_bounds.size.y) * CELL
 	board_back.bg_color = Color(0.16, 0.12, 0.2, 0.96)
 	board_back.set_corner_radius_all(10)
 	var frame := NinePatchRect.new()
@@ -408,7 +419,7 @@ func show_board() -> void:
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.z_index = 1
 	frame.scale = Vector2.ONE * 0.72
-	frame.position = Vector2(board_bounds.position) * CELL - Vector2(28, 28)
+	frame.position = Vector2(board_bounds.position) * CELL + board_offset - Vector2(28, 28)
 	frame.size = (Vector2(board_bounds.size) * CELL + Vector2(56, 56)) / 0.72
 	surface.add_child(frame)
 	surface.draw.connect(draw_board)
@@ -417,8 +428,8 @@ func show_board() -> void:
 		pressed = OUTSIDE
 		hide_piece_tip())
 	var board_margin := MarginContainer.new()
-	board_margin.add_theme_constant_override("margin_top", 17)
-	board_margin.add_theme_constant_override("margin_bottom", 17)
+	board_margin.add_theme_constant_override("margin_top", 28)
+	board_margin.add_theme_constant_override("margin_bottom", 28)
 	column.add_child(board_margin)
 	board_margin.add_child(surface)
 	var tools := HBoxContainer.new()
@@ -468,7 +479,7 @@ func build_objectives(status: VBoxContainer, run: Dictionary) -> void:
 			show_context(tr_key("objective"), goal_text([goal]), item.icon, item.get_global_rect().get_center(), false))
 	var score := HBoxContainer.new()
 	status.add_child(score)
-	label(score, tr_key("points", [board.score]), 17)
+	label(score, tr_key("points", [board.score]), 17).autowrap_mode = TextServer.AUTOWRAP_OFF
 	var track := ProgressBar.new()
 	var thresholds: Array = run.definicion.estrellas
 	track.max_value = maxf(1, float(thresholds.back()) * 1.1)
@@ -649,6 +660,7 @@ func draw_piece(kind: int, color: int, rect: Rect2) -> void:
 func draw_board() -> void:
 	if board == null:
 		return
+	surface.draw_set_transform(board_offset)
 	var model := visual if visual != null else board
 	var bounds_px := Rect2(Vector2(board_bounds.position) * CELL, Vector2(board_bounds.size) * CELL)
 	surface.draw_style_box(board_back, bounds_px.grow(6))
@@ -690,9 +702,17 @@ func draw_board() -> void:
 		surface.draw_colored_polygon(PackedVector2Array([end, end - direction * 14 + wing, end - direction * 14 - wing]), Color(1, 0.88, 0.32))
 	if visual != null:
 		for piece in pieces.values():
-			draw_piece(piece.kind, piece.colour, Rect2(piece.at * CELL + Vector2(4, 4), Vector2(62, 62)))
-		for cell in glow if show_flashes else []:
-			surface.draw_circle(Vector2(cell) * CELL + Vector2(35, 35), 25, Color(1.0, 0.78, 0.44, 0.53))
+			var rect := Rect2(piece.at * CELL + Vector2(4, 4), Vector2(62, 62))
+			draw_piece(piece.kind, piece.colour, rect)
+			if piece.get("coin", false):
+				sprite(ART + "premio.png", Rect2(rect.position, Vector2(24, 24)))
+			if piece.get("lock", false):
+				sprite(ART + "candado.png", rect.grow(-8))
+			if int(piece.get("virus", 0)) > 0:
+				sprite(ART + "virus.png", rect.grow(-8))
+		for cell in glow:
+			surface.draw_circle(Vector2(cell) * CELL + Vector2(35, 35), 25, Color(1.0, 0.78, 0.44, 0.38 if show_flashes else 0.17))
+		draw_effect()
 
 
 func board_input(event: InputEvent) -> void:
@@ -714,7 +734,7 @@ func board_input(event: InputEvent) -> void:
 		down = event.pressed
 	else:
 		return
-	var cell := Vector2i((pointer / CELL).floor())
+	var cell := Vector2i(((pointer - board_offset) / CELL).floor())
 	if down:
 		pressed = cell
 		down_at = Time.get_ticks_msec()
@@ -775,6 +795,7 @@ func act(a: Vector2i, b := OUTSIDE, tool := "") -> void:
 	selected = OUTSIDE
 	if not result.ok:
 		sfx.play_invalid()
+		await bounce(a, b)
 		surface.queue_redraw()
 		return
 	var tutorial := {}
@@ -801,17 +822,39 @@ func act(a: Vector2i, b := OUTSIDE, tool := "") -> void:
 	show_board()
 
 
-func play_steps(steps: Array, before: Dictionary) -> void:
+func set_visual(before: Dictionary) -> void:
 	visual = CasualBoard.from_dict(before)
 	pieces.clear()
-	fast_finish = quick_animations
-	finishing = false
 	for i in CasualBoard.N:
 		if visual.uid[i] > 0:
 			pieces[visual.uid[i]] = {"kind": visual.kind[i], "colour": visual.colour[i],
-				"at": Vector2(CasualBoard.cell(i))}
+				"at": Vector2(CasualBoard.cell(i)), "coin": visual.coin[i],
+				"lock": visual.lock[i], "virus": visual.virus[i]}
+
+
+func bounce(a: Vector2i, b: Vector2i) -> void:
+	if quick_animations or not CasualBoard.inb(a.x, a.y) or not CasualBoard.inb(b.x, b.y):
+		return
+	var ua := board.uid[CasualBoard.idx(a.x, a.y)]
+	var ub := board.uid[CasualBoard.idx(b.x, b.y)]
+	if ua <= 0 or ub <= 0:
+		return
+	busy = true
+	set_visual(board.to_dict())
+	fast_finish = false
+	await move_pieces({ua: b, ub: a}, 0.09)
+	await move_pieces({ua: a, ub: b}, 0.09)
+	visual = null
+	pieces.clear()
+	busy = false
+
+
+func play_steps(steps: Array, before: Dictionary) -> void:
+	set_visual(before)
+	fast_finish = quick_animations
+	finishing = false
+	var last_wave := 0
 	for step in steps:
-		var wait := 0.0
 		match step.t:
 			"swap":
 				sfx.play_swap()
@@ -824,32 +867,57 @@ func play_steps(steps: Array, before: Dictionary) -> void:
 			"special_new":
 				pieces.erase(int(step.old))
 				pieces[int(step.uid)] = {"kind": CasualBoard.KIND_NAMES.find(step.kind), "colour": step.colour, "at": Vector2(step.c)}
+				await animate_effect("ring", step.c, step.c, 0.14)
 			"convert", "final_bolt":
 				if step.t == "final_bolt":
 					finishing = true
 					glow = [step.c]
-					wait = 0.10
+					await animate_effect("bolt", step.c, step.c, 0.13)
 				if pieces.has(int(step.uid)):
 					pieces[int(step.uid)].kind = CasualBoard.KIND_NAMES.find(step.kind)
+					if step.t == "convert" and show_flashes and not fast_finish:
+						fx.burst(cell_screen(pieces[int(step.uid)].at), RuneUi.BLUE, 6)
 			"activate":
 				sfx.play_powerup()
 				glow = step.cells
-				wait = 0.16
+				await animate_effect(str(step.kind), step.at, step.at, 0.26)
 			"drone_fly":
-				glow = [step.from, step.to]
-				wait = 0.14
+				glow = [step.to]
+				await animate_effect("flight", step.from, step.to, 0.35)
 			"clear":
 				sfx.play_match(int(step.wave))
 				glow = []
+				var earned := 0
 				for item in step.items:
 					glow.append(item.c)
+					earned += int(item.points)
+					if not fast_finish:
+						var at := cell_screen(item.c)
+						if show_flashes:
+							var color: Color = SPARKS[int(item.colour)] if int(item.colour) >= 0 else RuneUi.GOLD
+							fx.burst(at, color, 8, 205.0, 0.38)
+						if item.coin:
+							fx.number("+1", at, RuneUi.GOLD, false, tr_key("help_premio"))
+				if not fast_finish and not glow.is_empty():
+					var at := cell_screen(glow[0])
+					if int(step.wave) > 1 and int(step.wave) > last_wave:
+						fx.exclaim(tr_key("cascade", [int(step.wave)]), at, [RuneUi.GOLD, RuneUi.BLUE])
+					elif earned > 0:
+						fx.number("+%d" % earned, at, RuneUi.GOLD)
+					await animate_effect("ring", glow[0], glow[0], 0.14)
+				last_wave = maxi(last_wave, int(step.wave))
+				for item in step.items:
 					pieces.erase(int(item.uid))
-				wait = 0.12
 			"hit":
 				var i := CasualBoard.idx(step.c.x, step.c.y)
+				if show_flashes and not fast_finish:
+					fx.burst(cell_screen(step.c), RuneUi.BLUE, 10)
 				match step.what:
 					"candado":
 						visual.lock[i] = 0
+						for piece in pieces.values():
+							if piece.at == Vector2(step.c):
+								piece.lock = false
 					"losa":
 						visual.tile[i] = int(step.left)
 					"cristal", "glitch":
@@ -858,16 +926,22 @@ func play_steps(steps: Array, before: Dictionary) -> void:
 							for uid in pieces.keys():
 								if pieces[uid].at == Vector2(step.c):
 									pieces.erase(uid)
-			"fall", "shuffle":
+			"fall":
+				var paths := {}
+				for move in step.moves:
+					paths[int(move.uid)] = move.path
+				for spawn in step.spawns:
+					pieces[int(spawn.uid)] = {"kind": CasualBoard.KIND_NAMES.find(spawn.kind),
+						"colour": spawn.colour, "at": Vector2(spawn.path[0]), "coin": spawn.coin}
+					paths[int(spawn.uid)] = spawn.path
+				await fall_pieces(paths)
+			"shuffle":
 				var targets := {}
 				for move in step.moves:
-					targets[int(move.uid)] = move.path.back() if step.t == "fall" else move.to
-				for spawn in step.get("spawns", []):
-					pieces[int(spawn.uid)] = {"kind": CasualBoard.KIND_NAMES.find(spawn.kind),
-						"colour": spawn.colour, "at": Vector2(spawn.path[0])}
-					targets[int(spawn.uid)] = spawn.path.back()
-				await move_pieces(targets, 0.20)
+					targets[int(move.uid)] = move.to
+				await move_pieces(targets, 0.24)
 			"exit":
+				await animate_effect("ring", step.c, step.c, 0.21)
 				pieces.erase(int(step.uid))
 			"glitch_spread":
 				pieces.erase(int(step.uid))
@@ -875,17 +949,87 @@ func play_steps(steps: Array, before: Dictionary) -> void:
 			"virus_tick":
 				for tick in step.cells:
 					visual.virus[CasualBoard.idx(tick[0].x, tick[0].y)] = int(tick[1])
+					for piece in pieces.values():
+						if piece.at == Vector2(tick[0]):
+							piece.virus = int(tick[1])
 		surface.queue_redraw()
-		if wait > 0.0 and not fast_finish:
-			await get_tree().create_timer(wait).timeout
 		glow.clear()
 	visual = null
 	pieces.clear()
 	finishing = false
 	if board.state == "ganado":
 		sfx.play_victory()
+		if show_flashes and not fast_finish:
+			fx.confetti(Rect2(cell_screen(board_bounds.position), Vector2(board_bounds.size) * CELL), 36, SPARKS)
 	elif board.state == "perdido":
 		sfx.play_defeat()
+
+
+func cell_screen(cell: Vector2) -> Vector2:
+	return surface.get_global_transform() * ((cell + Vector2(0.5, 0.5)) * CELL + board_offset)
+
+
+func animate_effect(kind: String, from: Vector2, to: Vector2, duration: float) -> void:
+	if fast_finish:
+		return
+	effect = kind
+	effect_origin = (from + Vector2(0.5, 0.5)) * CELL
+	effect_end = (to + Vector2(0.5, 0.5)) * CELL
+	var tween := create_tween()
+	tween.tween_method(func(t: float):
+		effect_progress = t
+		surface.queue_redraw(), 0.0, 1.0, duration)
+	await tween.finished
+	effect = ""
+
+
+func draw_effect() -> void:
+	if effect.is_empty():
+		return
+	var tint := Color(RuneUi.GOLD, (1.0 - effect_progress) * (0.95 if show_flashes else 0.5))
+	match effect:
+		"flight":
+			var apex := (effect_origin + effect_end) * 0.5 - Vector2(0, 90)
+			var at := Fx.bezier(effect_origin, apex, effect_end, effect_progress)
+			var trail := Fx.bezier(effect_origin, apex, effect_end, maxf(0, effect_progress - 0.14))
+			surface.draw_line(trail, at, tint, 6, true)
+			sprite(ART + "dron.png", Rect2(at - Vector2(27, 27), Vector2(54, 54)))
+		"rayo_h", "rayo_v":
+			var axis := Vector2.RIGHT if effect == "rayo_h" else Vector2.DOWN
+			var reach := CELL * maxf(1, effect_progress * CasualBoard.W)
+			surface.draw_line(effect_origin - axis * reach, effect_origin + axis * reach, tint, 10, true)
+		"prisma", "bolt":
+			var points := glow if effect == "prisma" else [effect_origin / CELL - Vector2(0.5, 0.5)]
+			for cell in points:
+				var at := (Vector2(cell) + Vector2(0.5, 0.5)) * CELL
+				var origin := effect_origin if effect == "prisma" else effect_origin - Vector2(0, 120)
+				surface.draw_line(origin, at, tint, 4, true)
+		_:
+			var radius := 150.0 if effect == "burbuja" or effect.begins_with("combo_") else 43.0
+			surface.draw_arc(effect_origin, lerpf(8, radius, effect_progress), 0, TAU, 48, tint, 5, true)
+
+
+func fall_pieces(paths: Dictionary) -> void:
+	var longest := 1
+	for path in paths.values():
+		longest = maxi(longest, path.size() - 1)
+	if not fast_finish:
+		var tween := create_tween()
+		tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tween.tween_method(func(t: float):
+			for uid in paths:
+				if not pieces.has(uid):
+					continue
+				var path: Array = paths[uid]
+				var progress := minf(t * longest, path.size() - 1)
+				var segment := int(progress)
+				var next := mini(segment + 1, path.size() - 1)
+				pieces[uid].at = Vector2(path[segment]).lerp(Vector2(path[next]), progress - segment)
+			surface.queue_redraw(), 0.0, 1.0, clampf(0.11 * longest, 0.17, 0.54))
+		await tween.finished
+	for uid in paths:
+		if pieces.has(uid):
+			pieces[uid].at = Vector2(paths[uid].back())
 
 
 func move_pieces(targets: Dictionary, duration: float) -> void:
@@ -941,7 +1085,7 @@ func show_piece_tip(cell: Vector2i) -> void:
 		modifiers.append(tr_key("layers", [board.layers[i]]))
 	if not modifiers.is_empty():
 		detail += "\n" + "\n".join(modifiers)
-	var at := surface.get_global_transform() * ((Vector2(cell) + Vector2(0.5, 0.5)) * CELL)
+	var at := cell_screen(cell)
 	show_context(title, detail, icon, at)
 
 
