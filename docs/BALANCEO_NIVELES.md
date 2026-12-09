@@ -42,3 +42,5 @@ Se evaluaron **600 partidas por nivel y perfil** (`N = 150` por cada uno de los 
 ### Dificultad de combate
 
 El menú de pausa permite elegir Normal (por defecto) o Difícil. Normal reduce a la mitad los PG de los enemigos y devuelve el daño de ataques y bombas al valor anterior a la versión 0.9.13; Difícil conserva el equilibrio posterior. La preferencia se guarda y entra en vigor en la siguiente oleada. El modo Casual es independiente.
+
+**Publicación 0.9.18 (09-12-2026):** selector Normal/Difícil publicado en GitHub Releases y en los canales html5, android, linux, windows y mac de Itch.io. Google Play confirmó el código 918 en producción con estado `completed`; la disponibilidad efectiva depende de Google Play. Pasaron las pruebas headless, incluido el tutorial con los cuatro héroes. El APK declara cero permisos. Ficha de Itch actualizada en español e inglés.
