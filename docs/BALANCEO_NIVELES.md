@@ -38,3 +38,7 @@ Se evaluaron **600 partidas por nivel y perfil** (`N = 150` por cada uno de los 
 1. **Progresión con peso real**: Subir de nivel y elegir subclase (en torno a la fase 15) o desbloquear la runa definitiva (en torno a la fase 30) marca la diferencia sin trivializar los episodios avanzados.
 2. **Curva de peligro sostenida**: En el perfil Casual, el jefe del Episodio 1 (Nivel 10, `16.3 %` de victorias y `44.8 %` de muertes por PG) y el del Episodio 2 (Nivel 20, `6.8 %` de victorias y `85.7 %` de muertes por PG) exigen combinar escudos, pociones, mejoras de tienda y runas.
 3. **Diferenciación de perfiles**: Un jugador aleatorio cae al `0.5 %` en el Nivel 5 y al `0.0 %` a partir del Nivel 15, mientras que el jugador Óptimo mantiene entre `55.8 %` y `97.5 %`.
+
+### Dificultad de combate
+
+El menú de pausa permite elegir Normal (por defecto) o Difícil. Normal reduce a la mitad los PG de los enemigos y devuelve el daño de ataques y bombas al valor anterior a la versión 0.9.13; Difícil conserva el equilibrio posterior. La preferencia se guarda y entra en vigor en la siguiente oleada. El modo Casual es independiente.

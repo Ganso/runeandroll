@@ -49,6 +49,9 @@ const GEM_HELP := {
 	"estrella": ["Estrella (PX)", "Otorga experiencia para subir de nivel y elegir mejoras."],
 }
 
+var hard_difficulty := false
+var difficulty_btn: Label
+var wave_hard := false
 var rng := RandomNumberGenerator.new()
 var H := 1280.0
 var fx: Fx
@@ -435,6 +438,9 @@ func _ready() -> void:
 		elif a.begins_with("--auto="):
 			force_auto = a.get_slice("=", 1) == "1"
 
+	var difficulty_config := ConfigFile.new()
+	if difficulty_config.load("user://dificultad.cfg") == OK:
+		hard_difficulty = bool(difficulty_config.get_value("game", "hard", false))
 	exp_state = Expedition.load_state()
 	if exp_state.is_empty():
 		exp_state = Expedition.new_run(hero_id)
@@ -1622,7 +1628,7 @@ func _build_pause_overlay() -> void:
 	pause_dim.visible = false
 	overlay_layer.add_child(pause_dim)
 
-	pause_panel = _panel(overlay_layer, Vector2(80, 255), Vector2(W - 160, 610), Color(0.1, 0.08, 0.16, 0.97), Color(0.95, 0.78, 0.35), 20, 3)
+	pause_panel = _panel(overlay_layer, Vector2(80, 220), Vector2(W - 160, 680), Color(0.1, 0.08, 0.16, 0.97), Color(0.95, 0.78, 0.35), 20, 3)
 	pause_panel.visible = false
 	var pt := _label(pause_panel, I18n.pick("Pausa", "Pause"), Vector2(0, 20), 28, Color(1, 0.9, 0.55), 5)
 	pt.add_theme_font_override("font", serif)
@@ -1637,6 +1643,7 @@ func _build_pause_overlay() -> void:
 		[I18n.pick("Ritmo: Turnos", "Pace: Turns"), Color(0.16, 0.14, 0.24), Color(0.65, 0.78, 0.95)],
 		[I18n.pick("Juego: Manual", "Mode: Manual"), Color(0.16, 0.14, 0.24), Color(0.65, 0.78, 0.95)],
 		[I18n.pick("Idioma: Español", "Language: English"), Color(0.16, 0.14, 0.24), Color(0.65, 0.78, 0.95)],
+		[I18n.pick("Dificultad: Normal", "Difficulty: Normal"), Color(0.16, 0.14, 0.24), Color(0.65, 0.78, 0.95)],
 		[I18n.pick("Reiniciar combate", "Restart battle"), Color(0.2, 0.15, 0.24), Color(0.88, 0.72, 0.4)],
 		[I18n.pick("Salir al menú", "Back to menu"), Color(0.28, 0.14, 0.16), Color(0.95, 0.52, 0.45)],
 	]
@@ -1652,10 +1659,13 @@ func _build_pause_overlay() -> void:
 	pace_btn = labels_out[2]
 	auto_btn = labels_out[3]
 	lang_btn = labels_out[4]
+	difficulty_btn = labels_out[5]
 	_refresh_pause_labels()
 
 
 func _refresh_pause_labels() -> void:
+	if difficulty_btn != null:
+		difficulty_btn.text = I18n.pick("Dificultad: Difícil (próxima oleada)", "Difficulty: Hard (next wave)") if hard_difficulty else I18n.pick("Dificultad: Normal (próxima oleada)", "Difficulty: Normal (next wave)")
 	if mute_btn != null:
 		mute_btn.text = I18n.pick("Sonido: Mudo", "Sound: Muted") if sfx.muted else I18n.pick("Sonido: Activado", "Sound: On")
 	if pace_btn != null:
@@ -2169,7 +2179,7 @@ func _input(event: InputEvent) -> void:
 				return
 			return
 		if pause_panel != null and pause_panel.visible:
-			if Rect2(80, 255, W - 160, 72).has_point(pos):
+			if Rect2(80, 220, W - 160, 72).has_point(pos):
 				var now_s := float(Time.get_ticks_msec()) / 1000.0
 				if now_s - pause_tap_time > 2.5:
 					pause_title_taps = 0
@@ -2183,8 +2193,8 @@ func _input(event: InputEvent) -> void:
 					_open_pause(false)
 					_open_cheats(true)
 				return
-			for idx in 7:
-				if Rect2(80 + 24, 255 + 82 + idx * 70, W - 208, 58).has_point(pos):
+			for idx in 8:
+				if Rect2(80 + 24, 220 + 82 + idx * 70, W - 208, 58).has_point(pos):
 					match idx:
 						0:
 							_open_pause(false)
@@ -2201,9 +2211,15 @@ func _input(event: InputEvent) -> void:
 							I18n.set_lang("es" if I18n.is_en() else "en", true)
 							get_tree().reload_current_scene()
 						5:
+							hard_difficulty = not hard_difficulty
+							var cfg := ConfigFile.new()
+							cfg.set_value("game", "hard", hard_difficulty)
+							cfg.save("user://dificultad.cfg")
+							_refresh_pause_labels()
+						6:
 							_open_pause(false)
 							_retry_combat()
-						6:
+						7:
 							_open_pause(false)
 							if not level_progress.is_empty():
 								CombatLevels.save_progress(level_progress)
@@ -3667,7 +3683,10 @@ func _victory() -> void:
 			if not Expedition.has_seen_dialogue(exp_state, vscene):
 				Expedition.mark_dialogue_seen(exp_state, vscene)
 				Expedition.save_state(exp_state)
-				_start_dialogue(vscene)
+				_start_dialogue(vscene, func():
+					if vscene == "victoria_cap2" and not wave_hard:
+						_show_tut_card(I18n.pick("¡Historia completada!", "Story complete!"), [I18n.pick("¿Te apetece otro desafío? Vuelve a jugar en Difícil: Puedes cambiar la dificultad desde el menú de pausa.", "Ready for another challenge? Play again on Hard: Change the difficulty in the pause menu.")], false)
+				)
 		return
 	if level_mode:
 		var clear_xp := CombatLevels.victory_xp_bonus(current_level_num)
@@ -3725,7 +3744,10 @@ func _victory() -> void:
 			if not Expedition.has_seen_dialogue(exp_state, vscene):
 				Expedition.mark_dialogue_seen(exp_state, vscene)
 				Expedition.save_state(exp_state)
-				_start_dialogue(vscene)
+				_start_dialogue(vscene, func():
+					if vscene == "victoria_cap2" and not wave_hard:
+						_show_tut_card(I18n.pick("¡Historia completada!", "Story complete!"), [I18n.pick("¿Te apetece otro desafío? Vuelve a jugar en Difícil: Puedes cambiar la dificultad desde el menú de pausa.", "Ready for another challenge? Play again on Hard: Change the difficulty in the pause menu.")], false)
+				)
 		return
 	wave += 1
 	_spawn_wave()
@@ -3760,6 +3782,7 @@ func _update_arena_bg() -> void:
 
 func _spawn_wave() -> void:
 	wave_token += 1
+	wave_hard = hard_difficulty
 	_update_arena_bg()
 	var menu_open := (title_overlay != null and title_overlay.visible) or (levels_overlay != null and levels_overlay.visible) or (map_overlay != null and map_overlay.visible) or (selector_overlay != null and selector_overlay.visible)
 	if not menu_open:
@@ -3788,7 +3811,7 @@ func _spawn_wave() -> void:
 				if enemies[i].has_meta("shadow"):
 					var sh_lvl: Polygon2D = enemies[i].get_meta("shadow")
 					sh_lvl.visible = true
-				enemies[i].hp_max = maxi(8, int(round(float(ed_lvl["hp"]) * hp_assist)))
+				enemies[i].hp_max = maxi(8, int(round(float(ed_lvl["hp"]) * hp_assist * (1.0 if wave_hard else 0.5))))
 				enemies[i].hp = enemies[i].hp_max
 				enemies[i].set_meta("ac", int(ed_lvl["ac"]))
 				enemies[i].set_meta("atk", int(ed_lvl["atk"]))
@@ -3868,6 +3891,10 @@ func _spawn_wave() -> void:
 				enemies[i].hp_max = maxi(10, int(round(float(enemies[i].hp_max) * hp_m)))
 				enemies[i].hp = enemies[i].hp_max
 				enemies[i].damage(0)
+			if not tutorial_active and not wave_hard:
+				enemies[i].hp_max = maxi(1, int(round(enemies[i].hp_max * 0.5)))
+				enemies[i].hp = enemies[i].hp_max
+				enemies[i].damage(0)
 			if not tutorial_active and hp_assist < 0.999:
 				enemies[i].hp_max = maxi(8, int(round(float(enemies[i].hp_max) * hp_assist)))
 				enemies[i].hp = enemies[i].hp_max
@@ -3913,6 +3940,7 @@ func _enemy_act(e: Combatant) -> void:
 	var e_dmg_bonus := int(e.get_meta("dmg_bonus", int(ed["dmg_bonus"]))) + (1 if (is_boss_unit and rasca_phase2) else 0)
 	var e_dmg_sides := int(e.get_meta("dmg_sides", int(ed["dmg_sides"])))
 	var opts := {
+		"damage_multiplier": 2 if wave_hard else 1,
 		"advantage": reckless,
 		"disadvantage": guard > 0,
 		"resistance": furia_left > 0,
@@ -4106,7 +4134,7 @@ func _tick_bombs() -> void:
 			if is_instance_valid(b["node"]):
 				b["node"].queue_free()
 			bombs.erase(c)
-			var res := Rules.resolve_bomb_damage(rng)
+			var res := Rules.resolve_bomb_damage(rng, 2 if wave_hard else 1)
 			sfx.play_bomb()
 			fx.burst(_cell_centre(c), Color(1, 0.45, 0.15), 24, 300.0, 0.55)
 			_record_roll(res["formula"])

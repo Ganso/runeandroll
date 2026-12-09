@@ -515,7 +515,7 @@ static func resolve_enemy_attack(
 	var dmg := 0
 	if hit:
 		var dr := roll_dice(rng, 2 if crit else 1, enemy_dmg_sides)
-		dmg = (dr["total"] + enemy_dmg_bonus) * 2
+		dmg = (dr["total"] + enemy_dmg_bonus) * int(opts.get("damage_multiplier", 2))
 		if resistance:
 			dmg = maxi(1, dmg / 2)
 
@@ -602,11 +602,11 @@ static func resolve_death_save(rng: RandomNumberGenerator) -> Dictionary:
 	}
 
 
-static func resolve_bomb_damage(rng: RandomNumberGenerator) -> Dictionary:
+static func resolve_bomb_damage(rng: RandomNumberGenerator, multiplier: int = 2) -> Dictionary:
 	var r := roll_dice(rng, 1, 6)
-	var total: int = (int(r["total"]) + 2) * 2
+	var total: int = (int(r["total"]) + 2) * multiplier
 	return {
 		"damage": total,
 		"rolls": r["rolls"],
-		"formula": I18n.pick("Bomba: ¡estalla! (1d6+2)x2 = %d daño", "Bomb: Boom! (1d6+2)x2 = %d dmg") % total,
+		"formula": I18n.pick("Bomba: ¡estalla! (1d6+2)x%d = %d daño", "Bomb: Boom! (1d6+2)x%d = %d dmg") % [multiplier, total],
 	}

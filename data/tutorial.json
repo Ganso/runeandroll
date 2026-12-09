@@ -5,7 +5,8 @@
     "parrafos": [
       "Este juego combina un tablero de gemas con reglas de rol de tablero.",
       "Los dados que verás en pantalla mostrarán cada paso del combate: Si aciertas un golpe, cuánto daño haces o si logras esquivar un ataque.",
-      "Si no sabes qué significan expresiones como 1d6, CA o ventaja, o simplemente prefieres ignorar los números, no pasa nada: Puedes jugar y disfrutar del combate con total normalidad alineando gemas."
+      "Si no sabes qué significan expresiones como 1d6, CA o ventaja, o simplemente prefieres ignorar los números, no pasa nada: Puedes jugar y disfrutar del combate con total normalidad alineando gemas.",
+      "Puedes elegir Normal o Difícil en el menú de pausa. El cambio se aplica en la siguiente oleada."
     ]
   },
   "lista": [

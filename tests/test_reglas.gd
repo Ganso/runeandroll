@@ -12,6 +12,7 @@ func _check(cond: bool, msg: String) -> void:
 
 
 func _init() -> void:
+	_test_difficulty_damage()
 	_test_determinism()
 	_test_hero_sheets()
 	_test_hero_attack_variants()
@@ -163,3 +164,19 @@ func _test_060_enemies_and_subclasses() -> void:
 		)
 		_check(str(ult.get("name", "")).length() <= 10, "%s ultimate rune '%s' <= 10 chars" % [hid, ult.get("name", "")])
 		_check(not sub_ids.has(str(ult.get("id", ""))), "%s ultimate rune id does not collide with subclass" % hid)
+
+
+func _test_difficulty_damage() -> void:
+	for seed_value in range(100):
+		var normal := RandomNumberGenerator.new()
+		var hard := RandomNumberGenerator.new()
+		normal.seed = seed_value
+		hard.seed = seed_value
+		var a := Rules.resolve_enemy_attack(normal, "Enemy", 4, 6, 2, 10, {"damage_multiplier": 1})
+		var b := Rules.resolve_enemy_attack(hard, "Enemy", 4, 6, 2, 10, {"damage_multiplier": 2})
+		_check(int(b.damage) == int(a.damage) * 2, "difficulty enemy damage")
+		normal.seed = seed_value
+		hard.seed = seed_value
+		var bomb_normal := Rules.resolve_bomb_damage(normal, 1)
+		var bomb_hard := Rules.resolve_bomb_damage(hard, 2)
+		_check(int(bomb_hard.damage) == int(bomb_normal.damage) * 2, "difficulty bomb damage")
