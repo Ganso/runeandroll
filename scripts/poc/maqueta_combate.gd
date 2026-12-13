@@ -2989,6 +2989,8 @@ func _power_block(power: Dictionary) -> Array:
 		return [I18n.pick("Sin objetivo", "No target"), I18n.pick("Elige un enemigo vivo antes de usar Presa.", "Choose a living enemy before using Mark.")]
 	if id in MARK_POWERS and not _mark_available():
 		return [I18n.pick("Falta Presa", "Needs Mark"), I18n.pick("Marca a un enemigo con Presa para activar este poder.", "Mark an enemy before using this power.")]
+	if id in ["flecha_doble", "balsamo", "lluvia_flechas"] and not prepared.has("espinas"):
+		return [I18n.pick("Falta Espinas", "Needs Thorns"), I18n.pick("Activa Espinas para preparar este poder. Úsalo antes de completar la segunda combinación.", "Activate Thorns before preparing this power. Use it before completing the second match.")]
 	if id in SMITE_POWERS and not _counter_available():
 		return [I18n.pick("Espera golpe", "Await a hit"), I18n.pick("Consigue Guardia con escudos. Cuando un enemigo consuma una carga al atacarte, podrás preparar la respuesta.", "Match shields to gain Guard. When an enemy spends a charge by attacking you, you can prepare your response.")]
 	if id == "aullido" and spent_this_wave.has(id):
@@ -3022,7 +3024,7 @@ func _draw_power_requirements() -> void:
 			font_size -= 1
 		label.add_theme_font_size_override("font_size", font_size)
 		var id := str(power.id)
-		var is_active := prepared.has(id) or (id == "presa" and _mark_available()) or (id == "furia" and furia_left > 0) or (id == "bola_fuego" and is_instance_valid(ember_gem))
+		var is_active := (prepared.has(id) and (id != "balsamo" or prepared.has("espinas"))) or (id == "presa" and _mark_available()) or (id == "furia" and furia_left > 0) or (id == "bola_fuego" and is_instance_valid(ember_gem))
 		var style: StyleBoxFlat = rune_panels[slot].get_theme_stylebox("panel")
 		style.bg_color = Color(0.13, 0.24, 0.19) if is_active else Color(0.12, 0.10, 0.15)
 		style.border_color = Color(0.55, 0.94, 0.63) if is_active else Color(0.39, 0.35, 0.47)

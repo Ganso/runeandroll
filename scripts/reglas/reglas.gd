@@ -292,8 +292,8 @@ const SUBCLASSES := {
 		{"id": "abjurador", "name": "Abjurador", "rune": {"id": "muro_arcano", "name": "Permutar", "cost": 3, "type": "active", "desc": "Elige dos gemas normales vecinas para intercambiarlas. Puedes preparar una jugada aunque aún no formes una línea."}},
 	],
 	"elowen": [
-		{"id": "cazadora", "name": "Cazadora", "rune": {"id": "flecha_doble", "name": "Doble", "cost": 3, "type": "active", "desc": "Tras marcar una presa, prepara una segunda flecha para la secuencia de Espinas. Las dos alcanzarán a tu presa."}},
-		{"id": "bosque", "name": "Guardián", "rune": {"id": "balsamo", "name": "Bálsamo", "cost": 3, "type": "active", "desc": "Tras marcar una presa, prepara una cura de 3 puntos de salud. Se activa al completar una secuencia de Espinas que incluya pociones."}},
+		{"id": "cazadora", "name": "Cazadora", "rune": {"id": "flecha_doble", "name": "Doble", "cost": 3, "type": "active", "desc": "Tras marcar una presa y activar Espinas, prepara una segunda flecha para su secuencia. Las dos alcanzarán a tu presa."}},
+		{"id": "bosque", "name": "Guardián", "rune": {"id": "balsamo", "name": "Bálsamo", "cost": 3, "type": "active", "desc": "Tras marcar una presa y activar Espinas, prepara una cura de 3 puntos de salud. Se activa al completar una secuencia de Espinas que incluya pociones."}},
 	],
 }
 
@@ -302,7 +302,7 @@ const ULTIMATE_RUNES := {
 	"ulf": {"id": "torbellino", "name": "Torbellino", "cost": 5, "type": "active", "desc": "Elige una espada con una gema normal a cada lado. Las dos se convertirán en espadas. Confirma la fila para atacar."},
 	"hildur": {"id": "aura_solar", "name": "Aura solar", "cost": 5, "type": "active", "desc": "Cuando Castigo esté listo, activa Aura solar antes de responder. Los demás enemigos reciben la mitad del daño que devuelvas al agresor."},
 	"theobald": {"id": "gran_bola_fuego", "name": "Bola Fuego", "cost": 5, "type": "active", "desc": "La explosión alcanza a todos los enemigos. Para calcular el daño, tira cuatro dados de seis caras y suma 2."},
-	"elowen": {"id": "lluvia_flechas", "name": "Lluvia", "cost": 5, "type": "active", "desc": "Tras marcar una presa, prepara tres flechas más para tu siguiente secuencia de Espinas. Se repartirán entre los enemigos que sigan en pie."},
+	"elowen": {"id": "lluvia_flechas", "name": "Lluvia", "cost": 5, "type": "active", "desc": "Tras marcar una presa y activar Espinas, prepara tres flechas más para su secuencia. Se repartirán entre los enemigos que sigan en pie."},
 }
 
 
@@ -368,8 +368,8 @@ const SUBCLASSES_EN := {
 		{"name": "Abjurer", "rune": {"name": "Swap", "desc": "Choose two neighboring ordinary gems to swap. You can prepare a move even when it makes no match."}},
 	],
 	"elowen": [
-		{"name": "Hunter", "rune": {"name": "Twin Shot", "desc": "Once you have marked a prey, prepare a second arrow for Thorns. Both arrows strike your prey."}},
-		{"name": "Warden", "rune": {"name": "Balm", "desc": "Once you have marked a prey, prepare a heal for 3 health. It triggers when a completed Thorns sequence includes potions."}},
+		{"name": "Hunter", "rune": {"name": "Twin Shot", "desc": "Once you have marked a prey and activated Thorns, prepare a second arrow. Both arrows strike your prey."}},
+		{"name": "Warden", "rune": {"name": "Balm", "desc": "Once you have marked a prey and activated Thorns, prepare a heal for 3 health. It triggers when a completed Thorns sequence includes potions."}},
 	],
 }
 
@@ -377,7 +377,7 @@ const ULTIMATE_RUNES_EN := {
 	"ulf": {"name": "Whirlwind", "desc": "Choose a sword with an ordinary gem on either side. Both become swords. Confirm the row to attack."},
 	"hildur": {"name": "Sun Aura", "desc": "Once Smite is ready, activate Sun Aura before striking back. Other enemies take half the damage you deal to the attacker."},
 	"theobald": {"name": "Fireball", "desc": "The explosion hits every enemy. Roll four six-sided dice and add 2 to determine damage."},
-	"elowen": {"name": "Volley", "desc": "Once you have marked a prey, prepare three more arrows for Thorns. They are shared among surviving enemies."},
+	"elowen": {"name": "Volley", "desc": "Once you have marked a prey and activated Thorns, prepare three more arrows. They are shared among surviving enemies."},
 }
 
 

@@ -42,9 +42,13 @@ func _run() -> void:
 	var mana_after_mark: int = game.mana
 	await game._activate_rune(0)
 	_check(game.marked_enemy == prey and game.mana == mana_after_mark, "Mark cannot be moved or bought again while active.")
+	for slot in [2, 3]:
+		_check(game.rune_icons[slot].modulate.r < 0.6, "Support powers stay dim until Thorns is active.")
+		await game._activate_rune(slot, true)
+	_check(game.prepared.is_empty(), "Mark by itself cannot unlock support powers.")
 	await game._activate_rune(1)
 	await game._activate_rune(2)
-	_check(game.prepared.has("espinas") and game.prepared.has("flecha_doble"), "Dependencies can be prepared after marking.")
+	_check(game.prepared.has("espinas") and game.prepared.has("flecha_doble") and game.rune_icons[3].modulate.r >= 0.6, "Support powers unlock after activating Thorns.")
 	await game._after_player_turn()
 	_check(game.mark_left == 2 and "2" in prey._mark_badge.text, "One valid move removes one turn.")
 	await game._after_player_turn()
