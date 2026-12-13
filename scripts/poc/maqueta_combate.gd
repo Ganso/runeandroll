@@ -2373,6 +2373,12 @@ func _input(event: InputEvent) -> void:
 						_apply_hero(picked_hid)
 						level_progress["hero_id"] = hero_id
 						CombatLevels.save_progress(level_progress)
+						var previous := str(exp_state.get("hero_id", ""))
+						if previous != hero_id:
+							var old_branch := Expedition.get_hero_subclass(exp_state, previous)
+							if not previous.is_empty() and not old_branch.is_empty():
+								Expedition.set_hero_subclass(exp_state, previous, old_branch)
+							exp_state["subclass"] = Expedition.get_hero_subclass(exp_state, hero_id)
 						exp_state["hero_id"] = hero_id
 						Expedition.save_state(exp_state)
 						if mode == "tutorial":

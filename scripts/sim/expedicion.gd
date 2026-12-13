@@ -576,7 +576,8 @@ static func set_hero_subclass(state: Dictionary, hid: String, sub_id: String) ->
 	if not (state.get("subclasses") is Dictionary):
 		state["subclasses"] = {}
 	state["subclasses"][hid] = sub_id
-	state["subclass"] = sub_id
+	if str(state.get("hero_id", "")) == hid:
+		state["subclass"] = sub_id
 
 
 static func clear_save(path: String = SAVE_PATH) -> void:

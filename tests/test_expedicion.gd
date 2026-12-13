@@ -112,3 +112,7 @@ func _test_advance_and_save_load() -> void:
 	Expedition.set_hero_subclass(sub_state, "hildur", "vengadora")
 	_assert(Expedition.get_hero_subclass(sub_state, "hildur") == "vengadora", "Hildur subclass saved")
 	_assert(Expedition.get_hero_subclass(sub_state, "ulf") == "berserker", "Ulf subclass preserved independently")
+	var legacy_state := {"hero_id": "ulf", "subclass": "lobo"}
+	Expedition.set_hero_subclass(legacy_state, "hildur", "protectora")
+	_assert(Expedition.get_hero_subclass(legacy_state, "ulf") == "lobo", "Choosing another hero's subclass preserves the legacy subclass")
+	_assert(Expedition.get_hero_subclass(legacy_state, "hildur") == "protectora", "Choosing another hero's subclass saves it separately")
