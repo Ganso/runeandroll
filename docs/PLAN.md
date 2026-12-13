@@ -115,3 +115,7 @@ Se revisaron las 24 fichas en español e inglés. Cada poder tiene su propio eje
 ## Publicación 0.9.20 del 13 de diciembre de 2026
 
 Google Play confirmó el código 920 en Pruebas internas y Producción, con estado `completed` en ambas pistas. Itch.io confirmó la 0.9.20 en Android, Linux, Windows, macOS y Web. GitHub Releases contiene los mismos cinco binarios. La ficha de Itch muestra las novedades en español e inglés. Pasaron los 12 scripts headless, incluidos los ejemplos y el tutorial con los cuatro héroes. El APK y el AAB declaran cero permisos solicitados. Se abrió la ficha de Escudo en el ejecutable Linux exportado.
+
+## Próxima ampliación propuesta · El río al revés
+
+El [cuaderno de producción del capítulo 3 y los niveles 51–70](capitulo3/README.md) detalla la campaña, las reglas compartidas, la continuidad de las partidas, los encargos multimedia y las pruebas previstas. Incluye los archivos de [diseño](capitulo3/01_designs.json), [modelos](capitulo3/02_models.json) y [música](capitulo3/03_music.json). Es una planificación pendiente de implementación.

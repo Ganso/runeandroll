@@ -1,0 +1,242 @@
+[
+  {
+    "name": "c3_map_1",
+    "seed": 31000,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "prompt": "Polished storybook fantasy 3D animated feature film, soft lavender shadows, honey highlights, teal river water, moss and warm oak. No letters, no symbols, no UI, no people. Portrait adventure map seen from high above. At bottom a dock. Left ferry, right sawmill. Narrow central lock and forked streams. A little merchant tent on the left, campsite right. Above them a dam and a single large watermill with red roof at the top. Quiet low contrast behind paths. No pins, no dotted lines."
+  },
+  {
+    "name": "c3_map_2",
+    "seed": 31001,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "prompt": "Polished storybook fantasy 3D animated feature film, soft lavender shadows, honey highlights, teal river water, moss and warm oak. No letters, no symbols, no UI, no people. Portrait adventure map seen from high above. At bottom a dock. Left ferry, right sawmill. Narrow central lock and forked streams. A little merchant tent on the left, campsite right. Above them a dam and a single large watermill with red roof at the top. Quiet low contrast behind paths. No pins, no dotted lines."
+  },
+  {
+    "name": "c3_map_3",
+    "seed": 31002,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "prompt": "Polished storybook fantasy 3D animated feature film, soft lavender shadows, honey highlights, teal river water, moss and warm oak. No letters, no symbols, no UI, no people. Portrait adventure map seen from high above. At bottom a dock. Left ferry, right sawmill. Narrow central lock and forked streams. A little merchant tent on the left, campsite right. Above them a dam and a single large watermill with red roof at the top. Quiet low contrast behind paths. No pins, no dotted lines."
+  },
+  {
+    "name": "c3_river_1",
+    "seed": 31003,
+    "w": 1024,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Polished storybook fantasy 3D animated feature film, soft lavender shadows, honey highlights, teal river water, moss and warm oak. No letters, no symbols, no UI, no people. Horizontal side view RPG battle stage. Empty flat wide lower half for actors, no foreground obstacles. Sunny riverside pier, small flour sacks and reeds on outer edges, distant red roof."
+  },
+  {
+    "name": "c3_river_2",
+    "seed": 31004,
+    "w": 1024,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Polished storybook fantasy 3D animated feature film, soft lavender shadows, honey highlights, teal river water, moss and warm oak. No letters, no symbols, no UI, no people. Horizontal side view RPG battle stage. Empty flat wide lower half for actors, no foreground obstacles. Sunny riverside pier, small flour sacks and reeds on outer edges, distant red roof."
+  },
+  {
+    "name": "c3_river_3",
+    "seed": 31005,
+    "w": 1024,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Polished storybook fantasy 3D animated feature film, soft lavender shadows, honey highlights, teal river water, moss and warm oak. No letters, no symbols, no UI, no people. Horizontal side view RPG battle stage. Empty flat wide lower half for actors, no foreground obstacles. Sunny riverside pier, small flour sacks and reeds on outer edges, distant red roof."
+  },
+  {
+    "name": "c3_lock_1",
+    "seed": 31006,
+    "w": 1024,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Polished storybook fantasy 3D animated feature film, soft lavender shadows, honey highlights, teal river water, moss and warm oak. No letters, no symbols, no UI, no people. Horizontal side view RPG battle stage. Empty flat wide lower half for actors, no foreground obstacles. Old sluice in a mossy canyon, brass winch on right, canal behind, timber walkway."
+  },
+  {
+    "name": "c3_lock_2",
+    "seed": 31007,
+    "w": 1024,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Polished storybook fantasy 3D animated feature film, soft lavender shadows, honey highlights, teal river water, moss and warm oak. No letters, no symbols, no UI, no people. Horizontal side view RPG battle stage. Empty flat wide lower half for actors, no foreground obstacles. Old sluice in a mossy canyon, brass winch on right, canal behind, timber walkway."
+  },
+  {
+    "name": "c3_lock_3",
+    "seed": 31008,
+    "w": 1024,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Polished storybook fantasy 3D animated feature film, soft lavender shadows, honey highlights, teal river water, moss and warm oak. No letters, no symbols, no UI, no people. Horizontal side view RPG battle stage. Empty flat wide lower half for actors, no foreground obstacles. Old sluice in a mossy canyon, brass winch on right, canal behind, timber walkway."
+  },
+  {
+    "name": "c3_mill_1",
+    "seed": 31009,
+    "w": 1024,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Polished storybook fantasy 3D animated feature film, soft lavender shadows, honey highlights, teal river water, moss and warm oak. No letters, no symbols, no UI, no people. Horizontal side view RPG battle stage. Empty flat wide lower half for actors, no foreground obstacles. Interior of a flour mill, giant wooden waterwheel in upper background, sunbeams through high windows, dry plank floor."
+  },
+  {
+    "name": "c3_mill_2",
+    "seed": 31010,
+    "w": 1024,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Polished storybook fantasy 3D animated feature film, soft lavender shadows, honey highlights, teal river water, moss and warm oak. No letters, no symbols, no UI, no people. Horizontal side view RPG battle stage. Empty flat wide lower half for actors, no foreground obstacles. Interior of a flour mill, giant wooden waterwheel in upper background, sunbeams through high windows, dry plank floor."
+  },
+  {
+    "name": "c3_mill_3",
+    "seed": 31011,
+    "w": 1024,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Polished storybook fantasy 3D animated feature film, soft lavender shadows, honey highlights, teal river water, moss and warm oak. No letters, no symbols, no UI, no people. Horizontal side view RPG battle stage. Empty flat wide lower half for actors, no foreground obstacles. Interior of a flour mill, giant wooden waterwheel in upper background, sunbeams through high windows, dry plank floor."
+  },
+  {
+    "name": "c3_porter_1",
+    "seed": 31012,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "prompt": "Full body 3D character from a modern animated feature film. Short pear shaped otter dockworker, round cream muzzle, teal apron, wicker pack visible above shoulders, small rounded ears. Front facing, symmetrical relaxed A pose, separate arms and legs, two empty hands, both feet visible, centered isolated on white, no ground shadow, no outline, no text, soft even lighting."
+  },
+  {
+    "name": "c3_porter_2",
+    "seed": 31013,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "prompt": "Full body 3D character from a modern animated feature film. Short pear shaped otter dockworker, round cream muzzle, teal apron, wicker pack visible above shoulders, small rounded ears. Front facing, symmetrical relaxed A pose, separate arms and legs, two empty hands, both feet visible, centered isolated on white, no ground shadow, no outline, no text, soft even lighting."
+  },
+  {
+    "name": "c3_porter_3",
+    "seed": 31014,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "prompt": "Full body 3D character from a modern animated feature film. Short pear shaped otter dockworker, round cream muzzle, teal apron, wicker pack visible above shoulders, small rounded ears. Front facing, symmetrical relaxed A pose, separate arms and legs, two empty hands, both feet visible, centered isolated on white, no ground shadow, no outline, no text, soft even lighting."
+  },
+  {
+    "name": "c3_keeper_1",
+    "seed": 31015,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "prompt": "Full body 3D character from a modern animated feature film. Tall upright beaver canal worker, broad square nose, orange waterproof coat with two brass buttons, navy cap, compact silhouette. Front facing, symmetrical relaxed A pose, separate arms and legs, two empty hands, both feet visible, centered isolated on white, no ground shadow, no outline, no text, soft even lighting."
+  },
+  {
+    "name": "c3_keeper_2",
+    "seed": 31016,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "prompt": "Full body 3D character from a modern animated feature film. Tall upright beaver canal worker, broad square nose, orange waterproof coat with two brass buttons, navy cap, compact silhouette. Front facing, symmetrical relaxed A pose, separate arms and legs, two empty hands, both feet visible, centered isolated on white, no ground shadow, no outline, no text, soft even lighting."
+  },
+  {
+    "name": "c3_keeper_3",
+    "seed": 31017,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "prompt": "Full body 3D character from a modern animated feature film. Tall upright beaver canal worker, broad square nose, orange waterproof coat with two brass buttons, navy cap, compact silhouette. Front facing, symmetrical relaxed A pose, separate arms and legs, two empty hands, both feet visible, centered isolated on white, no ground shadow, no outline, no text, soft even lighting."
+  },
+  {
+    "name": "c3_wheel_1",
+    "seed": 31018,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "prompt": "Full body 3D character from a modern animated feature film. Friendly imposing biped mill automaton made of honey oak staves, circular paddle wheel torso with brass hub, two blue eyes in separate small block head, thick wooden feet. Front facing, symmetrical relaxed A pose, separate arms and legs, two empty hands, both feet visible, centered isolated on white, no ground shadow, no outline, no text, soft even lighting."
+  },
+  {
+    "name": "c3_wheel_2",
+    "seed": 31019,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "prompt": "Full body 3D character from a modern animated feature film. Friendly imposing biped mill automaton made of honey oak staves, circular paddle wheel torso with brass hub, two blue eyes in separate small block head, thick wooden feet. Front facing, symmetrical relaxed A pose, separate arms and legs, two empty hands, both feet visible, centered isolated on white, no ground shadow, no outline, no text, soft even lighting."
+  },
+  {
+    "name": "c3_wheel_3",
+    "seed": 31020,
+    "w": 768,
+    "h": 1344,
+    "steps": 4,
+    "prompt": "Full body 3D character from a modern animated feature film. Friendly imposing biped mill automaton made of honey oak staves, circular paddle wheel torso with brass hub, two blue eyes in separate small block head, thick wooden feet. Front facing, symmetrical relaxed A pose, separate arms and legs, two empty hands, both feet visible, centered isolated on white, no ground shadow, no outline, no text, soft even lighting."
+  },
+  {
+    "name": "c3_basket_1",
+    "seed": 31021,
+    "w": 768,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Polished storybook fantasy 3D animated feature film, soft lavender shadows, honey highlights, teal river water, moss and warm oak. No letters, no symbols, no UI, no people. Square golden wicker basket with an arch handle and one flour sack. A single chunky game prop, straight front view, centered on plain white, no shadow, bold readable silhouette."
+  },
+  {
+    "name": "c3_basket_2",
+    "seed": 31022,
+    "w": 768,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Polished storybook fantasy 3D animated feature film, soft lavender shadows, honey highlights, teal river water, moss and warm oak. No letters, no symbols, no UI, no people. Square golden wicker basket with an arch handle and one flour sack. A single chunky game prop, straight front view, centered on plain white, no shadow, bold readable silhouette."
+  },
+  {
+    "name": "c3_basket_3",
+    "seed": 31023,
+    "w": 768,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Polished storybook fantasy 3D animated feature film, soft lavender shadows, honey highlights, teal river water, moss and warm oak. No letters, no symbols, no UI, no people. Square golden wicker basket with an arch handle and one flour sack. A single chunky game prop, straight front view, centered on plain white, no shadow, bold readable silhouette."
+  },
+  {
+    "name": "c3_gate_1",
+    "seed": 31024,
+    "w": 768,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Polished storybook fantasy 3D animated feature film, soft lavender shadows, honey highlights, teal river water, moss and warm oak. No letters, no symbols, no UI, no people. Circular teal sluice wheel with four thick brass spokes and wide teeth. A single chunky game prop, straight front view, centered on plain white, no shadow, bold readable silhouette."
+  },
+  {
+    "name": "c3_gate_2",
+    "seed": 31025,
+    "w": 768,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Polished storybook fantasy 3D animated feature film, soft lavender shadows, honey highlights, teal river water, moss and warm oak. No letters, no symbols, no UI, no people. Circular teal sluice wheel with four thick brass spokes and wide teeth. A single chunky game prop, straight front view, centered on plain white, no shadow, bold readable silhouette."
+  },
+  {
+    "name": "c3_gate_3",
+    "seed": 31026,
+    "w": 768,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Polished storybook fantasy 3D animated feature film, soft lavender shadows, honey highlights, teal river water, moss and warm oak. No letters, no symbols, no UI, no people. Circular teal sluice wheel with four thick brass spokes and wide teeth. A single chunky game prop, straight front view, centered on plain white, no shadow, bold readable silhouette."
+  },
+  {
+    "name": "c3_bread_1",
+    "seed": 31027,
+    "w": 768,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Polished storybook fantasy 3D animated feature film, soft lavender shadows, honey highlights, teal river water, moss and warm oak. No letters, no symbols, no UI, no people. Warm golden round loaf of bread with three cuts and a light dusting of flour. A single chunky game prop, straight front view, centered on plain white, no shadow, bold readable silhouette."
+  },
+  {
+    "name": "c3_bread_2",
+    "seed": 31028,
+    "w": 768,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Polished storybook fantasy 3D animated feature film, soft lavender shadows, honey highlights, teal river water, moss and warm oak. No letters, no symbols, no UI, no people. Warm golden round loaf of bread with three cuts and a light dusting of flour. A single chunky game prop, straight front view, centered on plain white, no shadow, bold readable silhouette."
+  },
+  {
+    "name": "c3_bread_3",
+    "seed": 31029,
+    "w": 768,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Polished storybook fantasy 3D animated feature film, soft lavender shadows, honey highlights, teal river water, moss and warm oak. No letters, no symbols, no UI, no people. Warm golden round loaf of bread with three cuts and a light dusting of flour. A single chunky game prop, straight front view, centered on plain white, no shadow, bold readable silhouette."
+  }
+]
