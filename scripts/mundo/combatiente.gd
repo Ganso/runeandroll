@@ -15,6 +15,8 @@ const FLOOR_REFLECTION := preload("res://shaders/reflejo_suelo.gdshader")
 var sprite: AnimatedSprite2D
 var _reflection: Sprite2D
 var _reflection_surface := ""
+var _reflection_contacts: Dictionary = {}
+const REFLECTION_LIFT := 0.14
 var feet := Vector2.ZERO        # feet point inside the frame (texels), from the idle frame's used rect
 var body_height := 1.0          # idle figure height in texels
 var hp := 7
@@ -39,6 +41,7 @@ var _mat: ShaderMaterial
 
 
 func setup(folder: String, anims: Dictionary, height_px: float, enemy: bool, flip := false) -> void:
+	_reflection_contacts.clear()
 	if is_instance_valid(sprite):
 		remove_child(sprite)
 		sprite.queue_free()
@@ -252,7 +255,6 @@ func _update_reflection() -> void:
 	if _reflection == null:
 		_reflection = Sprite2D.new()
 		_reflection.centered = false
-		_reflection.flip_v = true
 		var material := ShaderMaterial.new()
 		material.shader = FLOOR_REFLECTION
 		_reflection.material = material
@@ -271,12 +273,42 @@ func _update_reflection() -> void:
 	_reflection.flip_h = sprite.flip_h
 	var compression := 0.46 if _reflection_surface == "water" else 0.65
 	_reflection.scale = Vector2(sprite.scale.x, sprite.scale.y * compression)
-	var bottom := sprite.position.y + frame.get_height() * sprite.scale.y
-	_reflection.position = Vector2(sprite.position.x, 3.0 - bottom * compression)
+	var padding := REFLECTION_LIFT + 0.012
+	_reflection.position = Vector2(sprite.position.x, 1.0 - padding * frame.get_height() * sprite.scale.y)
 	var shader := _reflection.material as ShaderMaterial
 	shader.set_shader_parameter("foot_uv", feet.y / frame.get_height())
+	shader.set_shader_parameter("compression", compression)
+	shader.set_shader_parameter("padding_uv", padding / compression)
+	shader.set_shader_parameter("contacts", _contacts_for_frame(frame))
+	shader.set_shader_parameter("wave_amplitude", 0.016 if _reflection_surface == "water" else 0.0)
 	shader.set_shader_parameter("strength", 0.46 if _reflection_surface == "water" else 0.36)
 	shader.set_shader_parameter("surface_tint", Color(0.54, 0.82, 0.83) if _reflection_surface == "water" else Color(0.67, 0.71, 0.84))
+
+
+# Read the bottom edge around the feet once per frame. Columns without a foot
+# keep the original floor line so that hands and equipment do not pull it up.
+func _contacts_for_frame(frame: Texture2D) -> ImageTexture:
+	var key := frame.get_instance_id()
+	if _reflection_contacts.has(key):
+		return _reflection_contacts[key]
+	var image := frame.get_image()
+	if image.is_compressed():
+		image.decompress()
+	var width := image.get_width()
+	var height := image.get_height()
+	var bottom := clampi(roundi(feet.y), 1, height)
+	var limit := maxi(0, bottom - floori(height * REFLECTION_LIFT))
+	var strip := Image.create_empty(width, 1, false, Image.FORMAT_RF)
+	for x in width:
+		var contact := float(bottom) / height
+		for y in range(bottom - 1, limit - 1, -1):
+			if image.get_pixel(x, y).a >= 0.55:
+				contact = (float(y) + 0.5) / height
+				break
+		strip.set_pixel(x, 0, Color(contact, 0, 0, 1))
+	var texture := ImageTexture.create_from_image(strip)
+	_reflection_contacts[key] = texture
+	return texture
 
 
 func _process(_delta: float) -> void:
