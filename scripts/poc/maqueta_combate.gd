@@ -861,6 +861,8 @@ func _configure_enemy(idx: int, eid: String) -> void:
 			sh_m.position = Vector2(sh_m.get_meta("base_pos")) + Vector2(0, 30)
 	e.set_meta("enemy_id", eid)
 	e.set_meta("revived", false)
+	e.set_meta("river_guard", 0)
+	e.set_meta("river_phase", false)
 	if eid in ["rasca", "caballero_cripta", "morduk"]:
 		rasca_phase2 = false
 		rasca_lair_counter = 0
@@ -876,6 +878,10 @@ func _configure_enemy(idx: int, eid: String) -> void:
 		var sh: Polygon2D = e.get_meta("shadow")
 		sh.modulate.a = 1.0
 	var art := "res://assets/personajes/goblin"
+	if eid == "keeper":
+		art = "res://assets/personajes/cultista"
+	elif eid == "wheel":
+		art = "res://assets/personajes/golem"
 	var use_tint := true
 	if eid == "artificiero" and ResourceLoader.exists("res://assets/personajes/kobold/reposo/01.png"):
 		art = "res://assets/personajes/kobold"
@@ -1980,6 +1986,13 @@ func _gem_help(k: String) -> Array:
 
 
 func _describe_at(pos: Vector2) -> Array[String]:
+	for mark in river_marks:
+		var cell: Vector2i = mark.cell
+		if not Rect2(_cell_centre(cell) - Vector2.ONE * cell_px * 0.5, Vector2.ONE * cell_px).has_point(pos):
+			continue
+		if mark.kind == "basket":
+			return [I18n.pick("Cesta", "Basket"), I18n.pick("Combina gemas sobre la cesta o en una casilla que comparta un lado con ella. La corriente causará 6 puntos de daño antes de descontar la protección.", "Match on the basket or on a square that shares an edge with it. The current deals 6 damage before protection.")]
+		return [I18n.pick("Compuerta", "Sluice gate"), I18n.pick("Puedes detener la rueda si combinas gemas sobre ella o en una casilla que comparta un lado con ella. Quedan %d movimientos. Si sigue girando, el enemigo absorberá los próximos 6 puntos de daño.", "You can stop the wheel by matching on it or on a square that shares an edge with it. You have %d moves. If it keeps turning, the enemy will absorb the next 6 damage.") % int(mark.remaining)]
 	if Rect2(22, 12, 76, 76).has_point(pos):
 		var hd := Rules.get_hero(hero_id)
 		return [I18n.pick("%s (%s · Nv. %d)", "%s (%s · Lv. %d)") % [hd["name"], hd["class_name"], hero_level],
@@ -2483,14 +2496,15 @@ func _input(event: InputEvent) -> void:
 					return
 			var mhw := (W - 64) * 0.5
 			if Rect2(24, H - 74, mhw, 52).has_point(pos):
-				if int(exp_state.get("chapter", 1)) == 1 and bool(exp_state.get("victory", false)):
+				if int(exp_state.get("chapter", 1)) in [1, 2] and bool(exp_state.get("victory", false)):
 					Expedition.advance_chapter(exp_state)
 					Expedition.save_state(exp_state)
 					_refresh_map()
-					if not Expedition.has_seen_dialogue(exp_state, "intro_cap2") and capture_path == "":
-						Expedition.mark_dialogue_seen(exp_state, "intro_cap2")
+					var intro := "intro_cap%d" % int(exp_state["chapter"])
+					if not Expedition.has_seen_dialogue(exp_state, intro) and capture_path == "":
+						Expedition.mark_dialogue_seen(exp_state, intro)
 						Expedition.save_state(exp_state)
-						_start_dialogue("intro_cap2")
+						_start_dialogue(intro)
 				else:
 					_reset_expedition()
 				return
@@ -2749,6 +2763,7 @@ func _activate_rune(slot: int, free := false) -> void:
 					await get_tree().create_timer(0.14).timeout
 				foe.flash()
 				foe.play("golpe")
+				total = _river_damage(foe, total)
 				foe.damage(total)
 				sfx.play_hit(false)
 				fx.number(str(total), foe.head_point(), Color(0.75, 0.6, 1.0))
@@ -2798,6 +2813,7 @@ func _activate_rune(slot: int, free := false) -> void:
 					fx.burst(e.chest_point(), Color(1.0, 0.35, 0.12), 24, 300.0)
 					e.flash()
 					e.play("golpe")
+					dmg = _river_damage(e, dmg)
 					e.damage(dmg)
 					fx.number(str(dmg), e.head_point(), Color(1.0, 0.5, 0.2))
 			sfx.play_hit(true)
@@ -3069,7 +3085,102 @@ func _swap_cell_data(a: Vector2i, b: Vector2i) -> void:
 			tb["node"].position = Vector2(board_ox, board_oy) + Vector2(a) * cell_px + Vector2(4, 4)
 
 
+var river_marks: Array[Dictionary] = []
+var river_bread_used := false
+
+
+func _clear_river_marks() -> void:
+	for mark in river_marks:
+		mark.label.queue_free()
+	river_marks.clear()
+
+
+func _place_river_mark(foe: Combatant, kind: String) -> void:
+	var pair := _find_valid_move()
+	if pair.is_empty():
+		return
+	var cells: Array[Vector2i] = [pair[0], pair[1], pair[0] + Vector2i.UP, pair[0] + Vector2i.DOWN, pair[0] + Vector2i.LEFT, pair[0] + Vector2i.RIGHT]
+	for cell in cells:
+		if not gems.has(cell) or traps.has(cell) or bombs.has(cell) or specials.has(cell):
+			continue
+		if river_marks.any(func(mark): return (mark.cell as Vector2i).distance_to(cell) < 2.0):
+			continue
+		var text := I18n.pick("Cesta", "Basket") if kind == "basket" else "⚙ 3"
+		var badge := _label(self, text, _cell_centre(cell) + Vector2(-cell_px * 0.4, cell_px * 0.1), 16, Color.WHEAT, 3)
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.z_index = 12
+		river_marks.append({"cell": cell, "kind": kind, "owner": foe, "label": badge, "remaining": 3})
+		break
+
+
+func _start_river_marks() -> void:
+	for foe in enemies:
+		if foe.hp <= 0:
+			continue
+		if foe.intent == "basket":
+			_place_river_mark(foe, "basket")
+			_record_roll(I18n.pick("Combina gemas sobre la cesta o junto a ella para causar 6 puntos de daño al porteador.", "Match on or next to the basket to deal 6 damage to the porter."))
+		elif foe.intent in ["gate", "mill"]:
+			_place_river_mark(foe, "gate")
+			_record_roll(I18n.pick("Combina gemas junto a la rueda en los próximos tres movimientos para que el rival no gane protección.", "Match beside the wheel within three moves to prevent the enemy gaining protection."))
+
+
+func _river_contact(cleared: Dictionary) -> void:
+	var token := wave_token
+	for kind in ["gate", "basket"]:
+		for mark in river_marks.duplicate():
+			var foe: Combatant = mark.owner
+			if mark.kind != kind or foe.hp <= 0:
+				continue
+			var cell: Vector2i = mark.cell
+			var touched := cleared.has(cell)
+			for offset in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+				touched = touched or cleared.has(cell + offset)
+			if not touched:
+				continue
+			mark.label.queue_free()
+			river_marks.erase(mark)
+			if kind == "basket":
+				if expedition_active and not river_bread_used and bool(exp_state.get("river_bread", false)):
+					river_bread_used = true
+					hp = mini(hp_max, hp + 2)
+					_refresh_header()
+				await _power_damage(foe, 6)
+			if token != wave_token:
+				return
+
+
+func _tick_river_marks() -> void:
+	for mark in river_marks.duplicate():
+		var foe: Combatant = mark.owner
+		if foe.hp > 0 and mark.kind == "gate":
+			mark.remaining -= 1
+			mark.label.text = "⚙ %d" % mark.remaining
+		if foe.hp <= 0 or mark.remaining == 0:
+			mark.label.queue_free()
+			river_marks.erase(mark)
+			if foe.hp > 0:
+				foe.set_meta("river_guard", 6)
+				_record_roll(I18n.pick("La rueda sigue girando. El enemigo absorberá los próximos 6 puntos de daño.", "The wheel is still turning. The enemy will absorb the next 6 damage."))
+	for foe in enemies:
+		if foe.hp > 0 and foe.intent == "mill" and not bool(foe.get_meta("river_phase", false)) and foe.hp * 2 <= foe.hp_max:
+			foe.set_meta("river_phase", true)
+			_clear_river_marks()
+			_place_river_mark(foe, "gate")
+			_place_river_mark(foe, "basket")
+			_record_roll(I18n.pick("La rueda ha cambiado de sentido.", "The wheel has changed direction."))
+
+
+func _river_damage(foe: Combatant, damage: int) -> int:
+	var absorbed := mini(damage, int(foe.get_meta("river_guard", 0)))
+	if absorbed > 0:
+		foe.set_meta("river_guard", int(foe.get_meta("river_guard")) - absorbed)
+		_record_roll(I18n.pick("La protección ha absorbido %d puntos de daño.", "Protection absorbed %d damage.") % absorbed)
+	return damage - absorbed
+
+
 func _after_player_turn() -> void:
+	_tick_river_marks()
 	board_power_used = false
 	if quiet_mode:
 		var step := float(current_level_def.get("init_step", 0.34)) if level_mode else 0.38
@@ -3161,6 +3272,9 @@ func _resolve_runs(runs: Array, focus: Vector2i) -> void:
 				else:
 					v_cells[c] = r["kind"]
 
+		await _river_contact(cleared)
+		if token_before != wave_token or celebrating:
+			return
 		await _crack_shells(cleared)
 		if token_before != wave_token:
 			return
@@ -3589,6 +3703,7 @@ func _hero_attack(from: Vector2, extra_gems := 0, impulse := false, forced_crit 
 			if other != foe and other.hp > 0:
 				await _power_damage(other, maxi(1, dmg / 2))
 				break
+	dmg = _river_damage(foe, dmg)
 	foe.damage(dmg)
 	fx.number(str(dmg), foe.head_point(), Color(1, 0.86, 0.3) if crit else Color(1, 0.97, 0.9), crit, I18n.pick("¡Crítico!", "Critical!") if crit else "")
 	if crit:
@@ -3673,12 +3788,12 @@ func _victory() -> void:
 		_refresh_header()
 		_open_map(true)
 		if bool(exp_state.get("victory", false)) and capture_path == "":
-			var vscene := "victoria_cap2" if int(exp_state.get("chapter", 1)) >= 2 else "victoria_cap1"
+			var vscene := "victoria_cap%d" % int(exp_state.get("chapter", 1))
 			if not Expedition.has_seen_dialogue(exp_state, vscene):
 				Expedition.mark_dialogue_seen(exp_state, vscene)
 				Expedition.save_state(exp_state)
 				_start_dialogue(vscene, func():
-					if vscene == "victoria_cap2" and not wave_hard:
+					if vscene == "victoria_cap3" and not wave_hard:
 						_show_tut_card(I18n.pick("¡Historia completada!", "Story complete!"), [I18n.pick("¿Te apetece otro desafío? Vuelve a jugar en Difícil: Puedes cambiar la dificultad desde el menú de pausa.", "Ready for another challenge? Play again on Hard: Change the difficulty in the pause menu.")], false)
 				)
 		return
@@ -3707,6 +3822,9 @@ func _victory() -> void:
 			return
 		var node := Expedition.current_node(exp_state)
 		gold += 8 + int(node.get("bonus_gold", 0))
+		if node.get("id", "") == "c3_sawmill":
+			exp_state["river_bread"] = true
+			_record_roll(I18n.pick("El Pan de viaje recupera hasta 2 puntos de vida con la primera cesta de cada oleada.", "Trail bread restores up to 2 health from the first basket of each wave."))
 		var relic_lbl := Expedition.apply_node_relic(exp_state, node)
 		if relic_lbl != "":
 			bonus_atk = int(exp_state.get("bonus_atk", bonus_atk))
@@ -3734,12 +3852,12 @@ func _victory() -> void:
 		_refresh_header()
 		_open_map(true)
 		if bool(exp_state.get("victory", false)) and capture_path == "":
-			var vscene := "victoria_cap2" if int(exp_state.get("chapter", 1)) >= 2 else "victoria_cap1"
+			var vscene := "victoria_cap%d" % int(exp_state.get("chapter", 1))
 			if not Expedition.has_seen_dialogue(exp_state, vscene):
 				Expedition.mark_dialogue_seen(exp_state, vscene)
 				Expedition.save_state(exp_state)
 				_start_dialogue(vscene, func():
-					if vscene == "victoria_cap2" and not wave_hard:
+					if vscene == "victoria_cap3" and not wave_hard:
 						_show_tut_card(I18n.pick("¡Historia completada!", "Story complete!"), [I18n.pick("¿Te apetece otro desafío? Vuelve a jugar en Difícil: Puedes cambiar la dificultad desde el menú de pausa.", "Ready for another challenge? Play again on Hard: Change the difficulty in the pause menu.")], false)
 				)
 		return
@@ -3775,6 +3893,8 @@ func _update_arena_bg() -> void:
 
 
 func _spawn_wave() -> void:
+	_clear_river_marks()
+	river_bread_used = false
 	prepared.clear()
 	spent_this_wave.clear()
 	combo_first = ""
@@ -3845,6 +3965,7 @@ func _spawn_wave() -> void:
 			fx.exclaim(I18n.pick("¡Jefe: %s!", "Boss: %s!") % bname, Vector2(W / 2, ARENA_Y + 120), [Color(1, 0.45, 0.25), Color(1, 0.85, 0.3)])
 		if hp_assist < 0.999:
 			_record_roll(I18n.pick("Ánimo de Cosme: Enemigos debilitados (-%d %% PG) tras tu último intento.", "Cosmo's Cheer: Enemies weakened (-%d%% HP) after your last try.") % int(round((1.0 - hp_assist) * 100.0)))
+		_start_river_marks()
 		return
 	if not tutorial_active and force_forma == "":
 		var target_shape := current_shape
@@ -3908,18 +4029,19 @@ func _spawn_wave() -> void:
 	if expedition_active and capture_path == "":
 		var ch_h := int(exp_state.get("chapter", 1))
 		var nd_h := Expedition.current_node(exp_state)
-		if ch_h >= 2:
+		if ch_h == 2:
 			_apply_single_hazard("podredumbre")
 			if exp_wave_idx >= 1:
 				_place_bomb()
-		elif str(nd_h.get("type", "")) in ["elite", "jefe"]:
+		elif ch_h == 1 and str(nd_h.get("type", "")) in ["elite", "jefe"]:
 			_apply_single_hazard("telarana" if exp_wave_idx == 0 else "escarcha")
 	_layout_plates()
 	_select_target(0)
 	_refresh_header()
 	if not tutorial_active and hp_assist < 0.999:
 		_record_roll(I18n.pick("Ánimo de Cosme: Enemigos debilitados (-%d %% PG) tras tu último intento.", "Cosmo's Cheer: Enemies weakened (-%d%% HP) after your last try.") % int(round((1.0 - hp_assist) * 100.0)))
-	for boss_eid in ["rasca", "caballero_cripta", "morduk"]:
+	_start_river_marks()
+	for boss_eid in ["rasca", "caballero_cripta", "morduk", "wheel"]:
 		if roster.has(boss_eid):
 			var bname := str(Rules.get_enemy(boss_eid)["name"]).replace(" (Jefe)", "").replace(" (Boss)", "")
 			fx.exclaim(I18n.pick("¡Jefe: %s!", "Boss: %s!") % bname, Vector2(W / 2, ARENA_Y + 120), [Color(1, 0.45, 0.25), Color(1, 0.85, 0.3)])
@@ -4702,6 +4824,8 @@ func _close_dialogue() -> void:
 
 
 func _open_map(show_it: bool) -> void:
+	if show_it:
+		_clear_river_marks()
 	map_overlay.visible = show_it
 	if show_it:
 		sfx.play_menu_music()
@@ -4821,7 +4945,9 @@ func _refresh_map() -> void:
 	var state_tag := (I18n.pick(" · ¡Capítulo %d completado!", " · Chapter %d complete!") % ch) if vic else ""
 	map_status_lbl.text = I18n.pick("%s Nv.%d · %d/%d PG · %d oro · +%d daño%s", "%s Lv.%d · %d/%d HP · %d gold · +%d dmg%s") % [hd["name"], hero_level, cur_hp, base_max, cur_gold, cur_bdmg, state_tag]
 	if map_reset_lbl != null:
-		if ch == 1 and vic:
+		if ch == 2 and vic:
+			map_reset_lbl.text = I18n.pick("Continuar hacia el río", "Continue to the river")
+		elif ch == 1 and vic:
 			map_reset_lbl.text = I18n.pick("Ir al Capítulo 2 →", "Continue to Chapter 2 →")
 		else:
 			map_reset_lbl.text = I18n.pick("Nueva expedición", "New expedition")
@@ -4943,7 +5069,8 @@ func _enter_map_node(idx: int) -> void:
 				Expedition.save_state(exp_state)
 				_start_dialogue("jefe_cripta")
 			elif str(node["type"]) == "jefe" and capture_path == "":
-				var jscene := "jefe_morduk" if int(exp_state.get("chapter", 1)) >= 2 else "jefe_rasca"
+				var chapter_boss := int(exp_state.get("chapter", 1))
+				var jscene: String = ["jefe_rasca", "jefe_morduk", "jefe_wheel"][clampi(chapter_boss, 1, 3) - 1]
 				if not Expedition.has_seen_dialogue(exp_state, jscene):
 					Expedition.mark_dialogue_seen(exp_state, jscene)
 					Expedition.save_state(exp_state)
@@ -5099,7 +5226,9 @@ func _refresh_shop() -> void:
 		shop_item_lbls[i].text = I18n.pick("%s (%d oro · %s)\n%s", "%s (%d gold · %s)\n%s") % [it["name"], int(it["cost"]), stock_tag, it["desc"]]
 		shop_item_btns[i].modulate.a = 0.48 if rem <= 0 else 1.0
 	if shop_continue_lbl != null:
-		shop_continue_lbl.text = I18n.pick("Continuar hacia Morduk", "Continue toward Morduk") if ch >= 2 else I18n.pick("Continuar hacia Rasca", "Continue toward Scratch")
+		shop_continue_lbl.text = I18n.pick("Continuar hacia Morduk", "Continue toward Morduk") if ch == 2 else I18n.pick("Continuar hacia Rasca", "Continue toward Scratch")
+		if ch == 3:
+			shop_continue_lbl.text = I18n.pick("Continuar hacia el dique", "Continue toward the dam")
 
 
 func _on_shop_buy(item_id: String) -> void:
@@ -6475,6 +6604,7 @@ func _counter_available() -> bool:
 func _power_damage(foe: Combatant, damage: int) -> void:
 	if not is_instance_valid(foe) or foe.hp <= 0:
 		return
+	damage = _river_damage(foe, damage)
 	foe.damage(damage)
 	foe.flash()
 	fx.number(str(damage), foe.head_point(), Color.GOLD)

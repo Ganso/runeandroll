@@ -67,6 +67,27 @@ static func scene(scene_id: String, hero_id: String) -> Array[Dictionary]:
 	var hname := hero_display_name(hero_id)
 	var hport := "retrato_%s.png" % (hero_id if hero_id in ["ulf", "hildur", "theobald", "elowen"] else "ulf")
 	match scene_id:
+		"intro_cap3":
+			return [
+				{"speaker": I18n.pick("Cosme", "Cosmo"), "role": "", "portrait": "retrato_cosme.png", "text": I18n.pick("La suerte ha vuelto a Valdetrébol. La harina, por lo visto, sigue de viaje.", "Luck is back in Clovervale. The flour seems to be taking the scenic route.")},
+				{"speaker": "Zarza", "role": "", "portrait": "retrato_zarza.png", "text": I18n.pick("Mira la rueda. ¡Está enviando el agua cuesta arriba! Vamos a seguir esos sacos.", "Look at the wheel. It's sending water uphill! Let's follow those sacks.")},
+			]
+		"c3_lock_intro":
+			return [
+				{"speaker": "Zarza", "role": "", "portrait": "retrato_zarza.png", "text": I18n.pick("Las compuertas del Bastión se quedaron cerradas. Si frenamos las ruedas pequeñas, podremos llegar al molino.", "The Bastion gates are stuck shut. Stop the little wheels and we can reach the mill.")},
+			]
+		"c3_fire_intro":
+			return [
+				{"speaker": "Ortiga", "role": "", "portrait": "retrato_ortiga.png", "text": I18n.pick("Guardé las últimas brasas. Siéntate un rato mientras se seca la ropa.", "I saved the last embers. Sit down while your clothes dry.")},
+			]
+		"jefe_wheel":
+			return [
+				{"speaker": I18n.pick("Cosme", "Cosmo"), "role": "", "portrait": "retrato_cosme.png", "text": I18n.pick("¡Ahí está el atasco! Esa rueda aún cree que tiene que llenar el foso de Morduk.", "There's the trouble! That wheel is still trying to fill Morduk's moat.")},
+			]
+		"victoria_cap3":
+			return [
+				{"speaker": I18n.pick("Cosme", "Cosmo"), "role": "", "portrait": "retrato_cosme.png", "text": I18n.pick("¡El río vuelve a bajar! Ahora solo nos falta una mesa más grande.", "The river is running downhill again! Now we just need a bigger table.")},
+			]
 		"intro_historia":
 			return [
 				{

@@ -241,10 +241,162 @@ const CHAPTER_2_EN := {
 }
 
 
+const CHAPTER_3 := [
+	{
+		"id": "c3_dock",
+		"type": "combate",
+		"title": "Embarcadero",
+		"title_en": "Docks",
+		"next": [1, 2],
+		"forma": "cuadro8",
+		"bg": "river",
+		"waves": [["porter"], ["porter", "goblin"]],
+		"roster": ["porter", "goblin"],
+		"enemies": 2,
+		"wave_base": 7,
+		"boss": false,
+		"subtitle": "Supera 2 oleadas sin descansar entre ellas.",
+		"subtitle_en": "Win 2 waves without resting between them.",
+		"pos": Vector2(0.50, 0.79),
+	},
+	{
+		"id": "c3_ferry",
+		"type": "suceso",
+		"title": "Atajo",
+		"title_en": "Shortcut",
+		"next": [3],
+		"subtitle": "Cruza en barca sin combatir.",
+		"subtitle_en": "Cross by ferry without fighting.",
+		"stat": "fue",
+		"dc": 12,
+		"success_gold": 30,
+		"success_xp": 65,
+		"fail_damage": 3,
+		"npc": "retrato_zarza.png",
+		"preview": "Si el total llega a 12, ganas 30 monedas y 65 puntos de experiencia. Si sacas menos, cruzas igualmente y pierdes hasta 3 puntos de vida.",
+		"preview_en": "If your total is at least 12, you gain 30 gold and 65 experience. Otherwise you still cross and lose up to 3 health.",
+		"pos": Vector2(0.26, 0.68),
+	},
+	{
+		"id": "c3_sawmill",
+		"type": "combate",
+		"title": "Aserradero",
+		"title_en": "Sawmill",
+		"next": [3],
+		"forma": "pilares",
+		"bg": "river",
+		"waves": [["arana", "goblin"], ["porter", "trampero"]],
+		"roster": ["porter", "trampero"],
+		"enemies": 2,
+		"wave_base": 7,
+		"boss": false,
+		"subtitle": "Supera 2 oleadas sin descansar entre ellas.",
+		"subtitle_en": "Win 2 waves without resting between them.",
+		"bonus_gold": 35,
+		"pos": Vector2(0.74, 0.68),
+	},
+	{
+		"id": "c3_lock",
+		"type": "combate",
+		"title": "La esclusa",
+		"title_en": "The Lock",
+		"next": [4],
+		"forma": "esquinas",
+		"bg": "lock",
+		"waves": [["keeper"], ["keeper", "goblin"]],
+		"roster": ["keeper", "goblin"],
+		"enemies": 2,
+		"wave_base": 8,
+		"boss": false,
+		"subtitle": "Supera 2 oleadas sin descansar entre ellas.",
+		"subtitle_en": "Win 2 waves without resting between them.",
+		"pos": Vector2(0.50, 0.57),
+	},
+	{
+		"id": "c3_fork",
+		"type": "elite",
+		"title": "Dos cauces",
+		"title_en": "Twin Streams",
+		"next": [5, 6],
+		"forma": "puente",
+		"bg": "lock",
+		"waves": [["porter", "keeper"], ["keeper", "chaman"], ["porter", "keeper", "goblin"]],
+		"roster": ["porter", "keeper", "goblin"],
+		"enemies": 3,
+		"wave_base": 8,
+		"boss": false,
+		"subtitle": "Supera 3 oleadas sin descansar entre ellas.",
+		"subtitle_en": "Win 3 waves without resting between them.",
+		"pos": Vector2(0.50, 0.46),
+	},
+	{
+		"id": "c3_shop",
+		"type": "tienda",
+		"title": "Brom",
+		"title_en": "Brom",
+		"next": [7],
+		"subtitle": "Compra provisiones antes del dique.",
+		"subtitle_en": "Buy supplies before the dam.",
+		"npc": "retrato_brom.png",
+		"pos": Vector2(0.26, 0.35),
+	},
+	{
+		"id": "c3_fire",
+		"type": "hoguera",
+		"title": "Hoguera",
+		"title_en": "Campfire",
+		"next": [7],
+		"subtitle": "Recupera la mitad de tus puntos de vida máximos.",
+		"subtitle_en": "Recover half your maximum health.",
+		"npc": "retrato_ortiga.png",
+		"heal_pct": 0.5,
+		"pos": Vector2(0.74, 0.35),
+	},
+	{
+		"id": "c3_dam",
+		"type": "combate",
+		"title": "Último dique",
+		"title_en": "Last Dam",
+		"next": [8],
+		"forma": "escudo",
+		"bg": "mill",
+		"waves": [["golem", "goblin"], ["keeper", "esqueleto"]],
+		"roster": ["keeper", "esqueleto"],
+		"enemies": 2,
+		"wave_base": 9,
+		"boss": false,
+		"subtitle": "Supera 2 oleadas sin descansar entre ellas.",
+		"subtitle_en": "Win 2 waves without resting between them.",
+		"pos": Vector2(0.50, 0.24),
+	},
+	{
+		"id": "c3_wheel",
+		"type": "jefe",
+		"title": "Gran rueda",
+		"title_en": "Great Wheel",
+		"next": [],
+		"forma": "cuadro8",
+		"bg": "mill",
+		"waves": [["porter", "goblin"], ["keeper", "porter"], ["wheel"]],
+		"roster": ["wheel"],
+		"enemies": 1,
+		"wave_base": 9,
+		"boss": true,
+		"subtitle": "Supera 3 oleadas sin descansar entre ellas.",
+		"subtitle_en": "Win 3 waves without resting between them.",
+		"pos": Vector2(0.50, 0.13),
+	},
+]
+
+
 static func _localize_node(nd: Dictionary) -> Dictionary:
 	if I18n.is_en():
 		var nid := str(nd.get("id", ""))
-		if CHAPTER_1_EN.has(nid):
+		if nd.has("title_en"):
+			for field in ["title", "subtitle", "preview"]:
+				if nd.has(field + "_en"):
+					nd[field] = nd[field + "_en"]
+		elif CHAPTER_1_EN.has(nid):
 			nd["title"] = CHAPTER_1_EN[nid]["title"]
 			nd["subtitle"] = CHAPTER_1_EN[nid]["subtitle"]
 			nd["preview"] = CHAPTER_1_EN[nid].get("preview", nd.get("preview", ""))
@@ -256,7 +408,9 @@ static func _localize_node(nd: Dictionary) -> Dictionary:
 
 
 static func _raw_chapter(ch: int) -> Array:
-	return CHAPTER_2 if ch >= 2 else CHAPTER_1
+	if ch == 3:
+		return CHAPTER_3
+	return CHAPTER_2 if ch == 2 else CHAPTER_1
 
 
 static func chapter_nodes(ch: int = 1) -> Array:
@@ -268,17 +422,23 @@ static func chapter_nodes(ch: int = 1) -> Array:
 
 
 static func chapter_map(ch: int = 1) -> String:
-	return "res://assets/fondos/mapa_cap2.png" if ch >= 2 else "res://assets/fondos/mapa_cap1.png"
+	return "res://assets/fondos/mapa_cap%d.png" % clampi(ch, 1, 3)
 
 
 static func chapter_title(ch: int = 1) -> String:
+	if ch == 3:
+		return I18n.pick("Cap. 3 · El río al revés", "Ch. 3 · The Backward River")
 	if ch >= 2:
 		return I18n.pick("Cap. 2 · Cripta y Bastión", "Ch. 2 · Crypt & Bastion")
 	return I18n.pick("Cap. 1 · Bosque de Musgoviejo", "Ch. 1 · Oldmoss Forest")
 
 
 static func advance_chapter(state: Dictionary) -> Dictionary:
-	var next_ch := mini(2, int(state.get("chapter", 1)) + 1)
+	var ch := int(state.get("chapter", 1))
+	if not bool(state.get("victory", false)) or ch not in [1, 2]:
+		return state
+	var next_ch := ch + 1
+	state["shop_stock"] = {}
 	state["chapter"] = next_ch
 	state["node_index"] = 0
 	state["last_node"] = -1
@@ -503,13 +663,17 @@ static func advance_node(state: Dictionary) -> void:
 
 
 static func save_state(state: Dictionary, path: String = SAVE_PATH) -> bool:
-	var f := FileAccess.open(path, FileAccess.WRITE)
+	var temporary := path + ".tmp"
+	var f := FileAccess.open(temporary, FileAccess.WRITE)
 	if f == null:
 		return false
 	f.store_string(JSON.stringify(state))
 	f.flush()
+	var write_error := f.get_error()
 	f.close()
-	return true
+	if write_error != OK:
+		return false
+	return DirAccess.rename_absolute(temporary, path) == OK
 
 
 static func load_state(path: String = SAVE_PATH) -> Dictionary:

@@ -13,7 +13,7 @@ func _init() -> void:
 
 	# 2) Consecutive shape check + boss Rasca check on every 10th level (10, 20, 30, 40, 50, 60).
 	var prev_shape := ""
-	for n in range(1, 61):
+	for n in range(1, 72):
 		var lvl := CombatLevels.generate(n)
 		if str(lvl["shape"]) == prev_shape:
 			push_error("Consecutive repeated shape at level %d: %s" % [n, prev_shape])
@@ -21,7 +21,7 @@ func _init() -> void:
 			return
 		prev_shape = str(lvl["shape"])
 		if (n - 1) % 10 == 9:
-			if str(lvl["tag"]) != "jefe" or not (str(lvl["enemies"][0]["id"]) in ["rasca", "caballero_cripta", "morduk"]):
+			if str(lvl["tag"]) != "jefe" or not (str(lvl["enemies"][0]["id"]) in ["rasca", "caballero_cripta", "morduk", "wheel"]):
 				push_error("Missing Boss at level %d: %s" % [n, str(lvl["enemies"][0]["id"])])
 				quit(1)
 				return

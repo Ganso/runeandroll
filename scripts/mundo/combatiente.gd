@@ -189,7 +189,8 @@ func _build_plate(height_px: float) -> void:
 	_plate.add_child(_ring)
 	# The intent icon sits inside the initiative ring (assets/ui/intencion_*.png).
 	_intent_label = TextureRect.new()
-	_intent_label.texture = load("res://assets/ui/intencion_%s.png" % intent)
+	var intent_path := "res://assets/ui/intencion_%s.png" % intent
+	_intent_label.texture = load(intent_path if ResourceLoader.exists(intent_path) else "res://assets/ui/intencion_ataque.png")
 	_intent_label.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_intent_label.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_intent_label.size = Vector2(40, 40)

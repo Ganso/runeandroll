@@ -10,12 +10,37 @@ const SEED_ADD := 17
 const SAVE_PATH := "user://progreso_niveles.json"
 const LEVEL_XP := [0, 0, 750, 2150, 4200, 6800, 10000, 14000, 19000]
 
+const RIVER_STAGES := {
+	51: [["porter", "goblin"], "cuadro8", 24, 0, 0],
+	52: [["porter", "arana"], "esquinas", 24, 0, 0],
+	53: [["keeper", "goblin"], "cuadro8", 25, 0, 0],
+	54: [["keeper", "chaman"], "pilares", 26, 1, 0],
+	55: [["porter", "keeper", "goblin"], "puente", 28, 0, 0],
+	56: [["porter", "esqueleto"], "escudo", 26, 0, 1],
+	57: [["keeper", "trampero"], "esquinas", 25, 1, 0],
+	58: [["keeper", "arana", "goblin"], "hueco", 27, 0, 1],
+	59: [["porter", "keeper"], "cuadro8", 27, 0, 0],
+	60: [["caballero_cripta", "porter"], "escudo", 34, 1, 0],
+	61: [["porter", "goblin"], "esquinas", 25, 0, 0],
+	62: [["keeper", "esqueleto"], "pilares", 27, 0, 0],
+	63: [["porter", "golem"], "cuadro8", 29, 0, 0],
+	64: [["keeper", "chaman"], "cruz", 27, 1, 0],
+	65: [["keeper", "porter", "arana"], "puente", 29, 0, 0],
+	66: [["porter", "artificiero"], "escudo", 27, 0, 0],
+	67: [["keeper", "golem"], "esquinas", 30, 0, 0],
+	68: [["keeper", "porter", "esqueleto"], "reloj", 30, 1, 0],
+	69: [["keeper", "porter"], "pilares", 28, 0, 0],
+	70: [["wheel"], "cuadro8", 36, 0, 0],
+}
+
 const EPISODE_NAMES := [
 	"Sendas de Musgoviejo",
 	"Bosques de Telaraña",
 	"Fragua Kobold",
 	"Cripta Ósea",
 	"Bastión de Morduk",
+	"Las orillas",
+	"El gran molino",
 ]
 
 const EPISODE_NAMES_EN := [
@@ -24,6 +49,8 @@ const EPISODE_NAMES_EN := [
 	"Kobold Forge",
 	"Bone Crypt",
 	"Morduk's Bastion",
+	"The Riverbanks",
+	"The Great Mill",
 ]
 
 
@@ -72,6 +99,12 @@ static func difficulty(n: int, t: String) -> float:
 
 
 static func shape_for_level(n: int) -> String:
+	if RIVER_STAGES.has(n):
+		return str(RIVER_STAGES[n][1])
+	return _legacy_shape_for_level(n)
+
+
+static func _legacy_shape_for_level(n: int) -> String:
 	var shapes: Array[String] = BoardShapes.campaign_shapes()
 	if shapes.is_empty():
 		return "cuadro8"
@@ -80,7 +113,7 @@ static func shape_for_level(n: int) -> String:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = level_seed(n)
 	var pick := shapes[rng.randi_range(0, shapes.size() - 1)]
-	if n > FIRST_PROCEDURAL and pick == shape_for_level(n - 1):
+	if n > FIRST_PROCEDURAL and pick == _legacy_shape_for_level(n - 1):
 		pick = shapes[(shapes.find(pick) + 1) % shapes.size()]
 	return pick
 
@@ -147,6 +180,8 @@ static func victory_xp_bonus(n: int) -> int:
 
 static func generate(n: int) -> Dictionary:
 	var lvl := maxi(FIRST_PROCEDURAL, n)
+	if RIVER_STAGES.has(lvl):
+		return _river_stage(lvl)
 	var ep := episode_index(lvl)
 	var t := tag(lvl)
 	var d := difficulty(lvl, t)
@@ -220,6 +255,36 @@ static func generate(n: int) -> Dictionary:
 		"init_bombs": init_bombs,
 		"bomb_fuse": 4 if lvl < 11 else 3,
 		"bg": "bastion" if ep >= 4 else ("cripta" if ep == 3 else ("fragua" if ep == 2 else ("mazmorra" if t == "jefe" else ("telarana" if ep == 1 else "musgoviejo")))),
+	}
+
+
+static func _river_stage(lvl: int) -> Dictionary:
+	var row: Array = RIVER_STAGES[lvl]
+	var ep := episode_index(lvl)
+	var stage_tag := tag(lvl)
+	var roster: Array[Dictionary] = []
+	for enemy_id in row[0]:
+		var scale: float = {"respiro": 2.6, "normal": 3.0, "dificil": 3.1, "jefe": 2.3}[stage_tag]
+		if stage_tag == "jefe" and not roster.is_empty():
+			scale = 2.6
+		roster.append(_scaled_enemy(str(enemy_id), scale, 2, 2, 2))
+	return {
+		"n": lvl,
+		"episode": ep,
+		"episode_name": episode_name(ep),
+		"tag": stage_tag,
+		"difficulty": difficulty(lvl, stage_tag),
+		"shape": row[1],
+		"colors": 6,
+		"hero_level": expected_hero_level(lvl),
+		"moves": row[2],
+		"init_step": {"respiro": 0.32, "normal": 0.35, "dificil": 0.37, "jefe": 0.36}[stage_tag],
+		"enemies": roster,
+		"init_frost": row[3],
+		"init_webs": row[4],
+		"init_bombs": 0,
+		"bomb_fuse": 3,
+		"bg": "river" if lvl <= 54 else ("lock" if lvl <= 60 else "mill"),
 	}
 
 

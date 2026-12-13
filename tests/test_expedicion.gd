@@ -5,6 +5,7 @@ const TEST_SAVE := "user://test_expedicion_tmp.json"
 
 func _init() -> void:
 	_test_chapter_1_route()
+	_test_chapter_3_route()
 	_test_skill_check()
 	_test_campfire_and_shop()
 	_test_advance_and_save_load()
@@ -116,3 +117,16 @@ func _test_advance_and_save_load() -> void:
 	Expedition.set_hero_subclass(legacy_state, "hildur", "protectora")
 	_assert(Expedition.get_hero_subclass(legacy_state, "ulf") == "lobo", "Choosing another hero's subclass preserves the legacy subclass")
 	_assert(Expedition.get_hero_subclass(legacy_state, "hildur") == "protectora", "Choosing another hero's subclass saves it separately")
+
+func _test_chapter_3_route() -> void:
+	for route in [[0, 1, 3, 4, 5, 7, 8], [0, 2, 3, 4, 6, 7, 8]]:
+		var state := Expedition.new_run("theobald")
+		state.merge({"chapter": 2, "victory": true, "gold": 56, "xp": 1800}, true)
+		Expedition.advance_chapter(state)
+		_assert(state.chapter == 3 and state.gold == 56 and state.xp == 1800, "Continuing preserves progress")
+		for index in route:
+			_assert(Expedition.available_node_indices(state).has(index), "Chapter 3 route is connected")
+			Expedition.complete_node(state, index)
+		_assert(state.victory and state.node_index == 8, "Chapter 3 has a terminal victory")
+		Expedition.advance_chapter(state)
+		_assert(state.victory and state.chapter == 3, "Finished chapter cannot be restarted by advancing")

@@ -121,3 +121,7 @@ Google Play confirmó el código 920 en Pruebas internas y Producción, con esta
 El [cuaderno de producción del capítulo 3 y los niveles 51–70](capitulo3/README.md) detalla la campaña, las reglas compartidas, la continuidad de las partidas, los encargos multimedia y las pruebas previstas. Incluye los archivos de [diseño](capitulo3/01_designs.json), [modelos](capitulo3/02_models.json) y [música](capitulo3/03_music.json). Es una planificación pendiente de implementación.
 
 La [dirección artística del capítulo 3](capitulo3/RECURSOS.md) completa el inventario de escenarios, animaciones, iconos, viñetas, interfaz y audio. El [manifiesto de efectos](capitulo3/04_sfx.json) fija las tomas, semillas y destinos para el lote local.
+
+### Primera integración jugable del capítulo 3
+
+El mapa de nueve nodos, la continuación desde Morduk, las arenas y las definiciones de los niveles 51–70 están incorporados. La cesta y la compuerta tienen una primera implementación con avisos en el registro. Esta revisión usa animaciones existentes para los rivales nuevos mientras se preparan sus modelos. Aún faltan las fichas y prácticas, las opciones de preparación, el montaje multimedia definitivo y la validación de balance.
