@@ -12,6 +12,7 @@ func _check(cond: bool, msg: String) -> void:
 
 
 func _init() -> void:
+	I18n.set_lang("es", false)
 	_check(Dialogues.hero_display_name("theobald") == "Teobaldo", "theobald displays as Teobaldo in ES")
 	_check(Dialogues.hero_display_name("ulf") == "Ulf", "ulf displays as Ulf")
 
