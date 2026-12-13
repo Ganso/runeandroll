@@ -86,6 +86,7 @@ var traps := {}                 # Vector2i -> {"kind": "escarcha"|"telarana", "n
 var bombs := {}                 # Vector2i -> {"turns": int, "node": Panel, "label": Label}
 var last_cells: Array[Vector2i] = []
 var gem_tex := {}
+const LOG_RIBBON_HEIGHT := 48.0
 var log_label: Label
 
 var hero_id := "ulf"
@@ -800,9 +801,15 @@ func _build_arena() -> void:
 	fx_layer.add_child(dice)
 	dice.position = Vector2(318, ARENA_Y + A * 0.36)
 
-	var rib := _panel(hud_layer, Vector2(14, ARENA_Y + 10), Vector2(W - 28, 40), Color(0.92, 0.87, 0.76, 0.95), Color(0.42, 0.3, 0.2), 10, 2)
+	var rib := _panel(hud_layer, Vector2(14, ARENA_Y + 10), Vector2(W - 28, LOG_RIBBON_HEIGHT), Color(0.92, 0.87, 0.76, 0.95), Color(0.42, 0.3, 0.2), 10, 2)
 	rib.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	log_label = _label(rib, I18n.t("pista_ayuda"), Vector2(14, 7), 17, Color(0.14, 0.09, 0.06))
+	log_label = _label(rib, I18n.t("pista_ayuda"), Vector2(14, 1), 16, Color(0.14, 0.09, 0.06))
+	log_label.clip_text = true
+	log_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	log_label.max_lines_visible = 2
+	log_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	log_label.size = Vector2(rib.size.x - 28, rib.size.y - 2)
+	log_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wave_label = _label(hud_layer, "Nv. 1 · Ol. 1 · PX 0", Vector2(16, H - 30), 16, Color(1, 1, 1, 0.9), 4)
 	_label(hud_layer, "Rune & Roll · %s" % str(ProjectSettings.get_setting("application/config/version", "0.8.1")), Vector2(W - 160, H - 30), 15, Color(1, 1, 1, 0.75), 3)
 
@@ -1390,12 +1397,22 @@ func _build_overlays() -> void:
 
 	log_drawer = _panel(overlay_layer, Vector2(24, BOARD_Y + 40), Vector2(W - 48, 420), Color(0.1, 0.08, 0.14, 0.95), Color(0.75, 0.6, 0.35), 16, 3)
 	log_drawer.visible = false
-	var title := _label(log_drawer, I18n.pick("Registro de tiradas (pulsa para cerrar)", "Roll log (tap to close)"), Vector2(20, 14), 20, Color(1, 0.88, 0.55), 4)
+	var title := _label(log_drawer, I18n.pick("Registro de tiradas", "Roll log"), Vector2(20, 14), 20, Color(1, 0.88, 0.55), 4)
 	title.add_theme_font_override("font", serif)
-	log_drawer_text = _label(log_drawer, "", Vector2(20, 52), 16, Color(0.95, 0.92, 0.86))
-	log_drawer_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	log_drawer_text.custom_minimum_size = Vector2(W - 88, 350)
-	log_drawer_text.size = Vector2(W - 88, 350)
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var close_log := _power_button(log_drawer, I18n.pick("Cerrar", "Close"), func(): log_drawer.hide())
+	close_log.custom_minimum_size = Vector2.ZERO
+	close_log.position = Vector2(log_drawer.size.x - 130, 10)
+	close_log.size = Vector2(110, 40)
+	var log_scroll := ScrollContainer.new()
+	log_scroll.position = Vector2(20, 60)
+	log_scroll.size = Vector2(log_drawer.size.x - 40, log_drawer.size.y - 80)
+	log_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	log_drawer.add_child(log_scroll)
+	log_drawer_text = RuneUi.label_text("", 16, Color(0.95, 0.92, 0.86))
+	log_drawer_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	log_drawer_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	log_scroll.add_child(log_drawer_text)
 
 	cosme_dim = ColorRect.new()
 	cosme_dim.color = Color(0.03, 0.02, 0.06, 0.65)
@@ -2293,7 +2310,7 @@ func _describe_at(pos: Vector2) -> Array[String]:
 		if bombs.has(c):
 			extra += I18n.pick("\n• La bomba estallará en %d asaltos. Combina su gema para desactivarla.", "\n• The bomb will explode in %d turns. Match its gem to defuse it.") % bombs[c]["turns"]
 		return [base_h[0], base_h[1] + extra]
-	if Rect2(14, ARENA_Y + 10, W - 28, 40).has_point(pos):
+	if Rect2(14, ARENA_Y + 10, W - 28, LOG_RIBBON_HEIGHT).has_point(pos):
 		return [I18n.pick("Registro de tiradas", "Roll log"), I18n.pick("Pulsa brevemente esta cinta para abrir las últimas 12 tiradas del combate.", "Tap this bar briefly to inspect the last 12 combat rolls.")]
 	if pos.y >= ARENA_Y:
 		for e in enemies:
@@ -2430,6 +2447,15 @@ func _input(event: InputEvent) -> void:
 		if event.is_action_pressed("ui_cancel"):
 			_open_cheats(false)
 			get_viewport().set_input_as_handled()
+		return
+	if is_instance_valid(log_drawer) and log_drawer.visible:
+		if event.is_action_pressed("ui_cancel"):
+			log_drawer.hide()
+			get_viewport().set_input_as_handled()
+		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+			if not Rect2(log_drawer.position, log_drawer.size).has_point(event.position):
+				log_drawer.hide()
+				get_viewport().set_input_as_handled()
 		return
 	if is_instance_valid(power_window):
 		if event.is_action_pressed("ui_cancel"):
@@ -2768,9 +2794,6 @@ func _input(event: InputEvent) -> void:
 			if retry_rect.has_point(pos):
 				_retry_combat()
 			return
-		if log_drawer.visible:
-			log_drawer.visible = false
-			return
 
 		hold_active = true
 		hold_timer = 0.45
@@ -2817,7 +2840,7 @@ func _handle_tap(pos: Vector2) -> void:
 		if Rect2(guide_skip_btn.position, guide_skip_btn.size).has_point(pos):
 			_skip_tutorial()
 			return
-	if Rect2(14, ARENA_Y + 10, W - 28, 40).has_point(pos):
+	if Rect2(14, ARENA_Y + 10, W - 28, LOG_RIBBON_HEIGHT).has_point(pos):
 		log_drawer.visible = true
 		return
 	if busy or celebrating:

@@ -263,8 +263,14 @@ func combat_cue(text: String, at: Vector2, colour: Color, key := "") -> void:
 	cue.add_theme_constant_override("outline_size", 7)
 	cue.add_theme_color_override("font_outline_color", Color(0.06, 0.04, 0.07))
 	cue.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cue.size.x = 280
-	cue.position = Vector2(clampf(at.x - 140, 8, 432), at.y)
+	var viewport_width := get_viewport_rect().size.x
+	var width := minf(420.0, viewport_width - 16.0)
+	cue.clip_text = true
+	cue.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cue.max_lines_visible = 2
+	cue.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
+	cue.size.x = width
+	cue.position = Vector2(clampf(at.x - width * 0.5, 8.0, viewport_width - width - 8.0), at.y)
 	cue.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(cue)
 	if not key.is_empty():

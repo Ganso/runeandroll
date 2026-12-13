@@ -218,3 +218,5 @@ Pulsa cinco veces el título de Pausa para abrir Trucos. La confirmación de cad
 Espinas muestra en su botón la gema de la primera combinación. Cuando la secuencia se completa, un aviso reúne los poderes utilizados y cada flecha señala al rival que recibe el impacto. Doble y Lluvia tienen el borde resaltado mientras esperan la secuencia. La cesta señala al rival que dejó la marca y la compuerta indica si se detuvo o a quién concedió protección. La guía rápida explica qué conviene hacer con cada marca.
 
 El primer contacto con una gema escarchada rompe el hielo. La gema queda en el tablero y se puede activar en otra jugada. Las demás gemas de la combinación siguen teniendo su efecto.
+
+La cinta del combate ajusta los mensajes a dos líneas dentro de su marco. Si el mensaje es más largo, el registro desplazable conserva el texto completo. Los avisos que aparecen sobre el combate también se ajustan al ancho disponible.

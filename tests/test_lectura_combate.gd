@@ -54,6 +54,15 @@ func _run() -> void:
 	var log: String = "\n".join(game.roll_history)
 	_check("Doble" in log or "Double" in log, "The log identifies the double arrow.")
 	_check("Lluvia" in log or "Rain" in log, "The log identifies the rain arrows.")
+	for message in [
+		"Espinas ha registrado tu primera combinación. Une otro tipo de gema para disparar al Guardián del canal.",
+		"Thorns recorded your first match. Match another gem type to shoot the Canal Keeper.",
+	]:
+		game._record_roll(message)
+		await process_frame
+		_check(game.log_label.get_line_count() <= 2, "The combat sentence fits in the ribbon.")
+		_check(game.log_label.size.x + game.log_label.position.x <= game.log_label.get_parent().size.x, "The ribbon label stays inside its panel.")
+		_check(str(game.log_drawer_text.text).begins_with(message), "The drawer keeps the full sentence.")
 	game.queue_free()
 	await process_frame
 	if failures == 0:
