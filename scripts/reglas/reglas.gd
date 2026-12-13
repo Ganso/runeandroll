@@ -69,7 +69,7 @@ const HEROES := {
 		"max_mana": 10,
 		"runes": [
 			{"id": "presa", "name": "Presa", "cost": 2, "type": "active", "desc": "Marca al enemigo elegido durante tus próximas tres jugadas. Cada golpe de espada que aciertes contra él causa entre 1 y 6 puntos de daño adicional. Puedes volver a marcar cuando termine el efecto."},
-			{"id": "espinas", "name": "Espinas", "cost": 2, "type": "active", "desc": "Marca primero a un enemigo con Presa. Activa Espinas y combina dos tipos distintos de gemas en dos movimientos seguidos para dispararle una flecha adicional."},
+			{"id": "espinas", "name": "Espinas", "cost": 2, "type": "active", "desc": "Marca primero a un enemigo con Presa. Al activar Espinas, el contador de Presa vuelve a tres. Combina dos tipos distintos de gemas en jugadas seguidas para dispararle una flecha adicional. Si empiezas la secuencia en la última jugada, ganas otra para completarla."},
 		],
 	},
 }
@@ -336,7 +336,7 @@ const HEROES_EN := {
 		"class_name": "Ranger",
 		"runes": [
 			{"name": "Mark", "desc": "Mark the chosen enemy for your next three moves. Each sword hit against that foe deals 1 to 6 extra damage. You can mark again when the effect ends."},
-			{"name": "Thorns", "desc": "Mark an enemy first. Activate Thorns and match two different gem types on consecutive moves to fire an extra arrow at your prey."},
+			{"name": "Thorns", "desc": "Mark an enemy first. Activating Thorns resets Mark to three moves. Match different gem types on consecutive moves to fire an extra arrow. If you start the sequence on the last move, you get one more to finish."},
 		],
 	},
 }

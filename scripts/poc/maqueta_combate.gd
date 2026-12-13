@@ -272,7 +272,9 @@ var power_window: ColorRect
 var power_title: Label
 var power_focus: Control
 
+const MARK_TURNS := 3
 var mark_left := 0
+var thorns_extension_used := false
 var marked_enemy: Combatant = null
 var aura: Sprite2D
 
@@ -1536,7 +1538,7 @@ func _build_overlays() -> void:
 			"ulf": I18n.pick("Une espadas para asestar golpes fuertes. Furia refuerza tus dos próximos impactos. Temerario te ayuda a acertar, pero también facilita los ataques del rival.", "Match swords for powerful hits. Rage strengthens your next two hits. Reckless makes it easier for both you and your enemy to hit."),
 			"hildur": I18n.pick("Une escudos para protegerte. Cuando el enemigo gaste tu Guardia, usa Castigo para devolver el golpe. Si te falta salud, puedes curarte.", "Match shields to protect yourself. Use Smite to strike back when an enemy consumes your Guard. You can also heal yourself."),
 			"theobald": I18n.pick("Une gemas de maná para lanzar tres dardos que siempre aciertan. Reserva algo de maná si quieres que tu escudo detenga un golpe.", "Match mana gems to fire three bolts that always hit. Keep some mana in reserve if you want your shield to stop a hit."),
-			"elowen": I18n.pick("Marca a tu presa y prepara Espinas. Combina dos tipos de gemas en jugadas seguidas para disparar una flecha extra.", "Mark your prey and prepare Thorns. Match different gem types on consecutive moves to fire an extra arrow.")
+			"elowen": I18n.pick("Marca a tu presa. Al activar Espinas, su contador vuelve a tres. Combina dos tipos distintos en jugadas seguidas para disparar una flecha extra.", "Mark your prey. Activating Thorns resets its counter to three. Match different gem types on consecutive moves to fire an extra arrow.")
 		}
 		var desc := _label(card, styles[hid], Vector2(16, 150), 16, Color(0.94, 0.9, 0.98))
 		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -3114,7 +3116,7 @@ func _activate_rune(slot: int, free := false) -> void:
 			var foe := _alive_target()
 			if foe != null:
 				marked_enemy = foe
-				mark_left = 3
+				mark_left = MARK_TURNS
 				foe.set_mark_turns(mark_left)
 				fx.burst(foe.chest_point(), Color(0.4, 0.9, 0.45), 18, 220.0)
 				fx.combat_trace(hero.chest_point(), foe.chest_point(), Color(0.6, 0.96, 0.69))
@@ -3126,7 +3128,12 @@ func _activate_rune(slot: int, free := false) -> void:
 			prepared[rid] = true
 			if rid == "espinas":
 				combo_first = ""
-			_record_roll(str(r["desc"]))
+				thorns_extension_used = false
+				mark_left = MARK_TURNS
+				marked_enemy.set_mark_turns(mark_left)
+				_record_roll(I18n.pick("Espinas ha renovado Presa. Vuelves a tener tres jugadas para combinar dos tipos de gema.", "Thorns renewed Mark. You have three moves again to match two gem types."))
+			else:
+				_record_roll(str(r["desc"]))
 		"aullido":
 			spent_this_wave[rid] = true
 			hp = mini(hp_max, hp + 4)
@@ -7079,7 +7086,7 @@ func _build_quick_help_overlay() -> void:
 	_qh_section(vb, I18n.pick("Combate, salvaciones y ritmo", "Combat, Saves & Pace"), Color(1.0, 0.82, 0.42))
 	_qh_row(vb, "res://assets/ui/intencion_ataque.png", I18n.pick("Objetivo y Poderes", "Targets and powers"), I18n.pick("Toca al enemigo que quieras atacar. Ganarás nuevos poderes en los niveles 3 y 5.", "Tap the enemy you want to attack. You gain new powers at levels 3 and 5."))
 	if hero_id == "elowen":
-		_qh_row(vb, "res://assets/gemas/mana.png", I18n.pick("Elowen: Preparar Espinas", "Elowen: Set up Thorns"), I18n.pick("Toca al rival que quieres marcar. Usa Presa y activa Espinas. Una línea morada puede ser la primera combinación y darte el maná que te falta para Doble o Lluvia. Activa esos poderes antes de hacer otra combinación de un tipo distinto para disparar.", "Tap the foe you want to mark. Use Mark and activate Thorns. A purple match can start the sequence and give you mana for Double or Rain. Activate those powers before matching a different gem type to fire."))
+		_qh_row(vb, "res://assets/gemas/mana.png", I18n.pick("Elowen: Preparar Espinas", "Elowen: Set up Thorns"), I18n.pick("Marca a un rival. Activa Espinas para renovar Presa a tres jugadas. Si tu primera combinación llega en la última, ganas una jugada para completarla. Una línea morada puede ser la primera combinación y darte el maná que te falta para Doble o Lluvia. Activa esos poderes antes de hacer otra combinación de un tipo distinto para disparar.", "Mark a foe. Activate Thorns to renew Mark for three moves. If your first match comes on the last move, you get one more to finish. A purple match can start the sequence and give you mana for Double or Rain. Activate those powers before matching a different gem type to fire."))
 	_qh_row(vb, "res://assets/ui/dado_carga.png", I18n.pick("0 PG (Salvaciones)", "0 HP (Death Saves)"), I18n.pick("Con tres éxitos vuelves al combate. Con tres fallos caes derrotado. Combina pociones para levantarte antes.", "Three successes get you back on your feet. Three failures end the fight. Match potions to recover sooner."))
 	_qh_row(vb, "res://assets/ui/menu_combate.png", I18n.pick("Ritmo en Pausa (II)", "Pace in Pause (II)"), I18n.pick("Elige Turnos, Reloj o modo Automático", "Pick Turn-based, Clock, or Auto-play"))
 
@@ -7318,10 +7325,18 @@ func _track_combo(kind: String) -> void:
 		_clear_mark()
 		return
 	if combo_first == "" or combo_first == kind:
+		var extra_turn := combo_first.is_empty() and mark_left == 1 and not thorns_extension_used
+		if extra_turn:
+			thorns_extension_used = true
+			mark_left += 1
+			marked_enemy.set_mark_turns(mark_left)
 		combo_first = kind
 		_refresh_header()
 		fx.combat_cue(I18n.pick("Espinas: Falta otro tipo de gema", "Thorns: Match a different gem"), Vector2(W * 0.5, RUNES_Y - 36), Color(0.75, 0.98, 0.63), "thorns_wait")
-		_record_roll(I18n.pick("Espinas ha registrado tu primera combinación. Une otro tipo de gema para disparar a %s.", "Thorns recorded your first match. Match another gem type to shoot %s.") % _enemy_name(marked_enemy))
+		if extra_turn:
+			_record_roll(I18n.pick("Tu primera combinación alarga Presa una jugada. Une otro tipo de gema en tu siguiente jugada para disparar.", "Your first match extends Mark by one move. Match a different gem type on your next move to fire."))
+		else:
+			_record_roll(I18n.pick("Espinas ha registrado tu primera combinación. Une otro tipo de gema para disparar a %s.", "Thorns recorded your first match. Match another gem type to shoot %s.") % _enemy_name(marked_enemy))
 		return
 	fx.clear_combat_cue("thorns_wait")
 	var prey := marked_enemy
@@ -7787,7 +7802,7 @@ func _hero_lesson(hid: String) -> void:
 		"ulf": [I18n.pick("Une las espadas. El dado decidirá si aciertas al goblin.", "Match swords. The die decides whether you hit the goblin."), I18n.pick("Ahora prueba la misma jugada con Furia preparada.", "Now try the same move with Rage prepared.")],
 		"hildur": [I18n.pick("Une los escudos antes de que ataque el goblin.", "Match shields before the goblin attacks."), I18n.pick("El goblin ha consumido tu Guardia. Une maná para pagar Castigo.", "The goblin consumed your Guard. Match mana to pay for Smite.")],
 		"theobald": [I18n.pick("Une maná para preparar Proyectil. Cada grupo de tres gemas moradas te da tres puntos.", "Match mana to prepare Missile. Three purple gems give you three mana."), I18n.pick("Tras gastar 2 de maná en Proyectil te queda 1. Vuelve a cargar para poder protegerte.", "After spending 2 mana on Missile you have 1 left. Charge again to protect yourself.")],
-		"elowen": [I18n.pick("En esta práctica la presa ya está marcada y Espinas está preparado. Empieza uniendo escudos.", "Your prey is already marked and Thorns is prepared for this lesson. Start by matching shields."), I18n.pick("Ahora une espadas. Al cambiar de tipo en dos movimientos seguidos, ganas una flecha adicional.", "Now match swords. Two consecutive moves of different types earn an extra arrow.")]
+		"elowen": [I18n.pick("En esta práctica ya has activado Espinas y renovado Presa a tres jugadas. Empieza uniendo escudos.", "In this lesson you have activated Thorns and renewed Mark for three moves. Start by matching shields."), I18n.pick("Ahora une espadas. Al cambiar de tipo en dos movimientos seguidos, ganas una flecha adicional.", "Now match swords. Two consecutive moves of different types earn an extra arrow.")]
 	}
 	var result := RuneUi.label_text("", 19, Color.WHEAT)
 	result.custom_minimum_size.y = 84

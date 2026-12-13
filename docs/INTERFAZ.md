@@ -228,3 +228,5 @@ Presa añade una placa verde al enemigo marcado y muestra las jugadas que quedan
 Castigo, Luz y Aura solar esperan a que un ataque enemigo consuma una carga de Guardia. Los poderes preparados se distinguen con un borde verde. Otros avisos indican el uso agotado en la oleada o la necesidad de hacer otra jugada. Consultar el poder muestra el requisito completo.
 
 Doble, Bálsamo y Lluvia piden además que Espinas esté preparada. Si falta ese paso, sus botones se atenúan y muestran «Falta Espinas». Se pueden preparar entre la primera y la segunda combinación.
+
+Activar Espinas renueva a tres jugadas la marca del mismo enemigo. Si la primera combinación llega en la última jugada de Presa, la secuencia puede prolongarla una sola vez para dar tiempo a la segunda. Esto se explica en las fichas, la guía rápida y la práctica de Elowen.
