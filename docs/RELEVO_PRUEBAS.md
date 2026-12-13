@@ -79,7 +79,7 @@ for fase in 1 10 30 60; do
 done
 ```
 
-Cada fichero debe contener doce filas numéricas, una por héroe y semilla de 1000 a 1002. Las columnas indican fase, semilla, héroe, victoria, turnos y salud. Repite la fase 10 para comprobar la reproducibilidad. Amplía a 100 semillas las situaciones anómalas tras confirmar que el simulador actúa correctamente. Conserva los casos perdidos. Calcula victorias, mediana de turnos y salud por héroe. El comparador usa la escena real con decisiones programadas, la primera rama y dificultad normal. No cubre las otras ramas ni las decisiones humanas. Para evaluar ambas ramas, cambia solo la elección del nivel 3 en una copia temporal del comparador. No mezcles esos resultados. El calibrador histórico tools/calibrar_niveles.gd todavía simula poderes antiguos.
+Cada fichero debe contener doce filas numéricas, una por héroe y semilla de 1000 a 1002. Las columnas indican fase, semilla, héroe, victoria, turnos y salud. Repite la fase 10 para comprobar la reproducibilidad. Amplía a 100 semillas las situaciones anómalas tras confirmar que el simulador actúa correctamente. Conserva los casos perdidos. Calcula victorias, mediana de turnos y salud por héroe. El comparador usa la escena real con decisiones programadas, la primera rama y dificultad normal. No cubre las otras ramas ni las decisiones humanas. Para evaluar la segunda rama, añade --rama=2. Para evaluar dificultad Difícil, añade --dificil. Puedes cambiar la tanda de semillas con --semilla-inicial=N. Conserva los resultados de cada combinación en su propio registro. El calibrador histórico tools/calibrar_niveles.gd todavía simula poderes antiguos.
 
 ## 5. Entregar resultados
 

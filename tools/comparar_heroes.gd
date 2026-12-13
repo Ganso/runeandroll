@@ -19,15 +19,25 @@ func _run() -> void:
 		return
 	var samples := 3
 	var stage := 1
+	var first_seed := 1000
+	var branch := 0
+	var hard := false
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--semillas="):
 			samples = maxi(1, int(arg.get_slice("=", 1)))
-		if arg.begins_with("--fase="):
+		elif arg.begins_with("--fase="):
 			stage = clampi(int(arg.get_slice("=", 1)), 1, 60)
+		elif arg.begins_with("--semilla-inicial="):
+			first_seed = int(arg.get_slice("=", 1))
+		elif arg.begins_with("--rama="):
+			branch = clampi(int(arg.get_slice("=", 1)), 1, 2) - 1
+		elif arg == "--dificil":
+			hard = true
+	print("# Rama %d. Dificultad %s." % [branch + 1, "Difícil" if hard else "Normal"])
 	print("fase,semilla,heroe,victoria,turnos,salud")
 	for sample in samples:
 		for hid in ["ulf", "hildur", "theobald", "elowen"]:
-			seed(1000 + sample)
+			seed(first_seed + sample)
 			game = load("res://main.tscn").instantiate()
 			root.add_child(game)
 			await process_frame
@@ -36,17 +46,18 @@ func _run() -> void:
 			game.level_progress = CombatLevels.default_progress()
 			game.sfx.set_muted(true)
 			game._apply_hero(hid)
+			game.hard_difficulty = hard
 			var lvl := CombatLevels.expected_hero_level(stage)
 			for n in range(2, lvl + 1):
-				CombatLevels.apply_hero_levelup(game.level_progress, hid, n, 0, "")
+				CombatLevels.apply_hero_levelup(game.level_progress, hid, n, branch if n == 3 else 0, "")
 			CombatLevels.add_hero_xp(game.level_progress, hid, CombatLevels.LEVEL_XP[lvl])
-			game.rng.seed = 1000 + sample
+			game.rng.seed = first_seed + sample
 			game._start_procedural_level(stage)
 			var turns := 0
 			while turns < game.moves_max and not game.level_result_panel.visible and not game.cosme_panel.visible:
 				if game.pending_levelup > game.hero_level:
 					game._open_levelup(game.pending_levelup)
-					game._apply_levelup(0)
+					game._apply_levelup(branch if game.pending_levelup == 3 else 0)
 				await game._player_move()
 				turns += 1
 				if game.level_result_panel.visible or game.cosme_panel.visible:
@@ -56,7 +67,7 @@ func _run() -> void:
 						await game._enemy_act(foe)
 				if game.dying:
 					await game._run_death_save()
-			print("%d,%d,%s,%d,%d,%d" % [stage, 1000 + sample, hid, int(game.level_result_panel.visible), turns, game.hp])
+			print("%d,%d,%s,%d,%d,%d" % [stage, first_seed + sample, hid, int(game.level_result_panel.visible), turns, game.hp])
 			game.queue_free()
 			await process_frame
 	Engine.time_scale = 1.0
