@@ -135,3 +135,9 @@ Se integraron los tres adversarios animados, las pistas del río y el molino, lo
 Google Play confirmó el código 921 en Pruebas internas y Producción. GitHub Releases publicó los cinco paquetes e Itch.io confirmó Android, Windows, Linux, macOS y web. Se revisó la ficha de Itch en ambos idiomas y se abrió su compilación web. Pasaron 13 scripts headless, se probó el arranque del nivel 70 desde el binario Linux exportado y se verificó que el APK y el AAB solicitan cero permisos.
 
 La comprobación de balance ejecutó los niveles 55 y 70 en Normal con los cuatro héroes y las dos especialidades. Se usó un tablero por nivel. En el 70, el bot ganó con Theobald y Elowen en ambas ramas y agotó los movimientos con Ulf y Hildur. Esta muestra orienta la siguiente revisión de balance. Las ayudas de las nuevas marcas funcionan con texto contextual y la práctica se juega en un encuentro real. Quedan por incorporar las miniaturas animadas de esas ayudas.
+
+## Publicación 0.9.22 · Ayudas animadas y ajuste del molino
+
+Mantener pulsada la cesta o la compuerta abre una ayuda con una jugada animada que usa un tablero independiente. El nivel 70 pasa de 36 a 42 movimientos y el autómata de 16 a 14 de armadura en ese encuentro. En la repetición automatizada en Normal, los cuatro héroes ganaron con ambas especialidades. Hildur necesitó 41 movimientos en las dos ramas. La muestra corresponde a un tablero fijo y no mide la dificultad para jugadores humanos.
+
+Google Play confirmó el código 922 directamente en Producción. GitHub Releases e Itch.io publicaron Android, Windows, Linux, macOS y web. Se verificaron la ficha bilingüe y su compilación web, los 13 scripts headless, el arranque del nivel 70 en el binario Linux exportado y los cero permisos del APK y del AAB.
