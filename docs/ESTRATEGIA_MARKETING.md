@@ -41,3 +41,13 @@
   6. *Turn-based, Clock, or Auto-play: Play at your own pace* (20 s)
 - **Vídeo largo (3–5 min):** Partida completa de un episodio de Jefe Rasca en Combate por niveles.
 - **Escaparate adicional:** Enviar ficha a **PixelPicked** tras hacer público el tráiler.
+
+## Campaña acordada el 12 de diciembre de 2026
+
+La presentación principal será un anuncio de juego tradicional. El titular propuesto es «Rune & Roll convierte cada combinación de gemas en una aventura de rol». La primera frase explica que se puede disfrutar de un puzle tranquilo o explorar mazmorras con cuatro héroes. La siguiente explica dónde se juega y que no hay anuncios, vidas de pago ni esperas de energía. La ficha y las publicaciones describirán con precisión el uso de IA y respetarán las normas de cada comunidad.
+
+Prepararemos un tráiler de unos 25 segundos. Los primeros cinco muestran una mano moviendo una gema y el resultado. Después se ve un objetivo de Casual y, a continuación, una tirada, un poder y el mapa de Historia. Los últimos segundos muestran el título y dónde jugar. Los subtítulos permiten entenderlo sin sonido. Las tres capturas de tienda enseñan respectivamente el tablero, una batalla y la aventura. Todo el material procede de la versión disponible el día de publicación.
+
+Para comunidades de juegos móviles, el anuncio abrirá con el placer de resolver tableros al propio ritmo y dará el enlace de Android. Para comunidades afines a los puzles de rol, abrirá con los héroes y la exploración y enlazará a la versión jugable en navegador. Antes de publicar comprobaremos permisos de autopromoción y de IA, formato, calendario e historial de la cuenta. Publicaremos un anuncio piloto y revisaremos a las 48 horas y a los siete días las visitas referidas, partidas web y descargas agregadas frente a la semana previa. Los comentarios sirven para detectar problemas aunque nadie responda a una pregunta.
+
+Como complemento ocasional se puede compartir una captura con dos gemas señaladas y el resultado en la imagen siguiente. Es prescindible, no requiere programar nada en el juego y no será una serie periódica. Esta campaña sustituye la propuesta de usar retos interactivos para atraer jugadores.

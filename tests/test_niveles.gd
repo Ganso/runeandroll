@@ -94,7 +94,7 @@ func _init() -> void:
 		push_error("CombatLevels.level_for_xp threshold mismatch")
 		quit(1)
 		return
-	if CombatLevels.next_level_xp(1) != 750 or CombatLevels.next_level_xp(5) != 0:
+	if CombatLevels.next_level_xp(1) != 750 or CombatLevels.next_level_xp(5) != 10000 or CombatLevels.next_level_xp(8) != 0:
 		push_error("CombatLevels.next_level_xp mismatch")
 		quit(1)
 		return

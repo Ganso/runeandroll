@@ -199,7 +199,7 @@
     },
     {
       "n": 6,
-      "titulo": "Step 6: Mana & Hero Runes",
+      "titulo": "Step 6: Mana & Hero Powers",
       "forma": "mini6",
       "colores": 5,
       "enemigos": ["goblin", "arana"],
@@ -220,23 +220,23 @@
         {
           "de": [3, 3],
           "a": [3, 4],
-          "texto": "Match 3 Mana gems (purple) to charge {heroe}'s runes."
+          "texto": "Match 3 Mana gems (purple) to charge {heroe}'s powers."
         },
         {
           "tarjeta": true,
-          "titulo": "{heroe}'s Runes",
+          "titulo": "{heroe}'s powers",
           "parrafos": [
-            "Mana gems charge the runes along the bottom bar. Every hero in the game has unique runes.",
-            "{heroe}'s starting runes are:\n• {runa1}\n• {runa2}\nAt level 3 and level 5 you unlock two more runes (subclass and ultimate).",
-            "In any battle you can press and hold a rune (or any gem or enemy) to view its help tooltip."
+            "Mana gems charge the powers along the bottom bar. Every hero in the game has unique powers.",
+            "{heroe}'s starting powers are:\n• {runa1}\n• {runa2}\nAt level 3 and level 5 you unlock two more powers (subclass and ultimate).",
+            "In any battle you can press and hold a power (or any gem or enemy) to view its help tooltip."
           ]
         },
         {
           "runa": 0,
-          "texto": "Tap your lit 1st rune below to activate it."
+          "texto": "Tap your lit 1st power below to activate it."
         }
       ],
-      "texto_libre": "Combine your runes with Swords to defeat both enemies."
+      "texto_libre": "Combine your powers with Swords to defeat both enemies."
     },
     {
       "n": 7,
@@ -269,7 +269,7 @@
           "titulo": "Experience & Level Up",
           "parrafos": [
             "Stars grant experience points (XP). When you fill the bar, your hero levels up.",
-            "When you level up you pick permanent upgrades like extra health and armor (Fortitude) or attack and damage (Might), plus a subclass at level 3 and your ultimate rune at level 5.",
+            "When you level up you pick permanent upgrades like extra health and armor (Fortitude) or attack and damage (Might), plus a subclass at level 3 and your ultimate power at level 5.",
             "In Combat Stages, XP is shared across all 4 heroes: Try them all without losing progress."
           ]
         }
@@ -328,7 +328,7 @@
           "titulo": "Boss Scratch!",
           "parrafos": [
             "Final tutorial challenge: Boss Scratch awaits on a board with cut corners.",
-            "Put everything you learned into practice: Swords to strike, Momentum cascades, boosters, and {heroe}'s runes.",
+            "Put everything you learned into practice: Swords to strike, Momentum cascades, boosters, and {heroe}'s powers.",
             "In Pause (II) you can switch between Turn-based or Clock pace (for extra challenge), or enable Auto-play if you just want to watch. The (?) button at the top also opens the quick guide anytime."
           ]
         }

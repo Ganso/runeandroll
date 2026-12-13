@@ -97,3 +97,9 @@
 Las fases F0–F3 cubren la auditoría, el motor 9×9, los niveles y el guardado independiente. La F4 empieza con la elección de recursos visuales. El [plan de Casual](PLAN_MODO_CASUAL.md) recoge los resultados y las tres propuestas por recurso.
 
 F4–F8 incorporadas en el juego. La portada incluye Casual y la presentación de Cosme. El modo tiene mapa, tablero, guardado, herramientas y ayuda en ES/EN. Las [evidencias de Casual](evidencias/casual_entrega.md) documentan la verificación y lo que queda por comprobar fuera del entorno headless.
+
+El [plan de ayudas y pruebas repetibles](AYUDAS_Y_PRUEBAS.md) establece cómo revisar el texto existente, enseñar los poderes de cada héroe y verificar las explicaciones en los tres modos.
+
+## Revisión interna del 13 de diciembre de 2026
+
+Se han incorporado las especialidades de los cuatro héroes, la progresión hasta nivel 8, las prácticas, las fichas de poderes en español e inglés, la vista previa de cambios del tablero y la coraza del gólem. Los ejemplos y los botones comparten la presentación de los menús de combate. Se ha separado el azar de los efectos visuales del que utilizan las tiradas. La validación queda pausada por indicación del autor. El [relevo de pruebas](RELEVO_PRUEBAS.md) detalla cómo comprobar esta revisión antes de darla por terminada.

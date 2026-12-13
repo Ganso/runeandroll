@@ -8,7 +8,7 @@ const EPISODE := 10
 const SEED_K := 1000003
 const SEED_ADD := 17
 const SAVE_PATH := "user://progreso_niveles.json"
-const LEVEL_XP := [0, 0, 750, 2150, 4200, 6800]
+const LEVEL_XP := [0, 0, 750, 2150, 4200, 6800, 10000, 14000, 19000]
 
 const EPISODE_NAMES := [
 	"Sendas de Musgoviejo",
@@ -135,7 +135,7 @@ static func expected_hero_level(n: int) -> int:
 		return 3
 	if n < 29:
 		return 4
-	return 5
+	return 5 if n < 38 else (6 if n < 48 else (7 if n < 58 else 8))
 
 
 static func victory_xp_bonus(n: int) -> int:
@@ -292,12 +292,16 @@ static func apply_hero_levelup(state: Dictionary, hero_id: String, new_level: in
 	var h := get_hero_progress(state, hero_id)
 	h["level"] = new_level
 	var out := {}
-	if new_level == 3 and str(h.get("subclass", "")) == "":
+	if new_level >= 3 and str(h.get("subclass", "")) == "":
 		var subs := Rules.get_subclasses(hero_id)
 		var picked: Dictionary = subs[clampi(choice, 0, subs.size() - 1)]
 		h["subclass"] = str(picked["id"])
 		h["bonus_hp"] = int(h.get("bonus_hp", 0)) + 2
 		out = {"kind": "subclass", "picked": picked, "hero": h}
+	elif new_level >= 6:
+		if new_level == 6:
+			h["bonus_hp"] = int(h.get("bonus_hp", 0)) + 2
+		out = {"kind": "mastery", "hero": h}
 	elif choice == 0:
 		h["bonus_hp"] = int(h.get("bonus_hp", 0)) + 4
 		h["bonus_ac"] = int(h.get("bonus_ac", 0)) + 1

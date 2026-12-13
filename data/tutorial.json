@@ -199,7 +199,7 @@
     },
     {
       "n": 6,
-      "titulo": "Paso 6: Maná y Runas de héroe",
+      "titulo": "Paso 6: Los poderes de tu héroe",
       "forma": "mini6",
       "colores": 5,
       "enemigos": ["goblin", "arana"],
@@ -220,23 +220,23 @@
         {
           "de": [3, 3],
           "a": [3, 4],
-          "texto": "Alinea 3 gemas de Maná (moradas) para cargar las runas de {heroe}."
+          "texto": "Une tres gemas moradas. El maná que consigas permitirá a {heroe} usar sus poderes."
         },
         {
           "tarjeta": true,
-          "titulo": "Runas de {heroe}",
+          "titulo": "Poderes de {heroe}",
           "parrafos": [
-            "Las gemas de Maná cargan las runas de la franja inferior. Cada héroe del juego tiene sus propias runas únicas.",
-            "Las runas iniciales de {heroe} son:\n• {runa1}\n• {runa2}\nEn nivel 3 y nivel 5 desbloquearás dos runas más (subclase y definitiva).",
-            "En cualquier combate puedes mantener pulsada una runa (o cualquier gema o enemigo) para consultar su ayuda."
+            "Las gemas de Maná cargan los poderes de la franja inferior. Cada héroe del juego tiene sus propios poderes.",
+            "Los poderes iniciales de {heroe} son:\n• {runa1}\n• {runa2}\nEn nivel 3 y nivel 5 desbloquearás dos poderes más. El primero depende de tu especialidad y el segundo es tu poder definitivo.",
+            "En cualquier combate puedes mantener pulsado un poder (o cualquier gema o enemigo) para consultar su ayuda."
           ]
         },
         {
           "runa": 0,
-          "texto": "Pulsa tu 1.ª runa iluminada abajo para activarla."
+          "texto": "Pulsa tu primer poder iluminado abajo para activarlo."
         }
       ],
-      "texto_libre": "Combina tus runas con Espadas para derrotar a ambos enemigos."
+      "texto_libre": "Combina tus poderes con Espadas para derrotar a ambos enemigos."
     },
     {
       "n": 7,
@@ -269,7 +269,7 @@
           "titulo": "Experiencia y Subida de nivel",
           "parrafos": [
             "Las Estrellas te otorgan puntos de experiencia (PX). Cuando llenas la barra, tu héroe sube de nivel.",
-            "Al subir de nivel podrás elegir mejoras permanentes como más vida y armadura (Temple) o más ataque y daño (Fuerza), además de una subclase en nivel 3 y tu runa definitiva en nivel 5.",
+            "Al subir de nivel podrás elegir mejoras permanentes como más vida y armadura (Temple) o más ataque y daño (Fuerza), además de una subclase en nivel 3 y tu poder definitivo en nivel 5.",
             "En Combate por niveles la experiencia se comparte entre los 4 héroes: Prueba a todos sin perder progreso."
           ]
         }
@@ -328,7 +328,7 @@
           "titulo": "¡Jefe Rasca!",
           "parrafos": [
             "Último reto del tutorial: El Jefe Rasca te espera en un tablero con esquinas recortadas.",
-            "Pon en práctica todo lo aprendido: Espadas para atacar, cascadas con Impulso, potenciadores y las runas de {heroe}.",
+            "Pon en práctica todo lo aprendido: Espadas para atacar, cascadas con Impulso, potenciadores y los poderes de {heroe}.",
             "En Pausa (II) puedes alternar entre ritmo por Turnos o por Reloj (si buscas más dificultad) y activar el modo Automático si solo quieres mirar. Además, el botón (?) de arriba abre la guía rápida en cualquier momento."
           ]
         }

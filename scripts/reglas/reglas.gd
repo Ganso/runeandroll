@@ -11,14 +11,14 @@ const HEROES := {
 		"ac": 13,
 		"attack_bonus": 4,
 		"dmg_count": 1,
-		"dmg_sides": 8,
-		"dmg_bonus": 2,
+		"dmg_sides": 10,
+		"dmg_bonus": 3,
 		"hit_die": 12,
 		"con_mod": 2,
 		"max_mana": 10,
 		"runes": [
-			{"id": "furia", "name": "Furia", "cost": 4, "type": "active", "desc": "2 ataques con +2 daño y mitad de daño físico recibido"},
-			{"id": "temerario", "name": "Temerario", "cost": 0, "type": "toggle", "desc": "Tus Espadas y enemigos atacan con ventaja"},
+			{"id": "furia", "name": "Furia", "cost": 3, "type": "active", "desc": "Tus dos próximos impactos de espada causan 2 puntos más de daño cada uno."},
+			{"id": "temerario", "name": "Temerario", "cost": 0, "type": "toggle", "desc": "Mientras esté activo, tanto tú al atacar con espadas como tus enemigos tiraréis dos dados para acertar y usaréis el mejor."},
 		],
 	},
 	"hildur": {
@@ -29,13 +29,13 @@ const HEROES := {
 		"attack_bonus": 4,
 		"dmg_count": 1,
 		"dmg_sides": 6,
-		"dmg_bonus": 2,
+		"dmg_bonus": 0,
 		"hit_die": 10,
 		"con_mod": 2,
 		"max_mana": 10,
 		"runes": [
-			{"id": "manos", "name": "Manos", "cost": 3, "type": "active", "desc": "Imposición de manos: cura 6 PG al instante"},
-			{"id": "castigo", "name": "Castigo", "cost": 2, "type": "charge", "desc": "El siguiente impacto suma 1d8 (2d8 en crítico)"},
+			{"id": "manos", "name": "Manos", "cost": 3, "type": "active", "desc": "Hildur recupera hasta 6 puntos de salud al instante."},
+			{"id": "castigo", "name": "Castigo", "cost": 2, "type": "charge", "desc": "Une escudos para ganar Guardia. Cuando un enemigo la consuma, podrás usar este poder para devolverle entre 3 y 10 puntos de daño."},
 		],
 	},
 	"theobald": {
@@ -45,14 +45,14 @@ const HEROES := {
 		"ac": 13,
 		"attack_bonus": 5,
 		"dmg_count": 1,
-		"dmg_sides": 6,
-		"dmg_bonus": 1,
+		"dmg_sides": 4,
+		"dmg_bonus": 0,
 		"hit_die": 8,
 		"con_mod": 2,
 		"max_mana": 10,
 		"runes": [
-			{"id": "proyectil", "name": "Proyectil", "cost": 2, "type": "active", "desc": "3 dardos mágicos de 1d3+1 que nunca fallan"},
-			{"id": "escudo_arcano", "name": "Escudo", "cost": 2, "type": "reaction", "desc": "Reacción automática (+4 CA, 2 maná) ante un golpe"},
+			{"id": "proyectil", "name": "Proyectil", "cost": 2, "type": "active", "desc": "Lanzas tres dardos que siempre aciertan. Cada uno causa entre 2 y 4 puntos de daño."},
+			{"id": "escudo_arcano", "name": "Escudo", "cost": 2, "type": "reaction", "desc": "Toca este poder para permitir o impedir que el escudo gaste maná automáticamente cuando pueda evitar un golpe."},
 		],
 	},
 	"elowen": {
@@ -63,19 +63,19 @@ const HEROES := {
 		"attack_bonus": 5,
 		"dmg_count": 1,
 		"dmg_sides": 6,
-		"dmg_bonus": 2,
+		"dmg_bonus": 1,
 		"hit_die": 10,
 		"con_mod": 2,
 		"max_mana": 10,
 		"runes": [
-			{"id": "presa", "name": "Presa", "cost": 2, "type": "active", "desc": "Marca al objetivo: +1d6 de daño durante 3 golpes"},
-			{"id": "espinas", "name": "Espinas", "cost": 3, "type": "active", "desc": "Lluvia de espinas: 1d6+2 a todos los enemigos"},
+			{"id": "presa", "name": "Presa", "cost": 2, "type": "active", "desc": "Marcas al enemigo elegido. Los tres próximos impactos contra la presa causan entre 1 y 6 puntos de daño adicional cada uno."},
+			{"id": "espinas", "name": "Espinas", "cost": 2, "type": "active", "desc": "Marca primero a un enemigo con Presa. Activa Espinas y combina dos tipos distintos de gemas en dos movimientos seguidos para dispararle una flecha adicional."},
 		],
 	},
 }
 
 
-const LEVEL_XP := [0, 0, 240, 680, 1400, 2400]
+const LEVEL_XP := [0, 0, 240, 680, 1400, 2400, 3500, 4800, 6400]
 
 const ENEMIES := {
 	"goblin": {
@@ -238,29 +238,29 @@ const ENEMIES := {
 
 const SUBCLASSES := {
 	"ulf": [
-		{"id": "berserker", "name": "Berserker", "rune": {"id": "tajo_salvaje", "name": "Tajo", "cost": 3, "type": "active", "desc": "Golpe brutal de 2d6+3 al objetivo"}},
-		{"id": "lobo", "name": "Guerrero Lobo", "rune": {"id": "aullido", "name": "Aullido", "cost": 3, "type": "active", "desc": "+6 escudo temporal y ventaja en el próximo golpe"}},
+		{"id": "berserker", "name": "Berserker", "rune": {"id": "tajo_salvaje", "name": "Tajo", "cost": 3, "type": "active", "desc": "Prepara tu espada. El próximo impacto alcanza también a otro enemigo por la mitad del daño."}},
+		{"id": "lobo", "name": "Guerrero Lobo", "rune": {"id": "aullido", "name": "Aliento", "cost": 3, "type": "active", "desc": "Recuperas hasta 4 puntos de salud. Puedes hacerlo una vez por oleada."}},
 	],
 	"hildur": [
-		{"id": "vengadora", "name": "Vengadora", "rune": {"id": "luz_abrasadora", "name": "Luz", "cost": 3, "type": "active", "desc": "Destello sagrado de 2d6+2 al objetivo"}},
-		{"id": "protectora", "name": "Protectora", "rune": {"id": "egida", "name": "Égida", "cost": 3, "type": "active", "desc": "+8 escudo temporal y recupera 4 PG"}},
+		{"id": "vengadora", "name": "Vengadora", "rune": {"id": "luz_abrasadora", "name": "Luz", "cost": 3, "type": "active", "desc": "Refuerza tu siguiente Castigo para causar 2 puntos más de daño."}},
+		{"id": "protectora", "name": "Protectora", "rune": {"id": "egida", "name": "Égida", "cost": 3, "type": "active", "desc": "Elige una gema normal y conviértela en escudo. Podrás ver el resultado antes de confirmar."}},
 	],
 	"theobald": [
-		{"id": "evocador", "name": "Evocador", "rune": {"id": "bola_fuego", "name": "Fuego", "cost": 4, "type": "active", "desc": "Explosión ígnea: 2d6+1 a todos los enemigos"}},
-		{"id": "abjurador", "name": "Abjurador", "rune": {"id": "muro_arcano", "name": "Muro", "cost": 3, "type": "active", "desc": "+8 escudo temporal y recupera +2 maná"}},
+		{"id": "evocador", "name": "Evocador", "rune": {"id": "bola_fuego", "name": "Ascua", "cost": 3, "type": "active", "desc": "Marca una gema normal. Cuando se combine, una llama causará entre 3 y 8 puntos de daño a cada enemigo."}},
+		{"id": "abjurador", "name": "Abjurador", "rune": {"id": "muro_arcano", "name": "Permutar", "cost": 3, "type": "active", "desc": "Elige dos gemas normales vecinas para intercambiarlas. Puedes preparar una jugada aunque aún no formes una línea."}},
 	],
 	"elowen": [
-		{"id": "cazadora", "name": "Cazadora", "rune": {"id": "flecha_doble", "name": "Doble", "cost": 3, "type": "active", "desc": "Dos flechas certeras de 1d6+2 al objetivo"}},
-		{"id": "bosque", "name": "Guardián", "rune": {"id": "balsamo", "name": "Bálsamo", "cost": 3, "type": "active", "desc": "Cura 8 PG y limpia una trampa del tablero"}},
+		{"id": "cazadora", "name": "Cazadora", "rune": {"id": "flecha_doble", "name": "Doble", "cost": 3, "type": "active", "desc": "Prepara una segunda flecha para cuando completes la secuencia de Espinas. Las dos alcanzarán a tu presa."}},
+		{"id": "bosque", "name": "Guardián", "rune": {"id": "balsamo", "name": "Bálsamo", "cost": 3, "type": "active", "desc": "Prepara una cura de 3 puntos de salud. Se activa al completar una secuencia de Espinas que incluya pociones."}},
 	],
 }
 
 
 const ULTIMATE_RUNES := {
-	"ulf": {"id": "torbellino", "name": "Torbellino", "cost": 5, "type": "active", "desc": "Golpe giratorio: 2d8+3 a todos los enemigos y resistencia al próximo golpe"},
-	"hildur": {"id": "aura_solar", "name": "Aura Solar", "cost": 5, "type": "active", "desc": "Destello sagrado: 2d6+2 a todos, cura 6 PG y +2 Guardia"},
-	"theobald": {"id": "gran_bola_fuego", "name": "Bola Fuego", "cost": 5, "type": "active", "desc": "Explosión ígnea: 4d6+2 a todos los enemigos"},
-	"elowen": {"id": "lluvia_flechas", "name": "Lluvia", "cost": 5, "type": "active", "desc": "4 flechas de 1d6+2 entre enemigos y limpia hasta 2 trampas"},
+	"ulf": {"id": "torbellino", "name": "Torbellino", "cost": 5, "type": "active", "desc": "Elige una espada con una gema normal a cada lado. Las dos se convertirán en espadas. Confirma la fila para atacar."},
+	"hildur": {"id": "aura_solar", "name": "Aura solar", "cost": 5, "type": "active", "desc": "Prepara tu siguiente Castigo. Los demás enemigos recibirán la mitad del daño que devuelvas al agresor."},
+	"theobald": {"id": "gran_bola_fuego", "name": "Bola Fuego", "cost": 5, "type": "active", "desc": "La explosión alcanza a todos los enemigos. Para calcular el daño, tira cuatro dados de seis caras y suma 2."},
+	"elowen": {"id": "lluvia_flechas", "name": "Lluvia", "cost": 5, "type": "active", "desc": "Prepara tres flechas más para tu siguiente secuencia de Espinas. Se repartirán entre los enemigos que sigan en pie."},
 }
 
 
@@ -269,32 +269,32 @@ const HEROES_EN := {
 		"name": "Ulf",
 		"class_name": "Barbarian",
 		"runes": [
-			{"name": "Rage", "desc": "2 attacks with +2 damage and half physical damage taken"},
-			{"name": "Reckless", "desc": "Your Swords and enemies attack with advantage"},
+			{"name": "Rage", "desc": "Your next two sword hits each deal 2 extra damage."},
+			{"name": "Reckless", "desc": "While this power is active, both your sword attacks and enemy attacks roll two dice to hit and use the better result."},
 		],
 	},
 	"hildur": {
 		"name": "Hildur",
 		"class_name": "Paladin",
 		"runes": [
-			{"name": "Lay Hands", "desc": "Lay on hands: instantly heals 6 HP"},
-			{"name": "Smite", "desc": "Your next hit adds 1d8 damage (2d8 on crit)"},
+			{"name": "Lay Hands", "desc": "Hildur immediately recovers up to 6 health."},
+			{"name": "Smite", "desc": "Match shields to gain Guard. When an enemy consumes it, use this power to deal 3 to 10 damage back to that attacker."},
 		],
 	},
 	"theobald": {
 		"name": "Theobald",
 		"class_name": "Wizard",
 		"runes": [
-			{"name": "Missile", "desc": "3 magic bolts of 1d3+1 that never miss"},
-			{"name": "Shield", "desc": "Auto reaction (+4 AC, 2 mana) against an incoming hit"},
+			{"name": "Missile", "desc": "You fire three bolts that always hit. Each deals 2 to 4 damage."},
+			{"name": "Shield", "desc": "Tap to allow or prevent the shield from spending mana automatically when it can turn a hit into a miss."},
 		],
 	},
 	"elowen": {
 		"name": "Elowen",
 		"class_name": "Ranger",
 		"runes": [
-			{"name": "Mark", "desc": "Marks target: +1d6 damage for 3 hits"},
-			{"name": "Thorns", "desc": "Rain of thorns: 1d6+2 to all enemies"},
+			{"name": "Mark", "desc": "You mark the chosen enemy. The next three hits against your prey each deal 1 to 6 extra damage."},
+			{"name": "Thorns", "desc": "Mark an enemy first. Activate Thorns and match two different gem types on consecutive moves to fire an extra arrow at your prey."},
 		],
 	},
 }
@@ -311,28 +311,28 @@ const ENEMIES_EN := {
 
 const SUBCLASSES_EN := {
 	"ulf": [
-		{"name": "Berserker", "rune": {"name": "Cleave", "desc": "Brutal 2d6+3 strike to target"}},
-		{"name": "Wolf Warrior", "rune": {"name": "Howl", "desc": "+6 temporary shield and advantage on next hit"}},
+		{"name": "Berserker", "rune": {"name": "Cleave", "desc": "Prepare your sword. Your next hit strikes another enemy for half its damage."}},
+		{"name": "Wolf Warrior", "rune": {"name": "Recover", "desc": "Recover up to 4 health. You can do this once per wave."}},
 	],
 	"hildur": [
-		{"name": "Avenger", "rune": {"name": "Searing", "desc": "Sacred flare of 2d6+2 to target"}},
-		{"name": "Protector", "rune": {"name": "Aegis", "desc": "+8 temporary shield and restores 4 HP"}},
+		{"name": "Avenger", "rune": {"name": "Light", "desc": "Empower your next Smite to deal 2 extra damage."}},
+		{"name": "Protector", "rune": {"name": "Aegis", "desc": "Choose an ordinary gem to turn into a shield. You can see the result before confirming."}},
 	],
 	"theobald": [
-		{"name": "Evoker", "rune": {"name": "Flame", "desc": "Fiery blast: 2d6+1 to all enemies"}},
-		{"name": "Abjurer", "rune": {"name": "Ward", "desc": "+8 temporary shield and restores +2 mana"}},
+		{"name": "Evoker", "rune": {"name": "Ember", "desc": "Mark an ordinary gem. When matched, it releases a flame that deals 3 to 8 damage to each enemy."}},
+		{"name": "Abjurer", "rune": {"name": "Swap", "desc": "Choose two neighboring ordinary gems to swap. You can prepare a move even when it makes no match."}},
 	],
 	"elowen": [
-		{"name": "Hunter", "rune": {"name": "Twin Shot", "desc": "Two accurate 1d6+2 arrows at target"}},
-		{"name": "Warden", "rune": {"name": "Balm", "desc": "Heals 8 HP and clears one board trap"}},
+		{"name": "Hunter", "rune": {"name": "Twin Shot", "desc": "Prepare a second arrow for your next completed Thorns sequence. Both arrows strike your prey."}},
+		{"name": "Warden", "rune": {"name": "Balm", "desc": "Prepare a heal for 3 health. It triggers when a completed Thorns sequence includes potions."}},
 	],
 }
 
 const ULTIMATE_RUNES_EN := {
-	"ulf": {"name": "Whirlwind", "desc": "Spinning strike: 2d8+3 to all enemies and resistance to next hit"},
-	"hildur": {"name": "Sun Aura", "desc": "Sacred flash: 2d6+2 to all, heals 6 HP and +2 Guard"},
-	"theobald": {"name": "Fireball", "desc": "Blazing explosion: 4d6+2 to all enemies"},
-	"elowen": {"name": "Volley", "desc": "4 arrows of 1d6+2 among enemies and clears up to 2 traps"},
+	"ulf": {"name": "Whirlwind", "desc": "Choose a sword with an ordinary gem on either side. Both become swords. Confirm the row to attack."},
+	"hildur": {"name": "Sun Aura", "desc": "Prepare your next Smite. Other enemies take half the damage you deal to the attacker."},
+	"theobald": {"name": "Fireball", "desc": "The explosion hits every enemy. Roll four six-sided dice and add 2 to determine damage."},
+	"elowen": {"name": "Volley", "desc": "Prepare three more arrows for your next Thorns sequence. They are shared among surviving enemies."},
 }
 
 
@@ -371,7 +371,16 @@ static func get_subclasses(hero_id: String) -> Array:
 	return base
 
 
-static func get_ultimate_rune(hero_id: String) -> Dictionary:
+static func get_ultimate_rune(hero_id: String, subclass: String = "") -> Dictionary:
+	var variants := {
+		"lobo": ["resistir", "Resistir", "Endure", 4, "Recibirás la mitad del daño del próximo ataque que te alcance.", "Take half damage from the next enemy attack that hits you."],
+		"protectora": ["santuario", "Santuario", "Sanctuary", 0, "La primera vez que un enemigo consume tu Guardia en cada oleada, recuperas hasta 3 puntos de salud automáticamente.", "The first time an enemy consumes your Guard each wave, you automatically recover up to 3 health."],
+		"abjurador": ["transmutar", "Transmutar", "Transmute", 4, "Elige una gema normal y el tipo que quieres darle. Puedes elegir cualquier tipo salvo maná.", "Choose an ordinary gem and the type it should become. You may choose any type except mana."],
+		"bosque": ["paso_ligero", "Paso leve", "Light Step", 3, "Intercambia dos gemas vecinas sin formar una línea. Conservas la primera jugada de tu secuencia.", "Swap two neighboring gems without making a match. Your current sequence stays intact."]
+	}
+	if variants.has(subclass):
+		var v: Array = variants[subclass]
+		return {"id": v[0], "name": I18n.pick(v[1], v[2]), "cost": v[3], "type": "passive" if subclass == "protectora" else "active", "desc": I18n.pick(v[4], v[5])}
 	var key := hero_id if ULTIMATE_RUNES.has(hero_id) else "ulf"
 	var base: Dictionary = ULTIMATE_RUNES[key].duplicate(true)
 	if I18n.is_en() and ULTIMATE_RUNES_EN.has(key):

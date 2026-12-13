@@ -1,0 +1,116 @@
+extends SceneTree
+## Exercise the same entry points that handle a player's power choices.
+
+var failures := 0
+
+func check(condition: bool, message: String) -> void:
+	if not condition:
+		failures += 1
+		push_error(message)
+
+
+func _init() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var game = load("res://main.tscn").instantiate()
+	root.add_child(game)
+	await process_frame
+	game.set_process(false)
+	game.title_overlay.visible = false
+	game.sfx.set_muted(true)
+	game.rng.seed = 72
+	game.hero_level = 5
+	game._apply_hero("hildur")
+	game.hp = game.hp_max - 2
+	game.mana = 5
+	await game._activate_rune(0)
+	check(game.hp == game.hp_max and game.mana == 2, "Healing is capped at maximum health.")
+	await game._activate_rune(1)
+	check(game.mana == 2, "Smite cannot charge mana before Guard is consumed.")
+	var foe = game.enemies[0]
+	game.smite_ready = true
+	game.counter_target = foe
+	var health: int = foe.hp
+	await game._activate_rune(1)
+	check(game.mana == 0 and foe.hp <= health - 3 and not game.smite_ready, "Smite hits only after an attacker is available.")
+	game._apply_hero("theobald")
+	await game._activate_rune(1)
+	check(not game.shield_enabled, "The wizard can reserve mana.")
+	game._apply_hero("elowen")
+	game.mana = 10
+	await game._activate_rune(0)
+	await game._activate_rune(1)
+	health = game.marked_enemy.hp
+	await game._track_combo("escudo")
+	await game._track_combo("escudo")
+	check(game.marked_enemy.hp == health, "Two identical matches cannot complete Thorns.")
+	await game._track_combo("mana")
+	check(game.marked_enemy.hp < health and not game.prepared.has("espinas"), "Two different voluntary matches fire exactly once.")
+	game._apply_hero("ulf")
+	game.subclass_rune = Rules.get_subclasses("ulf")[1].rune
+	game.hp = 3
+	game.mana = 10
+	await game._activate_rune(2)
+	await game._activate_rune(2)
+	check(game.hp == 7 and game.mana == 7, "Second wind is limited to once per wave.")
+	game.hero_level = 8
+	game.ultimate_rune = Rules.get_ultimate_rune("ulf", "lobo")
+	await game._activate_rune(3)
+	check(game.mana == 4 and game.prepared.has("resistir"), "The first ultimate receives the level-eight discount.")
+	game.ultimate_rune = Rules.get_ultimate_rune("ulf", "berserker")
+	game.mana = 10
+	var snapshot: int = game.rng.state
+	game._practice_power("ulf", game.ultimate_rune)
+	game._close_power_dialog()
+	check(game.mana == 10 and game.rng.state == snapshot, "Consulting a demonstration leaves combat unchanged.")
+	var c := Vector2i(3, 3)
+	for cell in [c, c + Vector2i.LEFT, c + Vector2i.RIGHT]:
+		game._clear_cell_hazards(cell)
+		game.specials.erase(cell)
+	game._set_gem_kind(c, "espada")
+	game._set_gem_kind(c + Vector2i.LEFT, "oro")
+	game._set_gem_kind(c + Vector2i.RIGHT, "mana")
+	await game._activate_rune(3)
+	game._close_power_dialog()
+	check(game.mana == 10 and game.gems[c + Vector2i.LEFT].get_meta("kind") == "oro", "Cancelling a board preview is free.")
+	for hero in ["ulf", "hildur", "theobald", "elowen"]:
+		var branches := Rules.get_subclasses(hero)
+		check(Rules.get_ultimate_rune(hero, branches[0].id).id != Rules.get_ultimate_rune(hero, branches[1].id).id, "Both branches have distinct ultimate powers.")
+	for lang in ["es", "en"]:
+		I18n.set_lang(lang, false)
+		for hid in ["ulf", "hildur", "theobald", "elowen"]:
+			var powers: Array = Rules.get_hero(hid).runes
+			for branch in Rules.get_subclasses(hid):
+				powers.append(branch.rune)
+				powers.append(Rules.get_ultimate_rune(hid, branch.id))
+			for power in powers:
+				check(game._example_steps(power).size() >= 2, "A demonstration is missing for " + str(power.id))
+				game._practice_power(hid, power)
+				await process_frame
+				var buttons: Array = game.power_window.find_children("*", "Button", true, false)
+				check(buttons.size() == 3, "The player can advance, play and close the example.")
+				for button in buttons:
+					check(button.has_theme_stylebox_override("normal"), "All power actions use the game's buttons.")
+				buttons[0].pressed.emit()
+				buttons[-1].pressed.emit()
+				check(not is_instance_valid(game.power_window), "Back closes the example.")
+				await process_frame
+			game._hero_lesson(hid)
+			await process_frame
+			var boards: Array = game.power_window.find_children("*", "GridContainer", true, false)
+			if not boards.is_empty():
+				var grid: GridContainer = boards[0]
+				for index in [4, 1, 4, 1]:
+					grid.get_child(index).pressed.emit()
+				check(grid.get_child(0).disabled, "Two successful moves complete the lesson.")
+			else:
+				check(false, "Missing practice board.")
+			game._close_power_dialog()
+			await process_frame
+	check(game.mana == 10 and game.rng.state == snapshot, "Examples and practice leave gameplay untouched.")
+	print("Hero power regression failures: ", failures)
+	game.queue_free()
+	await process_frame
+	quit(1 if failures else 0)

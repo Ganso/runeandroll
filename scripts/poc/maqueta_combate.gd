@@ -41,10 +41,10 @@ const SLOTS := {
 const HERO_MAX := 380.0
 const HERO_ORDER := ["ulf", "hildur", "theobald", "elowen"]
 const GEM_HELP := {
-	"espada": ["Espada (Ataque)", "Tira d20 + ataque contra la CA del objetivo. Más de 3 suman +1 daño cada una."],
-	"escudo": ["Escudo (Guardia)", "Otorga 1 carga de guardia (máx. 3): el próximo ataque enemigo tira con desventaja. 4+ dan PG temporales."],
-	"pocion": ["Poción (Cura)", "Recupera dado de golpe + CON. En estado moribundo te levanta al instante."],
-	"mana": ["Maná", "Carga +3 de maná (+1 por gema extra) para lanzar las runas de la franja inferior."],
+	"espada": ["Espada (Ataque)", "Une espadas para atacar. Tu héroe tira un dado de veinte caras para intentar superar la armadura del rival. Cada espada después de la tercera añade un punto de daño."],
+	"escudo": ["Escudo (Guardia)", "Une escudos para protegerte. El enemigo tirará dos dados en su próximo ataque y usará el peor. Puedes guardar tres cargas. Con cuatro escudos o más también ganas salud temporal."],
+	"pocion": ["Poción (Cura)", "Une pociones para recuperar salud. La cantidad depende del dado y la constitución de tu héroe. Si has caído, las pociones te levantan al instante."],
+	"mana": ["Maná", "Une tres gemas moradas para recuperar tres puntos de maná. Cada gema adicional te da un punto más. Gasta ese maná en los poderes de la barra inferior."],
 	"oro": ["Oro", "Suma monedas a la bolsa del combate."],
 	"estrella": ["Estrella (PX)", "Otorga experiencia para subir de nivel y elegir mejoras."],
 }
@@ -53,6 +53,8 @@ var hard_difficulty := false
 var difficulty_btn: Label
 var wave_hard := false
 var rng := RandomNumberGenerator.new()
+# Visual timing must never advance the combat dice stream.
+var visual_rng := RandomNumberGenerator.new()
 var H := 1280.0
 var fx: Fx
 var sfx: Sfx
@@ -257,6 +259,17 @@ var sans: Font
 var furia_left := 0
 var reckless := false
 var smite_ready := false
+var counter_target: Combatant
+var shield_enabled := true
+var prepared := {}
+var spent_this_wave := {}
+var combo_first := ""
+var ember_gem: Sprite2D
+var board_power_used := false
+var power_window: ColorRect
+var power_title: Label
+var power_focus: Control
+
 var mark_left := 0
 var marked_enemy: Combatant = null
 var aura: Sprite2D
@@ -424,7 +437,7 @@ func _ready() -> void:
 		elif a.begins_with("--nivel="):
 			force_level = maxi(CombatLevels.FIRST_PROCEDURAL, int(a.get_slice("=", 1)))
 		elif a.begins_with("--nivel_heroe="):
-			force_hero_level = clampi(int(a.get_slice("=", 1)), 1, 5)
+			force_hero_level = clampi(int(a.get_slice("=", 1)), 1, 8)
 		elif a.begins_with("--pausa="):
 			force_pause = a.get_slice("=", 1) == "1"
 		elif a.begins_with("--tienda_niveles="):
@@ -592,9 +605,21 @@ func _ready() -> void:
 			hero_subclass = str(subs[0]["id"])
 			subclass_rune = subs[0]["rune"]
 		if hero_level >= 5:
-			ultimate_rune = Rules.get_ultimate_rune(hero_id)
+			ultimate_rune = Rules.get_ultimate_rune(hero_id, hero_subclass)
 		mana = max_mana
 		_refresh_header()
+	for arg in OS.get_cmdline_user_args():
+		if arg == "--biblioteca":
+			_show_power_library(hero_id)
+		if arg == "--practica":
+			_hero_lesson(hero_id)
+		if arg == "--vista-tablero" and not ultimate_rune.is_empty():
+			_open_board_power(ultimate_rune, 3)
+		if arg.begins_with("--ejemplo="):
+			var powers: Array = Rules.get_hero(hero_id).runes + [subclass_rune, ultimate_rune]
+			var preview: Dictionary = powers[clampi(int(arg.get_slice("=", 1)), 0, 3)]
+			if not preview.is_empty():
+				_practice_power(hero_id, preview)
 	if force_boosters:
 		var boost_types := ["filo_h", "filo_v", "estallido", "destino"]
 		var bi := 0
@@ -1215,9 +1240,11 @@ func _update_runes_ui() -> void:
 		elif r["type"] == "charge":
 			rune_costs[i].text = (I18n.pick("Listo", "Ready")) if smite_ready else ("%d mana" % cost)
 		elif r["type"] == "reaction":
-			rune_costs[i].text = "Auto %d" % cost
+			rune_costs[i].text = ("Auto %d" % cost) if shield_enabled else I18n.pick("En reserva", "Reserved")
 		else:
 			rune_costs[i].text = "%d mana" % cost
+	if hero_id == "elowen" and prepared.has("espinas"):
+		rune_costs[1].text = I18n.pick("Otra gema", "New type") if combo_first != "" else I18n.pick("Preparado", "Prepared")
 	if not subclass_rune.is_empty():
 		_fit_rune_name(rune_names[2], str(subclass_rune["name"]))
 		rune_costs[2].text = "%d mana" % int(subclass_rune["cost"])
@@ -1228,7 +1255,7 @@ func _update_runes_ui() -> void:
 		rune_icons[2].texture = load(RUNES["vacia"])
 	if not ultimate_rune.is_empty():
 		_fit_rune_name(rune_names[3], str(ultimate_rune["name"]))
-		rune_costs[3].text = "%d mana" % int(ultimate_rune["cost"])
+		rune_costs[3].text = I18n.pick("Pasivo", "Passive") if ultimate_rune["type"] == "passive" else "%d mana" % _power_cost(ultimate_rune, 3)
 		rune_icons[3].texture = load(RUNES["furia"])
 	else:
 		_fit_rune_name(rune_names[3], I18n.pick("Bloqueado", "Locked"))
@@ -1423,18 +1450,18 @@ func _build_overlays() -> void:
 	levelup_dim.size = Vector2(W, H)
 	levelup_dim.visible = false
 	overlay_layer.add_child(levelup_dim)
-	levelup_panel = _panel(overlay_layer, Vector2(36, BOARD_Y + 90), Vector2(W - 72, 360), Color(0.1, 0.08, 0.16, 0.97), Color(1, 0.82, 0.35), 20, 3)
+	levelup_panel = _panel(overlay_layer, Vector2(36, BOARD_Y + 90), Vector2(W - 72, 475), Color(0.1, 0.08, 0.16, 0.97), Color(1, 0.82, 0.35), 20, 3)
 	levelup_panel.visible = false
 	levelup_title = _label(levelup_panel, I18n.pick("¡Subes a nivel 2!", "Level 2 reached!"), Vector2(28, 22), 26, Color(1, 0.9, 0.55), 5)
 	levelup_title.add_theme_font_override("font", serif)
 	_label(levelup_panel, I18n.pick("Elige una mejora permanente para esta partida:", "Choose a permanent upgrade for this run:"), Vector2(28, 62), 17, Color(0.88, 0.86, 0.82))
-	var opt_a := _panel(levelup_panel, Vector2(24, 106), Vector2(W - 120, 106), Color(0.16, 0.14, 0.24), Color(0.45, 0.82, 0.55), 14, 2)
+	var opt_a := _panel(levelup_panel, Vector2(24, 106), Vector2(W - 120, 162), Color(0.16, 0.14, 0.24), Color(0.45, 0.82, 0.55), 14, 2)
 	levelup_opt_a_title = _label(opt_a, I18n.pick("Temple", "Fortitude"), Vector2(20, 14), 22, Color(0.55, 1.0, 0.65), 4)
 	levelup_opt_a_title.add_theme_font_override("font", serif)
 	levelup_opt_a_desc = _label(opt_a, I18n.pick("+4 PG máximos, curación completa y +1 CA.", "+4 max HP, full heal and +1 AC."), Vector2(20, 52), 17, Color(0.92, 0.92, 0.95))
 	levelup_opt_a_desc.size = Vector2(W - 160, 48)
 	levelup_opt_a_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var opt_b := _panel(levelup_panel, Vector2(24, 228), Vector2(W - 120, 106), Color(0.18, 0.12, 0.2), Color(0.95, 0.55, 0.35), 14, 2)
+	var opt_b := _panel(levelup_panel, Vector2(24, 284), Vector2(W - 120, 162), Color(0.18, 0.12, 0.2), Color(0.95, 0.55, 0.35), 14, 2)
 	levelup_opt_b_title = _label(opt_b, I18n.pick("Fuerza", "Might"), Vector2(20, 14), 22, Color(1.0, 0.72, 0.45), 4)
 	levelup_opt_b_title.add_theme_font_override("font", serif)
 	levelup_opt_b_desc = _label(opt_b, I18n.pick("+1 al ataque y +1 al daño (en nivel 5: Ataque extra).", "+1 attack and +1 damage (level 5: Extra Attack)."), Vector2(20, 52), 17, Color(0.92, 0.92, 0.95))
@@ -1466,9 +1493,13 @@ func _build_overlays() -> void:
 		var nl := _label(card, "%s\n%s" % [hd["name"], hd["class_name"]], Vector2(116, 22), 21, Color(1, 0.95, 0.85), 4)
 		nl.add_theme_font_override("font", serif)
 		_label(card, I18n.pick("PG %d · CA %d · Ataque +%d", "HP %d · AC %d · Attack +%d") % [hd["hp"], hd["ac"], hd["attack_bonus"]], Vector2(16, 118), 16, Color(0.9, 0.82, 0.65))
-		var r0: Dictionary = hd["runes"][0]
-		var r1: Dictionary = hd["runes"][1]
-		var desc := _label(card, "- %s: %s\n\n- %s: %s" % [r0["name"], r0["desc"], r1["name"], r1["desc"]], Vector2(16, 150), 14, Color(0.84, 0.86, 0.9))
+		var styles := {
+			"ulf": I18n.pick("Une espadas para asestar golpes fuertes. Furia refuerza tus dos próximos impactos. Temerario te ayuda a acertar, pero también facilita los ataques del rival.", "Match swords for powerful hits. Rage strengthens your next two hits. Reckless makes it easier for both you and your enemy to hit."),
+			"hildur": I18n.pick("Une escudos para protegerte. Cuando el enemigo gaste tu Guardia, usa Castigo para devolver el golpe. Si te falta salud, puedes curarte.", "Match shields to protect yourself. Use Smite to strike back when an enemy consumes your Guard. You can also heal yourself."),
+			"theobald": I18n.pick("Une gemas de maná para lanzar tres dardos que siempre aciertan. Reserva algo de maná si quieres que tu escudo detenga un golpe.", "Match mana gems to fire three bolts that always hit. Keep some mana in reserve if you want your shield to stop a hit."),
+			"elowen": I18n.pick("Marca a tu presa y prepara Espinas. Combina dos tipos de gemas en jugadas seguidas para disparar una flecha extra.", "Mark your prey and prepare Thorns. Match different gem types on consecutive moves to fire an extra arrow.")
+		}
+		var desc := _label(card, styles[hid], Vector2(16, 150), 16, Color(0.94, 0.9, 0.98))
 		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		desc.custom_minimum_size = Vector2(cw - 32, 156)
 		desc.size = Vector2(cw - 32, 156)
@@ -1484,6 +1515,13 @@ func _build_overlays() -> void:
 	help_body.custom_minimum_size = Vector2(388, 92)
 	help_body.size = Vector2(388, 92)
 
+	var practice := Button.new()
+	RuneUi.button_skin(practice)
+	practice.text = I18n.pick("Practicar poderes y revisar especialidades", "Practice powers and review specialties")
+	practice.position = Vector2(22, 800)
+	practice.size = Vector2(W - 80, 68)
+	selector_overlay.add_child(practice)
+	practice.pressed.connect(func(): _show_power_library(hero_id, true))
 	var exp_btn := _panel(selector_overlay, Vector2(22, H - 208), Vector2(W - 80, 56), Color(0.2, 0.14, 0.22), Color(0.85, 0.68, 0.4), 14, 2)
 	var exl := _label(exp_btn, I18n.pick("Volver", "Back"), Vector2(0, 14), 21, Color(1, 0.95, 0.84), 4)
 	exl.size = Vector2(W - 80, 28)
@@ -1534,7 +1572,7 @@ func _run_cheat(idx: int) -> void:
 	_open_cheats(false)
 	match idx:
 		0:
-			var next_lvl := mini(5, hero_level + 1)
+			var next_lvl := mini(8, hero_level + 1)
 			if next_lvl > hero_level:
 				var needed_xp: int = CombatLevels.LEVEL_XP[next_lvl] if level_mode else Rules.LEVEL_XP[next_lvl]
 				if level_mode:
@@ -1692,19 +1730,25 @@ func _open_pause(show_it: bool) -> void:
 func _open_levelup(lvl: int) -> void:
 	pending_levelup = lvl
 	levelup_auto_timer = 4.5 if auto_play else 0.0
-	if lvl >= 3 and hero_subclass == "":
+	if lvl >= 6 and hero_subclass != "":
+		levelup_title.text = I18n.pick("Has alcanzado el nivel %d.", "You reached level %d.") % lvl
+		levelup_opt_a_title.text = I18n.pick("Aprender mejora", "Learn upgrade")
+		levelup_opt_a_desc.text = _mastery_text(lvl)
+		levelup_opt_b_title.text = I18n.pick("Continuar", "Continue")
+		levelup_opt_b_desc.text = I18n.pick("Esta mejora se aplica automáticamente.", "This upgrade applies automatically.")
+	elif lvl >= 3 and hero_subclass == "":
 		var subs := Rules.get_subclasses(hero_id)
 		levelup_title.text = I18n.pick("¡Nivel 3! Elige subclase", "Level 3! Choose a subclass")
 		levelup_opt_a_title.text = subs[0]["name"]
-		levelup_opt_a_desc.text = subs[0]["rune"]["desc"]
+		levelup_opt_a_desc.text = _branch_summary(subs[0])
 		levelup_opt_b_title.text = subs[1]["name"]
-		levelup_opt_b_desc.text = subs[1]["rune"]["desc"]
+		levelup_opt_b_desc.text = _branch_summary(subs[1])
 	else:
 		levelup_title.text = I18n.pick("¡Subes a nivel %d!", "Level %d reached!") % lvl
 		levelup_opt_a_title.text = I18n.pick("Temple", "Fortitude")
-		levelup_opt_a_desc.text = I18n.pick("+4 PG máximos, curación completa y +1 CA.", "+4 max HP, full heal and +1 AC.")
+		levelup_opt_a_desc.text = I18n.pick("Recuperas toda tu salud. Tu salud máxima aumenta en %d y tu armadura mejora en un punto.", "Recover all your health. Your maximum health increases by %d and your armor improves by one.") % (4 if level_mode else 5)
 		levelup_opt_b_title.text = I18n.pick("Fuerza", "Might")
-		levelup_opt_b_desc.text = I18n.pick("+1 al ataque y +1 al daño (en nivel 5: Ataque extra).", "+1 attack and +1 damage (level 5: Extra Attack).")
+		levelup_opt_b_desc.text = I18n.pick("Tus golpes ganan un punto para acertar y otro de daño. En el nivel 5 también ganas un ataque adicional.", "Your strikes gain one point to hit and one damage. At level 5 you also gain an extra attack.")
 	levelup_dim.visible = true
 	levelup_panel.visible = true
 
@@ -1718,13 +1762,18 @@ func _apply_levelup(choice: int) -> void:
 	if level_mode:
 		var applied := CombatLevels.apply_hero_levelup(level_progress, hero_id, hero_level, choice)
 		var kind := str(applied.get("kind", ""))
-		if kind == "subclass":
+		if kind == "mastery":
+			if hero_level == 6:
+				hp_max += 2
+				hp += 2
+			_record_roll(_mastery_text(hero_level))
+		elif kind == "subclass":
 			var picked: Dictionary = applied["picked"]
 			hero_subclass = str(picked["id"])
 			subclass_rune = picked["rune"]
 			hp_max += 2
 			hp = mini(hp_max, hp + 4)
-			_record_roll(I18n.pick("Subclase %s: desbloqueas la runa %s (+2 PG máx.).", "Subclass %s: unlocked %s rune (+2 max HP).") % [picked["name"], subclass_rune["name"]])
+			_record_roll(I18n.pick("Subclase %s: desbloqueas el poder %s (+2 PG máx.).", "Subclass %s: unlocked %s power (+2 max HP).") % [picked["name"], subclass_rune["name"]])
 		elif kind == "temple":
 			hp_max += 4
 			hp = hp_max
@@ -1736,9 +1785,9 @@ func _apply_levelup(choice: int) -> void:
 			if hero_level >= 5:
 				extra_attack = true
 			_record_roll(I18n.pick("Nivel %d (Fuerza): +1 ataque, +1 daño%s.", "Level %d (Might): +1 attack, +1 damage%s.") % [hero_level, I18n.pick(" y Ataque extra", " and Extra Attack") if hero_level >= 5 else ""])
-		if hero_level >= 5 and ultimate_rune.is_empty():
-			ultimate_rune = Rules.get_ultimate_rune(hero_id)
-			_record_roll(I18n.pick("Nivel 5: Desbloqueas la runa definitiva %s.", "Level 5: Unlocked ultimate rune %s.") % ultimate_rune["name"])
+		if hero_level >= 5 and hero_subclass != "":
+			ultimate_rune = Rules.get_ultimate_rune(hero_id, hero_subclass)
+			_record_roll(I18n.pick("Nivel 5: Desbloqueas el poder definitivo %s.", "Level 5: Unlocked ultimate power %s.") % ultimate_rune["name"])
 		if CombatLevels.level_for_xp(xp) > hero_level and capture_path == "":
 			pending_levelup = hero_level + 1
 	else:
@@ -1751,7 +1800,14 @@ func _apply_levelup(choice: int) -> void:
 			hp = mini(hp_max, hp + 5)
 			if expedition_active:
 				exp_state["bonus_max_hp"] = int(exp_state.get("bonus_max_hp", 0)) + 3
-			_record_roll(I18n.pick("Subclase %s: desbloqueas la runa %s (+3 PG máx.).", "Subclass %s: unlocked %s rune (+3 max HP).") % [picked["name"], subclass_rune["name"]])
+			_record_roll(I18n.pick("Subclase %s: desbloqueas el poder %s (+3 PG máx.).", "Subclass %s: unlocked %s power (+3 max HP).") % [picked["name"], subclass_rune["name"]])
+		elif hero_level >= 6:
+			if hero_level == 6:
+				hp_max += 2
+				hp += 2
+				if expedition_active:
+					exp_state["bonus_max_hp"] = int(exp_state.get("bonus_max_hp", 0)) + 2
+			_record_roll(_mastery_text(hero_level))
 		elif choice == 0:
 			hp_max += 5
 			hp = hp_max
@@ -1770,9 +1826,9 @@ func _apply_levelup(choice: int) -> void:
 				exp_state["bonus_max_hp"] = int(exp_state.get("bonus_max_hp", 0)) + 2
 				exp_state["bonus_damage"] = int(exp_state.get("bonus_damage", 0)) + 1
 			_record_roll(I18n.pick("Nivel %d (Fuerza): +2 PG máx., +1 ataque, +1 daño%s.", "Level %d (Might): +2 max HP, +1 attack, +1 damage%s.") % [hero_level, I18n.pick(" y Ataque extra", " and Extra Attack") if hero_level >= 5 else ""])
-		if hero_level >= 5 and ultimate_rune.is_empty():
-			ultimate_rune = Rules.get_ultimate_rune(hero_id)
-			_record_roll(I18n.pick("Nivel 5: Desbloqueas la runa definitiva %s.", "Level 5: Unlocked ultimate rune %s.") % ultimate_rune["name"])
+		if hero_level >= 5 and hero_subclass != "":
+			ultimate_rune = Rules.get_ultimate_rune(hero_id, hero_subclass)
+			_record_roll(I18n.pick("Nivel 5: Desbloqueas el poder definitivo %s.", "Level 5: Unlocked ultimate power %s.") % ultimate_rune["name"])
 		if expedition_active:
 			exp_state["hero_id"] = hero_id
 			exp_state["level"] = hero_level
@@ -1841,7 +1897,7 @@ func _refresh_header(animate := false) -> void:
 		if r["type"] == "toggle":
 			lit = reckless
 		elif r["type"] == "charge":
-			lit = smite_ready or mana >= cost
+			lit = _counter_available() and mana >= cost
 		elif r["type"] == "reaction":
 			lit = mana >= cost
 		else:
@@ -1864,7 +1920,7 @@ func _refresh_header(animate := false) -> void:
 		ssb_locked.set_border_width_all(2)
 		rune_icons[2].modulate = Color(0.6, 0.6, 0.65)
 	if not ultimate_rune.is_empty():
-		var ucost := int(ultimate_rune["cost"])
+		var ucost := _power_cost(ultimate_rune, 3)
 		var ulit := mana >= ucost
 		var usb: StyleBoxFlat = rune_panels[3].get_theme_stylebox("panel")
 		usb.border_color = Color(1, 0.8, 0.4) if ulit else Color(0.55, 0.45, 0.3, 0.8)
@@ -1890,9 +1946,17 @@ func _record_roll(formula: String) -> void:
 # --- Long-Press Contextual Help -----------------------------------------------------------------------------
 
 func _show_help_at(pos: Vector2) -> void:
+	for slot in 4:
+		if Rect2(BOARD_X + slot * 164.0, RUNES_Y, 152, 72).has_point(pos) and not busy and not celebrating:
+			var powers: Array = Rules.get_hero(hero_id).runes + [subclass_rune, ultimate_rune]
+			if not powers[slot].is_empty():
+				_practice_power(hero_id, powers[slot])
+				return
 	var info := _describe_at(pos)
 	help_title.text = info[0]
 	help_body.text = info[1]
+	help_body.size.y = help_body.get_minimum_size().y
+	help_panel.size.y = maxf(148.0, help_body.position.y + help_body.size.y + 16.0)
 	var x := clampf(pos.x - help_panel.size.x * 0.5, 14.0, W - help_panel.size.x - 14.0)
 	var y := pos.y - help_panel.size.y - 28.0
 	if y < 16.0:
@@ -1905,10 +1969,10 @@ func _gem_help(k: String) -> Array:
 	if not I18n.is_en():
 		return GEM_HELP[k]
 	match k:
-		"espada": return ["Sword (Attack)", "Rolls d20 + attack vs target AC. Matches of 4+ add +1 damage per extra gem."]
-		"escudo": return ["Shield (Guard)", "Grants 1 guard charge (max 3): next enemy attack rolls with disadvantage. 4+ grant temp HP."]
-		"pocion": return ["Potion (Heal)", "Restores hit die + CON. When dying, revives you immediately."]
-		"mana": return ["Mana", "Charges +3 mana (+1 per extra gem) to cast bottom-bar runes."]
+		"espada": return ["Sword (Attack)", "Match swords to attack. Your hero rolls a twenty-sided die to try to overcome the target’s armor. Each sword after the third adds one damage."]
+		"escudo": return ["Shield (Guard)", "Match shields to protect yourself. The next enemy attack rolls two dice and uses the worse result. You can store three charges. Four or more shields also grant temporary health."]
+		"pocion": return ["Potion (Heal)", "Match potions to recover health. The amount depends on your hero’s die and constitution. If you have fallen, the potions immediately revive you."]
+		"mana": return ["Mana", "Match three purple gems to recover three mana. Each extra gem gives you one more. Spend mana on the powers at the bottom of the screen."]
 		"oro": return ["Gold", "Adds gold coins to your battle pouch."]
 		_: return ["Star (XP)", "Grants experience to level up and choose upgrades."]
 
@@ -1941,14 +2005,14 @@ func _describe_at(pos: Vector2) -> Array[String]:
 		if Rect2(BOARD_X + i * 164.0, RUNES_Y, 152, 72).has_point(pos):
 			if i < 2:
 				var r: Dictionary = Rules.get_hero(hero_id)["runes"][i]
-				return [I18n.pick("Runa: %s (coste %d maná)", "Rune: %s (cost %d mana)") % [r["name"], r["cost"]], r["desc"]]
+				return [I18n.pick("Poder: %s (coste %d maná)", "Power: %s (cost %d mana)") % [r["name"], r["cost"]], r["desc"]]
 			if i == 2:
 				if not subclass_rune.is_empty():
-					return [I18n.pick("Runa de subclase: %s (coste %d maná)", "Subclass rune: %s (cost %d mana)") % [subclass_rune["name"], subclass_rune["cost"]], subclass_rune["desc"]]
-				return [I18n.pick("Hueco de runa vacío", "Empty rune slot"), I18n.pick("Se desbloquea al elegir subclase en el nivel 3.", "Unlocks when choosing a subclass at level 3.")]
+					return [I18n.pick("Poder de subclase: %s (coste %d maná)", "Subclass power: %s (cost %d mana)") % [subclass_rune["name"], subclass_rune["cost"]], subclass_rune["desc"]]
+				return [I18n.pick("Hueco de poder vacío", "Empty power slot"), I18n.pick("Se desbloquea al elegir subclase en el nivel 3.", "Unlocks when choosing a subclass at level 3.")]
 			if not ultimate_rune.is_empty():
-				return [I18n.pick("Runa definitiva: %s (coste %d maná)", "Ultimate rune: %s (cost %d mana)") % [ultimate_rune["name"], ultimate_rune["cost"]], ultimate_rune["desc"]]
-			return [I18n.pick("Hueco de runa definitiva", "Ultimate rune slot"), I18n.pick("Se desbloquea automáticamente al alcanzar el nivel 5.", "Unlocks automatically upon reaching level 5.")]
+				return [I18n.pick("Poder definitivo: %s (coste %d maná)", "Ultimate power: %s (cost %d mana)") % [ultimate_rune["name"], ultimate_rune["cost"]], ultimate_rune["desc"]]
+			return [I18n.pick("Hueco de poder definitivo", "Ultimate power slot"), I18n.pick("Se desbloquea automáticamente al alcanzar el nivel 5.", "Unlocks automatically upon reaching level 5.")]
 	var help_c := _pos_to_cell(pos)
 	if help_c.x >= 0 and gems.has(help_c):
 		var c := help_c
@@ -1963,7 +2027,9 @@ func _describe_at(pos: Vector2) -> Array[String]:
 				"destino": extra += I18n.pick("\n• Dado del Destino: limpia todas las gemas de un tipo.", "\n• Fate Die: clears all gems of one kind.")
 		if traps.has(c):
 			var tkind := str(traps[c]["kind"])
-			if tkind == "escarcha":
+			if tkind == "coraza":
+				extra += I18n.pick(" La coraza tiene %d capas. Combina esta gema o las de al lado para quitar una capa y herir al gólem cuando se rompa.", " The shell has %d layers. Match this gem or its neighbors to remove a layer. Breaking it hurts the golem.") % int(traps[c].layers)
+			elif tkind == "escarcha":
 				extra += I18n.pick("\n• Trampa de Escarcha: combina la gema para romper el hielo.", "\n• Frost Trap: match the gem to shatter the ice.")
 			elif tkind == "podredumbre":
 				extra += I18n.pick("\n• Gema maldita (%d asaltos): purifícala combinándola o sufriras 3 de daño.", "\n• Cursed gem (%d turns): match it to cleanse or take 3 damage.") % int(traps[c].get("turns", 2))
@@ -2001,6 +2067,8 @@ func _process(delta: float) -> void:
 		get_viewport().get_texture().get_image().save_png(capture_path)
 		capture_path = ""
 		get_tree().quit()
+	if is_instance_valid(power_window):
+		return
 	if hold_active and not help_shown:
 		hold_timer -= delta
 		if hold_timer <= 0.0:
@@ -2008,6 +2076,7 @@ func _process(delta: float) -> void:
 			drag_from = Vector2i(-1, -1)
 			_set_selected(Vector2i(-1, -1))
 			_show_help_at(hold_pos)
+			return
 
 	if levelup_panel.visible and auto_play and capture_path == "":
 		levelup_auto_timer -= delta
@@ -2074,9 +2143,9 @@ func _process(delta: float) -> void:
 func _idle_board() -> void:
 	next_shine -= get_process_delta_time()
 	if next_shine <= 0.0 and not gems.is_empty():
-		next_shine = rng.randf_range(0.5, 1.4)
+		next_shine = visual_rng.randf_range(0.5, 1.4)
 		var keys := gems.keys()
-		var pick = gems[keys[rng.randi() % keys.size()]]
+		var pick = gems[keys[visual_rng.randi() % keys.size()]]
 		if is_instance_valid(pick) and pick.material and pick.material.shader == SHINE:
 			var g: Sprite2D = pick
 			var mat: ShaderMaterial = g.material
@@ -2102,6 +2171,11 @@ func _set_selected(c: Vector2i) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if is_instance_valid(power_window):
+		if event.is_action_pressed("ui_cancel"):
+			_close_power_dialog()
+			get_viewport().set_input_as_handled()
+		return
 	if is_instance_valid(first_language):
 		return
 	if is_instance_valid(casual_intro):
@@ -2139,9 +2213,9 @@ func _input(event: InputEvent) -> void:
 				_open_quick_help(false)
 			return
 		if levelup_panel.visible:
-			if Rect2(36 + 24, BOARD_Y + 90 + 106, W - 120, 106).has_point(pos):
+			if Rect2(36 + 24, BOARD_Y + 90 + 106, W - 120, 162).has_point(pos):
 				_apply_levelup(0)
-			elif Rect2(36 + 24, BOARD_Y + 90 + 228, W - 120, 106).has_point(pos):
+			elif Rect2(36 + 24, BOARD_Y + 90 + 284, W - 120, 162).has_point(pos):
 				_apply_levelup(1)
 			return
 		if dialogue_panel != null and dialogue_panel.visible:
@@ -2534,6 +2608,14 @@ func _handle_tap(pos: Vector2) -> void:
 
 
 func _apply_hero(new_id: String) -> void:
+	prepared.clear()
+	spent_this_wave.clear()
+	counter_target = null
+	combo_first = ""
+	board_power_used = false
+	shield_enabled = true
+	hero_subclass = ""
+	subclass_rune = {}
 	hero_id = new_id
 	var hd := Rules.get_hero(hero_id)
 	hero.setup("res://assets/personajes/%s" % hero_id, {"reposo": true, "reposo_parpadeo": false, "ataque": false, "golpe": false, "victoria": false}, hero_h, false)
@@ -2566,7 +2648,7 @@ func _apply_hero(new_id: String) -> void:
 	smite_ready = false
 	mark_left = 0
 	marked_enemy = null
-	ultimate_rune = Rules.get_ultimate_rune(hero_id) if hero_level >= 5 else {}
+	ultimate_rune = Rules.get_ultimate_rune(hero_id, hero_subclass) if hero_level >= 5 else {}
 	if aura != null:
 		aura.modulate.a = 0.0
 	_refresh_header()
@@ -2587,8 +2669,13 @@ func _activate_rune(slot: int, free := false) -> void:
 	if r.is_empty():
 		return
 	var rid: String = r["id"]
-	var cost: int = 0 if free else r["cost"]
+	var cost := 0 if free else _power_cost(r, slot)
+	if r["type"] == "passive":
+		_record_roll(r["desc"])
+		return
 	if r["type"] == "reaction":
+		shield_enabled = not shield_enabled
+		_refresh_header()
 		return
 	if r["type"] == "toggle":
 		reckless = not reckless
@@ -2598,18 +2685,25 @@ func _activate_rune(slot: int, free := false) -> void:
 			_advance_guide()
 		return
 	if mana < cost:
+		_record_roll(I18n.pick("Te faltan %d puntos de maná. Une gemas moradas para recuperarlos.", "You need %d more mana. Match purple gems to recover it.") % (cost - mana))
 		return
-	if r["type"] == "charge":
-		if smite_ready:
+	if rid == "castigo" and not _counter_available():
+		_record_roll(I18n.pick("Consigue Guardia y espera a que un enemigo ataque para responder con Castigo.", "Gain Guard and wait for an enemy attack before using Smite."))
+		return
+	if rid == "espinas" and (not is_instance_valid(marked_enemy) or marked_enemy.hp <= 0):
+		_record_roll(I18n.pick("Usa Presa para marcar al enemigo que recibirá la flecha.", "Use Mark to choose the enemy the arrow will hit."))
+		return
+	if (rid == "bola_fuego" and is_instance_valid(ember_gem)) or prepared.has(rid) or (rid == "aullido" and spent_this_wave.has(rid)):
+		_record_roll(I18n.pick("Este poder ya está preparado o se ha usado en esta oleada.", "This power is already prepared or has been used this wave."))
+		return
+	if rid in ["torbellino", "egida", "muro_arcano", "transmutar", "paso_ligero", "bola_fuego"]:
+		if board_power_used:
+			_record_roll(I18n.pick("Haz un movimiento antes de volver a usar un poder de tablero.", "Make a move before using another board power."))
 			return
-		mana -= cost
-		smite_ready = true
-		sfx.play_cast()
-		fx.burst(rune_icons[slot].get_global_rect().get_center(), Color(1, 0.85, 0.3), 18, 260.0, 0.5)
-		_refresh_header()
-		if tutorial_active and tutorial_step == tut_step_before and _guide_expects_rune(slot):
-			_advance_guide()
+		_open_board_power(r, slot)
 		return
+	if slot == 3:
+		spent_this_wave["ultimate"] = true
 
 	if not free:
 		_set_busy(true, I18n.pick("Lanzando %s…", "Casting %s…") % r["name"])
@@ -2625,12 +2719,13 @@ func _activate_rune(slot: int, free := false) -> void:
 		"furia":
 			await _cast_furia_fx()
 		"manos":
-			hp = min(hp_max, hp + 6)
+			var healed := mini(6, hp_max - hp)
+			hp += healed
 			_refresh_header()
 			sfx.play_heal()
 			fx.burst(hero.chest_point(), COLOURS["pocion"], 22, 240.0)
-			fx.number("+6", hero.head_point() + Vector2(0, -20), Color(0.45, 1.0, 0.5))
-			_record_roll(I18n.pick("Imposición de manos: +6 PG", "Lay on Hands: +6 HP"))
+			fx.number("+%d" % healed, hero.head_point() + Vector2(0, -20), Color(0.45, 1.0, 0.5))
+			_record_roll(I18n.pick("Hildur recupera %d puntos de salud.", "Hildur recovers %d health.") % healed)
 			await get_tree().create_timer(0.45).timeout
 		"proyectil":
 			var foe := _alive_target()
@@ -2639,7 +2734,7 @@ func _activate_rune(slot: int, free := false) -> void:
 				var total := 0
 				var darts: Array[int] = []
 				for d in 3:
-					var dmg := rng.randi_range(1, 3) + 1
+					var dmg := rng.randi_range(1, 3) + 1 + int(d == 0 and hero_level >= 7)
 					total += dmg
 					darts.append(dmg)
 					fx.motes(hero.chest_point() + Vector2(30, -30), foe.chest_point(), Color(0.68, 0.45, 1.0), 6)
@@ -2660,140 +2755,30 @@ func _activate_rune(slot: int, free := false) -> void:
 				fx.burst(foe.chest_point(), Color(0.4, 0.9, 0.45), 18, 220.0)
 				_record_roll(I18n.pick("Presa marcada sobre %s (+1d6 durante 3 golpes)", "Marked %s (+1d6 for 3 hits)") % Rules.get_enemy(foe.get_meta("enemy_id", "goblin"))["name"])
 				await get_tree().create_timer(0.35).timeout
-		"espinas":
-			hero.play("ataque")
-			await get_tree().create_timer(0.25).timeout
-			var hits := 0
-			for e in enemies:
-				if e.hp > 0:
-					var dmg := rng.randi_range(1, 6) + 2
-					hits += dmg
-					fx.burst(e.chest_point(), Color(0.4, 0.85, 0.35), 14, 220.0)
-					e.flash()
-					e.play("golpe")
-					e.damage(dmg)
-					fx.number(str(dmg), e.head_point(), Color(0.55, 0.95, 0.45))
-			sfx.play_hit(false)
-			_record_roll(I18n.pick("Lluvia de espinas: 1d6+2 a cada enemigo (%d total)", "Rain of thorns: 1d6+2 to all enemies (%d total)") % hits)
-			await get_tree().create_timer(0.35).timeout
-			for e in enemies:
-				if e.hp == 0 and e.modulate.a > 0.5:
-					await _defeat(e)
-		"tajo_salvaje", "luz_abrasadora":
-			var foe := _alive_target()
-			if foe != null:
-				hero.play("ataque")
-				await hero.impact
-				var dmg := rng.randi_range(1, 6) + rng.randi_range(1, 6) + (3 if rid == "tajo_salvaje" else 2)
-				foe.flash()
-				foe.play("golpe")
-				foe.damage(dmg)
-				sfx.play_hit(false)
-				fx.burst(foe.chest_point(), Color(1, 0.7, 0.3), 18, 280.0)
-				fx.number(str(dmg), foe.head_point(), Color(1, 0.85, 0.35))
-				_record_roll(I18n.pick("%s: 2d6+%d = %d daño", "%s: 2d6+%d = %d dmg") % [r["name"], 3 if rid == "tajo_salvaje" else 2, dmg])
-				if foe.hp == 0:
-					await _defeat(foe)
-		"aullido", "egida", "muro_arcano":
-			var shield_gain := 6 if rid == "aullido" else 8
-			temp_hp += shield_gain
-			if rid == "aullido":
-				guard = maxi(guard, 1)
-			elif rid == "egida":
-				hp = mini(hp_max, hp + 4)
-			elif rid == "muro_arcano":
-				mana = mini(max_mana, mana + 2)
-			_refresh_header()
-			sfx.play_shield()
-			fx.burst(hero.chest_point(), Color(0.65, 0.85, 1.0), 20, 250.0)
-			_record_roll(I18n.pick("%s: +%d escudo temporal.", "%s: +%d temp shield.") % [r["name"], shield_gain])
-		"bola_fuego":
-			hero.play("ataque")
-			await get_tree().create_timer(0.25).timeout
-			var total := 0
-			for e in enemies:
-				if e.hp > 0:
-					var dmg := rng.randi_range(1, 6) + rng.randi_range(1, 6) + 1
-					total += dmg
-					fx.burst(e.chest_point(), Color(1, 0.45, 0.2), 18, 260.0)
-					e.flash()
-					e.play("golpe")
-					e.damage(dmg)
-					fx.number(str(dmg), e.head_point(), Color(1, 0.6, 0.25))
-			sfx.play_hit(true)
-			_record_roll(I18n.pick("Bola de fuego: %d daño total en área", "Fireball: %d total area damage") % total)
-			await get_tree().create_timer(0.35).timeout
-			for e in enemies:
-				if e.hp == 0 and e.modulate.a > 0.5:
-					await _defeat(e)
-		"flecha_doble":
-			var foe := _alive_target()
-			if foe != null:
-				hero.play("ataque")
-				await hero.impact
-				var dmg := rng.randi_range(1, 6) + 2 + rng.randi_range(1, 6) + 2
-				foe.flash()
-				foe.play("golpe")
-				foe.damage(dmg)
-				sfx.play_hit(false)
-				fx.number(str(dmg), foe.head_point(), Color(0.55, 0.95, 0.55))
-				_record_roll(I18n.pick("Flecha doble: %d daño", "Twin Shot: %d dmg") % dmg)
-				if foe.hp == 0:
-					await _defeat(foe)
-		"balsamo":
-			hp = mini(hp_max, hp + 8)
-			if not traps.is_empty():
-				_clear_cell_hazards(traps.keys()[0])
-			_refresh_header()
+		"espinas", "tajo_salvaje", "luz_abrasadora", "flecha_doble", "balsamo", "resistir", "aura_solar", "lluvia_flechas":
+			prepared[rid] = true
+			if rid == "espinas":
+				combo_first = ""
+			_record_roll(str(r["desc"]))
+		"aullido":
+			spent_this_wave[rid] = true
+			hp = mini(hp_max, hp + 4)
 			sfx.play_heal()
-			fx.burst(hero.chest_point(), COLOURS["pocion"], 20, 240.0)
-			_record_roll(I18n.pick("Bálsamo del bosque: +8 PG y limpia trampa.", "Forest Balm: +8 HP and clears a trap."))
-		"torbellino":
-			hero.play("ataque")
-			await get_tree().create_timer(0.25).timeout
-			var total := 0
-			for e in enemies:
-				if e.hp > 0:
-					var dmg := rng.randi_range(1, 8) + rng.randi_range(1, 8) + 3
-					total += dmg
-					fx.burst(e.chest_point(), Color(1.0, 0.55, 0.25), 18, 280.0)
-					e.flash()
-					e.play("golpe")
-					e.damage(dmg)
-					fx.number(str(dmg), e.head_point(), Color(1.0, 0.75, 0.3))
-			furia_left = maxi(furia_left, 1)
-			sfx.play_hit(true)
-			_refresh_header()
-			_record_roll(I18n.pick("Torbellino: 2d8+3 a todos (%d total) y resistencia.", "Whirlwind: 2d8+3 to all (%d total) & resistance.") % total)
-			await get_tree().create_timer(0.35).timeout
-			for e in enemies:
-				if e.hp == 0 and e.modulate.a > 0.5:
-					await _defeat(e)
-		"aura_solar":
-			hero.play("ataque")
-			await get_tree().create_timer(0.25).timeout
-			var total := 0
-			for e in enemies:
-				if e.hp > 0:
-					var dmg := rng.randi_range(1, 6) + rng.randi_range(1, 6) + 2
-					total += dmg
-					fx.burst(e.chest_point(), Color(1.0, 0.9, 0.35), 18, 260.0)
-					e.flash()
-					e.play("golpe")
-					e.damage(dmg)
-					fx.number(str(dmg), e.head_point(), Color(1.0, 0.92, 0.45))
-			hp = mini(hp_max, hp + 6)
-			guard = mini(4, guard + 2)
-			sfx.play_hit(true)
-			sfx.play_heal()
-			_refresh_header()
-			fx.burst(hero.chest_point(), COLOURS["pocion"], 20, 240.0)
-			fx.number("+6", hero.head_point() + Vector2(0, -20), Color(0.45, 1.0, 0.5))
-			_record_roll(I18n.pick("Aura Solar: 2d6+2 a todos (%d total), +6 PG y +2 Guardia.", "Sun Aura: 2d6+2 to all (%d total), +6 HP & +2 Guard.") % total)
-			await get_tree().create_timer(0.35).timeout
-			for e in enemies:
-				if e.hp == 0 and e.modulate.a > 0.5:
-					await _defeat(e)
+		"castigo":
+			var aggressor := counter_target
+			counter_target = null
+			smite_ready = false
+			var damage := rng.randi_range(1, 8) + 2 + int(hero_level >= 7)
+			if prepared.erase("luz_abrasadora"):
+				damage += 2
+			var token := wave_token
+			if prepared.erase("aura_solar"):
+				for enemy in enemies.duplicate():
+					if enemy != aggressor and enemy.hp > 0:
+						await _power_damage(enemy, maxi(1, damage / 2))
+						if wave_token != token:
+							return
+			await _power_damage(aggressor, damage)
 		"gran_bola_fuego":
 			hero.play("ataque")
 			await get_tree().create_timer(0.25).timeout
@@ -2813,34 +2798,7 @@ func _activate_rune(slot: int, free := false) -> void:
 			for e in enemies:
 				if e.hp == 0 and e.modulate.a > 0.5:
 					await _defeat(e)
-		"lluvia_flechas":
-			hero.play("ataque")
-			var total := 0
-			for _arrow in 4:
-				var alive_list: Array[Combatant] = []
-				for e in enemies:
-					if e.hp > 0:
-						alive_list.append(e)
-				if alive_list.is_empty():
-					break
-				var foe: Combatant = alive_list[rng.randi_range(0, alive_list.size() - 1)]
-				var dmg := rng.randi_range(1, 6) + 2
-				total += dmg
-				fx.motes(hero.chest_point() + Vector2(20, -40), foe.chest_point(), Color(0.55, 0.95, 0.45), 6)
-				await get_tree().create_timer(0.12).timeout
-				foe.flash()
-				foe.play("golpe")
-				foe.damage(dmg)
-				sfx.play_hit(false)
-				fx.number(str(dmg), foe.head_point(), Color(0.6, 1.0, 0.5))
-				if foe.hp == 0 and foe.modulate.a > 0.5:
-					await _defeat(foe)
-			var cleared := 0
-			for _t in 2:
-				if not traps.is_empty():
-					_clear_cell_hazards(traps.keys()[0])
-					cleared += 1
-			_record_roll(I18n.pick("Lluvia de Flechas: 4 flechas (%d daño total)%s.", "Volley: 4 arrows (%d total dmg)%s.") % [total, (I18n.pick(" y %d trampa(s) limpiada(s)", " & %d trap(s) cleared") % cleared) if cleared > 0 else ""])
+	_refresh_header()
 	if tutorial_active and tutorial_step == tut_step_before and _guide_expects_rune(slot):
 		guide_idx += 1
 	if not free:
@@ -2848,7 +2806,7 @@ func _activate_rune(slot: int, free := false) -> void:
 
 
 func _cast_furia_fx() -> void:
-	furia_left = 3
+	furia_left = 2
 	fx.burst(rune_icons[0].get_global_rect().get_center(), Color(1, 0.35, 0.2), 22, 300.0, 0.55)
 	fx.exclaim(I18n.pick("¡Furia!", "Rage!"), Vector2(W / 2, ARENA_Y + 110), [Color(1, 0.4, 0.25), Color(1, 0.75, 0.3), Color(1, 0.2, 0.15)])
 	if aura == null:
@@ -2918,7 +2876,8 @@ func _find_matches() -> Array:
 	return runs
 
 
-func _find_valid_move() -> Array[Vector2i]:
+func _find_valid_move(preferred := "") -> Array[Vector2i]:
+	var fallback: Array[Vector2i] = []
 	for y in 8:
 		for x in 8:
 			var a := Vector2i(x, y)
@@ -2932,7 +2891,7 @@ func _find_valid_move() -> Array[Vector2i]:
 					continue
 				if traps.has(b) and traps[b]["kind"] == "telarana":
 					continue
-				if specials.has(a) or specials.has(b):
+				if specials.get(a) == "destino" or specials.get(b) == "destino" or (specials.has(a) and specials.has(b)):
 					return [a, b]
 				var ka: String = gems[a].get_meta("kind")
 				var kb: String = gems[b].get_meta("kind")
@@ -2940,12 +2899,15 @@ func _find_valid_move() -> Array[Vector2i]:
 					continue
 				gems[a].set_meta("kind", kb)
 				gems[b].set_meta("kind", ka)
-				var has := not _find_matches().is_empty()
+				var found_runs := _find_matches()
 				gems[a].set_meta("kind", ka)
 				gems[b].set_meta("kind", kb)
-				if has:
-					return [a, b]
-	return []
+				if not found_runs.is_empty():
+					if preferred == "" or str(found_runs[0].kind) == preferred:
+						return [a, b]
+					if fallback.is_empty():
+						fallback.assign([a, b])
+	return fallback
 
 
 func _pulse_hint(pair: Array[Vector2i]) -> void:
@@ -3057,6 +3019,9 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 		return
 	ga.remove_meta("busy")
 	gb.remove_meta("busy")
+	await _track_combo(str(runs[0]["kind"]))
+	if wave_token != token_before:
+		return
 	await _resolve_runs(runs, b)
 	if wave_token != token_before or tutorial_step != tut_step_before:
 		return
@@ -3095,6 +3060,7 @@ func _swap_cell_data(a: Vector2i, b: Vector2i) -> void:
 
 
 func _after_player_turn() -> void:
+	board_power_used = false
 	if quiet_mode:
 		var step := float(current_level_def.get("init_step", 0.34)) if level_mode else 0.38
 		if expedition_active:
@@ -3185,6 +3151,19 @@ func _resolve_runs(runs: Array, focus: Vector2i) -> void:
 				else:
 					v_cells[c] = r["kind"]
 
+		await _crack_shells(cleared)
+		if token_before != wave_token:
+			return
+		if is_instance_valid(ember_gem):
+			for c in cleared:
+				if gems.get(c) == ember_gem:
+					ember_gem = null
+					for foe in enemies.duplicate():
+						if foe.hp > 0:
+							await _power_damage(foe, rng.randi_range(3, 8))
+							if token_before != wave_token:
+								return
+					break
 		for c in h_cells:
 			if v_cells.has(c) and h_cells[c] == v_cells[c] and not specials.has(c):
 				spawn_specials[c] = "estallido"
@@ -3202,7 +3181,8 @@ func _resolve_runs(runs: Array, focus: Vector2i) -> void:
 
 		var triggered_sprites: Array[Sprite2D] = []
 		for c in cleared.keys():
-			_clear_cell_hazards(c)
+			if str(traps.get(c, {}).get("kind", "")) != "coraza":
+				_clear_cell_hazards(c)
 			if specials.has(c):
 				if gems.has(c):
 					triggered_sprites.append(gems[c])
@@ -3544,10 +3524,10 @@ func _hero_attack(from: Vector2, extra_gems := 0, impulse := false, forced_crit 
 		"forced_crit": forced_crit,
 		"advantage": impulse or reckless,
 		"furia": furia_left > 0,
-		"castigo": smite_ready,
+		"castigo": false,
 		"presa": mark_left > 0 and foe == marked_enemy,
 		"bonus_atk": bonus_atk - (1 if auto_play else 0),
-		"bonus_dmg": bonus_dmg,
+		"bonus_dmg": bonus_dmg + int(hero_id == "ulf" and hero_level >= 7),
 	}
 	var res := Rules.resolve_hero_attack(rng, hero_id, int(foe.get_meta("ac", int(ed["ac"]))), extra_gems, opts)
 	if not forced_crit:
@@ -3575,8 +3555,6 @@ func _hero_attack(from: Vector2, extra_gems := 0, impulse := false, forced_crit 
 		if furia_left == 0 and aura != null:
 			var off := create_tween()
 			off.tween_property(aura, "modulate:a", 0.0, 0.4)
-	if smite_ready:
-		smite_ready = false
 	if mark_left > 0 and foe == marked_enemy:
 		mark_left -= 1
 		if mark_left == 0:
@@ -3595,6 +3573,11 @@ func _hero_attack(from: Vector2, extra_gems := 0, impulse := false, forced_crit 
 	foe.flash()
 	foe.knockback(18)
 	foe.play("golpe")
+	if prepared.erase("tajo_salvaje"):
+		for other in enemies:
+			if other != foe and other.hp > 0:
+				await _power_damage(other, maxi(1, dmg / 2))
+				break
 	foe.damage(dmg)
 	fx.number(str(dmg), foe.head_point(), Color(1, 0.86, 0.3) if crit else Color(1, 0.97, 0.9), crit, I18n.pick("¡Crítico!", "Critical!") if crit else "")
 	if crit:
@@ -3781,6 +3764,18 @@ func _update_arena_bg() -> void:
 
 
 func _spawn_wave() -> void:
+	prepared.clear()
+	spent_this_wave.clear()
+	combo_first = ""
+	counter_target = null
+	smite_ready = false
+	marked_enemy = null
+	mark_left = 0
+	furia_left = 0
+	ember_gem = null
+	board_power_used = false
+	if hero_id == "theobald" and not tutorial_active:
+		mana = maxi(2, mana)
 	wave_token += 1
 	wave_hard = hard_difficulty
 	_update_arena_bg()
@@ -3943,8 +3938,8 @@ func _enemy_act(e: Combatant) -> void:
 		"damage_multiplier": 2 if wave_hard else 1,
 		"advantage": reckless,
 		"disadvantage": guard > 0,
-		"resistance": furia_left > 0,
-		"arcane_shield_ready": hero_id == "theobald" and mana >= 2,
+		"resistance": prepared.has("resistir"),
+		"arcane_shield_ready": hero_id == "theobald" and shield_enabled and mana >= 2,
 	}
 	var res := Rules.resolve_enemy_attack(rng, ed["name"], e_atk, e_dmg_sides, e_dmg_bonus, int(hd["ac"]) + bonus_ac, opts)
 	if is_boss_unit and rasca_phase2:
@@ -3969,6 +3964,13 @@ func _enemy_act(e: Combatant) -> void:
 
 	if guard > 0:
 		guard -= 1
+		if hero_id == "hildur":
+			counter_target = e
+			smite_ready = true
+			if ultimate_rune.get("id") == "santuario" and not spent_this_wave.has("santuario"):
+				spent_this_wave["santuario"] = true
+				hp = mini(hp_max, hp + (4 if hero_level >= 8 else 3))
+			_refresh_header()
 		if guard == 0:
 			var tw := create_tween()
 			tw.tween_property(guard_bubble, "modulate:a", 0.0, 0.2)
@@ -3990,13 +3992,17 @@ func _enemy_act(e: Combatant) -> void:
 			sfx.play_miss()
 			fx.number(I18n.pick("falla", "miss"), hero.head_point(), Color(0.7, 0.85, 1.0))
 	else:
+		prepared.erase("resistir")
 		_apply_hero_damage(int(res["damage"]))
 
 	if not dying:
 		await _tick_bombs()
 		if dying and not auto_play:
 			await _run_death_save()
-		if e.intent in ["escarcha", "telarana", "podredumbre"]:
+		if eid == "golem" and not traps.values().any(func(t): return t.kind == "coraza"):
+			_apply_trap("coraza")
+			_record_roll(I18n.pick("El gólem ha formado una coraza. Combina gemas junto a ella dos veces para romperla y herirlo.", "The golem formed a stone shell. Match beside it twice to break it and hurt the golem."))
+		elif e.intent in ["escarcha", "telarana", "podredumbre"]:
 			_apply_trap(e.intent)
 			sfx.play_enemy_taunt(e.get_meta("enemy_id", "goblin"))
 		elif e.intent == "bomba" and bombs.size() < 2:
@@ -4183,6 +4189,9 @@ func _make_trap_entry(pick: Vector2i, kind: String) -> Dictionary:
 	tr_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(tr_rect)
 	var entry := {"kind": kind, "node": p}
+	if kind == "coraza":
+		entry["layers"] = 2
+		entry["label"] = _label(p, "◆ 2", Vector2(6, 4), 20, Color.GOLD, 3)
 	if kind == "podredumbre":
 		entry["turns"] = 2
 		entry["label"] = _label(p, "2", Vector2(cell_px - 28, cell_px - 28), 14, Color(0.8, 1.0, 0.75), 3)
@@ -4196,7 +4205,7 @@ func _apply_trap(kind: String) -> void:
 			candidates.append(c)
 	if candidates.is_empty():
 		return
-	var count := 1 if kind == "podredumbre" else 2
+	var count := 1 if kind in ["podredumbre", "coraza"] else 2
 	for i in mini(count, candidates.size()):
 		var pick: Vector2i = candidates[rng.randi() % candidates.size()]
 		candidates.erase(pick)
@@ -4326,6 +4335,13 @@ func _destination(kind: String) -> Vector2:
 
 func _player_move() -> void:
 	_set_busy(true, I18n.pick("Resolviendo jugada…", "Resolving move…"))
+	var token := wave_token
+	var slot := _auto_power_slot()
+	if slot >= 0:
+		await _activate_rune(slot)
+		if token != wave_token or celebrating or dying or level_result_panel.visible:
+			return
+		_set_busy(true)
 	if not specials.is_empty():
 		var sc: Vector2i = specials.keys()[0]
 		await _fire_special_cell(sc)
@@ -4336,10 +4352,10 @@ func _player_move() -> void:
 		next_move = rng.randf_range(4.2, 5.5)
 		_set_busy(false)
 		return
-	var pair := _find_valid_move()
+	var pair := _find_valid_move(_preferred_gem())
 	if pair.is_empty():
 		await _shuffle_board()
-		pair = _find_valid_move()
+		pair = _find_valid_move(_preferred_gem())
 	if not pair.is_empty():
 		_set_busy(false)
 		await _try_swap(pair[0], pair[1])
@@ -4407,12 +4423,12 @@ func _player_move_legacy_unused() -> void:
 
 
 func _on_enemy_looped(e: Combatant) -> void:
-	if e.sprite.animation == "reposo" and rng.randf() < 0.3:
+	if e.sprite.animation == "reposo" and visual_rng.randf() < 0.3:
 		e.play("reposo_parpadeo")
 
 
 func _on_hero_looped() -> void:
-	if hero.sprite.animation == "reposo" and rng.randf() < 0.35:
+	if hero.sprite.animation == "reposo" and visual_rng.randf() < 0.35:
 		hero.play("reposo_parpadeo")
 
 
@@ -4893,7 +4909,7 @@ func _enter_map_node(idx: int) -> void:
 				break
 		if subclass_rune.is_empty():
 			hero_subclass = ""
-	ultimate_rune = Rules.get_ultimate_rune(hero_id) if hero_level >= 5 else {}
+	ultimate_rune = Rules.get_ultimate_rune(hero_id, hero_subclass) if hero_level >= 5 else {}
 	bonus_dmg = int(exp_state.get("bonus_damage", 0))
 	bonus_atk = int(exp_state.get("bonus_atk", 0))
 	bonus_ac = int(exp_state.get("bonus_ac", 0))
@@ -5695,7 +5711,7 @@ func _maybe_show_cursed_tip() -> void:
 		[
 			I18n.pick("Los cultistas y Morduk maldicen gemas del tablero con un aura verde (2 asaltos).", "Cultists and Morduk curse board gems with a green aura (2 turns)."),
 			I18n.pick("Combínalas para purificarlas antes de que lleguen a 0 o sufrirás 3 de daño.", "Match them to cleanse before the counter hits 0 or you take 3 damage."),
-			I18n.pick("Recuerda: Mantén pulsado sobre cualquier gema, peligro, runa o enemigo si tienes alguna duda.", "Remember: Press and hold any gem, hazard, rune, or enemy whenever you have a question."),
+			I18n.pick("Recuerda: Mantén pulsado sobre cualquier gema, peligro, poder o enemigo si tienes alguna duda.", "Remember: Press and hold any gem, hazard, power, or enemy whenever you have a question."),
 		],
 		false
 	)
@@ -5937,7 +5953,7 @@ func _start_procedural_level(n: int) -> void:
 			if str(sub["id"]) == hero_subclass:
 				subclass_rune = sub["rune"]
 				break
-	ultimate_rune = Rules.get_ultimate_rune(hero_id) if hero_level >= 5 else {}
+	ultimate_rune = Rules.get_ultimate_rune(hero_id, hero_subclass) if hero_level >= 5 else {}
 	if CombatLevels.level_for_xp(xp) > hero_level and capture_path == "":
 		pending_levelup = hero_level + 1
 	_update_moves_badge()
@@ -6203,7 +6219,7 @@ func _build_quick_help_overlay() -> void:
 	qtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	var hold_box := _panel(quick_help_panel, Vector2(22, 64), Vector2(W - 104, 66), Color(0.18, 0.14, 0.08, 0.96), Color(0.95, 0.78, 0.34), 12, 2)
-	var hold_lbl := _label(hold_box, I18n.pick("Mantén pulsado sobre cualquier gema, peligro, runa o enemigo para ver su ayuda.", "Press and hold any gem, hazard, rune, or enemy for quick details."), Vector2(14, 6), 15, Color(1, 0.95, 0.8), 2)
+	var hold_lbl := _label(hold_box, I18n.pick("Mantén pulsado sobre cualquier gema, peligro, poder o enemigo para ver su ayuda.", "Press and hold any gem, hazard, power, or enemy for quick details."), Vector2(14, 6), 15, Color(1, 0.95, 0.8), 2)
 	hold_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hold_lbl.custom_minimum_size = Vector2(W - 132, 54)
 	hold_lbl.size = Vector2(W - 132, 54)
@@ -6217,32 +6233,30 @@ func _build_quick_help_overlay() -> void:
 	quick_help_panel.add_child(sc)
 
 	var vb := VBoxContainer.new()
+	_power_button(vb, I18n.pick("Ver ejemplos de los poderes", "See examples of hero powers"), func(): _show_power_library(hero_id))
 	vb.custom_minimum_size = Vector2(W - 124, 0)
 	vb.add_theme_constant_override("separation", 8)
 	sc.add_child(vb)
 
 	_qh_section(vb, I18n.pick("Gemas del tablero", "Board Gems"), Color(0.45, 0.95, 0.65))
-	_qh_row(vb, "res://assets/gemas/espada.png", I18n.pick("Espada", "Sword"), I18n.pick("Ataca al objetivo con tirada d20", "Attacks target with a d20 roll"))
-	_qh_row(vb, "res://assets/gemas/escudo.png", I18n.pick("Escudo", "Shield"), I18n.pick("Otorga guardia (desventaja al enemigo)", "Grants guard (enemy disadvantage)"))
-	_qh_row(vb, "res://assets/gemas/pocion.png", I18n.pick("Poción", "Potion"), I18n.pick("Cura PG y revive al instante con 0 PG", "Heals HP and revives instantly at 0 HP"))
-	_qh_row(vb, "res://assets/gemas/mana.png", I18n.pick("Maná", "Mana"), I18n.pick("Carga las runas activas de tu héroe", "Charges your hero's active runes"))
-	_qh_row(vb, "res://assets/gemas/estrella.png", I18n.pick("Estrella (PX)", "Star (XP)"), I18n.pick("Da PX (compartidos entre los 4 héroes)", "Grants XP (shared across all 4 heroes)"))
-	_qh_row(vb, "res://assets/gemas/oro.png", I18n.pick("Oro", "Gold"), I18n.pick("Compra mejoras permanentes en tiendas", "Buys permanent upgrades in shops"))
+	for kind in KINDS:
+		var info := _gem_help(kind)
+		_qh_row(vb, "res://assets/gemas/%s.png" % kind, info[0], info[1])
 
 	_qh_section(vb, I18n.pick("Potenciadores y cascadas", "Boosters & Cascades"), Color(0.45, 0.88, 1.0))
-	_qh_row(vb, "res://assets/ui/potenciador_filo_h.png", I18n.pick("Línea de 4 → Filo", "Line of 4 → Edge"), I18n.pick("Barre su fila o columna con crítico", "Sweeps its row or column with a crit"))
-	_qh_row(vb, "res://assets/ui/potenciador_estallido.png", I18n.pick("Forma L o T → Estallido", "L or T Shape → Blast"), I18n.pick("Limpia un área 3×3 con crítico", "Clears a 3x3 area with a crit"))
-	_qh_row(vb, "res://assets/ui/potenciador_destino.png", I18n.pick("Línea de 5 → Dado d20", "Line of 5 → Fate Die"), I18n.pick("Limpia todas las gemas de un tipo", "Clears all gems of one kind"))
+	_qh_row(vb, "res://assets/ui/potenciador_filo_h.png", I18n.pick("Línea de 4 → Filo", "Line of 4 → Edge"), I18n.pick("Si unes cuatro gemas, creas un Filo. Actívalo para despejar su fila o columna.", "Sweeps its row or column with a crit"))
+	_qh_row(vb, "res://assets/ui/potenciador_estallido.png", I18n.pick("Forma L o T → Estallido", "L or T Shape → Blast"), I18n.pick("Une gemas en forma de L o T para crear un Estallido. Al activarlo, desaparecen las gemas de las nueve casillas que cubre.", "Clears a 3x3 area with a crit"))
+	_qh_row(vb, "res://assets/ui/potenciador_destino.png", I18n.pick("Línea de 5 → Dado d20", "Line of 5 → Fate Die"), I18n.pick("Une cinco gemas en línea. Intercambia el dado con una gema para eliminar todas las de ese tipo.", "Clears all gems of one kind"))
 
 	_qh_section(vb, I18n.pick("Peligros del tablero", "Board Hazards"), Color(1.0, 0.56, 0.45))
 	_qh_row(vb, "res://assets/ui/intencion_escarcha.png", I18n.pick("Escarcha", "Frost"), I18n.pick("Combina la gema para romper el hielo", "Match the gem to shatter the ice"))
-	_qh_row(vb, "res://assets/ui/intencion_telarana.png", I18n.pick("Telaraña", "Cobweb"), I18n.pick("Impide arrastrar; libérala combinándola", "Blocks dragging; free it by matching"))
-	_qh_row(vb, "res://assets/ui/intencion_bomba.png", I18n.pick("Bomba", "Bomb"), I18n.pick("3 asaltos o explota; combínala", "3 turns or explodes; match to defuse"))
-	_qh_row(vb, "res://assets/ui/intencion_podredumbre.png", I18n.pick("Gema maldita", "Cursed Gem"), I18n.pick("2 asaltos o 3 daño; combínala", "2 turns or 3 damage; match to cleanse"))
+	_qh_row(vb, "res://assets/ui/intencion_telarana.png", I18n.pick("Telaraña", "Cobweb"), I18n.pick("La telaraña inmoviliza esta gema. Combínala con otras dos iguales para liberarla.", "The web holds the gem in place. Match it with two others to free it."))
+	_qh_row(vb, "res://assets/ui/intencion_bomba.png", I18n.pick("Bomba", "Bomb"), I18n.pick("La bomba explota tras tres asaltos. Combina su gema para desactivarla.", "The bomb explodes after three turns. Match its gem to defuse it."))
+	_qh_row(vb, "res://assets/ui/intencion_podredumbre.png", I18n.pick("Gema maldita", "Cursed Gem"), I18n.pick("Combina esta gema en dos asaltos. Si sigue en el tablero, perderás 3 puntos de salud.", "Match this gem within two turns. If it stays on the board, you lose 3 health."))
 
 	_qh_section(vb, I18n.pick("Combate, salvaciones y ritmo", "Combat, Saves & Pace"), Color(1.0, 0.82, 0.42))
-	_qh_row(vb, "res://assets/ui/intencion_ataque.png", I18n.pick("Objetivo y Runas", "Target & Runes"), I18n.pick("Pulsa un enemigo · Runas en Nv. 3 y Nv. 5", "Tap an enemy · Runes at Lv. 3 & Lv. 5"))
-	_qh_row(vb, "res://assets/ui/dado_carga.png", I18n.pick("0 PG (Salvaciones)", "0 HP (Death Saves)"), I18n.pick("3 verdes reviven · 3 rojos derrotas (o Poción)", "3 green revive · 3 red defeat (or Potion)"))
+	_qh_row(vb, "res://assets/ui/intencion_ataque.png", I18n.pick("Objetivo y Poderes", "Targets and powers"), I18n.pick("Toca al enemigo que quieras atacar. Ganarás nuevos poderes en los niveles 3 y 5.", "Tap the enemy you want to attack. You gain new powers at levels 3 and 5."))
+	_qh_row(vb, "res://assets/ui/dado_carga.png", I18n.pick("0 PG (Salvaciones)", "0 HP (Death Saves)"), I18n.pick("Con tres éxitos vuelves al combate. Con tres fallos caes derrotado. Combina pociones para levantarte antes.", "Three successes get you back on your feet. Three failures end the fight. Match potions to recover sooner."))
 	_qh_row(vb, "res://assets/ui/menu_combate.png", I18n.pick("Ritmo en Pausa (II)", "Pace in Pause (II)"), I18n.pick("Elige Turnos, Reloj o modo Automático", "Pick Turn-based, Clock, or Auto-play"))
 
 	var ok_btn := _panel(quick_help_panel, Vector2(80, 1044 - 76), Vector2(W - 220, 54), Color(0.24, 0.18, 0.1, 0.98), Color(0.95, 0.78, 0.34), 14, 3)
@@ -6441,3 +6455,606 @@ func _close_casual_menu_intro() -> void:
 		file.close()
 	casual_intro.queue_free()
 	casual_intro = null
+
+
+func _power_cost(power: Dictionary, slot: int) -> int:
+	var discount := int(slot == 3 and hero_level >= 8 and not spent_this_wave.has("ultimate"))
+	return maxi(0, int(power.cost) - discount)
+
+
+func _counter_available() -> bool:
+	return smite_ready and is_instance_valid(counter_target) and counter_target.hp > 0
+
+
+func _power_damage(foe: Combatant, damage: int) -> void:
+	if not is_instance_valid(foe) or foe.hp <= 0:
+		return
+	foe.damage(damage)
+	foe.flash()
+	fx.number(str(damage), foe.head_point(), Color.GOLD)
+	if foe.hp == 0:
+		await _defeat(foe)
+
+
+func _track_combo(kind: String) -> void:
+	if not prepared.has("espinas"):
+		return
+	if not is_instance_valid(marked_enemy) or marked_enemy.hp <= 0:
+		prepared.erase("espinas")
+		combo_first = ""
+		return
+	if combo_first == "" or combo_first == kind:
+		combo_first = kind
+		_refresh_header()
+		_record_roll(I18n.pick("Ahora combina otro tipo de gema para disparar la flecha.", "Now match a different gem to fire the arrow."))
+		return
+	var prey := marked_enemy
+	if (kind == "pocion" or combo_first == "pocion") and prepared.erase("balsamo"):
+		hp = mini(hp_max, hp + 3)
+	combo_first = ""
+	prepared.erase("espinas")
+	var arrows := 1 + int(prepared.erase("flecha_doble"))
+	var volley := prepared.erase("lluvia_flechas")
+	var token := wave_token
+	for i in arrows + (3 if volley else 0):
+		var foe := prey
+		if i >= arrows:
+			var alive := enemies.filter(func(e): return e.hp > 0)
+			if alive.is_empty():
+				break
+			foe = alive[i % alive.size()]
+		await _power_damage(foe, rng.randi_range(1, 6) + int(hero_level >= 7))
+		if token != wave_token:
+			return
+	_refresh_header()
+
+
+func _new_power_dialog(title_text: String, preferred_height := 930.0) -> VBoxContainer:
+	power_focus = get_viewport().gui_get_focus_owner()
+	power_window = ColorRect.new()
+	power_window.color = RuneUi.DIM
+	power_window.size = Vector2(W, H)
+	tooltip_layer.add_child(power_window)
+	var height := minf(preferred_height, H - 60)
+	var frame := _panel(power_window, Vector2(36, (H - height) / 2), Vector2(W - 72, height), RuneUi.PANEL, RuneUi.GOLD, 20, 3)
+	power_title = RuneUi.label_text(title_text, 28, Color(1, 0.9, 0.55), true)
+	power_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	power_title.position = Vector2(18, 22)
+	power_title.size = Vector2(frame.size.x - 36, 76)
+	frame.add_child(power_title)
+	var scroll := ScrollContainer.new()
+	scroll.position = Vector2(32, 90)
+	scroll.size = Vector2(frame.size.x - 64, height - 202)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	frame.add_child(scroll)
+	var body := VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 16)
+	scroll.add_child(body)
+	var back := _power_button(frame, I18n.pick("Volver", "Back"), _close_power_dialog)
+	back.position = Vector2(80, height - 86)
+	back.size = Vector2(frame.size.x - 160, 60)
+	RuneUi.button_skin(back, Color(0.24, 0.18, 0.10), RuneUi.GOLD)
+	return body
+
+
+func _close_power_dialog() -> void:
+	if is_instance_valid(power_window):
+		power_window.hide()
+		power_window.queue_free()
+		power_window = null
+		if is_instance_valid(power_focus) and power_focus.is_visible_in_tree():
+			power_focus.grab_focus()
+	hold_active = false
+	help_shown = false
+	drag_from = Vector2i(-1, -1)
+
+
+func _ordinary_gem(cell: Vector2i) -> bool:
+	return gems.has(cell) and not specials.has(cell) and not traps.has(cell) and not bombs.has(cell)
+
+
+func _open_board_power(power: Dictionary, slot: int) -> void:
+	var body := _new_power_dialog(power.name, 1050 if power.id == "transmutar" else 980)
+	body.add_child(RuneUi.label_text(power.desc, 21, Color.WHITE))
+	var choice := {"first": Vector2i(-1, -1), "second": Vector2i(-1, -1), "kind": "espada"}
+	var rid := str(power.id)
+	var is_swap := rid in ["muro_arcano", "paso_ligero"]
+	var grid := GridContainer.new()
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	grid.columns = 8
+	var buttons := {}
+	if rid == "transmutar":
+		var types := HBoxContainer.new()
+		body.add_child(types)
+		var group := ButtonGroup.new()
+		for kind in KINDS:
+			if kind == "mana":
+				continue
+			var select := Button.new()
+			select.icon = gem_tex[kind]
+			select.expand_icon = true
+			select.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			select.custom_minimum_size.y = 64
+			select.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			select.toggle_mode = true
+			select.button_group = group
+			select.button_pressed = kind == choice.kind
+			RuneUi.button_skin(select)
+			select.pressed.connect(func():
+				choice.kind = kind
+				_preview_power(rid, choice, buttons))
+			types.add_child(select)
+	body.add_child(grid)
+	var confirm := Button.new()
+	confirm.text = I18n.pick("Confirmar por %d de maná", "Confirm for %d mana") % _power_cost(power, slot)
+	confirm.custom_minimum_size.y = 60
+	RuneUi.button_skin(confirm, Color(0.16, 0.26, 0.18), Color(0.54, 0.9, 0.58))
+	confirm.disabled = true
+	for y in 8:
+		for x in 8:
+			var cell := Vector2i(x, y)
+			var button := Button.new()
+			button.custom_minimum_size = Vector2(65, 65)
+			RuneUi.button_skin(button)
+			button.expand_icon = true
+			button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			grid.add_child(button)
+			buttons[cell] = button
+			if gems.has(cell):
+				button.icon = gems[cell].texture
+			button.disabled = not _ordinary_gem(cell)
+			if rid == "torbellino" and not button.disabled:
+				button.disabled = gems[cell].get_meta("kind") != "espada" or not _ordinary_gem(cell + Vector2i.LEFT) or not _ordinary_gem(cell + Vector2i.RIGHT)
+			button.pressed.connect(func():
+				if is_swap and choice.first != Vector2i(-1, -1) and cell.distance_squared_to(choice.first) == 1:
+					choice.second = cell
+				else:
+					choice.first = cell
+					choice.second = Vector2i(-1, -1)
+				_preview_power(rid, choice, buttons)
+				confirm.disabled = is_swap and choice.second.x < 0
+				if rid == "egida":
+					confirm.disabled = gems[cell].get_meta("kind") == "escudo"
+			)
+	body.add_child(confirm)
+	confirm.pressed.connect(func(): _commit_board_power(power, slot, choice))
+
+
+func _preview_power(rid: String, choice: Dictionary, buttons: Dictionary) -> void:
+	for cell in buttons:
+		if gems.has(cell):
+			buttons[cell].icon = gems[cell].texture
+			buttons[cell].modulate = Color.WHITE
+	var first: Vector2i = choice.first
+	if first.x < 0:
+		return
+	buttons[first].modulate = Color.GOLD
+	match rid:
+		"torbellino":
+			for cell in [first + Vector2i.LEFT, first + Vector2i.RIGHT]:
+				buttons[cell].icon = gem_tex["espada"]
+		"egida", "transmutar":
+			buttons[first].icon = gem_tex["escudo" if rid == "egida" else choice.kind]
+		"paso_ligero", "muro_arcano":
+			if choice.second.x >= 0:
+				buttons[first].icon = gems[choice.second].texture
+				buttons[choice.second].icon = gems[first].texture
+
+
+func _commit_board_power(power: Dictionary, slot: int, choice: Dictionary) -> void:
+	var first: Vector2i = choice.first
+	var rid := str(power.id)
+	var token := wave_token
+	var cost := _power_cost(power, slot)
+	if mana < cost or board_power_used or not _ordinary_gem(first):
+		_close_power_dialog()
+		return
+	match rid:
+		"torbellino":
+			_set_gem_kind(first + Vector2i.LEFT, "espada")
+			_set_gem_kind(first + Vector2i.RIGHT, "espada")
+		"egida", "transmutar":
+			_set_gem_kind(first, "escudo" if rid == "egida" else str(choice.kind))
+		"bola_fuego":
+			ember_gem = gems[first]
+			ember_gem.modulate = Color.ORANGE
+		"paso_ligero", "muro_arcano":
+			var second: Vector2i = choice.second
+			if not _ordinary_gem(second) or first.distance_squared_to(second) != 1:
+				return
+			_swap_cell_data(first, second)
+			if (rid == "paso_ligero" and not _find_matches().is_empty()) or gems[first].get_meta("kind") == gems[second].get_meta("kind"):
+				_swap_cell_data(first, second)
+				power_title.text = I18n.pick("Elige dos gemas distintas que no formen una línea.", "Choose a swap that does not make a match yet.")
+				return
+			gems[first].position = _cell_centre(first)
+			gems[second].position = _cell_centre(second)
+	_close_power_dialog()
+	board_power_used = true
+	mana -= cost
+	if slot == 3:
+		spent_this_wave["ultimate"] = true
+	_refresh_header()
+	var runs := _find_matches()
+	if not runs.is_empty():
+		_set_busy(true)
+		await _track_combo(runs[0].kind)
+		if token == wave_token:
+			await _resolve_runs(runs, first)
+		if token == wave_token:
+			await _after_player_turn()
+		_set_busy(false)
+
+func _branch_summary(branch: Dictionary) -> String:
+	var later := Rules.get_ultimate_rune(hero_id, branch.id)
+	return str(branch.rune.desc) + I18n.pick(" En el nivel 5 aprenderás %s.", " At level 5 you learn %s.") % later.name
+
+
+func _mastery_text(lvl: int) -> String:
+	if lvl == 6:
+		return I18n.pick("Ganas dos puntos de salud máxima y recuperas esa misma cantidad.", "Gain two maximum health and recover the same amount.")
+	if lvl == 7:
+		var action := {"ulf": I18n.pick("Tus espadas", "Your swords"), "hildur": "Castigo" if not I18n.is_en() else "Smite", "theobald": I18n.pick("Tu primer dardo", "Your first bolt"), "elowen": I18n.pick("Tu flecha de Espinas", "Your Thorns arrow")}
+		return I18n.pick("Tu especialidad causa un punto más de daño. La mejora se aplica a %s.", "Your specialty deals one extra damage. It applies to %s.") % str(action[hero_id]).to_lower()
+	if hero_subclass == "protectora":
+		return I18n.pick("Santuario recupera ahora hasta cuatro puntos de salud.", "Sanctuary now restores up to four health.")
+	return I18n.pick("La primera vez que uses el poder definitivo en cada oleada gastarás un punto menos de maná.", "The first use of your ultimate power each wave costs one less mana.")
+
+
+func _power_button(parent: Control, caption: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size.y = 58
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	RuneUi.button_skin(button, RuneUi.BUTTON, RuneUi.BLUE, 19)
+	parent.add_child(button)
+	button.pressed.connect(action)
+	return button
+
+
+func _show_power_library(hid: String, allow_specialization := false) -> void:
+	var sheet := Rules.get_hero(hid)
+	var body := _new_power_dialog(I18n.pick("Los poderes de %s", "%s’s powers") % sheet.name, 1080 if allow_specialization else 900)
+	var heroes := HBoxContainer.new()
+	body.add_child(heroes)
+	for id in HERO_ORDER:
+		_power_button(heroes, Rules.get_hero(id).name, func():
+			_close_power_dialog()
+			_show_power_library(id, allow_specialization))
+	_power_button(body, I18n.pick("Practicar con %s", "Practice with %s") % sheet.name, func():
+		_close_power_dialog()
+		_hero_lesson(hid))
+	for power in sheet.runes:
+		_power_button(body, power.name, func():
+			_close_power_dialog()
+			_practice_power(hid, power))
+	for branch in Rules.get_subclasses(hid):
+		var later := Rules.get_ultimate_rune(hid, branch.id)
+		body.add_child(RuneUi.label_text(branch.name, 20, Color.GOLD))
+		for power in [branch.rune, later]:
+			_power_button(body, power.name, func():
+				_close_power_dialog()
+				_practice_power(hid, power))
+		if allow_specialization:
+			var in_levels := selector_return_mode == "levels" or levels_overlay.visible
+			var hprog := CombatLevels.get_hero_progress(level_progress, hid)
+			var lvl := int(hprog.level) if in_levels else int(exp_state.get("level", 1))
+			if lvl >= 3:
+				_power_button(body, I18n.pick("Elegir %s como especialidad", "Choose %s as specialty") % branch.name, func():
+					if in_levels:
+						hprog.subclass = branch.id
+						CombatLevels.save_progress(level_progress)
+					else:
+						Expedition.set_hero_subclass(exp_state, hid, branch.id)
+						Expedition.save_state(exp_state)
+					if hid == hero_id:
+						hero_subclass = branch.id
+						subclass_rune = branch.rune
+						ultimate_rune = later if lvl >= 5 else {}
+						_refresh_header()
+					_close_power_dialog())
+
+
+func _practice_power(hid: String, power: Dictionary) -> void:
+	var body := _new_power_dialog(power.name)
+	var portrait := TextureRect.new()
+	portrait.texture = load("res://assets/ui/retrato_%s.png" % hid)
+	portrait.custom_minimum_size.y = 98
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	body.add_child(portrait)
+	body.add_child(RuneUi.label_text(power.desc, 21, Color.WHITE))
+	var cost := int(power.cost)
+	var cost_text := I18n.pick("Usar este poder cuesta %d puntos de maná.", "This power costs %d mana.") % cost
+	if cost == 0:
+		cost_text = I18n.pick("Este poder no consume maná.", "This power uses no mana.")
+	body.add_child(RuneUi.label_text(cost_text, 19, Color.WHEAT))
+	var steps := _example_steps(power)
+	var diagram := HBoxContainer.new()
+	diagram.alignment = BoxContainer.ALIGNMENT_CENTER
+	var example := PanelContainer.new()
+	var card := RuneUi.box(Color(0.15, 0.12, 0.22), Color(0.5, 0.4, 0.63), 14, 2)
+	card.set_content_margin_all(18)
+	example.add_theme_stylebox_override("panel", card)
+	body.add_child(example)
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 12)
+	example.add_child(content)
+	var progress := RuneUi.label_text("", 19, RuneUi.CREAM, true)
+	progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	content.add_child(progress)
+	content.add_child(diagram)
+	var caption := RuneUi.label_text("", 22, Color.WHITE)
+	caption.custom_minimum_size.y = 110
+	content.add_child(caption)
+	var state := {"step": 0}
+	var render := func():
+		var step: Array = steps[state.step]
+		for child in diagram.get_children():
+			diagram.remove_child(child)
+			child.queue_free()
+		for kind in step[1]:
+			var picture := TextureRect.new()
+			picture.custom_minimum_size = Vector2(62, 62)
+			picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			picture.texture = gem_tex[kind]
+			diagram.add_child(picture)
+		progress.text = I18n.pick("Paso %d de %d", "Step %d of %d") % [state.step + 1, steps.size()]
+		caption.text = str(step[0])
+	render.call()
+	var timer := Timer.new()
+	timer.wait_time = 2.8
+	body.add_child(timer)
+	var advance := func():
+		if state.step == steps.size() - 1:
+			timer.stop()
+		state.step = (int(state.step) + 1) % steps.size()
+		render.call()
+	var manual := _power_button(body, I18n.pick("Ver el siguiente paso", "Show the next step"), func():
+		timer.stop()
+		advance.call())
+	RuneUi.button_skin(manual, Color(0.16, 0.26, 0.18), Color(0.54, 0.9, 0.58))
+	_power_button(body, I18n.pick("Reproducir la demostración", "Play the demonstration"), func():
+		state.step = 0
+		render.call()
+		timer.start())
+	timer.timeout.connect(func():
+		if state.step < steps.size() - 1:
+			advance.call()
+		else:
+			timer.stop())
+
+
+func _example_steps(power: Dictionary) -> Array:
+	var swords := ["espada","espada","espada"]
+	var shields := ["escudo","escudo","escudo"]
+	var purples := ["mana","mana","mana"]
+	match power.id:
+		"torbellino":
+			return [[I18n.pick("Elige la espada del centro. Hay una gema normal a cada lado.", "Choose the center sword. There is an ordinary gem on either side."), ["oro","espada","escudo"]], [I18n.pick("La vista previa te enseña estas tres espadas. Aún puedes cancelar.", "The preview shows these three swords. You can still cancel."), swords], [I18n.pick("Al confirmar gastas 5 de maná. Ulf ataca y se consume tu movimiento.", "Confirm to spend 5 mana. Ulf attacks and uses your move."), swords]]
+		"manos":
+			return [[I18n.pick("Hildur empieza con 8 de 18 puntos de salud y 5 de maná.", "Hildur starts with 8 of 18 health and 5 mana."), ["pocion"]], [I18n.pick("Gasta 3 de maná. Le quedan 2 y su salud sube a 14.", "She spends 3 mana. She has 2 left and her health rises to 14."), ["pocion","pocion"]], [I18n.pick("Si empieza con 16, recupera solo los 2 puntos que le faltan.", "If she starts at 16, she recovers only the missing 2 health."), ["pocion"]]]
+		"castigo":
+			return [[I18n.pick("Combina tres escudos para proteger a Hildur.", "Match three shields to protect Hildur."), shields], [I18n.pick("El enemigo ataca y consume tu Guardia. Castigo se ilumina aunque el atacante falle.", "The enemy attacks and consumes Guard. Smite lights up even if the attack misses."), ["escudo","espada"]], [I18n.pick("Usa Castigo para gastar 2 de maná. El agresor recibe entre 3 y 10 puntos de daño.", "Use Smite to spend 2 mana. The attacker takes 3 to 10 damage."), ["mana","espada"]]]
+		"espinas", "presa":
+			return [[I18n.pick("Toca al enemigo y usa Presa. Después prepara Espinas.", "Select the enemy and use Mark. Then prepare Thorns."), ["mana"]], [I18n.pick("Une los escudos. Tu primer movimiento te protege.", "Match shields. Your first move protects you."), shields], [I18n.pick("Une las espadas en el siguiente movimiento. Atacas y una flecha adicional alcanza a la presa.", "Match swords on the next move. You attack and an extra arrow hits your prey."), swords]]
+		"furia", "temerario":
+			return [[I18n.pick("Busca tres espadas que puedas unir en tu próximo movimiento.", "Look for three swords you can match on your next move."), ["espada","oro","espada"]], [power.desc, ["mana"]], [I18n.pick("Al unir las espadas, Ulf tira el dado para acertar. Un impacto aprovecha el poder preparado.", "Match the swords and Ulf rolls to hit. A hit benefits from the prepared power."), swords]]
+		"proyectil", "escudo_arcano":
+			return [[I18n.pick("Une tres gemas moradas. El maná permite a tu mago lanzar sus poderes.", "Match three purple gems. Mana lets your wizard use powers."), purples], [power.desc, ["mana","mana"]], [I18n.pick("Si reservas 2 puntos de maná, puedes protegerte del siguiente ataque que el escudo sea capaz de evitar.", "Reserve 2 mana to protect yourself against the next attack your shield can prevent."), ["escudo"]]]
+		"tajo_salvaje":
+			return [
+				[I18n.pick("Elige a un enemigo que tenga un compañero en pie.", "Choose an enemy with a surviving ally."), ["espada"]],
+				[I18n.pick("Si el golpe causa 8 puntos de daño, el otro enemigo recibe 4.", "If the hit deals 8 damage, the other enemy takes 4."), ["espada", "espada", "espada"]],
+			]
+		"aullido":
+			return [
+				[I18n.pick("A Ulf le quedan 10 puntos de salud de un máximo de 22.", "Ulf has 10 of his 22 health left."), ["pocion"]],
+				[I18n.pick("Aliento le devuelve 4. Tendrá que esperar a la próxima oleada para volver a usarlo.", "He recovers 4 health. He must wait until the next wave to use this power again."), ["pocion", "pocion", "pocion"]],
+			]
+		"resistir":
+			return [
+				[I18n.pick("El enemigo se prepara para atacar. Activa Resistir antes del golpe.", "The enemy is about to attack. Activate Endure before the hit."), ["escudo"]],
+				[I18n.pick("Si el golpe iba a quitarte 8 puntos de salud, pierdes solo 4.", "If the hit would have cost 8 health, you lose only 4."), ["escudo", "escudo", "escudo"]],
+			]
+		"luz_abrasadora":
+			return [
+				[I18n.pick("Prepara Luz antes de responder con Castigo.", "Prepare Light before striking back with Smite."), ["escudo"]],
+				[I18n.pick("Si Castigo iba a causar 6 puntos de daño, ahora causa 8.", "A Smite that would have dealt 6 damage now deals 8."), ["escudo", "escudo", "escudo"]],
+			]
+		"aura_solar":
+			return [
+				[I18n.pick("Dos enemigos siguen en pie. Activa el aura y responde con Castigo.", "Two enemies remain. Activate the aura and strike back with Smite."), ["escudo"]],
+				[I18n.pick("Si el agresor recibe 8 puntos de daño, el otro rival recibe 4.", "If the attacker takes 8 damage, the other enemy takes 4."), ["escudo", "escudo", "escudo"]],
+			]
+		"santuario":
+			return [
+				[I18n.pick("A Hildur le faltan 5 puntos de salud. Combina escudos antes del ataque.", "Hildur is missing 5 health. Match shields before the attack."), ["escudo"]],
+				[I18n.pick("Cuando el rival consume la Guardia, recupera 3 puntos de salud. A partir del nivel 8 recupera 4.", "When the enemy consumes Guard, she recovers 3 health. At level 8 she recovers 4."), ["escudo", "escudo", "escudo"]],
+			]
+		"egida":
+			return [
+				[I18n.pick("Selecciona la moneda que separa dos escudos.", "Choose the coin between two shields."), ["escudo", "oro", "escudo"]],
+				[I18n.pick("Al confirmar, la moneda se convierte en escudo y el trío te da Guardia.", "Confirm to turn the coin into a shield. The match gives you Guard."), ["escudo", "escudo", "escudo"]],
+			]
+		"bola_fuego":
+			return [
+				[I18n.pick("Marca una espada que puedas combinar en tu próximo movimiento.", "Mark a sword you can match on your next move."), ["espada"]],
+				[I18n.pick("Cuando unas las espadas, la llama alcanzará a todos los enemigos.", "When you match the swords, the flame hits every enemy."), ["espada", "espada", "espada"]],
+			]
+		"gran_bola_fuego":
+			return [
+				[I18n.pick("Reúne maná mientras hay varios enemigos en pie.", "Gather mana while several enemies are still standing."), ["mana"]],
+				[I18n.pick("La explosión alcanza a cada enemigo. El daño de cada uno se calcula por separado.", "The blast hits each enemy. Each damage roll is separate."), ["mana", "mana", "mana"]],
+			]
+		"transmutar":
+			return [
+				[I18n.pick("Elige el símbolo de la poción y toca la moneda que separa las dos pociones.", "Choose the potion symbol and tap the coin between the potions."), ["pocion", "oro", "pocion"]],
+				[I18n.pick("Al confirmar, las tres pociones se combinan y recuperas salud.", "Confirm to match the three potions and recover health."), ["pocion", "pocion", "pocion"]],
+			]
+		"muro_arcano":
+			return [
+				[I18n.pick("Intercambia dos gemas vecinas para acercar la espada al resto.", "Swap two adjacent gems to bring the sword closer to the others."), ["espada"]],
+				[I18n.pick("Si aún no hay una línea, puedes hacer tu movimiento normal para completarla.", "If there is no match yet, you can still make a normal move to complete it."), ["espada", "espada", "espada"]],
+			]
+		"flecha_doble":
+			return [
+				[I18n.pick("Prepara Doble y empieza la secuencia de Espinas con escudos.", "Prepare Twin Shot and start Thorns with shields."), ["escudo", "escudo", "escudo"]],
+				[I18n.pick("Al unir espadas a continuación, disparas dos flechas contra la presa.", "Match swords next to fire two arrows at your prey."), ["espada", "espada", "espada"]],
+			]
+		"balsamo":
+			return [
+				[I18n.pick("Con Bálsamo preparado, empieza la secuencia de Espinas uniendo pociones.", "With Balm ready, begin the Thorns sequence by matching potions."), ["pocion"]],
+				[I18n.pick("Une espadas después. Además de disparar, recuperas hasta 3 puntos de salud adicionales.", "Match swords next. You fire an arrow and recover up to 3 extra health."), ["espada", "espada", "espada"]],
+			]
+		"paso_ligero":
+			return [
+				[I18n.pick("Ya has unido espadas. Acerca un escudo a los demás sin formar todavía una línea.", "You have matched swords. Move a shield closer without creating a match yet."), ["escudo"]],
+				[I18n.pick("El primer paso de Espinas sigue contando. Termina la secuencia uniendo los escudos.", "The first step still counts. Complete Thorns by matching shields."), ["escudo", "escudo", "escudo"]],
+			]
+		"lluvia_flechas":
+			return [
+				[I18n.pick("Activa Lluvia antes de terminar la secuencia de Espinas.", "Activate Volley before completing Thorns."), ["escudo", "escudo", "escudo"]],
+				[I18n.pick("Si solo queda un rival, todas las flechas adicionales lo alcanzan mientras siga en pie.", "If only one enemy remains, all extra arrows hit it while it survives."), ["espada", "espada", "espada"]],
+			]
+	return [[power.desc, []]]
+
+
+func _preferred_gem() -> String:
+	if hp < hp_max / 3:
+		return "pocion"
+	if hero_id == "hildur" and _counter_available() and mana < 2:
+		return "mana"
+	if hero_id == "hildur" and guard == 0 and not _counter_available():
+		return "escudo"
+	if hero_id == "theobald" or (hero_id == "elowen" and mana < 2):
+		return "mana"
+	return "escudo" if combo_first == "espada" else "espada"
+
+
+func _auto_power_slot() -> int:
+	match hero_id:
+		"ulf":
+			if hero_subclass == "lobo" and hp <= hp_max - 4 and mana >= 3 and not spent_this_wave.has("aullido"):
+				return 2
+			if mana >= 3 and furia_left == 0:
+				return 0
+		"hildur":
+			if hp <= hp_max - 6 and mana >= 3 and (not _counter_available() or hp <= hp_max / 3):
+				return 0
+			if _counter_available() and mana >= 2:
+				return 1
+		"theobald":
+			if ultimate_rune.get("id") == "gran_bola_fuego" and mana >= _power_cost(ultimate_rune, 3):
+				return 3
+			if mana >= 2:
+				return 0
+		"elowen":
+			if mana >= 2:
+				if not is_instance_valid(marked_enemy) or marked_enemy.hp <= 0:
+					return 0
+				if not prepared.has("espinas"):
+					return 1
+	return -1
+
+
+func _hero_lesson(hid: String) -> void:
+	var sheet := Rules.get_hero(hid)
+	var body := _new_power_dialog(I18n.pick("Practica con %s", "Practice with %s") % sheet.name, 750)
+	var text := RuneUi.label_text("", 22, RuneUi.CREAM)
+	text.custom_minimum_size.y = 112
+	body.add_child(text)
+	var grid := GridContainer.new()
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	grid.columns = 3
+	body.add_child(grid)
+	var cells := ["espada", "oro", "espada", "pocion", "espada", "mana"]
+	var state := {"selected": -1, "step": 0}
+	var kinds: Array = {"ulf": ["espada", "espada"], "hildur": ["escudo", "mana"], "theobald": ["mana", "mana"], "elowen": ["escudo", "espada"]}[hid]
+	var rng_example := RandomNumberGenerator.new()
+	rng_example.seed = 9
+	var prompts := {
+		"ulf": [I18n.pick("Une las espadas. El dado decidirá si aciertas al goblin.", "Match swords. The die decides whether you hit the goblin."), I18n.pick("Ahora prueba la misma jugada con Furia preparada.", "Now try the same move with Rage prepared.")],
+		"hildur": [I18n.pick("Une los escudos antes de que ataque el goblin.", "Match shields before the goblin attacks."), I18n.pick("El goblin ha consumido tu Guardia. Une maná para pagar Castigo.", "The goblin consumed your Guard. Match mana to pay for Smite.")],
+		"theobald": [I18n.pick("Une maná para preparar Proyectil. Cada grupo de tres gemas moradas te da tres puntos.", "Match mana to prepare Missile. Three purple gems give you three mana."), I18n.pick("Tras gastar 2 de maná en Proyectil te queda 1. Vuelve a cargar para poder protegerte.", "After spending 2 mana on Missile you have 1 left. Charge again to protect yourself.")],
+		"elowen": [I18n.pick("En esta práctica la presa ya está marcada y Espinas está preparado. Empieza uniendo escudos.", "Your prey is already marked and Thorns is prepared for this lesson. Start by matching shields."), I18n.pick("Ahora une espadas. Al cambiar de tipo en dos movimientos seguidos, ganas una flecha adicional.", "Now match swords. Two consecutive moves of different types earn an extra arrow.")]
+	}
+	var result := RuneUi.label_text("", 19, Color.WHEAT)
+	result.custom_minimum_size.y = 84
+	var draw_step := func():
+		var kind: String = kinds[state.step]
+		cells[0] = kind
+		cells[2] = kind
+		cells[4] = kind
+		cells[5] = "estrella"
+		for i in 6:
+			grid.get_child(i).icon = gem_tex[cells[i]]
+			grid.get_child(i).modulate = Color.GOLD if state.selected == i else Color.WHITE
+		text.text = prompts[hid][state.step]
+	for i in 6:
+		var button := Button.new()
+		button.custom_minimum_size = Vector2(124, 112)
+		RuneUi.button_skin(button)
+		button.expand_icon = true
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		grid.add_child(button)
+		button.pressed.connect(func():
+			if state.selected < 0:
+				state.selected = i
+				draw_step.call()
+				return
+			var first := int(state.selected)
+			state.selected = -1
+			if not ((i == 1 and first == 4) or (i == 4 and first == 1)):
+				result.text = I18n.pick("Prueba con la gema central de abajo y la moneda que está justo encima.", "Try the middle gem on the bottom and the coin directly above it.")
+				draw_step.call()
+				return
+			result.text = I18n.pick("Has completado el movimiento.", "You completed the move.")
+			if hid == "ulf":
+				var hit := Rules.resolve_hero_attack(rng_example, hid, 12, 0, {"furia": state.step == 1})
+				result.text = I18n.pick("Ulf ha tirado %d y ha causado %d puntos de daño.", "Ulf rolled %d and dealt %d damage.") % [hit.d20, hit.damage]
+			if state.step == 0:
+				state.step = 1
+				draw_step.call()
+			else:
+				grid.get_child(1).icon = gem_tex[kinds[1]]
+				grid.get_child(4).icon = gem_tex["oro"]
+				for child in grid.get_children():
+					child.disabled = true
+				var endings := {"ulf": I18n.pick("Furia refuerza el daño cuando aciertas.", "Rage boosts damage when you hit."), "hildur": I18n.pick("Puedes gastar 2 puntos de ese maná para responder al agresor.", "You can spend 2 of that mana to strike back."), "theobald": I18n.pick("Ya tienes 4 puntos de maná. Puedes atacar y reservar 2 para el escudo.", "You now have 4 mana. You can attack and keep 2 for the shield."), "elowen": I18n.pick("Has atacado con espadas y Espinas ha disparado a la presa.", "You attacked with swords and Thorns fired at your prey.")}
+				text.text = endings[hid]
+		)
+	body.add_child(result)
+	result.text = I18n.pick("Toca dos gemas vecinas para intercambiarlas. Puedes salir en cualquier momento.", "Tap two neighboring gems to swap them. You can leave at any time.")
+	_power_button(body, I18n.pick("Repetir la práctica", "Repeat the lesson"), func():
+		state.step = 0
+		state.selected = -1
+		rng_example.seed = 9
+		result.text = ""
+		for child in grid.get_children():
+			child.disabled = false
+		draw_step.call())
+	draw_step.call()
+
+
+func _crack_shells(matches: Dictionary) -> void:
+	for cell in traps.keys():
+		if traps[cell].kind != "coraza":
+			continue
+		var touched := matches.has(cell)
+		for direction in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			touched = touched or matches.has(cell + direction)
+		if not touched:
+			continue
+		traps[cell].layers -= 1
+		if traps[cell].layers > 0:
+			traps[cell].label.text = "◆ 1"
+		else:
+			_clear_cell_hazards(cell)
+			for foe in enemies:
+				if foe.hp > 0 and foe.get_meta("enemy_id", "") == "golem":
+					await _power_damage(foe, 6)
+					break

@@ -115,3 +115,7 @@ Reglas que salieron de fallos (no repetirlos):
 - Ningún cambio está terminado hasta que la documentación lo refleja.
 
 **Casual** usa `scenes/casual.tscn`, `scripts/casual/juego.gd` y `scripts/sim/casual/`. Consultar el [plan y las equivalencias de piezas](docs/PLAN_MODO_CASUAL.md). Las pruebas headless de Casual son `tests/test_casual_*.gd` y la comparación de revisiones se ejecuta con `python3 tools/comparar_casual.py`. Para abrir la guía de Cosme en una captura, usar `--presentacion-menu=1`.
+
+## Cómo explicamos el juego
+
+Toda explicación dirigida al jugador debe usar frases completas y comprensibles en español e inglés. Esta directiva afecta también al contenido ya publicado de Historia, Combate por niveles y Casual. Explica qué puede hacer la persona, cuándo ocurre el efecto y qué consecuencia observará. Si hay una elección, explica qué sucede al aceptar y al seguir de largo. Presenta las cantidades con sus unidades y distingue los efectos seguros de las tiradas. Un contador puede mostrar «8/12», pero su ayuda debe explicar qué cuenta. Llamamos **poder** a una capacidad del héroe y **hechizo** a un poder mágico. Reservamos **runa** para un símbolo del mundo. El plan de revisión está en docs/AYUDAS_Y_PRUEBAS.md.
