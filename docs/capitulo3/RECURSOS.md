@@ -70,3 +70,5 @@ Usar [los encargos de música](03_music.json) y [los encargos de efectos](04_sfx
 ## Entrega para integración
 
 Organizar los originales por familia bajo tools/arte/generado y respaldarlos según el cuaderno. Registrar en el manifiesto de selección nombre lógico, toma, semilla, modelo, ruta original y ruta de exportación. Entregar una hoja de contacto del mapa con nodos, tres arenas con combatientes, tres siluetas a tamaño real, dos estados de la rueda, un marcador junto a una gema y las dos viñetas del pan. Incluir una grabación breve de cada efecto y una vuelta completa de cada pista. Verificar los recortes, la transparencia, los pivotes, el contraste y que el audio entra cuando se muestra el resultado. Revisar ambas lenguas con el texto final de la campaña.
+
+La [ficha de tomas locales](TOMAS_LOCALES.md) indica qué frontales, traseras y mallas corresponden a la selección final.
