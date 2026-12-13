@@ -318,6 +318,9 @@ var levelup_opt_b_desc: Label
 var pending_levelup := 0
 var levelup_auto_timer := 0.0
 var cheats_panel: Panel
+var cheat_message: Label
+var cheat_level_a: Button
+var cheat_level_b: Button
 var cheats_dim: ColorRect
 var title_overlay: Control
 var casual_intro: Control
@@ -1541,33 +1544,7 @@ func _build_overlays() -> void:
 	exl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	exl.add_theme_font_override("font", serif)
 
-	# Quick-test cheats panel.
-	cheats_dim = ColorRect.new()
-	cheats_dim.color = Color(0.03, 0.02, 0.06, 0.65)
-	cheats_dim.size = Vector2(W, H)
-	cheats_dim.visible = false
-	overlay_layer.add_child(cheats_dim)
-	cheats_panel = _panel(overlay_layer, Vector2(60, BOARD_Y + 8), Vector2(W - 120, 620), Color(0.1, 0.08, 0.16, 0.97), Color(0.95, 0.8, 0.35), 20, 3)
-	cheats_panel.visible = false
-	var cht := _label(cheats_panel, I18n.pick("Trucos", "Cheats"), Vector2(24, 18), 24, Color(1, 0.9, 0.55), 5)
-	cht.add_theme_font_override("font", serif)
-	var cheat_labels := [
-		I18n.pick("Subir de nivel (+1 Nv.)", "Level up (+1 Lv.)"),
-		I18n.pick("Victoria instantánea", "Instant victory"),
-		I18n.pick("Ir al próximo Jefe (Mazmorra)", "Jump to next Boss (Dungeon)"),
-		I18n.pick("Desbloquear todas las fases (1–60)", "Unlock all stages (1–60)"),
-		I18n.pick("Curar, llenar maná y +200 oro", "Full heal, mana & +200 gold"),
-		I18n.pick("Forjar potenciadores (+10 PG temp.)", "Forge boosters (+10 temp HP)"),
-		I18n.pick("Cambiar de héroe", "Switch hero"),
-		I18n.pick("Cerrar", "Close"),
-	]
-	for idx in cheat_labels.size():
-		var bw := W - 168
-		var by := 66 + idx * 66
-		var is_close := idx == cheat_labels.size() - 1
-		var btn := _panel(cheats_panel, Vector2(24, by), Vector2(bw, 54), Color(0.32, 0.16, 0.18) if is_close else Color(0.16, 0.14, 0.24), Color(0.95, 0.55, 0.45) if is_close else Color(0.65, 0.78, 0.95), 12, 2)
-		var bl := _label(btn, cheat_labels[idx], Vector2(18, 13), 18, Color(1, 0.95, 0.88), 4)
-		bl.add_theme_font_override("font", serif)
+	_build_cheats()
 	_build_map_overlays()
 	_build_title_overlay()
 	_build_guide_overlay()
@@ -1576,87 +1553,256 @@ func _build_overlays() -> void:
 	_build_quick_help_overlay()
 
 
+func _build_cheats() -> void:
+	cheats_dim = ColorRect.new()
+	cheats_dim.color = RuneUi.DIM
+	cheats_dim.size = Vector2(W, H)
+	cheats_dim.hide()
+	overlay_layer.add_child(cheats_dim)
+	cheats_panel = _panel(overlay_layer, Vector2(36, 140), Vector2(W - 72, H - 280), RuneUi.PANEL, RuneUi.GOLD, 20, 3)
+	cheats_panel.hide()
+	var heading := _label(cheats_panel, I18n.pick("Trucos", "Cheats"), Vector2(26, 18), 28, RuneUi.CREAM)
+	heading.add_theme_font_override("font", serif)
+	cheat_message = RuneUi.label_text("", 19, Color.WHEAT)
+	cheat_message.position = Vector2(26, 64)
+	cheat_message.size = Vector2(cheats_panel.size.x - 52, 70)
+	cheats_panel.add_child(cheat_message)
+	var scroll := ScrollContainer.new()
+	scroll.position = Vector2(26, 142)
+	scroll.size = Vector2(cheats_panel.size.x - 52, cheats_panel.size.y - 228)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	cheats_panel.add_child(scroll)
+	var actions := VBoxContainer.new()
+	actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	actions.add_theme_constant_override("separation", 10)
+	scroll.add_child(actions)
+	cheat_level_a = _power_button(actions, "", func(): _cheat_level_up(0))
+	cheat_level_b = _power_button(actions, "", func(): _cheat_level_up(1))
+	actions.add_child(RuneUi.label_text(I18n.pick("Historia", "Story"), 22, RuneUi.CREAM))
+	for chapter in [1, 2, 3]:
+		var target: int = chapter
+		_power_button(actions, I18n.pick("Desbloquear y abrir el capítulo %d", "Unlock and open chapter %d") % target,
+			func(): _cheat_chapter(target))
+	actions.add_child(RuneUi.label_text(I18n.pick("Combate por niveles", "Stage Battles"), 22, RuneUi.CREAM))
+	_power_button(actions, I18n.pick("Saltar al nivel siguiente", "Jump to the next stage"), func(): _cheat_jump(1))
+	_power_button(actions, I18n.pick("Saltar diez niveles", "Jump ahead ten stages"), func(): _cheat_jump(10))
+	_power_button(actions, I18n.pick("Saltar al próximo jefe", "Jump to the next boss"), func():
+		_cheat_jump(CombatLevels.EPISODE - _cheat_stage_reference() % CombatLevels.EPISODE)
+	)
+	_power_button(actions, I18n.pick("Desbloquear hasta el nivel 70", "Unlock through stage 70"), _cheat_unlock_stages)
+	actions.add_child(RuneUi.label_text(I18n.pick("Preparar el combate", "Prepare the fight"), 22, RuneUi.CREAM))
+	_power_button(actions, I18n.pick("Recuperar vida y maná", "Restore health and mana"), _cheat_refill)
+	_power_button(actions, I18n.pick("Añadir 200 monedas", "Add 200 gold"), _cheat_gold)
+	_power_button(actions, I18n.pick("Forjar hasta tres potenciadores", "Forge up to three boosters"), _cheat_boosters)
+	_power_button(actions, I18n.pick("Limpiar peligros del tablero", "Clear board hazards"), _cheat_clear_hazards)
+	_power_button(actions, I18n.pick("Añadir 5 movimientos al combate", "Add 5 moves to the fight"), _cheat_moves)
+	_power_button(actions, I18n.pick("Cambiar al héroe siguiente", "Switch to the next hero"), _cheat_switch_hero)
+	_power_button(actions, I18n.pick("Ganar el combate actual", "Win the current fight"), _cheat_win)
+	_power_button(actions, I18n.pick("Añadir 10 puntos de vida temporales", "Add 10 temporary health"), func():
+		temp_hp += 10
+		_refresh_header()
+		_cheat_notice(I18n.pick("Ahora tienes %d puntos de vida temporales.", "You now have %d temporary health.") % temp_hp)
+	)
+	var close := _power_button(cheats_panel, I18n.pick("Cerrar", "Close"), func(): _open_cheats(false))
+	close.position = Vector2(26, cheats_panel.size.y - 70)
+	close.size = Vector2(cheats_panel.size.x - 52, 54)
+
+
+func _cheat_notice(message: String) -> void:
+	cheat_message.text = message
+	_refresh_cheat_level_actions()
+	overlay_layer.move_child(cheats_dim, -1)
+	overlay_layer.move_child(cheats_panel, -1)
+
+
 func _open_cheats(show_it: bool) -> void:
 	cheats_dim.visible = show_it
 	cheats_panel.visible = show_it
+	if show_it:
+		hold_active = false
+		drag_from = Vector2i(-1, -1)
+		_cheat_notice(I18n.pick("Elige los cambios que quieras aplicar antes de cerrar.", "Choose which changes to apply before closing."))
 
 
-func _run_cheat(idx: int) -> void:
-	_open_cheats(false)
-	match idx:
-		0:
-			var next_lvl := mini(8, hero_level + 1)
-			if next_lvl > hero_level:
-				var needed_xp: int = CombatLevels.LEVEL_XP[next_lvl] if level_mode else Rules.LEVEL_XP[next_lvl]
-				if level_mode:
-					var res := CombatLevels.add_hero_xp(level_progress, hero_id, maxi(1, needed_xp - xp))
-					xp = int(res["xp"])
-				else:
-					xp = maxi(xp, needed_xp)
-				_refresh_header()
-				_open_levelup(next_lvl)
-		1:
-			if not celebrating:
-				for e in enemies:
-					if e.visible and e.hp > 0:
-						e.damage(e.hp)
-						e.play("muerte")
-				_victory()
-		2:
-			if level_mode:
-				var ep := CombatLevels.EPISODE
-				var total_lvls := ep * CombatLevels.EPISODE_NAMES.size()
-				var next_boss := mini(total_lvls, ((current_level_num / ep) + 1) * ep)
-				level_progress["unlocked_until"] = maxi(int(level_progress.get("unlocked_until", 1)), next_boss)
-				CombatLevels.save_progress(level_progress)
-				_start_procedural_level(next_boss)
-			else:
-				tutorial_active = false
-				expedition_active = false
-				if guide_overlay != null:
-					guide_overlay.visible = false
-				_hide_tut_card()
-				wave = 3
-				_spawn_wave()
-		3:
-			level_progress["unlocked_until"] = CombatLevels.EPISODE * CombatLevels.EPISODE_NAMES.size()
-			CombatLevels.save_progress(level_progress)
-			if levels_overlay != null:
-				_refresh_levels_overlay()
-			fx.exclaim(I18n.pick("¡60 fases desbloqueadas!", "All 60 stages unlocked!"), Vector2(W * 0.5, BOARD_Y + 90), [Color(1, 0.9, 0.35), Color(0.45, 0.95, 0.65)])
-		4:
-			if dying:
-				_revive_hero(hp_max)
-			hp = hp_max
-			mana = max_mana
-			gold += 200
-			if level_mode:
-				level_progress["gold"] = gold
-				moves_left = maxi(moves_left, moves_max)
-				_update_moves_badge()
-				CombatLevels.save_progress(level_progress)
-			elif expedition_active:
-				exp_state["gold"] = gold
-				Expedition.save_state(exp_state)
-			_refresh_header()
-		5:
-			var boost_types := ["filo_h", "estallido", "destino"]
-			var bi := 0
-			for c in gems.keys():
-				if bi >= boost_types.size():
-					break
-				if not traps.has(c) and not bombs.has(c) and not specials.has(c):
-					var bt: String = boost_types[bi]
-					specials[c] = bt
-					_attach_special_badge(c, bt)
-					bi += 1
-			temp_hp += 10
-			_refresh_header()
-			fx.exclaim(I18n.pick("¡Potenciadores!", "Boosters!"), Vector2(W * 0.5, BOARD_Y + 90), [Color(1, 0.9, 0.35), Color(1, 0.6, 0.25), Color(1, 1, 0.8)])
-		6:
-			_show_selector(true)
-		7:
-			pass
+func _refresh_cheat_level_actions() -> void:
+	var next_level := hero_level + 1
+	var title_a := I18n.pick("Temple", "Fortitude")
+	var title_b := I18n.pick("Fuerza", "Might")
+	if hero_subclass.is_empty() and next_level >= 3:
+		var branches := Rules.get_subclasses(hero_id)
+		title_a = str(branches[0].name)
+		title_b = str(branches[1].name)
+	cheat_level_a.disabled = hero_level >= 8
+	cheat_level_b.visible = next_level <= 5 or hero_subclass.is_empty()
+	cheat_level_b.disabled = hero_level >= 8
+	cheat_level_a.text = I18n.pick("Subir al nivel %d con %s", "Reach level %d with %s") % [next_level, title_a]
+	cheat_level_b.text = I18n.pick("Subir al nivel %d con %s", "Reach level %d with %s") % [next_level, title_b]
+	if hero_level >= 8:
+		cheat_level_a.text = I18n.pick("Tu héroe ya está en el nivel máximo", "Your hero is at the maximum level")
+	elif next_level >= 6 and not hero_subclass.is_empty():
+		cheat_level_a.text = I18n.pick("Aprender la mejora del nivel %d", "Learn the level %d upgrade") % next_level
+
+
+func _cheat_level_up(choice: int) -> void:
+	if hero_level >= 8 or river_practice:
+		_cheat_notice(I18n.pick("No puedes subir de nivel desde aquí.", "You cannot level up from here."))
+		return
+	var next_level := hero_level + 1
+	var target_xp: int = CombatLevels.LEVEL_XP[next_level] if level_mode else Rules.LEVEL_XP[next_level]
+	if level_mode:
+		var result := CombatLevels.add_hero_xp(level_progress, hero_id, maxi(0, target_xp - xp))
+		xp = int(result.xp)
+	else:
+		xp = maxi(xp, target_xp)
+	pending_levelup = next_level
+	_apply_levelup(choice)
+	_cheat_notice(I18n.pick("Tu héroe ha alcanzado el nivel %d.", "Your hero has reached level %d.") % hero_level)
+
+
+func _cheat_refill() -> void:
+	if dying:
+		_revive_hero(hp_max)
+	hp = hp_max
+	mana = max_mana
+	_refresh_header()
+	_cheat_notice(I18n.pick("Has recuperado toda la vida y el maná.", "You have restored all your health and mana."))
+
+
+func _cheat_gold() -> void:
+	gold += 200
+	if level_mode and not river_practice:
+		level_progress["gold"] = gold
+		CombatLevels.save_progress(level_progress)
+	elif expedition_active or map_overlay.visible:
+		exp_state["gold"] = gold
+		Expedition.save_state(exp_state)
+	_refresh_header()
+	_cheat_notice(I18n.pick("Has recibido 200 monedas. Ahora tienes %d.", "You received 200 gold. You now have %d.") % gold)
+
+
+func _cheat_boosters() -> void:
+	var types := ["filo_h", "estallido", "destino"]
+	var count := 0
+	for cell in gems:
+		if count == types.size():
+			break
+		if _ordinary_gem(cell) and not _river_claims(cell):
+			specials[cell] = types[count]
+			_attach_special_badge(cell, types[count])
+			count += 1
+	_cheat_notice(I18n.pick("Has forjado %d potenciadores en el tablero.", "You forged %d boosters on the board.") % count)
+
+
+func _cheat_clear_hazards() -> void:
+	for cell in traps.keys() + bombs.keys():
+		_clear_cell_hazards(cell)
+	_clear_river_marks()
+	_cheat_notice(I18n.pick("Has retirado las trampas, bombas y marcas del tablero.", "You cleared the traps, bombs and markers from the board."))
+
+
+func _cheat_moves() -> void:
+	if not level_mode:
+		_cheat_notice(I18n.pick("Los movimientos adicionales se usan en Combate por niveles.", "Extra moves apply in Stage Battles."))
+		return
+	moves_max += 5
+	moves_left += 5
+	_update_moves_badge()
+	_cheat_notice(I18n.pick("Ahora te quedan %d movimientos.", "You now have %d moves left.") % moves_left)
+
+
+func _cheat_switch_hero() -> void:
+	var heroes := ["ulf", "hildur", "theobald", "elowen"]
+	var selected: String = heroes[posmod(heroes.find(hero_id) + 1, heroes.size())]
+	_apply_hero(selected)
+	if level_mode:
+		_start_procedural_level(current_level_num)
+	elif expedition_active or map_overlay.visible:
+		exp_state["hero_id"] = hero_id
+		exp_state["subclass"] = Expedition.get_hero_subclass(exp_state, hero_id)
+		Expedition.save_state(exp_state)
+		if map_overlay.visible:
+			_refresh_map()
+	_cheat_notice(I18n.pick("Ahora juegas con %s.", "You are now playing as %s.") % Rules.get_hero(hero_id).name)
+
+
+func _cheat_win() -> void:
+	if celebrating or level_result_panel.visible or map_overlay.visible or not enemies.any(func(enemy): return enemy.visible and enemy.hp > 0):
+		_cheat_notice(I18n.pick("Ahora mismo no hay un combate activo.", "There is no active battle right now."))
+		return
+	_clear_river_marks()
+	for enemy in enemies:
+		if enemy.visible and enemy.hp > 0:
+			enemy.damage(enemy.hp)
+			enemy.play("muerte")
+	_cheat_notice(I18n.pick("Has ganado el combate. Puedes seguir usando los trucos.", "You won the battle. You can keep using cheats."))
+	await _victory()
+	if cheats_panel.visible:
+		_cheat_notice(I18n.pick("Has ganado el combate. El resultado estará disponible al cerrar.", "You won the battle. Close the menu to see the result."))
+
+
+func _cheat_unlock_stages() -> void:
+	level_progress["unlocked_until"] = maxi(int(level_progress.get("unlocked_until", 1)), CombatLevels.EPISODE * CombatLevels.EPISODE_NAMES.size())
+	CombatLevels.save_progress(level_progress)
+	_cheat_notice(I18n.pick("Puedes jugar hasta el nivel %d.", "You can play through stage %d.") % int(level_progress.unlocked_until))
+
+
+func _cheat_stage_reference() -> int:
+	return current_level_num if level_mode else int(level_progress.get("unlocked_until", 1)) - 1
+
+
+func _cheat_jump(step: int) -> void:
+	if busy or celebrating:
+		_cheat_notice(I18n.pick("Espera a que termine el combate.", "Wait for the battle to finish."))
+		return
+	var destination := _cheat_stage_reference() + step
+	level_progress["unlocked_until"] = maxi(int(level_progress.get("unlocked_until", 1)), destination)
+	CombatLevels.save_progress(level_progress)
+	level_result_dim.hide()
+	level_result_panel.hide()
+	_hide_tut_card()
+	dying = false
+	death_box.hide()
+	arena_dim.hide()
+	cosme_panel.hide()
+	cosme_dim.hide()
+	map_overlay.hide()
+	river_practice = false
+	river_preparation = ""
+	_start_procedural_level(destination)
+	_cheat_notice(I18n.pick("Has abierto el nivel %d. El menú sigue disponible.", "You opened stage %d. You can keep using this menu.") % destination)
+
+
+func _cheat_chapter(chapter: int) -> void:
+	if busy or celebrating:
+		_cheat_notice(I18n.pick("Espera a que termine el combate.", "Wait for the battle to finish."))
+		return
+	var updated := Expedition.open_chapter_with_cheats(exp_state, chapter)
+	if not Expedition.save_state(updated):
+		_cheat_notice(I18n.pick("No se pudo guardar el acceso al capítulo.", "The chapter could not be saved."))
+		return
+	exp_state = updated
+	level_result_dim.hide()
+	level_result_panel.hide()
+	_hide_tut_card()
+	level_mode = false
+	river_practice = false
+	tutorial_active = false
+	expedition_active = false
+	last_expedition_mode = true
+	hero_level = int(exp_state.get("level", 1))
+	xp = int(exp_state.get("xp", 0))
+	gold = int(exp_state.get("gold", 0))
+	bonus_atk = int(exp_state.get("bonus_atk", 0))
+	bonus_dmg = int(exp_state.get("bonus_damage", 0))
+	bonus_ac = int(exp_state.get("bonus_ac", 0))
+	extra_attack = bool(exp_state.get("extra_attack", false))
+	pending_levelup = 0
+	_open_map(true)
+	_apply_hero(str(exp_state.get("hero_id", hero_id)))
+	_refresh_header()
+	_cheat_notice(I18n.pick("El capítulo %d está abierto. Al cerrar verás su mapa.", "Chapter %d is open. Close the menu to see its map.") % chapter)
+
 
 
 func _show_selector(show_it: bool) -> void:
@@ -1767,6 +1913,7 @@ func _open_levelup(lvl: int) -> void:
 
 
 func _apply_levelup(choice: int) -> void:
+	var story_progress := expedition_active or map_overlay.visible
 	hero_level = pending_levelup
 	pending_levelup = 0
 	levelup_auto_timer = 0.0
@@ -1811,21 +1958,21 @@ func _apply_levelup(choice: int) -> void:
 			subclass_rune = picked["rune"]
 			hp_max += 3
 			hp = mini(hp_max, hp + 5)
-			if expedition_active:
+			if story_progress:
 				exp_state["bonus_max_hp"] = int(exp_state.get("bonus_max_hp", 0)) + 3
 			_record_roll(I18n.pick("Subclase %s: desbloqueas el poder %s (+3 PG máx.).", "Subclass %s: unlocked %s power (+3 max HP).") % [picked["name"], subclass_rune["name"]])
 		elif hero_level >= 6:
 			if hero_level == 6:
 				hp_max += 2
 				hp += 2
-				if expedition_active:
+				if story_progress:
 					exp_state["bonus_max_hp"] = int(exp_state.get("bonus_max_hp", 0)) + 2
 			_record_roll(_mastery_text(hero_level))
 		elif choice == 0:
 			hp_max += 5
 			hp = hp_max
 			bonus_ac += 1
-			if expedition_active:
+			if story_progress:
 				exp_state["bonus_max_hp"] = int(exp_state.get("bonus_max_hp", 0)) + 5
 			_record_roll(I18n.pick("Nivel %d (Temple): +5 PG máx., cura completa y +1 CA.", "Level %d (Fortitude): +5 max HP, full heal and +1 AC.") % hero_level)
 		else:
@@ -1835,14 +1982,14 @@ func _apply_levelup(choice: int) -> void:
 			bonus_dmg += 1
 			if hero_level >= 5:
 				extra_attack = true
-			if expedition_active:
+			if story_progress:
 				exp_state["bonus_max_hp"] = int(exp_state.get("bonus_max_hp", 0)) + 2
 				exp_state["bonus_damage"] = int(exp_state.get("bonus_damage", 0)) + 1
 			_record_roll(I18n.pick("Nivel %d (Fuerza): +2 PG máx., +1 ataque, +1 daño%s.", "Level %d (Might): +2 max HP, +1 attack, +1 damage%s.") % [hero_level, I18n.pick(" y Ataque extra", " and Extra Attack") if hero_level >= 5 else ""])
 		if hero_level >= 5 and hero_subclass != "":
 			ultimate_rune = Rules.get_ultimate_rune(hero_id, hero_subclass)
 			_record_roll(I18n.pick("Nivel 5: Desbloqueas el poder definitivo %s.", "Level 5: Unlocked ultimate power %s.") % ultimate_rune["name"])
-		if expedition_active:
+		if story_progress:
 			exp_state["hero_id"] = hero_id
 			exp_state["level"] = hero_level
 			exp_state["xp"] = xp
@@ -2263,6 +2410,11 @@ func _set_selected(c: Vector2i) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if is_instance_valid(cheats_panel) and cheats_panel.visible:
+		if event.is_action_pressed("ui_cancel"):
+			_open_cheats(false)
+			get_viewport().set_input_as_handled()
+		return
 	if is_instance_valid(power_window):
 		if event.is_action_pressed("ui_cancel"):
 			_close_power_dialog()
@@ -2594,12 +2746,6 @@ func _input(event: InputEvent) -> void:
 				title_overlay.visible = true
 				sfx.play_menu_music()
 				return
-			return
-		if cheats_panel.visible:
-			for idx in 8:
-				if Rect2(60 + 24, BOARD_Y + 8 + 66 + idx * 66, W - 168, 54).has_point(pos):
-					_run_cheat(idx)
-					return
 			return
 		if cosme_panel.visible:
 			var retry_rect := Rect2(48 + 140, BOARD_Y + 120 + 206, W - 96 - 280, 56)

@@ -433,17 +433,35 @@ static func chapter_title(ch: int = 1) -> String:
 	return I18n.pick("Cap. 1 · Bosque de Musgoviejo", "Ch. 1 · Oldmoss Forest")
 
 
+const CHAPTER_ROUTE_FIELDS := ["node_index", "last_node", "completed", "victory", "shop_stock"]
+
+
+static func open_chapter_with_cheats(state: Dictionary, chapter: int) -> Dictionary:
+	var next := state.duplicate(true)
+	var current := int(next.get("chapter", 1))
+	if chapter == current:
+		return next
+	var routes: Dictionary = next.get("cheat_chapter_routes", {})
+	var route := {}
+	for field in CHAPTER_ROUTE_FIELDS:
+		if next.has(field):
+			route[field] = next[field]
+	routes[str(current)] = route
+	var fresh := new_run()
+	var target: Dictionary = routes.get(str(chapter), {})
+	for field in CHAPTER_ROUTE_FIELDS:
+		next[field] = target.get(field, fresh[field])
+	next["chapter"] = chapter
+	next["cheat_chapter_routes"] = routes
+	return next
+
+
 static func advance_chapter(state: Dictionary) -> Dictionary:
 	var ch := int(state.get("chapter", 1))
 	if not bool(state.get("victory", false)) or ch not in [1, 2]:
 		return state
-	var next_ch := ch + 1
-	state["shop_stock"] = {}
-	state["chapter"] = next_ch
-	state["node_index"] = 0
-	state["last_node"] = -1
-	state["completed"] = []
-	state["victory"] = false
+	var next := open_chapter_with_cheats(state, ch + 1)
+	state.merge(next, true)
 	return state
 
 

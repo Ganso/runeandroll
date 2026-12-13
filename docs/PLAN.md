@@ -141,3 +141,7 @@ La comprobación de balance ejecutó los niveles 55 y 70 en Normal con los cuatr
 Mantener pulsada la cesta o la compuerta abre una ayuda con una jugada animada que usa un tablero independiente. El nivel 70 pasa de 36 a 42 movimientos y el autómata de 16 a 14 de armadura en ese encuentro. En la repetición automatizada en Normal, los cuatro héroes ganaron con ambas especialidades. Hildur necesitó 41 movimientos en las dos ramas. La muestra corresponde a un tablero fijo y no mide la dificultad para jugadores humanos.
 
 Google Play confirmó el código 922 directamente en Producción. GitHub Releases e Itch.io publicaron Android, Windows, Linux, macOS y web. Se verificaron la ficha bilingüe y su compilación web, los 13 scripts headless, el arranque del nivel 70 en el binario Linux exportado y los cero permisos del APK y del AAB.
+
+### Ampliación del menú de Trucos
+
+El menú mantiene las acciones disponibles tras cada aviso. Permite subir al héroe con la especialidad elegida, recuperar recursos, retirar peligros, sumar movimientos, saltar uno o diez niveles y abrir cualquiera de los capítulos. La prueba automatizada comprueba los saltos y las subidas consecutivas y la conservación de las rutas.

@@ -208,3 +208,7 @@ La esclusa y el Bastión de Morduk usan un reflejo vertical de la animación act
 El reflejo toma el borde inferior de cada fotograma cerca de los pies. Cada pie se refleja desde su propia altura en perspectiva. La esclusa desplaza horizontalmente el reflejo con dos ondas suaves, cuya intensidad aumenta al alejarse del contacto. En el Bastión el reflejo permanece quieto respecto al personaje.
 
 El perfil de contacto se interpola entre las suelas y se suaviza antes de dibujar el reflejo. Los bordes interiores del tobillo quedan fuera del cálculo de altura para evitar franjas verticales en el agua.
+
+### Menú de Trucos
+
+Pulsa cinco veces el título de Pausa para abrir Trucos. La confirmación de cada acción queda a la vista en la parte superior. Desplaza la lista para encontrar recursos de combate, saltos de nivel y accesos a los tres capítulos. Puedes encadenar varias acciones y cerrar cuando termines. Al abrir otro capítulo se conserva la posición de la ruta anterior y se comparte el progreso del héroe. Los saltos en Combate por niveles amplían el desbloqueo existente.
