@@ -103,3 +103,7 @@ El [plan de ayudas y pruebas repetibles](AYUDAS_Y_PRUEBAS.md) establece cómo re
 ## Revisión interna del 13 de diciembre de 2026
 
 Se han incorporado las especialidades de los cuatro héroes, la progresión hasta nivel 8, las prácticas, las fichas de poderes en español e inglés, la vista previa de cambios del tablero y la coraza del gólem. Los ejemplos y los botones comparten la presentación de los menús de combate. Se ha separado el azar de los efectos visuales del que utilizan las tiradas. El relevo completó la batería headless, con los cuatro héroes en las nueve lecciones y las fichas y prácticas en ambos idiomas. Las capturas permiten comparar los menús nuevos con Pausa. El [relevo de pruebas](RELEVO_PRUEBAS.md) recoge los comandos y los límites de la validación.
+
+## Publicación 0.9.19 del 13 de diciembre de 2026
+
+Google Play confirmó el código 919 en Pruebas internas y Producción, con estado `completed` en ambas pistas. La disponibilidad para el usuario depende de la distribución de Google Play. Los cinco binarios se publicaron también en GitHub Releases e Itch.io. Se comprobó el manifiesto del APK y del AAB firmado. Ambos declaran cero permisos solicitados. La batería headless pasó completa y se comprobó el arranque del ejecutable Linux. La ficha de Itch se actualizó y se revisó en español e inglés tras guardar.
