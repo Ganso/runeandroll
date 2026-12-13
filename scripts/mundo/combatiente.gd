@@ -285,8 +285,7 @@ func _update_reflection() -> void:
 	shader.set_shader_parameter("surface_tint", Color(0.54, 0.82, 0.83) if _reflection_surface == "water" else Color(0.67, 0.71, 0.84))
 
 
-# Read the bottom edge around the feet once per frame. Columns without a foot
-# keep the original floor line so that hands and equipment do not pull it up.
+# Read and smooth the silhouette around the feet once per animation frame.
 func _contacts_for_frame(frame: Texture2D) -> ImageTexture:
 	var key := frame.get_instance_id()
 	if _reflection_contacts.has(key):
@@ -299,13 +298,47 @@ func _contacts_for_frame(frame: Texture2D) -> ImageTexture:
 	var bottom := clampi(roundi(feet.y), 1, height)
 	var limit := maxi(0, bottom - floori(height * REFLECTION_LIFT))
 	var strip := Image.create_empty(width, 1, false, Image.FORMAT_RF)
+	var profile := PackedFloat32Array()
+	profile.resize(width)
 	for x in width:
-		var contact := float(bottom) / height
+		profile[x] = float(bottom) / height
 		for y in range(bottom - 1, limit - 1, -1):
 			if image.get_pixel(x, y).a >= 0.55:
-				contact = (float(y) + 0.5) / height
+				profile[x] = (float(y) + 0.5) / height
 				break
-		strip.set_pixel(x, 0, Color(contact, 0, 0, 1))
+	# Extend each footprint into adjacent empty columns before smoothing.
+	# Falling back to the lowest foot at every gap creates vertical seams.
+	var left := -1
+	for x in width:
+		if profile[x] >= float(bottom) / height - 0.00001:
+			continue
+		var right := x
+		if left < 0:
+			for j in range(0, right):
+				profile[j] = profile[right]
+		elif right > left + 1:
+			for j in range(left + 1, right):
+				profile[j] = lerpf(profile[left], profile[right], float(j - left) / (right - left))
+		left = right
+	if left >= 0:
+		for x in range(left + 1, width):
+			profile[x] = profile[left]
+	# Keep the lowest neighbouring sole, so an ankle at the inner edge
+	# cannot be mistaken for a higher point of contact.
+	var sole_profile := profile.duplicate()
+	var sole_radius := maxi(2, roundi(width * 0.075))
+	for x in width:
+		for j in range(maxi(0, x - sole_radius), mini(width, x + sole_radius + 1)):
+			sole_profile[x] = maxf(sole_profile[x], profile[j])
+	profile = sole_profile
+	var radius := maxi(2, roundi(width * 0.035))
+	var sum := 0.0
+	for offset in range(-radius, radius + 1):
+		sum += profile[clampi(offset, 0, width - 1)]
+	for x in width:
+		strip.set_pixel(x, 0, Color(sum / (radius * 2 + 1), 0, 0, 1))
+		sum += profile[mini(x + radius + 1, width - 1)]
+		sum -= profile[maxi(x - radius, 0)]
 	var texture := ImageTexture.create_from_image(strip)
 	_reflection_contacts[key] = texture
 	return texture

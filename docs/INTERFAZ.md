@@ -206,3 +206,5 @@ El mapa de Casual muestra la Posada detrás de las tarjetas. Comparte la tablill
 La esclusa y el Bastión de Morduk usan un reflejo vertical de la animación actual de cada combatiente. Queda anclado a los pies y se desvanece con la distancia. El agua muestra un reflejo más comprimido. El suelo pulido del Bastión lo alarga ligeramente. Los demás escenarios conservan su sombra habitual.
 
 El reflejo toma el borde inferior de cada fotograma cerca de los pies. Cada pie se refleja desde su propia altura en perspectiva. La esclusa desplaza horizontalmente el reflejo con dos ondas suaves, cuya intensidad aumenta al alejarse del contacto. En el Bastión el reflejo permanece quieto respecto al personaje.
+
+El perfil de contacto se interpola entre las suelas y se suaviza antes de dibujar el reflejo. Los bordes interiores del tobillo quedan fuera del cálculo de altura para evitar franjas verticales en el agua.
