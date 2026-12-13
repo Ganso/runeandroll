@@ -2988,9 +2988,9 @@ func _power_block(power: Dictionary) -> Array:
 	if id == "presa" and _alive_target() == null:
 		return [I18n.pick("Sin objetivo", "No target"), I18n.pick("Elige un enemigo vivo antes de usar Presa.", "Choose a living enemy before using Mark.")]
 	if id in MARK_POWERS and not _mark_available():
-		return [I18n.pick("Requiere Presa", "Needs Mark"), I18n.pick("Marca a un enemigo con Presa para activar este poder.", "Mark an enemy before using this power.")]
+		return [I18n.pick("Falta Presa", "Needs Mark"), I18n.pick("Marca a un enemigo con Presa para activar este poder.", "Mark an enemy before using this power.")]
 	if id in SMITE_POWERS and not _counter_available():
-		return [I18n.pick("Espera el golpe", "Await a hit"), I18n.pick("Consigue Guardia con escudos. Cuando un enemigo consuma una carga al atacarte, podrás preparar la respuesta.", "Match shields to gain Guard. When an enemy spends a charge by attacking you, you can prepare your response.")]
+		return [I18n.pick("Espera golpe", "Await a hit"), I18n.pick("Consigue Guardia con escudos. Cuando un enemigo consuma una carga al atacarte, podrás preparar la respuesta.", "Match shields to gain Guard. When an enemy spends a charge by attacking you, you can prepare your response.")]
 	if id == "aullido" and spent_this_wave.has(id):
 		return [I18n.pick("Usado", "Used"), I18n.pick("Podrás volver a usarlo en la siguiente oleada.", "You can use it again in the next wave.")]
 	if prepared.has(id) or (id == "bola_fuego" and is_instance_valid(ember_gem)) or (id == "furia" and furia_left > 0):
@@ -3001,20 +3001,26 @@ func _power_block(power: Dictionary) -> Array:
 			status = I18n.pick("%d golpes" if furia_left != 1 else "%d golpe", "%d hits" if furia_left != 1 else "%d hit") % furia_left
 		return [status, I18n.pick("El poder ya está activo. Podrás volver a usarlo cuando termine.", "This power is already active. You can use it again when it ends.")]
 	if id in BOARD_POWERS and board_power_used:
-		return [I18n.pick("Tras tu jugada", "After your move"), I18n.pick("Haz una jugada antes de volver a usar un poder de tablero.", "Make a move before using another board power.")]
+		return [I18n.pick("Haz jugada", "Make a move"), I18n.pick("Haz una jugada antes de volver a usar un poder de tablero.", "Make a move before using another board power.")]
 	return []
 
 
 func _draw_power_requirements() -> void:
 	var all_powers: Array = Rules.get_hero(hero_id).runes + [subclass_rune, ultimate_rune]
 	for slot in all_powers.size():
+		rune_costs[slot].add_theme_font_size_override("font_size", 13)
 		var power: Dictionary = all_powers[slot]
 		if power.is_empty():
 			continue
 		var why := _power_block(power)
 		if why.is_empty():
 			continue
-		rune_costs[slot].text = why[0]
+		var label := rune_costs[slot]
+		label.text = why[0]
+		var font_size := 13
+		while font_size > 10 and sans.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > label.size.x - 3.0:
+			font_size -= 1
+		label.add_theme_font_size_override("font_size", font_size)
 		var id := str(power.id)
 		var is_active := prepared.has(id) or (id == "presa" and _mark_available()) or (id == "furia" and furia_left > 0) or (id == "bola_fuego" and is_instance_valid(ember_gem))
 		var style: StyleBoxFlat = rune_panels[slot].get_theme_stylebox("panel")

@@ -360,7 +360,7 @@ const SUBCLASSES_EN := {
 		{"name": "Wolf Warrior", "rune": {"name": "Recover", "desc": "Recover up to 4 health. You can do this once per wave."}},
 	],
 	"hildur": [
-		{"name": "Avenger", "rune": {"name": "Light", "desc": "Empower your next Smite to deal 2 extra damage."}},
+		{"name": "Avenger", "rune": {"name": "Light", "desc": "Once Smite is ready, activate Light to deal 2 extra damage when you strike back."}},
 		{"name": "Protector", "rune": {"name": "Aegis", "desc": "Choose an ordinary gem to turn into a shield. You can see the result before confirming."}},
 	],
 	"theobald": [
@@ -368,8 +368,8 @@ const SUBCLASSES_EN := {
 		{"name": "Abjurer", "rune": {"name": "Swap", "desc": "Choose two neighboring ordinary gems to swap. You can prepare a move even when it makes no match."}},
 	],
 	"elowen": [
-		{"name": "Hunter", "rune": {"name": "Twin Shot", "desc": "Prepare a second arrow for your next completed Thorns sequence. Both arrows strike your prey."}},
-		{"name": "Warden", "rune": {"name": "Balm", "desc": "Prepare a heal for 3 health. It triggers when a completed Thorns sequence includes potions."}},
+		{"name": "Hunter", "rune": {"name": "Twin Shot", "desc": "Once you have marked a prey, prepare a second arrow for Thorns. Both arrows strike your prey."}},
+		{"name": "Warden", "rune": {"name": "Balm", "desc": "Once you have marked a prey, prepare a heal for 3 health. It triggers when a completed Thorns sequence includes potions."}},
 	],
 }
 
@@ -377,7 +377,7 @@ const ULTIMATE_RUNES_EN := {
 	"ulf": {"name": "Whirlwind", "desc": "Choose a sword with an ordinary gem on either side. Both become swords. Confirm the row to attack."},
 	"hildur": {"name": "Sun Aura", "desc": "Once Smite is ready, activate Sun Aura before striking back. Other enemies take half the damage you deal to the attacker."},
 	"theobald": {"name": "Fireball", "desc": "The explosion hits every enemy. Roll four six-sided dice and add 2 to determine damage."},
-	"elowen": {"name": "Volley", "desc": "Prepare three more arrows for your next Thorns sequence. They are shared among surviving enemies."},
+	"elowen": {"name": "Volley", "desc": "Once you have marked a prey, prepare three more arrows for Thorns. They are shared among surviving enemies."},
 }
 
 
