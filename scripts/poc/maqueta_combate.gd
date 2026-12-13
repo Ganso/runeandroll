@@ -1981,7 +1981,7 @@ func _describe_at(pos: Vector2) -> Array[String]:
 	if Rect2(22, 12, 76, 76).has_point(pos):
 		var hd := Rules.get_hero(hero_id)
 		return [I18n.pick("%s (%s · Nv. %d)", "%s (%s · Lv. %d)") % [hd["name"], hd["class_name"], hero_level],
-			I18n.pick("PG %d/%d · CA %d · Ataque +%d. Pulsa este retrato para cambiar de héroe.", "HP %d/%d · AC %d · Attack +%d. Tap this portrait to switch hero.") % [hp, hp_max, int(hd["ac"]) + bonus_ac, int(hd["attack_bonus"]) + bonus_atk]]
+			I18n.pick("Tienes %d de %d puntos de salud. Tu armadura vale %d y sumas %d a la tirada para acertar. Toca el retrato para cambiar de héroe.", "You have %d of %d health. Your armor is %d and you add %d to rolls to hit. Tap the portrait to switch heroes.") % [hp, hp_max, int(hd["ac"]) + bonus_ac, int(hd["attack_bonus"]) + bonus_atk]]
 	if Rect2(422, 10, 212, 38).has_point(pos):
 		var xp_table: Array = CombatLevels.LEVEL_XP if level_mode else Rules.LEVEL_XP
 		var next_xp_h: int = xp_table[hero_level + 1] if hero_level + 1 < xp_table.size() else 0
@@ -1990,15 +1990,15 @@ func _describe_at(pos: Vector2) -> Array[String]:
 		return [I18n.pick("Experiencia (Nv. %d)", "Experience (Lv. %d)") % hero_level, I18n.pick("Llevas %d PX. Has alcanzado el nivel máximo.", "You have %d XP. Maximum level reached.") % xp]
 	if Rect2(108, 12, 306, 40).has_point(pos):
 		var hd := Rules.get_hero(hero_id)
-		return [I18n.pick("Salud y Armadura", "Health & Armor"), I18n.pick("PG actuales: %d/%d (temp. %d). Clase de Armadura: %d.", "Current HP: %d/%d (temp %d). Armor Class: %d.") % [hp, hp_max, temp_hp, int(hd["ac"]) + bonus_ac]]
+		return [I18n.pick("Salud y Armadura", "Health & Armor"), I18n.pick("Tienes %d de %d puntos de salud y %d puntos temporales que absorben daño primero. Tu armadura vale %d.", "You have %d of %d health and %d temporary points that absorb damage first. Your armor is %d.") % [hp, hp_max, temp_hp, int(hd["ac"]) + bonus_ac]]
 	if Rect2(140, 52, 270, 34).has_point(pos):
 		return [I18n.pick("Reserva de maná", "Mana Pool"), I18n.pick("Tienes %d/%d de maná. Se recarga combinando gemas violetas.", "You have %d/%d mana. Recharges by matching purple gems.") % [mana, max_mana]]
 	if Rect2(416, 48, 88, 38).has_point(pos):
 		return [I18n.pick("Bolsa de oro", "Gold Pouch"), I18n.pick("Llevas %d monedas de oro obtenidas en el combate.", "You carry %d gold coins earned in battle.") % gold]
 	if Rect2(540, 12, 78, 36).has_point(pos):
-		return [I18n.pick("Ritmo de combate", "Combat Pace"), I18n.pick("Turnos: los enemigos solo avanzan tras tus jugadas. Reloj: barras por tiempo.", "Turns: enemies advance only after your moves. Timed: real-time bars.")]
+		return [I18n.pick("Ritmo de combate", "Combat Pace"), I18n.pick("En Turnos, los enemigos se preparan después de cada jugada. En Reloj, sus barras avanzan mientras piensas.", "In Turns, enemies prepare after each move. In Timed, their bars fill while you think.")]
 	if Rect2(618, 12, 86, 34).has_point(pos):
-		return [I18n.pick("Modo Manual / Auto", "Manual / Auto Mode"), I18n.pick("Manual: juegas tú. Auto: la maqueta juega sola para mirarla.", "Manual: you play. Auto: the game plays automatically.")]
+		return [I18n.pick("Modo Manual / Auto", "Manual / Auto Mode"), I18n.pick("En Manual eliges cada jugada. En Automático, el juego elige por ti.", "In Manual, you choose each move. In Auto, the game chooses for you.")]
 	if Rect2(W - 84, 12, 70, 68).has_point(pos):
 		return [I18n.pick("Pausa", "Pause"), I18n.pick("Abre el menú de pausa para configurar el sonido, el ritmo, el modo automático o salir.", "Opens the pause menu for sound, pace, language, auto mode or exit.")]
 	for i in 4:
@@ -2032,11 +2032,11 @@ func _describe_at(pos: Vector2) -> Array[String]:
 			elif tkind == "escarcha":
 				extra += I18n.pick("\n• Trampa de Escarcha: combina la gema para romper el hielo.", "\n• Frost Trap: match the gem to shatter the ice.")
 			elif tkind == "podredumbre":
-				extra += I18n.pick("\n• Gema maldita (%d asaltos): purifícala combinándola o sufriras 3 de daño.", "\n• Cursed gem (%d turns): match it to cleanse or take 3 damage.") % int(traps[c].get("turns", 2))
+				extra += I18n.pick("\n• Combina la gema maldita antes de que pasen %d asaltos. Si sigue maldita, perderás 3 puntos de salud.", "\n• Match the cursed gem within %d turns. If it is still cursed, you lose 3 health.") % int(traps[c].get("turns", 2))
 			else:
-				extra += I18n.pick("\n• Telaraña: bloquea el arrastre; libérala combinándola.", "\n• Cobweb: blocks dragging; free it by matching.")
+				extra += I18n.pick("\n• La telaraña inmoviliza la gema. Forma una línea con ella para liberarla.", "\n• The web holds the gem in place. Form a match with it to break the web.")
 		if bombs.has(c):
-			extra += I18n.pick("\n• Bomba (%d asaltos): explota por 2d6 si llega a 0. Combínala para desactivarla.", "\n• Bomb (%d turns): explodes at 0. Match it to defuse.") % bombs[c]["turns"]
+			extra += I18n.pick("\n• La bomba estallará en %d asaltos. Combina su gema para desactivarla.", "\n• The bomb will explode in %d turns. Match its gem to defuse it.") % bombs[c]["turns"]
 		return [base_h[0], base_h[1] + extra]
 	if Rect2(14, ARENA_Y + 10, W - 28, 40).has_point(pos):
 		return [I18n.pick("Registro de tiradas", "Roll log"), I18n.pick("Pulsa brevemente esta cinta para abrir las últimas 12 tiradas del combate.", "Tap this bar briefly to inspect the last 12 combat rolls.")]
