@@ -107,3 +107,7 @@ Se han incorporado las especialidades de los cuatro héroes, la progresión hast
 ## Publicación 0.9.19 del 13 de diciembre de 2026
 
 Google Play confirmó el código 919 en Pruebas internas y Producción, con estado `completed` en ambas pistas. La disponibilidad para el usuario depende de la distribución de Google Play. Los cinco binarios se publicaron también en GitHub Releases e Itch.io. Se comprobó el manifiesto del APK y del AAB firmado. Ambos declaran cero permisos solicitados. La batería headless pasó completa y se comprobó el arranque del ejecutable Linux. La ficha de Itch se actualizó y se revisó en español e inglés tras guardar.
+
+## Revisión de claridad en las fichas de poderes
+
+Se revisaron las 24 fichas en español e inglés. Cada poder tiene su propio ejemplo y se lee a ritmo del jugador. Escudo explica cuándo actúa, cuándo se gasta el maná y qué golpes lo superan. Escudo y Temerario muestran su estado tanto en el combate como en la ayuda del héroe en uso.

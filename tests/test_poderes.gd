@@ -38,6 +38,16 @@ func _run() -> void:
 	game._apply_hero("theobald")
 	await game._activate_rune(1)
 	check(not game.shield_enabled, "The wizard can reserve mana.")
+	check(game.rune_costs[1].text == I18n.t("power_state_off"), "The shield button says it is off.")
+	var off_border: Color = game.rune_panels[1].get_theme_stylebox("panel").border_color
+	game.mana = 0
+	await game._activate_rune(1)
+	check(game.shield_enabled and game.rune_costs[1].text == I18n.t("power_state_on"), "The shield still says it is on with no mana.")
+	check(game.rune_panels[1].get_theme_stylebox("panel").border_color != off_border, "The off and on states have different borders.")
+	game._apply_hero("ulf")
+	check(game.rune_costs[1].text == I18n.t("power_state_off"), "Reckless shows that it starts off.")
+	await game._activate_rune(1)
+	check(game.rune_costs[1].text == I18n.t("power_state_on"), "Reckless shows that it is on.")
 	game._apply_hero("elowen")
 	game.mana = 10
 	await game._activate_rune(0)
@@ -86,15 +96,25 @@ func _run() -> void:
 				powers.append(branch.rune)
 				powers.append(Rules.get_ultimate_rune(hid, branch.id))
 			for power in powers:
-				check(game._example_steps(power).size() >= 2, "A demonstration is missing for " + str(power.id))
+				var steps: Array = game._example_steps(power)
+				check(steps.size() >= 2, "Examples are missing for " + str(power.id))
+				for step in steps:
+					check(not str(step[0]).begins_with("poder_ejemplo_"), "Example text must be translated.")
 				game._practice_power(hid, power)
 				await process_frame
 				var buttons: Array = game.power_window.find_children("*", "Button", true, false)
-				check(buttons.size() == 3, "The player can advance, play and close the example.")
+				check(buttons.size() == 2, "The player can advance or return to battle.")
 				for button in buttons:
 					check(button.has_theme_stylebox_override("normal"), "All power actions use the game's buttons.")
-				buttons[0].pressed.emit()
-				buttons[-1].pressed.emit()
+				var next: Button = game.power_window.find_child("NextExample", true, false)
+				var progress: Label = game.power_window.find_child("ExampleProgress", true, false)
+				for i in range(1, steps.size() + 1):
+					check(progress.text == I18n.t("power_help_example", [i, steps.size()]), "The example shows the current step.")
+					var action := "power_help_first" if i == steps.size() else "power_help_next"
+					check(next.text == I18n.t(action), "The next action says what pressing it will do.")
+					next.pressed.emit()
+				check(progress.text == I18n.t("power_help_example", [1, steps.size()]), "The last step returns to the first.")
+				game.power_window.find_child("ClosePowerHelp", true, false).pressed.emit()
 				check(not is_instance_valid(game.power_window), "Back closes the example.")
 				await process_frame
 			game._hero_lesson(hid)

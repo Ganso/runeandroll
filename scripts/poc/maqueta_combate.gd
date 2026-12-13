@@ -1234,13 +1234,13 @@ func _update_runes_ui() -> void:
 	for i in 2:
 		var r: Dictionary = runes[i]
 		_fit_rune_name(rune_names[i], str(r["name"]))
+		var icon_key := "furia" if i == 0 else "temerario"
+		rune_icons[i].texture = gem_tex["escudo"] if r["type"] == "reaction" else load(RUNES[icon_key])
 		var cost: int = r["cost"]
-		if r["type"] == "toggle":
-			rune_costs[i].text = (I18n.pick("Activo", "Active")) if reckless else (I18n.pick("Pulsa", "Tap"))
+		if r["type"] in ["toggle", "reaction"]:
+			rune_costs[i].text = I18n.t("power_state_on" if _is_power_enabled(r) else "power_state_off")
 		elif r["type"] == "charge":
-			rune_costs[i].text = (I18n.pick("Listo", "Ready")) if smite_ready else ("%d mana" % cost)
-		elif r["type"] == "reaction":
-			rune_costs[i].text = ("Auto %d" % cost) if shield_enabled else I18n.pick("En reserva", "Reserved")
+			rune_costs[i].text = I18n.pick("Listo", "Ready") if _counter_available() else "%d mana" % cost
 		else:
 			rune_costs[i].text = "%d mana" % cost
 	if hero_id == "elowen" and prepared.has("espinas"):
@@ -1893,20 +1893,22 @@ func _refresh_header(animate := false) -> void:
 	for i in 2:
 		var r: Dictionary = runes[i]
 		var cost: int = r["cost"]
-		var lit := false
-		if r["type"] == "toggle":
-			lit = reckless
-		elif r["type"] == "charge":
-			lit = _counter_available() and mana >= cost
-		elif r["type"] == "reaction":
-			lit = mana >= cost
-		else:
-			lit = mana >= cost
-		var sb: StyleBoxFlat = rune_panels[i].get_theme_stylebox("panel")
-		var active_now := (i == 1 and reckless) or (i == 1 and smite_ready) or (i == 0 and furia_left > 0)
-		sb.border_color = Color(0.45, 1.0, 0.55) if active_now else (Color(1, 0.8, 0.4) if lit else Color(0.55, 0.45, 0.3, 0.8))
-		sb.set_border_width_all(3 if lit else 2)
-		rune_icons[i].modulate = Color(1.25, 1.15, 1.1) if lit else Color(0.55, 0.55, 0.6)
+		var style: StyleBoxFlat = rune_panels[i].get_theme_stylebox("panel")
+		if r["type"] in ["toggle", "reaction"]:
+			var enabled := _is_power_enabled(r)
+			style.bg_color = Color(0.13, 0.27, 0.21) if enabled else Color(0.20, 0.16, 0.24)
+			style.border_color = Color(0.49, 0.93, 0.65) if enabled else Color(0.67, 0.59, 0.72)
+			style.set_border_width_all(4 if enabled else 2)
+			rune_costs[i].add_theme_color_override("font_color", Color(0.79, 1.0, 0.84) if enabled else Color(0.91, 0.84, 0.95))
+			rune_icons[i].modulate = Color.WHITE if enabled else Color(0.7, 0.68, 0.74)
+			continue
+		var ready: bool = mana >= cost and (r["type"] != "charge" or _counter_available())
+		var active_now := (i == 1 and _counter_available()) or (i == 0 and furia_left > 0)
+		style.bg_color = Color(0.12, 0.09, 0.15, 0.88)
+		rune_costs[i].add_theme_color_override("font_color", Color(0.78, 0.66, 1.0))
+		style.border_color = Color(0.45, 1.0, 0.55) if active_now else (Color(1, 0.8, 0.4) if ready else Color(0.55, 0.45, 0.3, 0.8))
+		style.set_border_width_all(3 if ready else 2)
+		rune_icons[i].modulate = Color(1.25, 1.15, 1.1) if ready else Color(0.55, 0.55, 0.6)
 	if not subclass_rune.is_empty():
 		var scost := int(subclass_rune["cost"])
 		var slit := mana >= scost
@@ -6543,6 +6545,7 @@ func _new_power_dialog(title_text: String, preferred_height := 930.0) -> VBoxCon
 	body.add_theme_constant_override("separation", 16)
 	scroll.add_child(body)
 	var back := _power_button(frame, I18n.pick("Volver", "Back"), _close_power_dialog)
+	back.name = "ClosePowerHelp"
 	back.position = Vector2(80, height - 86)
 	back.size = Vector2(frame.size.x - 160, 60)
 	RuneUi.button_skin(back, Color(0.24, 0.18, 0.10), RuneUi.GOLD)
@@ -6784,10 +6787,23 @@ func _practice_power(hid: String, power: Dictionary) -> void:
 	body.add_child(portrait)
 	body.add_child(RuneUi.label_text(power.desc, 21, Color.WHITE))
 	var cost := int(power.cost)
-	var cost_text := I18n.pick("Usar este poder cuesta %d puntos de maná.", "This power costs %d mana.") % cost
-	if cost == 0:
-		cost_text = I18n.pick("Este poder no consume maná.", "This power uses no mana.")
+	var cost_text := I18n.t("power_help_cost", [cost]) if cost > 0 else I18n.t("power_help_free")
+	if power.type == "reaction":
+		cost_text = I18n.t("power_help_shield_cost", [cost])
 	body.add_child(RuneUi.label_text(cost_text, 19, Color.WHEAT))
+	if hid == hero_id and power.type in ["reaction", "toggle"]:
+		var enabled := _is_power_enabled(power)
+		var status_key := "power_tem_prepare" if enabled else "power_tem_stop"
+		if power.type == "reaction":
+			status_key = "power_shield_ready" if mana >= cost else "power_shield_waiting"
+			if not enabled:
+				status_key = "power_shield_disabled"
+		var status := PanelContainer.new()
+		var status_style := RuneUi.box(Color(0.13, 0.27, 0.21) if enabled else RuneUi.BUTTON, Color(0.49, 0.93, 0.65) if enabled else RuneUi.BLUE, 14, 2)
+		status_style.set_content_margin_all(12)
+		status.add_theme_stylebox_override("panel", status_style)
+		body.add_child(status)
+		status.add_child(RuneUi.label_text(I18n.t(status_key), 19, RuneUi.CREAM))
 	var steps := _example_steps(power)
 	var diagram := HBoxContainer.new()
 	diagram.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -6800,6 +6816,7 @@ func _practice_power(hid: String, power: Dictionary) -> void:
 	content.add_theme_constant_override("separation", 12)
 	example.add_child(content)
 	var progress := RuneUi.label_text("", 19, RuneUi.CREAM, true)
+	progress.name = "ExampleProgress"
 	progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(progress)
 	content.add_child(diagram)
@@ -6807,6 +6824,17 @@ func _practice_power(hid: String, power: Dictionary) -> void:
 	caption.custom_minimum_size.y = 110
 	content.add_child(caption)
 	var state := {"step": 0}
+	var back: Button = power_window.find_child("ClosePowerHelp", true, false)
+	var footer := back.get_parent() as Panel
+	var gap := 16.0
+	var width := (footer.size.x - 64.0 - gap) / 2.0
+	back.position.x = 32
+	back.size.x = width
+	var next_button := Button.new()
+	next_button.name = "NextExample"
+	next_button.position = back.position + Vector2(width + gap, 0)
+	next_button.size = back.size
+	footer.add_child(next_button)
 	var render := func():
 		var step: Array = steps[state.step]
 		for child in diagram.get_children():
@@ -6819,125 +6847,41 @@ func _practice_power(hid: String, power: Dictionary) -> void:
 			picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			picture.texture = gem_tex[kind]
 			diagram.add_child(picture)
-		progress.text = I18n.pick("Paso %d de %d", "Step %d of %d") % [state.step + 1, steps.size()]
+		diagram.visible = diagram.get_child_count() > 0
+		progress.text = I18n.t("power_help_example", [state.step + 1, steps.size()])
 		caption.text = str(step[0])
-	render.call()
-	var timer := Timer.new()
-	timer.wait_time = 2.8
-	body.add_child(timer)
-	var advance := func():
-		if state.step == steps.size() - 1:
-			timer.stop()
+		next_button.text = I18n.t("power_help_first" if state.step == steps.size() - 1 else "power_help_next")
+	next_button.custom_minimum_size.y = 58
+	RuneUi.button_skin(next_button, Color(0.16, 0.26, 0.18), Color(0.54, 0.9, 0.58))
+	next_button.pressed.connect(func():
 		state.step = (int(state.step) + 1) % steps.size()
-		render.call()
-	var manual := _power_button(body, I18n.pick("Ver el siguiente paso", "Show the next step"), func():
-		timer.stop()
-		advance.call())
-	RuneUi.button_skin(manual, Color(0.16, 0.26, 0.18), Color(0.54, 0.9, 0.58))
-	_power_button(body, I18n.pick("Reproducir la demostración", "Play the demonstration"), func():
-		state.step = 0
-		render.call()
-		timer.start())
-	timer.timeout.connect(func():
-		if state.step < steps.size() - 1:
-			advance.call()
-		else:
-			timer.stop())
+		render.call())
+	render.call()
+
+
+func _is_power_enabled(power: Dictionary) -> bool:
+	return shield_enabled if power.type == "reaction" else reckless
 
 
 func _example_steps(power: Dictionary) -> Array:
-	var swords := ["espada","espada","espada"]
-	var shields := ["escudo","escudo","escudo"]
-	var purples := ["mana","mana","mana"]
-	match power.id:
-		"torbellino":
-			return [[I18n.pick("Elige la espada del centro. Hay una gema normal a cada lado.", "Choose the center sword. There is an ordinary gem on either side."), ["oro","espada","escudo"]], [I18n.pick("La vista previa te enseña estas tres espadas. Aún puedes cancelar.", "The preview shows these three swords. You can still cancel."), swords], [I18n.pick("Al confirmar gastas 5 de maná. Ulf ataca y se consume tu movimiento.", "Confirm to spend 5 mana. Ulf attacks and uses your move."), swords]]
-		"manos":
-			return [[I18n.pick("Hildur empieza con 8 de 18 puntos de salud y 5 de maná.", "Hildur starts with 8 of 18 health and 5 mana."), ["pocion"]], [I18n.pick("Gasta 3 de maná. Le quedan 2 y su salud sube a 14.", "She spends 3 mana. She has 2 left and her health rises to 14."), ["pocion","pocion"]], [I18n.pick("Si empieza con 16, recupera solo los 2 puntos que le faltan.", "If she starts at 16, she recovers only the missing 2 health."), ["pocion"]]]
-		"castigo":
-			return [[I18n.pick("Combina tres escudos para proteger a Hildur.", "Match three shields to protect Hildur."), shields], [I18n.pick("El enemigo ataca y consume tu Guardia. Castigo se ilumina aunque el atacante falle.", "The enemy attacks and consumes Guard. Smite lights up even if the attack misses."), ["escudo","espada"]], [I18n.pick("Usa Castigo para gastar 2 de maná. El agresor recibe entre 3 y 10 puntos de daño.", "Use Smite to spend 2 mana. The attacker takes 3 to 10 damage."), ["mana","espada"]]]
-		"espinas", "presa":
-			return [[I18n.pick("Toca al enemigo y usa Presa. Después prepara Espinas.", "Select the enemy and use Mark. Then prepare Thorns."), ["mana"]], [I18n.pick("Une los escudos. Tu primer movimiento te protege.", "Match shields. Your first move protects you."), shields], [I18n.pick("Une las espadas en el siguiente movimiento. Atacas y una flecha adicional alcanza a la presa.", "Match swords on the next move. You attack and an extra arrow hits your prey."), swords]]
-		"furia", "temerario":
-			return [[I18n.pick("Busca tres espadas que puedas unir en tu próximo movimiento.", "Look for three swords you can match on your next move."), ["espada","oro","espada"]], [power.desc, ["mana"]], [I18n.pick("Al unir las espadas, Ulf tira el dado para acertar. Un impacto aprovecha el poder preparado.", "Match the swords and Ulf rolls to hit. A hit benefits from the prepared power."), swords]]
-		"proyectil", "escudo_arcano":
-			return [[I18n.pick("Une tres gemas moradas. El maná permite a tu mago lanzar sus poderes.", "Match three purple gems. Mana lets your wizard use powers."), purples], [power.desc, ["mana","mana"]], [I18n.pick("Si reservas 2 puntos de maná, puedes protegerte del siguiente ataque que el escudo sea capaz de evitar.", "Reserve 2 mana to protect yourself against the next attack your shield can prevent."), ["escudo"]]]
-		"tajo_salvaje":
-			return [
-				[I18n.pick("Elige a un enemigo que tenga un compañero en pie.", "Choose an enemy with a surviving ally."), ["espada"]],
-				[I18n.pick("Si el golpe causa 8 puntos de daño, el otro enemigo recibe 4.", "If the hit deals 8 damage, the other enemy takes 4."), ["espada", "espada", "espada"]],
-			]
-		"aullido":
-			return [
-				[I18n.pick("A Ulf le quedan 10 puntos de salud de un máximo de 22.", "Ulf has 10 of his 22 health left."), ["pocion"]],
-				[I18n.pick("Aliento le devuelve 4. Tendrá que esperar a la próxima oleada para volver a usarlo.", "He recovers 4 health. He must wait until the next wave to use this power again."), ["pocion", "pocion", "pocion"]],
-			]
-		"resistir":
-			return [
-				[I18n.pick("El enemigo se prepara para atacar. Activa Resistir antes del golpe.", "The enemy is about to attack. Activate Endure before the hit."), ["escudo"]],
-				[I18n.pick("Si el golpe iba a quitarte 8 puntos de salud, pierdes solo 4.", "If the hit would have cost 8 health, you lose only 4."), ["escudo", "escudo", "escudo"]],
-			]
-		"luz_abrasadora":
-			return [
-				[I18n.pick("Prepara Luz antes de responder con Castigo.", "Prepare Light before striking back with Smite."), ["escudo"]],
-				[I18n.pick("Si Castigo iba a causar 6 puntos de daño, ahora causa 8.", "A Smite that would have dealt 6 damage now deals 8."), ["escudo", "escudo", "escudo"]],
-			]
-		"aura_solar":
-			return [
-				[I18n.pick("Dos enemigos siguen en pie. Activa el aura y responde con Castigo.", "Two enemies remain. Activate the aura and strike back with Smite."), ["escudo"]],
-				[I18n.pick("Si el agresor recibe 8 puntos de daño, el otro rival recibe 4.", "If the attacker takes 8 damage, the other enemy takes 4."), ["escudo", "escudo", "escudo"]],
-			]
-		"santuario":
-			return [
-				[I18n.pick("A Hildur le faltan 5 puntos de salud. Combina escudos antes del ataque.", "Hildur is missing 5 health. Match shields before the attack."), ["escudo"]],
-				[I18n.pick("Cuando el rival consume la Guardia, recupera 3 puntos de salud. A partir del nivel 8 recupera 4.", "When the enemy consumes Guard, she recovers 3 health. At level 8 she recovers 4."), ["escudo", "escudo", "escudo"]],
-			]
-		"egida":
-			return [
-				[I18n.pick("Selecciona la moneda que separa dos escudos.", "Choose the coin between two shields."), ["escudo", "oro", "escudo"]],
-				[I18n.pick("Al confirmar, la moneda se convierte en escudo y el trío te da Guardia.", "Confirm to turn the coin into a shield. The match gives you Guard."), ["escudo", "escudo", "escudo"]],
-			]
-		"bola_fuego":
-			return [
-				[I18n.pick("Marca una espada que puedas combinar en tu próximo movimiento.", "Mark a sword you can match on your next move."), ["espada"]],
-				[I18n.pick("Cuando unas las espadas, la llama alcanzará a todos los enemigos.", "When you match the swords, the flame hits every enemy."), ["espada", "espada", "espada"]],
-			]
-		"gran_bola_fuego":
-			return [
-				[I18n.pick("Reúne maná mientras hay varios enemigos en pie.", "Gather mana while several enemies are still standing."), ["mana"]],
-				[I18n.pick("La explosión alcanza a cada enemigo. El daño de cada uno se calcula por separado.", "The blast hits each enemy. Each damage roll is separate."), ["mana", "mana", "mana"]],
-			]
-		"transmutar":
-			return [
-				[I18n.pick("Elige el símbolo de la poción y toca la moneda que separa las dos pociones.", "Choose the potion symbol and tap the coin between the potions."), ["pocion", "oro", "pocion"]],
-				[I18n.pick("Al confirmar, las tres pociones se combinan y recuperas salud.", "Confirm to match the three potions and recover health."), ["pocion", "pocion", "pocion"]],
-			]
-		"muro_arcano":
-			return [
-				[I18n.pick("Intercambia dos gemas vecinas para acercar la espada al resto.", "Swap two adjacent gems to bring the sword closer to the others."), ["espada"]],
-				[I18n.pick("Si aún no hay una línea, puedes hacer tu movimiento normal para completarla.", "If there is no match yet, you can still make a normal move to complete it."), ["espada", "espada", "espada"]],
-			]
-		"flecha_doble":
-			return [
-				[I18n.pick("Prepara Doble y empieza la secuencia de Espinas con escudos.", "Prepare Twin Shot and start Thorns with shields."), ["escudo", "escudo", "escudo"]],
-				[I18n.pick("Al unir espadas a continuación, disparas dos flechas contra la presa.", "Match swords next to fire two arrows at your prey."), ["espada", "espada", "espada"]],
-			]
-		"balsamo":
-			return [
-				[I18n.pick("Con Bálsamo preparado, empieza la secuencia de Espinas uniendo pociones.", "With Balm ready, begin the Thorns sequence by matching potions."), ["pocion"]],
-				[I18n.pick("Une espadas después. Además de disparar, recuperas hasta 3 puntos de salud adicionales.", "Match swords next. You fire an arrow and recover up to 3 extra health."), ["espada", "espada", "espada"]],
-			]
-		"paso_ligero":
-			return [
-				[I18n.pick("Ya has unido espadas. Acerca un escudo a los demás sin formar todavía una línea.", "You have matched swords. Move a shield closer without creating a match yet."), ["escudo"]],
-				[I18n.pick("El primer paso de Espinas sigue contando. Termina la secuencia uniendo los escudos.", "The first step still counts. Complete Thorns by matching shields."), ["escudo", "escudo", "escudo"]],
-			]
-		"lluvia_flechas":
-			return [
-				[I18n.pick("Activa Lluvia antes de terminar la secuencia de Espinas.", "Activate Volley before completing Thorns."), ["escudo", "escudo", "escudo"]],
-				[I18n.pick("Si solo queda un rival, todas las flechas adicionales lo alcanzan mientras siga en pie.", "If only one enemy remains, all extra arrows hit it while it survives."), ["espada", "espada", "espada"]],
-			]
-	return [[power.desc, []]]
+	# Diagrams only show gems that are part of the move being described.
+	const ILLUSTRATIONS := {
+		"furia": [[], ["espada", "espada", "espada"]],
+		"castigo": [["escudo", "escudo", "escudo"], []],
+		"escudo_arcano": [["mana", "mana", "mana"], [], []],
+		"espinas": [["escudo", "escudo", "escudo"], ["espada", "espada", "espada"]],
+		"torbellino": [["oro", "espada", "escudo"], ["espada", "espada", "espada"]],
+		"egida": [["escudo", "oro", "escudo"], ["escudo", "escudo", "escudo"]],
+		"transmutar": [["pocion", "oro", "pocion"], ["pocion", "pocion", "pocion"]],
+		"flecha_doble": [["escudo", "escudo", "escudo"], ["espada", "espada", "espada"]],
+		"balsamo": [["pocion", "pocion", "pocion"], ["espada", "espada", "espada"]],
+	}
+	var pictures: Array = ILLUSTRATIONS.get(power.id, [[], []])
+	var steps := []
+	for i in pictures.size():
+		var key := "poder_ejemplo_%s_%d" % [power.id, i + 1]
+		steps.append([I18n.t(key), pictures[i]])
+	return steps
 
 
 func _preferred_gem() -> String:

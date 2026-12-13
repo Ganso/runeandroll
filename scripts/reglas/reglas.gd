@@ -52,7 +52,7 @@ const HEROES := {
 		"max_mana": 10,
 		"runes": [
 			{"id": "proyectil", "name": "Proyectil", "cost": 2, "type": "active", "desc": "Lanzas tres dardos que siempre aciertan. Cada uno causa entre 2 y 4 puntos de daño."},
-			{"id": "escudo_arcano", "name": "Escudo", "cost": 2, "type": "reaction", "desc": "Toca este poder para permitir o impedir que el escudo gaste maná automáticamente cuando pueda evitar un golpe."},
+			{"id": "escudo_arcano", "name": "Escudo", "cost": 2, "type": "reaction", "desc": "Puedes activar o desactivar Escudo. Mientras esté activado, actúa por sí solo si tienes maná y puede evitar un golpe."},
 		],
 	},
 	"elowen": {
@@ -286,7 +286,7 @@ const HEROES_EN := {
 		"class_name": "Wizard",
 		"runes": [
 			{"name": "Missile", "desc": "You fire three bolts that always hit. Each deals 2 to 4 damage."},
-			{"name": "Shield", "desc": "Tap to allow or prevent the shield from spending mana automatically when it can turn a hit into a miss."},
+			{"name": "Shield", "desc": "You can turn Shield on or off. While it is on, it acts automatically if you have enough mana and it can prevent a hit."},
 		],
 	},
 	"elowen": {

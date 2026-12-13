@@ -36,6 +36,8 @@ Primero se corrigen las ayudas actuales y se hace un inventario de las pantallas
 
 ## Comportamiento de la revisión actual
 
-Las demostraciones usan ejemplos ilustrados con valores concretos, pasos manuales y reproducción automática. Las prácticas ofrecen dos movimientos con piezas reales en un tablero aislado. Se abren desde el selector y desde la biblioteca accesible en la guía de combate. Mantener pulsado un poder abre directamente su ficha. La práctica y la ficha conservan el estado de la partida. Si cambia un coste o el efecto de un poder, revisa su ejemplo junto a la regla y ejecuta tests/test_poderes.gd en español e inglés.
+Las fichas explican cada poder con su propio ejemplo en dos o tres pasos. El botón «Siguiente» avanza y en el último paso cambia a «Volver al primer paso». Los dibujos de gemas aparecen cuando representan la jugada explicada. Las prácticas ofrecen dos movimientos con piezas reales en un tablero aislado. Se abren desde el selector y desde la biblioteca accesible en la guía de combate. Mantener pulsado un poder abre directamente su ficha. La práctica y la ficha conservan el estado de la partida. Si cambia un coste o el efecto de un poder, revisa su ejemplo junto a la regla y ejecuta tests/test_poderes.gd en español e inglés.
 
 Para medir los héroes de esta revisión usa tools/comparar_heroes.sh. Los calibradores anteriores conservan sus propios modelos simplificados de combate. El comparador nuevo ejecuta la escena jugable y registra semilla, fase, héroe, resultado, turnos y salud. Sus resultados miden una estrategia automatizada en condiciones controladas.
+
+Escudo y Temerario muestran «Activado» o «Desactivado» en la barra de poderes. El estado se distingue también por el fondo y el grosor del borde. Escudo puede estar activado con poco maná. En ese caso, la ficha explica que necesita más maná antes de poder proteger al mago.
