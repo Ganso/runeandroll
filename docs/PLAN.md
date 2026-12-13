@@ -159,3 +159,9 @@ Se probaron dos semillas con Elowen de nivel 5 y Cazadora. En Dos cauces, las el
 ## Publicación 0.9.24 · Claridad en combate
 
 Google Play confirmó el código 924 en Producción. Itch.io y GitHub publicaron Android, Windows, Linux, macOS y web. Se verificaron la ficha bilingüe de Itch y la respuesta de su compilación web. Pasaron 15 pruebas automatizadas y abrió el ejecutable Linux exportado. El APK y el AAB solicitan cero permisos. Se revisó a 480 × 854 que el aviso completo de Espinas cabe en la cinta. El historial desplazable conserva los textos largos.
+
+## Publicaciones 0.9.25 y 0.9.26 · Estados de los poderes
+
+La 0.9.25 hizo visible el objetivo de Presa y su contador de tres jugadas, bloqueó la nueva marca mientras sigue activa y mostró los requisitos de Castigo y de los poderes preparados. La 0.9.26 añadió un segundo requisito para Doble, Bálsamo y Lluvia. Se atenúan hasta que Espinas esté preparada y se bloquean de nuevo al terminar la secuencia.
+
+Google Play confirmó los códigos 925 y 926 en Producción. GitHub Releases e Itch.io publicaron Android, Windows, Linux, macOS y web. Se verificaron la ficha bilingüe de Itch y la compilación web 0.9.26. Pasaron 16 pruebas automatizadas. Se abrió el binario Linux exportado y se verificó que el APK y el AAB solicitan cero permisos.
