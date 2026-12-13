@@ -2096,6 +2096,8 @@ func _refresh_header(animate := false) -> void:
 		var scost := int(subclass_rune["cost"])
 		var slit := mana >= scost
 		var ssb: StyleBoxFlat = rune_panels[2].get_theme_stylebox("panel")
+		ssb.bg_color = Color(0.12, 0.09, 0.15, 0.88)
+		rune_costs[2].add_theme_color_override("font_color", Color(0.78, 0.66, 1.0))
 		ssb.border_color = Color(1, 0.8, 0.4) if slit else Color(0.55, 0.45, 0.3, 0.8)
 		ssb.set_border_width_all(3 if slit else 2)
 		rune_icons[2].modulate = Color(1.25, 1.15, 1.1) if slit else Color(0.55, 0.55, 0.6)
@@ -2108,6 +2110,8 @@ func _refresh_header(animate := false) -> void:
 		var ucost := _power_cost(ultimate_rune, 3)
 		var ulit := mana >= ucost
 		var usb: StyleBoxFlat = rune_panels[3].get_theme_stylebox("panel")
+		usb.bg_color = Color(0.12, 0.09, 0.15, 0.88)
+		rune_costs[3].add_theme_color_override("font_color", Color(0.78, 0.66, 1.0))
 		usb.border_color = Color(1, 0.8, 0.4) if ulit else Color(0.55, 0.45, 0.3, 0.8)
 		usb.set_border_width_all(3 if ulit else 2)
 		rune_icons[3].modulate = Color(1.25, 1.15, 1.1) if ulit else Color(0.55, 0.55, 0.6)
@@ -2116,15 +2120,8 @@ func _refresh_header(animate := false) -> void:
 		usb_locked.border_color = Color(0.55, 0.45, 0.3, 0.8)
 		usb_locked.set_border_width_all(2)
 		rune_icons[3].modulate = Color(0.6, 0.6, 0.65)
-	if hero_id == "elowen":
-		for entry in [[1, "espinas"], [2, "flecha_doble"], [3, "lluvia_flechas"]]:
-			if prepared.has(entry[1]):
-				var slot: int = entry[0]
-				var style: StyleBoxFlat = rune_panels[slot].get_theme_stylebox("panel")
-				style.border_color = Color(0.55, 0.94, 0.63)
-				style.set_border_width_all(4)
-				rune_icons[slot].modulate = Color.WHITE
 	_update_runes_ui()
+	_draw_power_requirements()
 
 
 func _record_roll(formula: String) -> void:
@@ -2934,8 +2931,7 @@ func _apply_hero(new_id: String) -> void:
 	furia_left = 0
 	reckless = false
 	smite_ready = false
-	mark_left = 0
-	marked_enemy = null
+	_clear_mark()
 	ultimate_rune = Rules.get_ultimate_rune(hero_id, hero_subclass) if hero_level >= 5 else {}
 	if aura != null:
 		aura.modulate.a = 0.0
@@ -2950,6 +2946,84 @@ func _select_target(idx: int) -> void:
 
 
 # --- Runes --------------------------------------------------------------------------------------------------
+
+const MARK_POWERS := ["espinas", "flecha_doble", "balsamo", "lluvia_flechas"]
+const SMITE_POWERS := ["castigo", "luz_abrasadora", "aura_solar"]
+const BOARD_POWERS := ["torbellino", "egida", "muro_arcano", "transmutar", "paso_ligero", "bola_fuego"]
+
+
+func _mark_available() -> bool:
+	return mark_left > 0 and is_instance_valid(marked_enemy) and marked_enemy.hp > 0
+
+
+func _clear_mark() -> void:
+	if is_instance_valid(marked_enemy):
+		marked_enemy.set_mark_turns(0)
+	marked_enemy = null
+	mark_left = 0
+	combo_first = ""
+	for power_id in MARK_POWERS:
+		prepared.erase(power_id)
+	if is_instance_valid(fx):
+		fx.clear_combat_cue("thorns_wait")
+
+
+func _tick_mark() -> void:
+	if mark_left <= 0:
+		return
+	if not _mark_available() or mark_left == 1:
+		_clear_mark()
+		_record_roll(I18n.pick("Presa terminó. Ya puedes marcar a un enemigo.", "Mark has ended. You can mark an enemy again."))
+	else:
+		mark_left -= 1
+		marked_enemy.set_mark_turns(mark_left)
+	_refresh_header()
+
+
+func _power_block(power: Dictionary) -> Array:
+	var id := str(power.id)
+	if id == "presa" and _mark_available():
+		return [I18n.pick("%d turnos" if mark_left != 1 else "%d turno", "%d turns" if mark_left != 1 else "%d turn") % mark_left,
+			I18n.pick("Presa sigue activa sobre %s. Podrás volver a marcar cuando termine.", "Mark is still active on %s. You can mark again when it ends.") % _enemy_name(marked_enemy)]
+	if id == "presa" and _alive_target() == null:
+		return [I18n.pick("Sin objetivo", "No target"), I18n.pick("Elige un enemigo vivo antes de usar Presa.", "Choose a living enemy before using Mark.")]
+	if id in MARK_POWERS and not _mark_available():
+		return [I18n.pick("Requiere Presa", "Needs Mark"), I18n.pick("Marca a un enemigo con Presa para activar este poder.", "Mark an enemy before using this power.")]
+	if id in SMITE_POWERS and not _counter_available():
+		return [I18n.pick("Espera el golpe", "Await a hit"), I18n.pick("Consigue Guardia con escudos. Cuando un enemigo consuma una carga al atacarte, podrás preparar la respuesta.", "Match shields to gain Guard. When an enemy spends a charge by attacking you, you can prepare your response.")]
+	if id == "aullido" and spent_this_wave.has(id):
+		return [I18n.pick("Usado", "Used"), I18n.pick("Podrás volver a usarlo en la siguiente oleada.", "You can use it again in the next wave.")]
+	if prepared.has(id) or (id == "bola_fuego" and is_instance_valid(ember_gem)) or (id == "furia" and furia_left > 0):
+		var status := I18n.pick("Preparado", "Ready")
+		if id == "espinas" and not combo_first.is_empty():
+			status = I18n.pick("Otro tipo", "Match another")
+		elif id == "furia":
+			status = I18n.pick("%d golpes" if furia_left != 1 else "%d golpe", "%d hits" if furia_left != 1 else "%d hit") % furia_left
+		return [status, I18n.pick("El poder ya está activo. Podrás volver a usarlo cuando termine.", "This power is already active. You can use it again when it ends.")]
+	if id in BOARD_POWERS and board_power_used:
+		return [I18n.pick("Tras tu jugada", "After your move"), I18n.pick("Haz una jugada antes de volver a usar un poder de tablero.", "Make a move before using another board power.")]
+	return []
+
+
+func _draw_power_requirements() -> void:
+	var all_powers: Array = Rules.get_hero(hero_id).runes + [subclass_rune, ultimate_rune]
+	for slot in all_powers.size():
+		var power: Dictionary = all_powers[slot]
+		if power.is_empty():
+			continue
+		var why := _power_block(power)
+		if why.is_empty():
+			continue
+		rune_costs[slot].text = why[0]
+		var id := str(power.id)
+		var is_active := prepared.has(id) or (id == "presa" and _mark_available()) or (id == "furia" and furia_left > 0) or (id == "bola_fuego" and is_instance_valid(ember_gem))
+		var style: StyleBoxFlat = rune_panels[slot].get_theme_stylebox("panel")
+		style.bg_color = Color(0.13, 0.24, 0.19) if is_active else Color(0.12, 0.10, 0.15)
+		style.border_color = Color(0.55, 0.94, 0.63) if is_active else Color(0.39, 0.35, 0.47)
+		style.set_border_width_all(4 if is_active else 2)
+		rune_icons[slot].modulate = Color.WHITE if is_active else Color(0.48, 0.44, 0.53)
+		rune_costs[slot].add_theme_color_override("font_color", Color(0.79, 1, 0.84) if is_active else Color(0.76, 0.72, 0.80))
+
 
 func _activate_rune(slot: int, free := false) -> void:
 	var tut_step_before := tutorial_step
@@ -2972,22 +3046,14 @@ func _activate_rune(slot: int, free := false) -> void:
 		if tutorial_active and tutorial_step == tut_step_before and _guide_expects_rune(slot):
 			_advance_guide()
 		return
+	var why := _power_block(r)
+	if not why.is_empty():
+		_record_roll(why[1])
+		return
 	if mana < cost:
 		_record_roll(I18n.pick("Te faltan %d puntos de maná. Une gemas moradas para recuperarlos.", "You need %d more mana. Match purple gems to recover it.") % (cost - mana))
 		return
-	if rid == "castigo" and not _counter_available():
-		_record_roll(I18n.pick("Consigue Guardia y espera a que un enemigo ataque para responder con Castigo.", "Gain Guard and wait for an enemy attack before using Smite."))
-		return
-	if rid == "espinas" and (not is_instance_valid(marked_enemy) or marked_enemy.hp <= 0):
-		_record_roll(I18n.pick("Usa Presa para marcar al enemigo que recibirá la flecha.", "Use Mark to choose the enemy the arrow will hit."))
-		return
-	if (rid == "bola_fuego" and is_instance_valid(ember_gem)) or prepared.has(rid) or (rid == "aullido" and spent_this_wave.has(rid)):
-		_record_roll(I18n.pick("Este poder ya está preparado o se ha usado en esta oleada.", "This power is already prepared or has been used this wave."))
-		return
-	if rid in ["torbellino", "egida", "muro_arcano", "transmutar", "paso_ligero", "bola_fuego"]:
-		if board_power_used:
-			_record_roll(I18n.pick("Haz un movimiento antes de volver a usar un poder de tablero.", "Make a move before using another board power."))
-			return
+	if rid in BOARD_POWERS:
 		_open_board_power(r, slot)
 		return
 	if slot == 3:
@@ -3041,8 +3107,12 @@ func _activate_rune(slot: int, free := false) -> void:
 			if foe != null:
 				marked_enemy = foe
 				mark_left = 3
+				foe.set_mark_turns(mark_left)
 				fx.burst(foe.chest_point(), Color(0.4, 0.9, 0.45), 18, 220.0)
-				_record_roll(I18n.pick("Presa marcada sobre %s (+1d6 durante 3 golpes)", "Marked %s (+1d6 for 3 hits)") % Rules.get_enemy(foe.get_meta("enemy_id", "goblin"))["name"])
+				fx.combat_trace(hero.chest_point(), foe.chest_point(), Color(0.6, 0.96, 0.69))
+				fx.combat_cue(I18n.pick("Presa marcada", "Prey marked"), foe.chest_point() + Vector2(0, 30), Color(0.6, 0.96, 0.69))
+				_record_roll(I18n.pick("%s es tu presa durante tus próximas tres jugadas.", "%s is marked for your next three moves.") % _enemy_name(foe))
+				_refresh_header()
 				await get_tree().create_timer(0.35).timeout
 		"espinas", "tajo_salvaje", "luz_abrasadora", "flecha_doble", "balsamo", "resistir", "aura_solar", "lluvia_flechas":
 			prepared[rid] = true
@@ -3620,6 +3690,7 @@ func _river_damage(foe: Combatant, damage: int) -> int:
 
 func _after_player_turn() -> void:
 	thawed_gems.clear()
+	_tick_mark()
 	_tick_river_marks()
 	board_power_used = false
 	if quiet_mode:
@@ -4154,10 +4225,6 @@ func _hero_attack(from: Vector2, extra_gems := 0, impulse := false, forced_crit 
 		if furia_left == 0 and aura != null:
 			var off := create_tween()
 			off.tween_property(aura, "modulate:a", 0.0, 0.4)
-	if mark_left > 0 and foe == marked_enemy:
-		mark_left -= 1
-		if mark_left == 0:
-			marked_enemy = null
 	_refresh_header()
 
 	sfx.play_hit(crit)
@@ -4197,6 +4264,15 @@ func _hero_attack(from: Vector2, extra_gems := 0, impulse := false, forced_crit 
 
 
 func _defeat(foe: Combatant) -> void:
+	if foe == marked_enemy:
+		_clear_mark()
+		_refresh_header()
+	if foe == counter_target:
+		counter_target = null
+		smite_ready = false
+		prepared.erase("luz_abrasadora")
+		prepared.erase("aura_solar")
+		_refresh_header()
 	var ed := Rules.get_enemy(foe.get_meta("enemy_id", "goblin"))
 	var g_drop := int(ed["gold"])
 	if expedition_active:
@@ -4391,8 +4467,7 @@ func _spawn_wave() -> void:
 	combo_first = ""
 	counter_target = null
 	smite_ready = false
-	marked_enemy = null
-	mark_left = 0
+	_clear_mark()
 	furia_left = 0
 	ember_gem = null
 	board_power_used = false
@@ -7231,9 +7306,8 @@ func _track_combo(kind: String) -> void:
 		return
 	if not prepared.has("espinas"):
 		return
-	if not is_instance_valid(marked_enemy) or marked_enemy.hp <= 0:
-		prepared.erase("espinas")
-		combo_first = ""
+	if not _mark_available():
+		_clear_mark()
 		return
 	if combo_first == "" or combo_first == kind:
 		combo_first = kind
@@ -7546,6 +7620,10 @@ func _practice_power(hid: String, power: Dictionary) -> void:
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	body.add_child(portrait)
 	body.add_child(RuneUi.label_text(power.desc, 21, Color.WHITE))
+	if hid == hero_id:
+		var why := _power_block(power)
+		if not why.is_empty():
+			body.add_child(RuneUi.label_text(why[1], 19, Color.WHEAT))
 	var cost := int(power.cost)
 	var cost_text := I18n.t("power_help_cost", [cost]) if cost > 0 else I18n.t("power_help_free")
 	if power.type == "reaction":
@@ -7675,7 +7753,7 @@ func _auto_power_slot() -> int:
 				return 0
 		"elowen":
 			if mana >= 2:
-				if not is_instance_valid(marked_enemy) or marked_enemy.hp <= 0:
+				if not _mark_available():
 					return 0
 				if not prepared.has("espinas"):
 					return 1

@@ -68,7 +68,7 @@ const HEROES := {
 		"con_mod": 2,
 		"max_mana": 10,
 		"runes": [
-			{"id": "presa", "name": "Presa", "cost": 2, "type": "active", "desc": "Marcas al enemigo elegido. Los tres próximos impactos contra la presa causan entre 1 y 6 puntos de daño adicional cada uno."},
+			{"id": "presa", "name": "Presa", "cost": 2, "type": "active", "desc": "Marca al enemigo elegido durante tus próximas tres jugadas. Cada golpe de espada que aciertes contra él causa entre 1 y 6 puntos de daño adicional. Puedes volver a marcar cuando termine el efecto."},
 			{"id": "espinas", "name": "Espinas", "cost": 2, "type": "active", "desc": "Marca primero a un enemigo con Presa. Activa Espinas y combina dos tipos distintos de gemas en dos movimientos seguidos para dispararle una flecha adicional."},
 		],
 	},
@@ -284,7 +284,7 @@ const SUBCLASSES := {
 		{"id": "lobo", "name": "Guerrero Lobo", "rune": {"id": "aullido", "name": "Aliento", "cost": 3, "type": "active", "desc": "Recuperas hasta 4 puntos de salud. Puedes hacerlo una vez por oleada."}},
 	],
 	"hildur": [
-		{"id": "vengadora", "name": "Vengadora", "rune": {"id": "luz_abrasadora", "name": "Luz", "cost": 3, "type": "active", "desc": "Refuerza tu siguiente Castigo para causar 2 puntos más de daño."}},
+		{"id": "vengadora", "name": "Vengadora", "rune": {"id": "luz_abrasadora", "name": "Luz", "cost": 3, "type": "active", "desc": "Cuando Castigo esté listo, activa Luz antes de responder. Tu respuesta causa 2 puntos más de daño."}},
 		{"id": "protectora", "name": "Protectora", "rune": {"id": "egida", "name": "Égida", "cost": 3, "type": "active", "desc": "Elige una gema normal y conviértela en escudo. Podrás ver el resultado antes de confirmar."}},
 	],
 	"theobald": [
@@ -292,17 +292,17 @@ const SUBCLASSES := {
 		{"id": "abjurador", "name": "Abjurador", "rune": {"id": "muro_arcano", "name": "Permutar", "cost": 3, "type": "active", "desc": "Elige dos gemas normales vecinas para intercambiarlas. Puedes preparar una jugada aunque aún no formes una línea."}},
 	],
 	"elowen": [
-		{"id": "cazadora", "name": "Cazadora", "rune": {"id": "flecha_doble", "name": "Doble", "cost": 3, "type": "active", "desc": "Prepara una segunda flecha para cuando completes la secuencia de Espinas. Las dos alcanzarán a tu presa."}},
-		{"id": "bosque", "name": "Guardián", "rune": {"id": "balsamo", "name": "Bálsamo", "cost": 3, "type": "active", "desc": "Prepara una cura de 3 puntos de salud. Se activa al completar una secuencia de Espinas que incluya pociones."}},
+		{"id": "cazadora", "name": "Cazadora", "rune": {"id": "flecha_doble", "name": "Doble", "cost": 3, "type": "active", "desc": "Tras marcar una presa, prepara una segunda flecha para la secuencia de Espinas. Las dos alcanzarán a tu presa."}},
+		{"id": "bosque", "name": "Guardián", "rune": {"id": "balsamo", "name": "Bálsamo", "cost": 3, "type": "active", "desc": "Tras marcar una presa, prepara una cura de 3 puntos de salud. Se activa al completar una secuencia de Espinas que incluya pociones."}},
 	],
 }
 
 
 const ULTIMATE_RUNES := {
 	"ulf": {"id": "torbellino", "name": "Torbellino", "cost": 5, "type": "active", "desc": "Elige una espada con una gema normal a cada lado. Las dos se convertirán en espadas. Confirma la fila para atacar."},
-	"hildur": {"id": "aura_solar", "name": "Aura solar", "cost": 5, "type": "active", "desc": "Prepara tu siguiente Castigo. Los demás enemigos recibirán la mitad del daño que devuelvas al agresor."},
+	"hildur": {"id": "aura_solar", "name": "Aura solar", "cost": 5, "type": "active", "desc": "Cuando Castigo esté listo, activa Aura solar antes de responder. Los demás enemigos reciben la mitad del daño que devuelvas al agresor."},
 	"theobald": {"id": "gran_bola_fuego", "name": "Bola Fuego", "cost": 5, "type": "active", "desc": "La explosión alcanza a todos los enemigos. Para calcular el daño, tira cuatro dados de seis caras y suma 2."},
-	"elowen": {"id": "lluvia_flechas", "name": "Lluvia", "cost": 5, "type": "active", "desc": "Prepara tres flechas más para tu siguiente secuencia de Espinas. Se repartirán entre los enemigos que sigan en pie."},
+	"elowen": {"id": "lluvia_flechas", "name": "Lluvia", "cost": 5, "type": "active", "desc": "Tras marcar una presa, prepara tres flechas más para tu siguiente secuencia de Espinas. Se repartirán entre los enemigos que sigan en pie."},
 }
 
 
@@ -335,7 +335,7 @@ const HEROES_EN := {
 		"name": "Elowen",
 		"class_name": "Ranger",
 		"runes": [
-			{"name": "Mark", "desc": "You mark the chosen enemy. The next three hits against your prey each deal 1 to 6 extra damage."},
+			{"name": "Mark", "desc": "Mark the chosen enemy for your next three moves. Each sword hit against that foe deals 1 to 6 extra damage. You can mark again when the effect ends."},
 			{"name": "Thorns", "desc": "Mark an enemy first. Activate Thorns and match two different gem types on consecutive moves to fire an extra arrow at your prey."},
 		],
 	},
@@ -375,7 +375,7 @@ const SUBCLASSES_EN := {
 
 const ULTIMATE_RUNES_EN := {
 	"ulf": {"name": "Whirlwind", "desc": "Choose a sword with an ordinary gem on either side. Both become swords. Confirm the row to attack."},
-	"hildur": {"name": "Sun Aura", "desc": "Prepare your next Smite. Other enemies take half the damage you deal to the attacker."},
+	"hildur": {"name": "Sun Aura", "desc": "Once Smite is ready, activate Sun Aura before striking back. Other enemies take half the damage you deal to the attacker."},
 	"theobald": {"name": "Fireball", "desc": "The explosion hits every enemy. Roll four six-sided dice and add 2 to determine damage."},
 	"elowen": {"name": "Volley", "desc": "Prepare three more arrows for your next Thorns sequence. They are shared among surviving enemies."},
 }

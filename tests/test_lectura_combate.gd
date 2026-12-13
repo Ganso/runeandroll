@@ -46,6 +46,7 @@ func _run() -> void:
 	prey.hp = 120
 	prey.hp_max = 120
 	game.marked_enemy = prey
+	game.mark_left = 3
 	game.prepared = {"espinas": true, "flecha_doble": true, "lluvia_flechas": true}
 	await game._track_combo("espada")
 	_check(game.combo_first == "espada" and prey.hp == 120, "Thorns shows the first gem without firing.")

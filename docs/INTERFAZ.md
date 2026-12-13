@@ -220,3 +220,9 @@ Espinas muestra en su botón la gema de la primera combinación. Cuando la secue
 El primer contacto con una gema escarchada rompe el hielo. La gema queda en el tablero y se puede activar en otra jugada. Las demás gemas de la combinación siguen teniendo su efecto.
 
 La cinta del combate ajusta los mensajes a dos líneas dentro de su marco. Si el mensaje es más largo, el registro desplazable conserva el texto completo. Los avisos que aparecen sobre el combate también se ajustan al ancho disponible.
+
+### Poderes con requisitos
+
+Presa añade una placa verde al enemigo marcado y muestra las jugadas que quedan. El contador baja una vez por jugada válida y se retira si el enemigo cae. Mientras queda activa, la marca no se puede repetir. Los poderes dependientes de Presa salen atenuados hasta que existe una presa y pierden su preparación al acabar la marca.
+
+Castigo, Luz y Aura solar esperan a que un ataque enemigo consuma una carga de Guardia. Los poderes preparados se distinguen con un borde verde. Otros avisos indican el uso agotado en la oleada o la necesidad de hacer otra jugada. Consultar el poder muestra el requisito completo.

@@ -34,6 +34,7 @@ var _plate: Control
 var _hp_bar: ColorRect
 var _hp_ghost: ColorRect
 var _hp_text: Label
+var _mark_badge: Label
 var _ring: Control
 var _intent_label: TextureRect
 var _chevron: Control
@@ -190,6 +191,22 @@ func _build_plate(height_px: float) -> void:
 	_hp_text.size = Vector2(96, 16)
 	_hp_text.position = Vector2(10, 13)
 	_plate.add_child(_hp_text)
+	_mark_badge = Label.new()
+	_mark_badge.add_theme_font_size_override("font_size", 14)
+	_mark_badge.add_theme_color_override("font_color", Color(0.82, 1.0, 0.86))
+	var mark_style := StyleBoxFlat.new()
+	mark_style.bg_color = Color(0.07, 0.22, 0.16, 0.98)
+	mark_style.border_color = Color(0.52, 0.92, 0.61)
+	mark_style.set_border_width_all(1)
+	mark_style.set_corner_radius_all(7)
+	_mark_badge.add_theme_stylebox_override("normal", mark_style)
+	_mark_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_mark_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_mark_badge.position = Vector2(5, 36)
+	_mark_badge.size = Vector2(106, 19)
+	_mark_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mark_badge.hide()
+	_plate.add_child(_mark_badge)
 	_ring = Control.new()
 	_ring.position = Vector2(138, 25)
 	_ring.draw.connect(_draw_ring)
@@ -226,6 +243,13 @@ func _draw_ring() -> void:
 	var hot := initiative >= 0.75
 	var c := Color(0.96, 0.3, 0.25) if hot else Color(0.98, 0.78, 0.25)
 	_ring.draw_arc(Vector2.ZERO, r, -PI / 2, -PI / 2 + TAU * clamp(initiative, 0.0, 1.0), 40, c, 5.0, true)
+
+
+func set_mark_turns(turns: int) -> void:
+	if not is_instance_valid(_mark_badge):
+		return
+	_mark_badge.text = I18n.pick("Presa · %d", "Mark · %d") % turns
+	_mark_badge.visible = turns > 0
 
 
 func set_river_protection(value: int) -> void:
