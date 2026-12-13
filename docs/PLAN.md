@@ -129,3 +129,9 @@ El mapa de nueve nodos, la continuación desde Morduk, las arenas y las definici
 ### Preparación de la 0.9.21
 
 Se integraron los tres adversarios animados, las pistas del río y el molino, los efectos y las ayudas de la cesta y la compuerta. Los niveles 51–70 incluyen preparación y práctica. La prueba de integración verifica contacto en el último movimiento, daño de cesta, cambio de fase y ausencia de experiencia en práctica. La configuración de publicación usa el código 921.
+
+## Publicación 0.9.21 · El río al revés
+
+Google Play confirmó el código 921 en Pruebas internas y Producción. GitHub Releases publicó los cinco paquetes e Itch.io confirmó Android, Windows, Linux, macOS y web. Se revisó la ficha de Itch en ambos idiomas y se abrió su compilación web. Pasaron 13 scripts headless, se probó el arranque del nivel 70 desde el binario Linux exportado y se verificó que el APK y el AAB solicitan cero permisos.
+
+La comprobación de balance ejecutó los niveles 55 y 70 en Normal con los cuatro héroes y las dos especialidades. Se usó un tablero por nivel. En el 70, el bot ganó con Theobald y Elowen en ambas ramas y agotó los movimientos con Ulf y Hildur. Esta muestra orienta la siguiente revisión de balance. Las ayudas de las nuevas marcas funcionan con texto contextual y la práctica se juega en un encuentro real. Quedan por incorporar las miniaturas animadas de esas ayudas.
