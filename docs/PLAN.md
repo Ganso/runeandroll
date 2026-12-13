@@ -165,3 +165,11 @@ Google Play confirmó el código 924 en Producción. Itch.io y GitHub publicaron
 La 0.9.25 hizo visible el objetivo de Presa y su contador de tres jugadas, bloqueó la nueva marca mientras sigue activa y mostró los requisitos de Castigo y de los poderes preparados. La 0.9.26 añadió un segundo requisito para Doble, Bálsamo y Lluvia. Se atenúan hasta que Espinas esté preparada y se bloquean de nuevo al terminar la secuencia.
 
 Google Play confirmó los códigos 925 y 926 en Producción. GitHub Releases e Itch.io publicaron Android, Windows, Linux, macOS y web. Se verificaron la ficha bilingüe de Itch y la compilación web 0.9.26. Pasaron 16 pruebas automatizadas. Se abrió el binario Linux exportado y se verificó que el APK y el AAB solicitan cero permisos.
+
+## 0.9.27. Seguimiento de las tiradas y dificultad del molino
+
+Espinas renueva Presa a tres jugadas y concede una oportunidad para completar la secuencia si empieza en la última. Las ayudas en ambos idiomas lo explican. Se conserva la imagen de las gemas durante cada tirada, se identifica Ascua y se anuncia cada salvación. Se simplifican la práctica de poderes y las mejoras automáticas. Véanse [las capturas](evidencias/combate-0927.jpg) y la guía de interfaz.
+
+El capítulo 3 aplica un factor de salud de 1,28 frente a 1,20 en el segundo y 1,05 en el primero. En fácil se aplica después el 72 % frente al 50 % anterior. El ataque y el daño reciben dos puntos adicionales frente a uno en el segundo. Por turnos la iniciativa sube 0,39 o 0,46 en élites y jefes y conserva hasta 0,49 de exceso. En tiempo real aumenta un 16 %. El encuentro final incorpora un chamán, un trampero y un porteador repartidos entre las tres oleadas. Se conserva la ayuda por reintentos.
+
+Para comparar los tres jefes, ejecutar `XDG_DATA_HOME=$(mktemp -d) ~/bin/godot-4-fp --headless --fixed-fps 60 --script tools/comparar_jefes.gd`. El escenario usa a Elowen cazadora de nivel 5 en fácil, dos semillas y dos estrategias. El agente aleatorio elige intercambios válidos sin gastar maná. El otro prioriza la rueda, las curaciones, el maná y los ataques y activa poderes disponibles. El límite de 85 jugadas no cuenta como derrota.

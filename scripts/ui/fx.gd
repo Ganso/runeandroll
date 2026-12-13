@@ -269,7 +269,17 @@ func combat_cue(text: String, at: Vector2, colour: Color, key := "") -> void:
 	cue.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cue.max_lines_visible = 2
 	cue.text_overrun_behavior = TextServer.OVERRUN_TRIM_WORD_ELLIPSIS
-	cue.size.x = width
+	cue.size = Vector2(width, 66.0)
+	if key == "death_save":
+		var frame := StyleBoxFlat.new()
+		frame.bg_color = Color(0.1, 0.065, 0.13, 0.97)
+		frame.border_color = colour
+		frame.set_border_width_all(3)
+		frame.set_corner_radius_all(12)
+		frame.set_content_margin_all(7)
+		cue.add_theme_stylebox_override("normal", frame)
+		cue.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		cue.size.y = 82
 	cue.position = Vector2(clampf(at.x - width * 0.5, 8.0, viewport_width - width - 8.0), at.y)
 	cue.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(cue)
@@ -280,7 +290,7 @@ func combat_cue(text: String, at: Vector2, colour: Color, key := "") -> void:
 				_combat_cues.erase(key)
 		)
 	var tween := create_tween()
-	tween.tween_interval(0.8)
+	tween.tween_interval(1.45 if key == "death_save" else 0.8)
 	tween.tween_property(cue, "modulate:a", 0.0, 0.28)
 	tween.tween_callback(cue.queue_free)
 

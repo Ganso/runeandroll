@@ -64,6 +64,43 @@ func _run() -> void:
 		_check(game.log_label.get_line_count() <= 2, "The combat sentence fits in the ribbon.")
 		_check(game.log_label.size.x + game.log_label.position.x <= game.log_label.get_parent().size.x, "The ribbon label stays inside its panel.")
 		_check(str(game.log_drawer_text.text).begins_with(message), "The drawer keeps the full sentence.")
+	game._apply_hero("theobald")
+	game.hero_subclass = "evocador"
+	for level in [6, 7, 8, 4]:
+		game._open_levelup(level)
+		_check(game.levelup_opt_b_title.get_parent().visible == (level == 4), "Only real choices have a second button.")
+	game.levelup_panel.hide()
+	var other: Vector2i = game.gems.keys()[1]
+	game._mark_ember(cell)
+	game._swap_cell_data(cell, other)
+	_check(game.gems[other].has_node("EmberBadge"), "The badge follows the marked sprite.")
+	var sources = game._show_sources([other, cell], [other])
+	var original = game.gems[other].texture
+	game._set_gem_kind(other, "mana" if game.gems[other].get_meta("kind") != "mana" else "espada")
+	_check(sources.z_index > game.gems_layer.z_index and sources.get_child(0).get_child(0).texture == original, "Refill cannot hide or replace the roll source.")
+	sources.queue_free()
+	game.traps[other] = game._make_trap_entry(other, "escarcha")
+	await game._detonate_ember([other])
+	_check(game.ember_gem == game.gems[other], "Ice prevents Ember from firing.")
+	game._frost_absorbs(other)
+	game.thawed_gems.clear()
+	for foe in game.enemies:
+		foe.hp = 80
+		foe.set_river_protection(0)
+	await game._detonate_ember([other])
+	_check(game.ember_gem == null, "Ember is spent.")
+	await game._detonate_ember([other])
+	for foe in game.enemies:
+		_check(foe.hp >= 72 and foe.hp <= 77, "Ember hits each enemy exactly once.")
+	game.expedition_active = true
+	game.exp_state = Expedition.new_run("theobald")
+	for chapter in [1, 2, 3]:
+		game.exp_state.chapter = chapter
+		_check(game._gate_guard() == (12 if chapter == 3 else 6), "Only the mill campaign doubles gate protection.")
+	game._enter_dying()
+	game.rng.seed = 31
+	await game._run_death_save()
+	_check(game.fx._combat_cues.has("death_save"), "Death saves explain the result.")
 	game.queue_free()
 	await process_frame
 	if failures == 0:

@@ -230,3 +230,11 @@ Castigo, Luz y Aura solar esperan a que un ataque enemigo consuma una carga de G
 Doble, Bálsamo y Lluvia piden además que Espinas esté preparada. Si falta ese paso, sus botones se atenúan y muestran «Falta Espinas». Se pueden preparar entre la primera y la segunda combinación.
 
 Activar Espinas renueva a tres jugadas la marca del mismo enemigo. Si la primera combinación llega en la última jugada de Presa, la secuencia puede prolongarla una sola vez para dar tiempo a la segunda. Esto se explica en las fichas, la guía rápida y la práctica de Elowen.
+
+### Lectura de combate en 0.9.27
+
+El marco dorado pulsante identifica la línea que decide el efecto. El marco azul más fino identifica las demás gemas retiradas a la vez. En una coincidencia simultánea se aplica el tipo de la primera línea válida y las casillas adicionales cuentan para su bonificación. Cada cascada tiene su propia señal. La capa conserva las texturas originales por encima de las piezas que caen hasta que termina la acción. La escarcha bloquea la gema durante esa jugada.
+
+Ascua lleva un marco naranja con su nombre que sigue al sprite. Una combinación o un potenciador que consume la gema dispara el estallido una sola vez. Los trazos van del origen al destinatario. En las salvaciones, el cartel anuncia la tirada y después muestra los puntos ganados y el total. Un 1 suma dos fallos y un 20 permite levantarse. Las mejoras automáticas desde el nivel 6 tienen una sola zona activa. La biblioteca de prácticas mantiene los ejemplos de cada poder.
+
+En el capítulo 3 la rueda absorbe hasta 12 puntos si no se detiene. En los niveles absorbe 6. El guardián puede reactivarla tras su tercer ataque. A media vida el autómata renueva las marcas y gana dos puntos de daño en campaña. El porteador que lo acompaña permite desviar la atención del jefe hacia la cesta.

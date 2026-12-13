@@ -193,7 +193,7 @@ const ENEMIES := {
 	},
 	"keeper": {
 		"name": "Guardián del canal",
-		"desc": "Detén la rueda antes de que le conceda 6 puntos de protección.",
+		"desc": "Detén la rueda antes de que lo proteja. En el capítulo 3 puede volver a ponerla en marcha una vez.",
 		"hp": 40,
 		"ac": 13,
 		"atk": 5,
@@ -288,7 +288,7 @@ const SUBCLASSES := {
 		{"id": "protectora", "name": "Protectora", "rune": {"id": "egida", "name": "Égida", "cost": 3, "type": "active", "desc": "Elige una gema normal y conviértela en escudo. Podrás ver el resultado antes de confirmar."}},
 	],
 	"theobald": [
-		{"id": "evocador", "name": "Evocador", "rune": {"id": "bola_fuego", "name": "Ascua", "cost": 3, "type": "active", "desc": "Marca una gema normal. Cuando se combine, una llama causará entre 3 y 8 puntos de daño a cada enemigo."}},
+		{"id": "evocador", "name": "Evocador", "rune": {"id": "bola_fuego", "name": "Ascua", "cost": 3, "type": "active", "desc": "El marco naranja identifica la gema que marcas. Cuando la combines o la retires con un potenciador, una llama causará entre 3 y 8 puntos de daño a cada enemigo."}},
 		{"id": "abjurador", "name": "Abjurador", "rune": {"id": "muro_arcano", "name": "Permutar", "cost": 3, "type": "active", "desc": "Elige dos gemas normales vecinas para intercambiarlas. Puedes preparar una jugada aunque aún no formes una línea."}},
 	],
 	"elowen": [
@@ -343,7 +343,7 @@ const HEROES_EN := {
 
 const ENEMIES_EN := {
 	"porter": {"name": "River Porter", "desc": "Match beside its basket to hit it with the current for 6 damage."},
-	"keeper": {"name": "Canal Keeper", "desc": "Stop the wheel before it grants the keeper 6 protection."},
+	"keeper": {"name": "Canal Keeper", "desc": "Stop the wheel before it protects the keeper. In chapter 3 the keeper can restart it once."},
 	"wheel": {"name": "Mill Automaton", "desc": "It changes phase when half its health remains."},
 	"goblin": {"name": "Goblin", "desc": "Oldmoss raider. Attacks with a scimitar (d20+4, 1d4+1)."},
 	"chaman": {"name": "Shaman", "desc": "Goblin shaman. Freezes board gems with Frost."},
@@ -364,7 +364,7 @@ const SUBCLASSES_EN := {
 		{"name": "Protector", "rune": {"name": "Aegis", "desc": "Choose an ordinary gem to turn into a shield. You can see the result before confirming."}},
 	],
 	"theobald": [
-		{"name": "Evoker", "rune": {"name": "Ember", "desc": "Mark an ordinary gem. When matched, it releases a flame that deals 3 to 8 damage to each enemy."}},
+		{"name": "Evoker", "rune": {"name": "Ember", "desc": "The orange frame follows your marked gem. When matched or cleared by a booster, it releases a flame that deals 3 to 8 damage to each enemy."}},
 		{"name": "Abjurer", "rune": {"name": "Swap", "desc": "Choose two neighboring ordinary gems to swap. You can prepare a move even when it makes no match."}},
 	],
 	"elowen": [
