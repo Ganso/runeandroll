@@ -33,3 +33,9 @@ Para balancear, reutilizar tools/calibrar.gd, tools/calibrar_niveles.gd y tools/
 ## Orden de entrega
 
 Primero se corrigen las ayudas actuales y se hace un inventario de las pantallas pendientes. Después se construye una ficha completa de Hildur y se comprueba que no altera la partida. Una vez validada en móvil, se extiende a los demás poderes, a los enemigos y a las herramientas. Las lecciones de cada especialidad se entregan junto a su mecánica. La campaña empieza después de comprobar el recorrido real desde la ficha pública hasta la primera jugada.
+
+## Comportamiento de la revisión actual
+
+Las demostraciones usan ejemplos ilustrados con valores concretos, pasos manuales y reproducción automática. Las prácticas ofrecen dos movimientos con piezas reales en un tablero aislado. Se abren desde el selector y desde la biblioteca accesible en la guía de combate. Mantener pulsado un poder abre directamente su ficha. La práctica y la ficha conservan el estado de la partida. Si cambia un coste o el efecto de un poder, revisa su ejemplo junto a la regla y ejecuta tests/test_poderes.gd en español e inglés.
+
+Para medir los héroes de esta revisión usa tools/comparar_heroes.sh. Los calibradores anteriores conservan sus propios modelos simplificados de combate. El comparador nuevo ejecuta la escena jugable y registra semilla, fase, héroe, resultado, turnos y salud. Sus resultados miden una estrategia automatizada en condiciones controladas.

@@ -84,3 +84,11 @@ Cada fichero debe contener doce filas numéricas, una por héroe y semilla de 10
 ## 5. Entregar resultados
 
 Anota revisión, comandos, idioma, modo, semilla, pasos, resultado esperado y observado. Identifica los bloqueos, cualquier pérdida de progreso y los fallos de lectura. Separa los casos aprobados, fallidos y pendientes. Entrega al autor las capturas revisadas con ~/bin/send_telegram_photo y un resumen con send_telegram. No uses la cifra de pruebas pasadas de una revisión anterior para dar por válida esta.
+
+## Resultado de la validación
+
+El relevo ejecutó los 12 scripts de tools/probar_juego.sh con código de salida cero sobre c1b5154. Los cuatro héroes completaron las nueve lecciones y las pruebas de poderes pasaron en español e inglés. La prueba de Expedición volvió a pasar en 58eb2cc tras añadir un caso para la especialidad de una partida antigua.
+
+Se inspeccionaron capturas del juego a 720 × 1280 de Pausa, Castigo, la práctica de Elowen y Torbellino. Los textos y botones quedan dentro del panel. Godot registró avisos de V-Sync y de recursos al cerrar el capturador en las cuatro pantallas. Los casos automatizados activan funciones y señales de los botones. La interacción táctil en un dispositivo y las exportaciones siguen pendientes de comprobar.
+
+La fase 30 se repitió con el comparador corregido en 91d731f. En dificultad normal y con la primera rama, Ulf y Theobald ganaron una de tres partidas cada uno. Hildur y Elowen perdieron las tres. Con la segunda rama y la semilla 1000 solo ganó Theobald. Antes de corregir las salvaciones, los cuatro habían ganado las tres partidas de la fase 1. En la fase 10 habían ganado tres de tres Ulf y Elowen y una de tres Hildur y Theobald. La fase 60 quedó pendiente. Estas tandas pequeñas miden la política de jugadas del comparador, que usa parte de los poderes, y no establecen la dificultad para un jugador. Se mantuvieron los valores del juego para poder comparar tandas posteriores con la misma referencia.
