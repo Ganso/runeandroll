@@ -35,7 +35,7 @@ Para cada modelo entregar frontal aprobado, trasera correspondiente, GLB, hoja c
 |---|---|---|
 | Cesta | Asa arqueada, base cuadrada y un saco visible. Al recogerla se eleva ligeramente y desaparece. El agua señala al dueño. | Recorte RGBA y animación breve en Godot. |
 | Rueda | Cuatro radios anchos, dientes gruesos y huecos amplios. Al pararla, se inmoviliza y se apaga el aro. | Recorte RGBA y rotación en Godot. |
-| Cuerda | Lazo con dos cabos, silueta abierta. Usar junto al nombre de la preparación. | Recorte RGBA nuevo en el encargo de props. |
+| Cuerda | Lazo con dos cabos, silueta abierta. Usar junto al nombre de la preparación. | Recorte RGBA de 256 × 256 en assets/ui/river_rope.png. Elegir entre las tres variantes c3_rope. |
 | Merienda y Pan de viaje | Mismo pan de la viñeta. Identificar cada opción mediante su título y explicación. | Recorte RGBA compartido. |
 | Protección enemiga | Placa trapezoidal de madera con cifra de 1 a 6 y etiqueta al consultar. Animar un cierre al ganar protección y una grieta al agotarla. | Placa y texto con el tema del juego. |
 | Aviso de fase | Resaltar el retrato del autómata y mostrar «La rueda ha cambiado de sentido». | Retrato, borde y panel publicados. |
