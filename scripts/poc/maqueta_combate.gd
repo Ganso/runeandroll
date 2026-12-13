@@ -3129,11 +3129,11 @@ func _place_river_mark(foe: Combatant, kind: String) -> void:
 		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		badge.z_index = 12
 		var icon := TextureRect.new()
-		icon.texture = load("res://assets/ui/river_%s.png" % kind)
-		icon.position = Vector2(-4, -26)
-		icon.size = Vector2(30, 30)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.texture = load("res://assets/ui/river_%s.png" % kind)
+		icon.position = Vector2(4, -25)
+		icon.size = Vector2(26, 26)
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		badge.add_child(icon)
 		river_marks.append({"cell": cell, "kind": kind, "owner": foe, "label": badge, "remaining": countdown})
