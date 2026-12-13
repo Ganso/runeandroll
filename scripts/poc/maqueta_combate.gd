@@ -1260,7 +1260,8 @@ func _update_runes_ui() -> void:
 		else:
 			rune_costs[i].text = "%d mana" % cost
 	if hero_id == "elowen" and prepared.has("espinas"):
-		rune_costs[1].text = I18n.pick("Otra gema", "New type") if combo_first != "" else I18n.pick("Preparado", "Prepared")
+		rune_costs[1].text = I18n.pick("Otro tipo", "Match another") if combo_first != "" else I18n.pick("Preparadas", "Ready")
+		rune_icons[1].texture = gem_tex[combo_first] if combo_first != "" else load(RUNES["temerario"])
 	if not subclass_rune.is_empty():
 		_fit_rune_name(rune_names[2], str(subclass_rune["name"]))
 		rune_costs[2].text = "%d mana" % int(subclass_rune["cost"])
@@ -1277,6 +1278,11 @@ func _update_runes_ui() -> void:
 		_fit_rune_name(rune_names[3], I18n.pick("Bloqueado", "Locked"))
 		rune_costs[3].text = I18n.pick("Nivel 5", "Level 5")
 		rune_icons[3].texture = load(RUNES["vacia"])
+	if hero_id == "elowen":
+		if prepared.has("flecha_doble"):
+			rune_costs[2].text = I18n.pick("Preparado", "Ready")
+		if prepared.has("lluvia_flechas"):
+			rune_costs[3].text = I18n.pick("Preparada", "Ready")
 	if rune_panels.size() > 3:
 		rune_panels[3].visible = true
 
@@ -2093,6 +2099,14 @@ func _refresh_header(animate := false) -> void:
 		usb_locked.border_color = Color(0.55, 0.45, 0.3, 0.8)
 		usb_locked.set_border_width_all(2)
 		rune_icons[3].modulate = Color(0.6, 0.6, 0.65)
+	if hero_id == "elowen":
+		for entry in [[1, "espinas"], [2, "flecha_doble"], [3, "lluvia_flechas"]]:
+			if prepared.has(entry[1]):
+				var slot: int = entry[0]
+				var style: StyleBoxFlat = rune_panels[slot].get_theme_stylebox("panel")
+				style.border_color = Color(0.55, 0.94, 0.63)
+				style.set_border_width_all(4)
+				rune_icons[slot].modulate = Color.WHITE
 	_update_runes_ui()
 
 
@@ -2107,7 +2121,7 @@ func _record_roll(formula: String) -> void:
 
 # --- Long-Press Contextual Help -----------------------------------------------------------------------------
 
-func _show_river_example(kind: String, remaining: int) -> void:
+func _show_river_example(kind: String, remaining: int, owner_name := "") -> void:
 	var basket := kind == "basket"
 	var body := _new_power_dialog(I18n.pick("Cesta", "Basket") if basket else I18n.pick("Compuerta", "Sluice gate"), 733.0)
 	var explanation := I18n.pick(
@@ -2117,6 +2131,8 @@ func _show_river_example(kind: String, remaining: int) -> void:
 		"Forma una línea en la casilla de la rueda o en una que comparta un lado con ella. Si se agota el plazo, el enemigo absorberá los próximos 6 puntos de daño.",
 		"Match on the wheel or on a square that shares an edge with it. If time runs out, the enemy absorbs the next 6 damage."
 	)
+	if not owner_name.is_empty():
+		explanation = (I18n.pick("Te conviene recogerla. La corriente golpeará a %s, aunque estés apuntando a otro enemigo.", "Collecting it helps you. The current hits %s even if you are targeting someone else.") if basket else I18n.pick("Te conviene pararla. La rueda no hace daño. Si acaba de girar, protege a %s.", "Stopping it helps you. The wheel deals no damage. If it finishes turning, it protects %s.")) % owner_name + "\n\n" + explanation
 	body.add_child(RuneUi.label_text(explanation, 21, Color.WHITE))
 	var example := Control.new()
 	example.custom_minimum_size = Vector2(280, 172)
@@ -2165,7 +2181,7 @@ func _show_river_example(kind: String, remaining: int) -> void:
 			for index in [0, 4, 2]:
 				gems_demo[index].modulate = Color.WHEAT
 			mark.hide()
-			hint.text = I18n.pick("Las tres espadas tocan la cesta por arriba. La corriente golpea al rival.", "The three swords touch the basket from above. The current strikes the enemy.") if basket else I18n.pick("Las tres espadas tocan la rueda por arriba. La compuerta se detiene.", "The three swords touch the wheel from above. The gate stops.")
+			hint.text = I18n.pick("La línea de espadas toca la cesta por arriba. La corriente golpea al rival.", "The three swords touch the basket from above. The current strikes the enemy.") if basket else I18n.pick("La línea de espadas toca la rueda por arriba. La compuerta se detiene.", "The three swords touch the wheel from above. The gate stops.")
 			controls.play.disabled = false
 		)
 	)
@@ -2176,7 +2192,7 @@ func _show_help_at(pos: Vector2) -> void:
 		for mark in river_marks:
 			var cell: Vector2i = mark.cell
 			if Rect2(_cell_centre(cell) - Vector2.ONE * cell_px * 0.5, Vector2.ONE * cell_px).has_point(pos):
-				_show_river_example(str(mark.kind), int(mark.remaining))
+				_show_river_example(str(mark.kind), int(mark.remaining), _enemy_name(mark.owner))
 				return
 	for slot in 4:
 		if Rect2(BOARD_X + slot * 164.0, RUNES_Y, 152, 72).has_point(pos) and not busy and not celebrating:
@@ -2269,7 +2285,7 @@ func _describe_at(pos: Vector2) -> Array[String]:
 			if tkind == "coraza":
 				extra += I18n.pick(" La coraza tiene %d capas. Combina esta gema o las de al lado para quitar una capa y herir al gólem cuando se rompa.", " The shell has %d layers. Match this gem or its neighbors to remove a layer. Breaking it hurts the golem.") % int(traps[c].layers)
 			elif tkind == "escarcha":
-				extra += I18n.pick("\n• Trampa de Escarcha: combina la gema para romper el hielo.", "\n• Frost Trap: match the gem to shatter the ice.")
+				extra += I18n.pick("\n• Puedes mover la gema con su escarcha. La primera combinación rompe el hielo y deja la gema en el tablero. En otra jugada ya puedes combinarla para usar su efecto.", "\n• You can move the gem with its frost. The first match breaks the ice and leaves the gem on the board. Match it on another move to use its effect.")
 			elif tkind == "podredumbre":
 				extra += I18n.pick("\n• Combina la gema maldita antes de que pasen %d asaltos. Si sigue maldita, perderás 3 puntos de salud.", "\n• Match the cursed gem within %d turns. If it is still cursed, you lose 3 health.") % int(traps[c].get("turns", 2))
 			else:
@@ -3090,17 +3106,46 @@ func _cast_furia_fx() -> void:
 
 # --- Match-3, Power-up Combos, Hints & Shuffle --------------------------------------------------------------
 
+var thawed_gems := {}
+
+
+func _matchable_gem(cell: Vector2i) -> bool:
+	return gems.has(cell) and not thawed_gems.has(gems[cell])
+
+
+func _frost_absorbs(cell: Vector2i) -> bool:
+	if not gems.has(cell):
+		return false
+	var gem: Sprite2D = gems[cell]
+	if thawed_gems.has(gem):
+		return true
+	if traps.get(cell, {}).get("kind") != "escarcha":
+		return false
+	thawed_gems[gem] = true
+	_clear_cell_hazards(cell)
+	fx.burst(_cell_centre(cell), Color(0.7, 0.9, 1.0), 9, 130)
+	return true
+
+
+func _active_match_kind(runs: Array) -> String:
+	for line in runs:
+		for cell in line.cells:
+			if traps.get(cell, {}).get("kind") != "escarcha":
+				return str(line.kind)
+	return ""
+
+
 func _find_matches() -> Array:
 	var runs := []
 	for r in 8:
 		var c := 0
 		while c < 8:
-			if not gems.has(Vector2i(c, r)):
+			if not _matchable_gem(Vector2i(c, r)):
 				c += 1
 				continue
 			var k: String = gems[Vector2i(c, r)].get_meta("kind")
 			var end := c + 1
-			while end < 8 and gems.has(Vector2i(end, r)) and gems[Vector2i(end, r)].get_meta("kind") == k:
+			while end < 8 and _matchable_gem(Vector2i(end, r)) and gems[Vector2i(end, r)].get_meta("kind") == k:
 				end += 1
 			if end - c >= 3:
 				var cells: Array[Vector2i] = []
@@ -3111,12 +3156,12 @@ func _find_matches() -> Array:
 	for c in 8:
 		var r := 0
 		while r < 8:
-			if not gems.has(Vector2i(c, r)):
+			if not _matchable_gem(Vector2i(c, r)):
 				r += 1
 				continue
 			var k: String = gems[Vector2i(c, r)].get_meta("kind")
 			var end := r + 1
-			while end < 8 and gems.has(Vector2i(c, end)) and gems[Vector2i(c, end)].get_meta("kind") == k:
+			while end < 8 and _matchable_gem(Vector2i(c, end)) and gems[Vector2i(c, end)].get_meta("kind") == k:
 				end += 1
 			if end - r >= 3:
 				var cells: Array[Vector2i] = []
@@ -3280,7 +3325,7 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 		return
 	ga.remove_meta("busy")
 	gb.remove_meta("busy")
-	await _track_combo(str(runs[0]["kind"]))
+	await _track_combo(_active_match_kind(runs))
 	if wave_token != token_before:
 		return
 	await _resolve_runs(runs, b)
@@ -3452,6 +3497,29 @@ func _relocate_river_marks() -> void:
 				replacement.label.text = I18n.pick("Rueda %d", "Wheel %d") % old_count
 
 
+func _enemy_name(foe: Combatant) -> String:
+	return str(Rules.get_enemy(str(foe.get_meta("enemy_id", "goblin"))).name)
+
+
+func _river_feedback(kind: String, cell: Vector2i, foe: Combatant) -> void:
+	var basket := kind == "basket"
+	var stops := kind == "stop"
+	var tint := Color(0.58, 0.91, 1.0) if basket else (Color(0.63, 1.0, 0.71) if stops else Color.WHEAT)
+	var source := _cell_centre(cell)
+	fx.burst(source, tint, 9, 150)
+	fx.combat_trace(source, foe.chest_point(), tint)
+	var text := I18n.pick("Cesta", "Basket") if basket else (I18n.pick("Compuerta detenida", "Gate stopped") if stops else I18n.pick("Rueda: +6 de protección", "Wheel: +6 protection"))
+	fx.combat_cue(text, foe.chest_point() + Vector2(0, 34), tint)
+	var recipient := _enemy_name(foe)
+	if basket:
+		var net := maxi(0, 6 - int(foe.get_meta("river_guard", 0)))
+		_record_roll(I18n.pick("La cesta golpea a %s y le quita %d puntos de vida.", "The basket hits %s and takes off %d health.") % [recipient, net])
+	elif stops:
+		_record_roll(I18n.pick("Has parado la compuerta. %s no recibe protección de la rueda.", "You stopped the gate. %s gets no protection from the wheel.") % recipient)
+	else:
+		_record_roll(I18n.pick("La rueda protege a %s. Absorberá hasta 6 puntos de daño. La rueda no te hace daño.", "The wheel protects %s. It will absorb up to 6 damage. The wheel does not hurt you.") % recipient)
+
+
 func _river_contact(cleared: Dictionary) -> void:
 	var token := wave_token
 	for kind in ["gate", "basket"]:
@@ -3468,6 +3536,7 @@ func _river_contact(cleared: Dictionary) -> void:
 			mark.label.queue_free()
 			river_marks.erase(mark)
 			sfx.play_river_fx("basket" if kind == "basket" else "stop")
+			_river_feedback("basket" if kind == "basket" else "stop", cell, foe)
 			if kind == "basket":
 				if level_mode and river_preparation == "snack" and not river_snack_used:
 					river_snack_used = true
@@ -3505,7 +3574,7 @@ func _tick_river_marks() -> void:
 			if foe.hp > 0:
 				foe.set_river_protection(6)
 				sfx.play_river_fx("guard")
-				_record_roll(I18n.pick("La rueda sigue girando. El enemigo absorberá los próximos 6 puntos de daño.", "The wheel is still turning. The enemy will absorb the next 6 damage."))
+				_river_feedback("guard", mark.cell, foe)
 	for foe in enemies:
 		if foe.hp > 0 and foe.intent == "mill" and not bool(foe.get_meta("river_phase", false)) and foe.hp * 2 <= foe.hp_max:
 			foe.set_meta("river_phase", true)
@@ -3527,6 +3596,7 @@ func _river_damage(foe: Combatant, damage: int) -> int:
 
 
 func _after_player_turn() -> void:
+	thawed_gems.clear()
 	_tick_river_marks()
 	board_power_used = false
 	if quiet_mode:
@@ -3608,18 +3678,35 @@ func _resolve_runs(runs: Array, focus: Vector2i) -> void:
 			fx.exclaim(I18n.pick("¡Impulso!", "Momentum!"), Vector2(W / 2, BOARD_Y + CELL * 3.5), [Color(1, 0.88, 0.35), Color(0.95, 0.55, 0.25)])
 
 		var cleared := {}
+		var thawed: Dictionary = {}
 		var spawn_specials := {}
 		var h_cells := {}
 		var v_cells := {}
+		var effect_cells: Array[Vector2i] = []
+		var effect_kind := ""
 		for r in runs:
-			for c in r["cells"]:
-				cleared[c] = r["kind"]
-				if r["dir"] == "h":
-					h_cells[c] = r["kind"]
-				else:
-					v_cells[c] = r["kind"]
-
-		await _river_contact(cleared)
+			var live_cells: Array[Vector2i] = []
+			for c in r.cells:
+				if thawed.has(c) or _frost_absorbs(c):
+					thawed[c] = true
+					continue
+				live_cells.append(c)
+				cleared[c] = r.kind
+			if not live_cells.is_empty() and effect_kind.is_empty():
+				effect_kind = str(r.kind)
+				effect_cells = live_cells
+			if live_cells.size() == r.cells.size():
+				for c in live_cells:
+					if r.dir == "h":
+						h_cells[c] = r.kind
+					else:
+						v_cells[c] = r.kind
+		if not thawed.is_empty():
+			fx.combat_cue(I18n.pick("Hielo roto. La gema se queda.", "Ice breaks. The gem stays."), _cell_centre(thawed.keys()[0]) + Vector2(0, 40), Color(0.72, 0.92, 1.0))
+			_record_roll(I18n.pick("La escarcha absorbe la combinación de las gemas cubiertas. Podrás activarlas en tu próxima jugada.", "Frost absorbs the match for the frozen gems. You can activate them on your next move."))
+		var contact := cleared.duplicate()
+		contact.merge(thawed)
+		await _river_contact(contact)
 		if token_before != wave_token or celebrating:
 			return
 		await _crack_shells(cleared)
@@ -3640,6 +3727,8 @@ func _resolve_runs(runs: Array, focus: Vector2i) -> void:
 				spawn_specials[c] = "estallido"
 				break
 		for r in runs:
+			if r.cells.any(func(cell): return thawed.has(cell)):
+				continue
 			var sz: int = r["cells"].size()
 			if sz >= 5:
 				var at: Vector2i = focus if r["cells"].has(focus) else r["cells"][2]
@@ -3688,11 +3777,10 @@ func _resolve_runs(runs: Array, focus: Vector2i) -> void:
 			return
 		_collapse_and_refill()
 
-		var primary_kind: String = runs[0]["kind"]
-		var primary_cells: Array[Vector2i] = runs[0]["cells"]
-		var extra_gems: int = maxi(0, cleared.size() - 3)
-		last_cells = primary_cells
-		await _resolve(primary_kind, _cell_centre(primary_cells[1]), extra_gems, cascade >= 2, false)
+		if not effect_cells.is_empty():
+			var extra_gems: int = maxi(0, cleared.size() - 3)
+			last_cells = effect_cells
+			await _resolve(effect_kind, _cell_centre(effect_cells[effect_cells.size() / 2]), extra_gems, cascade >= 2, false)
 		if wave_token != token_before or tutorial_step != tut_step_before:
 			return
 
@@ -3845,10 +3933,14 @@ func _sweep_cells(targets: Array[Vector2i], kind: String, origin: Vector2) -> vo
 	if not await _river_special_contact(targets):
 		return
 	var extra := 0
+	var consumed := 0
 	for p in targets:
+		if _frost_absorbs(p):
+			continue
 		_clear_cell_hazards(p)
 		if not gems.has(p):
 			continue
+		consumed += 1
 		var g: Sprite2D = gems[p]
 		var gk: String = g.get_meta("kind")
 		if gk == kind:
@@ -3865,7 +3957,8 @@ func _sweep_cells(targets: Array[Vector2i], kind: String, origin: Vector2) -> vo
 		special_badges.erase(p)
 	await get_tree().create_timer(0.25).timeout
 	_collapse_and_refill()
-	await _resolve(kind, origin, extra, false, true)
+	if consumed > 0:
+		await _resolve(kind, origin, extra, false, true)
 
 
 func _fire_destino(c: Vector2i, kind: String) -> void:
@@ -3880,9 +3973,13 @@ func _fire_destino(c: Vector2i, kind: String) -> void:
 		return
 	_glow_cells(targets, Color(1, 0.88, 0.35), 2.4)
 	fx.exclaim(I18n.pick("¡Dado del Destino!", "Fate Die!"), Vector2(W / 2, BOARD_Y + CELL * 3.5), [Color(1, 0.9, 0.3), Color(1, 0.6, 0.2)])
+	var consumed := 0
 	for p in targets:
+		if _frost_absorbs(p):
+			continue
 		_clear_cell_hazards(p)
 		if gems.has(p):
+			consumed += 1
 			var g: Sprite2D = gems[p]
 			fx.burst(_cell_centre(p), COLOURS[kind], 8, 220.0, 0.4)
 			g.queue_free()
@@ -3891,7 +3988,8 @@ func _fire_destino(c: Vector2i, kind: String) -> void:
 			special_badges.erase(p)
 	await get_tree().create_timer(0.25).timeout
 	_collapse_and_refill()
-	await _resolve(kind, _cell_centre(c), targets.size(), false, true)
+	if consumed > 0:
+		await _resolve(kind, _cell_centre(c), consumed, false, true)
 
 
 # --- Action Resolution --------------------------------------------------------------------------------------
@@ -4262,6 +4360,7 @@ func _update_arena_bg() -> void:
 
 
 func _spawn_wave() -> void:
+	thawed_gems.clear()
 	_clear_river_marks()
 	river_bread_used = false
 	prepared.clear()
@@ -4392,7 +4491,7 @@ func _spawn_wave() -> void:
 				enemies[i].hp = enemies[i].hp_max
 				enemies[i].damage(0)
 			if not tutorial_active and not wave_hard:
-				enemies[i].hp_max = maxi(1, int(round(enemies[i].hp_max * 0.5)))
+				enemies[i].hp_max = maxi(1, int(round(enemies[i].hp_max * (0.72 if expedition_active and int(exp_state.get("chapter", 1)) == 3 else 0.5))))
 				enemies[i].hp = enemies[i].hp_max
 				enemies[i].damage(0)
 			if not tutorial_active and hp_assist < 0.999:
@@ -4696,6 +4795,9 @@ func _make_trap_entry(pick: Vector2i, kind: String) -> Dictionary:
 	tr_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(tr_rect)
 	var entry := {"kind": kind, "node": p}
+	if kind == "escarcha":
+		var frost_tag := _label(p, I18n.pick("Hielo", "Ice"), Vector2(4, 3), 15, Color(0.84, 0.94, 1.0), 4)
+		frost_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if kind == "coraza":
 		entry["layers"] = 2
 		entry["label"] = _label(p, "◆ 2", Vector2(6, 4), 20, Color.GOLD, 3)
@@ -6861,13 +6963,17 @@ func _build_quick_help_overlay() -> void:
 	_qh_row(vb, "res://assets/ui/potenciador_destino.png", I18n.pick("Línea de 5 → Dado d20", "Line of 5 → Fate Die"), I18n.pick("Une cinco gemas en línea. Intercambia el dado con una gema para eliminar todas las de ese tipo.", "Clears all gems of one kind"))
 
 	_qh_section(vb, I18n.pick("Peligros del tablero", "Board Hazards"), Color(1.0, 0.56, 0.45))
-	_qh_row(vb, "res://assets/ui/intencion_escarcha.png", I18n.pick("Escarcha", "Frost"), I18n.pick("Combina la gema para romper el hielo", "Match the gem to shatter the ice"))
+	_qh_row(vb, "res://assets/ui/intencion_escarcha.png", I18n.pick("Escarcha", "Frost"), I18n.pick("La primera combinación rompe el hielo. Combina la gema en otra jugada para activarla.", "The first match breaks the ice. Match the gem on another move to activate it."))
+	_qh_row(vb, "res://assets/ui/river_basket.png", I18n.pick("Cesta", "Basket"), I18n.pick("La cesta te ayuda. Une gemas sobre ella o justo al lado para que la corriente golpee al enemigo que la dejó.", "The basket helps you. Match gems on it or beside it to hit the enemy who dropped it."))
+	_qh_row(vb, "res://assets/ui/river_gate.png", I18n.pick("Compuerta", "Sluice gate"), I18n.pick("La rueda protege al enemigo. Une gemas sobre ella o justo al lado antes de que termine la cuenta. La rueda no inflige daño.", "The wheel protects the enemy. Match on it or beside it before the countdown ends. The wheel deals no damage."))
 	_qh_row(vb, "res://assets/ui/intencion_telarana.png", I18n.pick("Telaraña", "Cobweb"), I18n.pick("La telaraña inmoviliza esta gema. Combínala con otras dos iguales para liberarla.", "The web holds the gem in place. Match it with two others to free it."))
 	_qh_row(vb, "res://assets/ui/intencion_bomba.png", I18n.pick("Bomba", "Bomb"), I18n.pick("La bomba explota tras tres asaltos. Combina su gema para desactivarla.", "The bomb explodes after three turns. Match its gem to defuse it."))
 	_qh_row(vb, "res://assets/ui/intencion_podredumbre.png", I18n.pick("Gema maldita", "Cursed Gem"), I18n.pick("Combina esta gema en dos asaltos. Si sigue en el tablero, perderás 3 puntos de salud.", "Match this gem within two turns. If it stays on the board, you lose 3 health."))
 
 	_qh_section(vb, I18n.pick("Combate, salvaciones y ritmo", "Combat, Saves & Pace"), Color(1.0, 0.82, 0.42))
 	_qh_row(vb, "res://assets/ui/intencion_ataque.png", I18n.pick("Objetivo y Poderes", "Targets and powers"), I18n.pick("Toca al enemigo que quieras atacar. Ganarás nuevos poderes en los niveles 3 y 5.", "Tap the enemy you want to attack. You gain new powers at levels 3 and 5."))
+	if hero_id == "elowen":
+		_qh_row(vb, "res://assets/gemas/mana.png", I18n.pick("Elowen: Preparar Espinas", "Elowen: Set up Thorns"), I18n.pick("Toca al rival que quieres marcar. Usa Presa y activa Espinas. Una línea morada puede ser la primera combinación y darte el maná que te falta para Doble o Lluvia. Activa esos poderes antes de hacer otra combinación de un tipo distinto para disparar.", "Tap the foe you want to mark. Use Mark and activate Thorns. A purple match can start the sequence and give you mana for Double or Rain. Activate those powers before matching a different gem type to fire."))
 	_qh_row(vb, "res://assets/ui/dado_carga.png", I18n.pick("0 PG (Salvaciones)", "0 HP (Death Saves)"), I18n.pick("Con tres éxitos vuelves al combate. Con tres fallos caes derrotado. Combina pociones para levantarte antes.", "Three successes get you back on your feet. Three failures end the fight. Match potions to recover sooner."))
 	_qh_row(vb, "res://assets/ui/menu_combate.png", I18n.pick("Ritmo en Pausa (II)", "Pace in Pause (II)"), I18n.pick("Elige Turnos, Reloj o modo Automático", "Pick Turn-based, Clock, or Auto-play"))
 
@@ -7091,11 +7197,15 @@ func _power_damage(foe: Combatant, damage: int) -> void:
 
 func _break_power_sequence() -> void:
 	if not combo_first.is_empty():
+		fx.clear_combat_cue("thorns_wait")
 		combo_first = ""
 		_refresh_header()
 
 
 func _track_combo(kind: String) -> void:
+	if kind.is_empty():
+		_break_power_sequence()
+		return
 	if not prepared.has("espinas"):
 		return
 	if not is_instance_valid(marked_enemy) or marked_enemy.hp <= 0:
@@ -7105,15 +7215,26 @@ func _track_combo(kind: String) -> void:
 	if combo_first == "" or combo_first == kind:
 		combo_first = kind
 		_refresh_header()
-		_record_roll(I18n.pick("Ahora combina otro tipo de gema para disparar la flecha.", "Now match a different gem to fire the arrow."))
+		fx.combat_cue(I18n.pick("Espinas: Falta otro tipo de gema", "Thorns: Match a different gem"), Vector2(W * 0.5, RUNES_Y - 36), Color(0.75, 0.98, 0.63), "thorns_wait")
+		_record_roll(I18n.pick("Espinas ha registrado tu primera combinación. Une otro tipo de gema para disparar a %s.", "Thorns recorded your first match. Match another gem type to shoot %s.") % _enemy_name(marked_enemy))
 		return
+	fx.clear_combat_cue("thorns_wait")
 	var prey := marked_enemy
 	if (kind == "pocion" or combo_first == "pocion") and prepared.erase("balsamo"):
 		hp = mini(hp_max, hp + 3)
 	combo_first = ""
 	prepared.erase("espinas")
-	var arrows := 1 + int(prepared.erase("flecha_doble"))
+	var double_arrow := prepared.erase("flecha_doble")
+	var arrows := 1 + int(double_arrow)
 	var volley := prepared.erase("lluvia_flechas")
+	var heading := I18n.pick("Espinas", "Thorns")
+	if double_arrow:
+		heading += " + " + I18n.pick("Doble", "Double")
+	if volley:
+		heading += " + " + I18n.pick("Lluvia", "Rain")
+	var tint := Color(0.8, 0.98, 0.60)
+	fx.combat_cue(heading, Vector2(W * 0.5, ARENA_Y + 54), tint)
+	_refresh_header()
 	var token := wave_token
 	for i in arrows + (3 if volley else 0):
 		var foe := prey
@@ -7122,7 +7243,16 @@ func _track_combo(kind: String) -> void:
 			if alive.is_empty():
 				break
 			foe = alive[i % alive.size()]
-		await _power_damage(foe, rng.randi_range(1, 6) + int(hero_level >= 7))
+		if foe.hp <= 0:
+			continue
+		var arrow_name := I18n.pick("Lluvia", "Rain") if i >= arrows else (I18n.pick("Doble", "Double") if i == 1 else I18n.pick("Espinas", "Thorns"))
+		fx.combat_trace(hero.chest_point(), foe.chest_point(), tint)
+		await get_tree().create_timer(0.17).timeout
+		if token != wave_token:
+			return
+		var damage := rng.randi_range(1, 6) + int(hero_level >= 7)
+		_record_roll(I18n.pick("%s dispara a %s.", "%s fires at %s.") % [arrow_name, _enemy_name(foe)])
+		await _power_damage(foe, damage)
 		if token != wave_token:
 			return
 	_refresh_header()
@@ -7307,7 +7437,7 @@ func _commit_board_power(power: Dictionary, slot: int, choice: Dictionary) -> vo
 	var runs := _find_matches()
 	if not runs.is_empty():
 		_set_busy(true)
-		await _track_combo(runs[0].kind)
+		await _track_combo(_active_match_kind(runs))
 		if token == wave_token:
 			await _resolve_runs(runs, first)
 		if token == wave_token:

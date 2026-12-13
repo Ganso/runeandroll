@@ -212,3 +212,9 @@ El perfil de contacto se interpola entre las suelas y se suaviza antes de dibuja
 ### Menú de Trucos
 
 Pulsa cinco veces el título de Pausa para abrir Trucos. La confirmación de cada acción queda a la vista en la parte superior. Desplaza la lista para encontrar recursos de combate, saltos de nivel y accesos a los tres capítulos. Puedes encadenar varias acciones y cerrar cuando termines. Al abrir otro capítulo se conserva la posición de la ruta anterior y se comparte el progreso del héroe. Los saltos en Combate por niveles amplían el desbloqueo existente.
+
+### Lectura de Espinas y los elementos del río
+
+Espinas muestra en su botón la gema de la primera combinación. Cuando la secuencia se completa, un aviso reúne los poderes utilizados y cada flecha señala al rival que recibe el impacto. Doble y Lluvia tienen el borde resaltado mientras esperan la secuencia. La cesta señala al rival que dejó la marca y la compuerta indica si se detuvo o a quién concedió protección. La guía rápida explica qué conviene hacer con cada marca.
+
+El primer contacto con una gema escarchada rompe el hielo. La gema queda en el tablero y se puede activar en otra jugada. Las demás gemas de la combinación siguen teniendo su efecto.

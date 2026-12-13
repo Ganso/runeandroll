@@ -149,3 +149,9 @@ El menú mantiene las acciones disponibles tras cada aviso. Permite subir al hé
 ## Publicación 0.9.23 · Menú de Trucos
 
 Google Play confirmó el código 923 directamente en Producción. Itch.io y GitHub publicaron Android, Windows, Linux, macOS y web. Se verificaron la ficha bilingüe de Itch y la respuesta de su compilación web. Pasaron 14 pruebas automatizadas y el menú abrió en el binario Linux exportado. En la prueba por clics, dos saltos seguidos llevaron del nivel 55 al 75, Trucos se mantuvo abierto y el botón Cerrar mostró el mapa del capítulo 3 tras elegirlo. El APK y el AAB solicitan cero permisos.
+
+### Lectura del combate y prueba de Elowen
+
+Se añadieron avisos con origen y objetivo para Espinas, Doble, Lluvia, la cesta y la compuerta. La escarcha absorbe el primer contacto y conserva la gema para otra jugada. En Fácil, la salud de los enemigos del capítulo 3 pasa del 50 al 72 % de la referencia. Los capítulos anteriores conservan su ajuste.
+
+Se probaron dos semillas con Elowen de nivel 5 y Cazadora. En Dos cauces, las elecciones deliberadas completaron las oleadas en 23 y 41 jugadas frente a 36 y 44 eligiendo combinaciones válidas al azar. En el molino el bot ganó con ambas estrategias y la selección deliberada no fue más rápida. La muestra sirve para orientar ajustes, con alcance limitado a esos encuentros y perfiles.

@@ -237,3 +237,57 @@ func hit_stop(sprites: Array, time := 0.06) -> void:
 	for s in sprites:
 		if is_instance_valid(s):
 			s.speed_scale = 1.0
+
+
+var _combat_cues: Dictionary = {}
+
+
+func clear_combat_cue(key: String) -> void:
+	var cue: Label = _combat_cues.get(key)
+	_combat_cues.erase(key)
+	if is_instance_valid(cue):
+		cue.hide()
+		cue.queue_free()
+
+
+## A short, named action cue stays near its recipient while the HP number moves.
+func combat_cue(text: String, at: Vector2, colour: Color, key := "") -> void:
+	if not key.is_empty():
+		clear_combat_cue(key)
+	var cue := Label.new()
+	cue.text = text
+	if font:
+		cue.add_theme_font_override("font", font)
+	cue.add_theme_font_size_override("font_size", 20)
+	cue.add_theme_color_override("font_color", colour)
+	cue.add_theme_constant_override("outline_size", 7)
+	cue.add_theme_color_override("font_outline_color", Color(0.06, 0.04, 0.07))
+	cue.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cue.size.x = 280
+	cue.position = Vector2(clampf(at.x - 140, 8, 432), at.y)
+	cue.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(cue)
+	if not key.is_empty():
+		_combat_cues[key] = cue
+		cue.tree_exiting.connect(func():
+			if _combat_cues.get(key) == cue:
+				_combat_cues.erase(key)
+		)
+	var tween := create_tween()
+	tween.tween_interval(0.8)
+	tween.tween_property(cue, "modulate:a", 0.0, 0.28)
+	tween.tween_callback(cue.queue_free)
+
+
+## Draws a thin path from the source to the actual recipient.
+func combat_trace(from: Vector2, to: Vector2, colour: Color) -> void:
+	var line := Line2D.new()
+	line.width = 5.0
+	line.default_color = colour
+	line.antialiased = true
+	line.points = PackedVector2Array([from, from])
+	add_child(line)
+	var tween := create_tween()
+	tween.tween_method(func(t: float): line.set_point_position(1, from.lerp(to, t)), 0.0, 1.0, 0.16)
+	tween.tween_property(line, "modulate:a", 0.0, 0.18)
+	tween.tween_callback(line.queue_free)
