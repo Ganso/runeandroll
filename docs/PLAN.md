@@ -119,3 +119,5 @@ Google Play confirmó el código 920 en Pruebas internas y Producción, con esta
 ## Próxima ampliación propuesta · El río al revés
 
 El [cuaderno de producción del capítulo 3 y los niveles 51–70](capitulo3/README.md) detalla la campaña, las reglas compartidas, la continuidad de las partidas, los encargos multimedia y las pruebas previstas. Incluye los archivos de [diseño](capitulo3/01_designs.json), [modelos](capitulo3/02_models.json) y [música](capitulo3/03_music.json). Es una planificación pendiente de implementación.
+
+La [dirección artística del capítulo 3](capitulo3/RECURSOS.md) completa el inventario de escenarios, animaciones, iconos, viñetas, interfaz y audio. El [manifiesto de efectos](capitulo3/04_sfx.json) fija las tomas, semillas y destinos para el lote local.

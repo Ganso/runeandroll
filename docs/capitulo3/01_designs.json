@@ -238,5 +238,29 @@
     "h": 768,
     "steps": 4,
     "prompt": "Polished storybook fantasy 3D animated feature film, soft lavender shadows, honey highlights, teal river water, moss and warm oak. No letters, no symbols, no UI, no people. Warm golden round loaf of bread with three cuts and a light dusting of flour. A single chunky game prop, straight front view, centered on plain white, no shadow, bold readable silhouette."
+  },
+  {
+    "name": "c3_rope_1",
+    "seed": 31101,
+    "w": 768,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Single chunky golden hemp rope tied in an open loop with two visible ends, top view, polished fantasy game prop, soft lavender shadows, warm highlights, isolated on white, no ground shadow, no outline, no lettering."
+  },
+  {
+    "name": "c3_rope_2",
+    "seed": 31102,
+    "w": 768,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Single chunky golden hemp rope tied in an open loop with two visible ends, top view, polished fantasy game prop, soft lavender shadows, warm highlights, isolated on white, no ground shadow, no outline, no lettering."
+  },
+  {
+    "name": "c3_rope_3",
+    "seed": 31103,
+    "w": 768,
+    "h": 768,
+    "steps": 4,
+    "prompt": "Single chunky golden hemp rope tied in an open loop with two visible ends, top view, polished fantasy game prop, soft lavender shadows, warm highlights, isolated on white, no ground shadow, no outline, no lettering."
   }
 ]

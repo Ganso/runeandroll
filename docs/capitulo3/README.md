@@ -244,7 +244,7 @@ Ocultar Cuerda si faltan keeper y wheel. Ocultar Merienda si faltan porter y whe
 
 ## 7. Producción multimedia local
 
-Esta sección contiene instrucciones para la futura implementación. Los JSON adjuntos describen encargos pendientes. Se pueden abrir como texto. No existe aún arte aprobado. Las semillas permiten repetir el encargo con el mismo flujo y modelos, pero hay que conservar los originales de cada toma.
+La [dirección artística y ficha de recursos](RECURSOS.md) concreta las viñetas, animaciones, iconos y efectos. Esta sección contiene instrucciones para la futura implementación. Los JSON adjuntos describen encargos pendientes. Se pueden abrir como texto. No existe aún arte aprobado. Las semillas permiten repetir el encargo con el mismo flujo y modelos, pero hay que conservar los originales de cada toma.
 
 ### Inventario y destino
 
@@ -262,7 +262,7 @@ Esta sección contiene instrucciones para la futura implementación. Los JSON ad
 
 **Antes de cada lote**, leer AGENTS.md y GDD §9. Comprobar espacio, sensores, acceso al NAS y que no hay otro proceso intensivo. Trabajar en serie en este PC. Nunca hacer coincidir ComfyUI o Stable Audio con Blender, rembg, Godot, ffmpeg o simulaciones. Usar ~/.local/bin/carga_segura para trabajo pesado de CPU y registrar_sensores.py en sesiones largas. Detener ComfyUI al terminar cada tanda completa. No descargar el modelo a mitad de una tanda.
 
-**Lote A.** Ejecutar desde la raíz del proyecto solo cuando toque producir. La primera orden de generación contiene 30 diseños independientes de FLUX.2 klein. Para revisar estilo antes de generar los demás se puede pasar la opción --solo c3_porter_1. Para continuar, seleccionar por nombre los demás trabajos con --solo y evitar sobrescribir la prueba.
+**Lote A.** Ejecutar desde la raíz del proyecto solo cuando toque producir. La primera orden de generación contiene 33 diseños independientes de FLUX.2 klein. Para revisar estilo antes de generar los demás se puede pasar la opción --solo c3_porter_1. Para continuar, seleccionar por nombre los demás trabajos con --solo y evitar sobrescribir la prueba.
 
 ```bash
 ~/docker/ComfyUI/start.sh
@@ -310,7 +310,7 @@ bash tools/arte/respaldar.sh
 
 Verificar las cuatro salidas aunque el programa termine sin error. Elegir sin voces, saturación ni cortes. Con la GPU de generación parada, pasar la toma real, la ruta WAV y el tempo a tools/audio/hacer_bucle.py. Convertir con ffmpeg -c:a libvorbis -q:a 6 -ar 48000 a assets/audio/musica/river.ogg y wheel.ogg. Igualar el volumen percibido a la pista de batalla publicada. Escuchar tres vueltas completas en altavoz y auriculares. El giro de fase debe oírse por encima de la música sin ocultar el dado.
 
-**Lote E.** Preparar una lista independiente con el formato de tools/audio/generar_sfx_historia.py para Stable Audio. No volver a generar los sonidos antiguos. Cada fila pide una toma seca sin voz, música, eco ni fondo continuo. Generar dos variantes con la semilla indicada y la misma más 100. Conservar las tomas completas y recortar solo copias.
+**Lote E.** Usar el [manifiesto de efectos 04_sfx.json](04_sfx.json) y adaptar sus entradas al formato de tools/audio/generar_sfx_historia.py para Stable Audio. No volver a generar los sonidos antiguos. Cada fila pide una toma seca sin voz, música, eco ni fondo continuo. Generar dos variantes con la semilla indicada y la misma más 100. Conservar las tomas completas y recortar solo copias.
 
 | Nombre y semilla | Duración final | Prompt | Disparo |
 |---|---|---|---|
