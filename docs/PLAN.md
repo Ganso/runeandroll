@@ -155,3 +155,7 @@ Google Play confirmó el código 923 directamente en Producción. Itch.io y GitH
 Se añadieron avisos con origen y objetivo para Espinas, Doble, Lluvia, la cesta y la compuerta. La escarcha absorbe el primer contacto y conserva la gema para otra jugada. En Fácil, la salud de los enemigos del capítulo 3 pasa del 50 al 72 % de la referencia. Los capítulos anteriores conservan su ajuste.
 
 Se probaron dos semillas con Elowen de nivel 5 y Cazadora. En Dos cauces, las elecciones deliberadas completaron las oleadas en 23 y 41 jugadas frente a 36 y 44 eligiendo combinaciones válidas al azar. En el molino el bot ganó con ambas estrategias y la selección deliberada no fue más rápida. La muestra sirve para orientar ajustes, con alcance limitado a esos encuentros y perfiles.
+
+## Publicación 0.9.24 · Claridad en combate
+
+Google Play confirmó el código 924 en Producción. Itch.io y GitHub publicaron Android, Windows, Linux, macOS y web. Se verificaron la ficha bilingüe de Itch y la respuesta de su compilación web. Pasaron 15 pruebas automatizadas y abrió el ejecutable Linux exportado. El APK y el AAB solicitan cero permisos. Se revisó a 480 × 854 que el aviso completo de Espinas cabe en la cinta. El historial desplazable conserva los textos largos.
