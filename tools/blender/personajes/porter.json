@@ -1,0 +1,86 @@
+{
+  "imagen": "tools/arte/generado/c3_porter_mesh_entrada.png",
+  "animaciones": "goblin",
+  "mirar": "izquierda",
+  "mano_arma": "L",
+  "pelvis": [
+    512,
+    628
+  ],
+  "espina": [
+    512,
+    492
+  ],
+  "pecho": [
+    512,
+    376
+  ],
+  "cuello": [
+    512,
+    312
+  ],
+  "cabeza": [
+    512,
+    216
+  ],
+  "coronilla": [
+    512,
+    96
+  ],
+  "hombro.R": [
+    384,
+    348
+  ],
+  "codo.R": [
+    336,
+    480
+  ],
+  "muneca.R": [
+    316,
+    568
+  ],
+  "mano.R": [
+    308,
+    616
+  ],
+  "hombro.L": [
+    624,
+    344
+  ],
+  "codo.L": [
+    688,
+    480
+  ],
+  "muneca.L": [
+    712,
+    576
+  ],
+  "mano.L": [
+    716,
+    624
+  ],
+  "cadera.R": [
+    440,
+    700
+  ],
+  "rodilla.R": [
+    432,
+    820
+  ],
+  "tobillo.R": [
+    420,
+    896
+  ],
+  "cadera.L": [
+    576,
+    700
+  ],
+  "rodilla.L": [
+    588,
+    828
+  ],
+  "tobillo.L": [
+    604,
+    900
+  ]
+}

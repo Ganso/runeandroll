@@ -125,3 +125,7 @@ La [dirección artística del capítulo 3](capitulo3/RECURSOS.md) completa el in
 ### Primera integración jugable del capítulo 3
 
 El mapa de nueve nodos, la continuación desde Morduk, las arenas y las definiciones de los niveles 51–70 están incorporados. La cesta y la compuerta tienen una primera implementación con avisos en el registro. Esta revisión usa animaciones existentes para los rivales nuevos mientras se preparan sus modelos. Aún faltan las fichas y prácticas, las opciones de preparación, el montaje multimedia definitivo y la validación de balance.
+
+### Preparación de la 0.9.21
+
+Se integraron los tres adversarios animados, las pistas del río y el molino, los efectos y las ayudas de la cesta y la compuerta. Los niveles 51–70 incluyen preparación y práctica. La prueba de integración verifica contacto en el último movimiento, daño de cesta, cambio de fase y ausencia de experiencia en práctica. La configuración de publicación usa el código 921.

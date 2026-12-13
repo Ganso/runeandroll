@@ -882,11 +882,14 @@ func _configure_enemy(idx: int, eid: String) -> void:
 		var sh: Polygon2D = e.get_meta("shadow")
 		sh.modulate.a = 1.0
 	var art := "res://assets/personajes/goblin"
-	if eid == "keeper":
+	var use_tint := true
+	if eid in ["porter", "keeper", "wheel"] and ResourceLoader.exists("res://assets/personajes/%s/reposo/01.png" % eid):
+		art = "res://assets/personajes/" + eid
+		use_tint = false
+	elif eid == "keeper":
 		art = "res://assets/personajes/cultista"
 	elif eid == "wheel":
 		art = "res://assets/personajes/golem"
-	var use_tint := true
 	if eid == "artificiero" and ResourceLoader.exists("res://assets/personajes/kobold/reposo/01.png"):
 		art = "res://assets/personajes/kobold"
 		use_tint = false
@@ -1798,7 +1801,7 @@ func _apply_levelup(choice: int) -> void:
 		if hero_level >= 5 and hero_subclass != "":
 			ultimate_rune = Rules.get_ultimate_rune(hero_id, hero_subclass)
 			_record_roll(I18n.pick("Nivel 5: Desbloqueas el poder definitivo %s.", "Level 5: Unlocked ultimate power %s.") % ultimate_rune["name"])
-		if CombatLevels.level_for_xp(xp) > hero_level and capture_path == "":
+		if not river_practice and CombatLevels.level_for_xp(xp) > hero_level and capture_path == "":
 			pending_levelup = hero_level + 1
 	else:
 		if hero_level >= 3 and hero_subclass == "":
@@ -2314,7 +2317,7 @@ func _input(event: InputEvent) -> void:
 							_retry_combat()
 						7:
 							_open_pause(false)
-							if not level_progress.is_empty():
+							if not level_progress.is_empty() and not river_practice:
 								CombatLevels.save_progress(level_progress)
 							if not exp_state.is_empty():
 								Expedition.save_state(exp_state)
@@ -2418,10 +2421,12 @@ func _input(event: InputEvent) -> void:
 			if Rect2(70 + 24, BOARD_Y + 80 + 224, (W - 188) * 0.5 - 8, 56).has_point(pos):
 				level_result_dim.visible = false
 				level_result_panel.visible = false
-				if str(current_level_def.get("tag", "")) == "jefe":
+				if river_practice:
+					_start_procedural_level(current_level_num)
+				elif str(current_level_def.get("tag", "")) == "jefe":
 					_open_levels_shop(true, true)
 				else:
-					_start_procedural_level(current_level_num + 1)
+					_choose_level(current_level_num + 1)
 				return
 			if Rect2(70 + 24 + (W - 188) * 0.5 + 8, BOARD_Y + 80 + 224, (W - 188) * 0.5 - 8, 56).has_point(pos):
 				level_result_dim.visible = false
@@ -2450,8 +2455,7 @@ func _input(event: InputEvent) -> void:
 				if Rect2(rx, ry, 326, 156).has_point(pos):
 					var lvl_n := CombatLevels.FIRST_PROCEDURAL + levels_ep * CombatLevels.EPISODE + idx
 					if lvl_n <= unlocked_until:
-						_open_levels(false)
-						_with_loading(func(): _start_procedural_level(lvl_n))
+						_choose_level(lvl_n)
 					return
 			var lhw := (W - 72) * 0.5
 			if Rect2(44 + lhw, H - 84, lhw, 52).has_point(pos):
@@ -2501,8 +2505,11 @@ func _input(event: InputEvent) -> void:
 			var mhw := (W - 64) * 0.5
 			if Rect2(24, H - 74, mhw, 52).has_point(pos):
 				if int(exp_state.get("chapter", 1)) in [1, 2] and bool(exp_state.get("victory", false)):
-					Expedition.advance_chapter(exp_state)
-					Expedition.save_state(exp_state)
+					var next_state := Expedition.advance_chapter(exp_state.duplicate(true))
+					if not Expedition.save_state(next_state):
+						_show_tut_card(I18n.pick("Intentar guardar de nuevo", "Try saving again"), [I18n.pick("No se pudo guardar el nuevo capítulo. Tu partida anterior sigue disponible.", "The next chapter could not be saved. Your previous progress is still available.")], false)
+						return
+					exp_state = next_state
 					_refresh_map()
 					var intro := "intro_cap%d" % int(exp_state["chapter"])
 					if not Expedition.has_seen_dialogue(exp_state, intro) and capture_path == "":
@@ -2510,7 +2517,7 @@ func _input(event: InputEvent) -> void:
 						Expedition.save_state(exp_state)
 						_start_dialogue(intro)
 				else:
-					_reset_expedition()
+					_confirm_new_expedition()
 				return
 			if Rect2(40 + mhw, H - 74, mhw, 52).has_point(pos):
 				_open_map(false)
@@ -2904,7 +2911,7 @@ func _find_matches() -> Array:
 	return runs
 
 
-func _find_valid_move(preferred := "") -> Array[Vector2i]:
+func _find_valid_move(preferred := "", target_cell := Vector2i(-1, -1)) -> Array[Vector2i]:
 	var fallback: Array[Vector2i] = []
 	for y in 8:
 		for x in 8:
@@ -2931,6 +2938,13 @@ func _find_valid_move(preferred := "") -> Array[Vector2i]:
 				gems[a].set_meta("kind", ka)
 				gems[b].set_meta("kind", kb)
 				if not found_runs.is_empty():
+					if target_cell.x >= 0:
+						for line in found_runs:
+							for cell in line.cells:
+								var offset_to_mark: Vector2i = cell - target_cell
+								if absi(offset_to_mark.x) + absi(offset_to_mark.y) <= 1:
+									return [a, b]
+						continue
 					if preferred == "" or str(found_runs[0].kind) == preferred:
 						return [a, b]
 					if fallback.is_empty():
@@ -2968,6 +2982,7 @@ func _shuffle_board() -> void:
 			gems[p].texture = gem_tex[kind]
 			gems[p].set_meta("kind", kind)
 	await get_tree().create_timer(0.45).timeout
+	_relocate_river_marks()
 	_set_busy(false)
 
 
@@ -3108,11 +3123,20 @@ func _place_river_mark(foe: Combatant, kind: String) -> void:
 			return absi(distance.x) + absi(distance.y) < 3
 		):
 			continue
-		var text := I18n.pick("Cesta", "Basket") if kind == "basket" else I18n.pick("Rueda 3", "Wheel 3")
+		var countdown := 4 if level_mode and river_preparation == "rope" else 3
+		var text := I18n.pick("Cesta", "Basket") if kind == "basket" else I18n.pick("Rueda %d", "Wheel %d") % countdown
 		var badge := _label(self, text, _cell_centre(cell) + Vector2(-cell_px * 0.4, cell_px * 0.1), 16, Color.WHEAT, 3)
 		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		badge.z_index = 12
-		river_marks.append({"cell": cell, "kind": kind, "owner": foe, "label": badge, "remaining": 3})
+		var icon := TextureRect.new()
+		icon.texture = load("res://assets/ui/river_%s.png" % kind)
+		icon.position = Vector2(-4, -26)
+		icon.size = Vector2(30, 30)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.add_child(icon)
+		river_marks.append({"cell": cell, "kind": kind, "owner": foe, "label": badge, "remaining": countdown})
 		break
 
 
@@ -3161,6 +3185,57 @@ func _start_river_marks() -> void:
 			_record_roll(I18n.pick("Combina gemas junto a la rueda en los próximos tres movimientos para que el rival no gane protección.", "Match beside the wheel within three moves to prevent the enemy gaining protection."))
 
 
+func _show_river_intro(token: int) -> void:
+	if token != wave_token or capture_path != "" or not expedition_active:
+		return
+	if is_instance_valid(dialogue_panel) and dialogue_panel.visible:
+		return
+	var current := str(Expedition.current_node(exp_state).get("id", ""))
+	if current not in ["c3_dock", "c3_lock"]:
+		return
+	var key := "river_lesson_" + current
+	if Expedition.has_seen_dialogue(exp_state, key):
+		return
+	Expedition.mark_dialogue_seen(exp_state, key)
+	Expedition.save_state(exp_state)
+	if current == "c3_dock":
+		_show_tut_card(I18n.pick("Una cesta a la deriva", "A drifting basket"), [
+			I18n.pick("La cesta marca una casilla del tablero. Combina gemas en esa casilla o en una que comparta un lado con ella. La corriente golpeará al porteador y le causará 6 puntos de daño antes de descontar su protección.", "The basket marks a square. Match gems on that square or on one that shares an edge with it. The current hits the porter for 6 damage before protection."),
+			I18n.pick("Puedes ganar derrotando al porteador de la forma habitual. Mantén pulsada la cesta para volver a leer su ayuda.", "You can also win by defeating the porter as usual. Press and hold the basket to read its help again."),
+		])
+	else:
+		_show_tut_card(I18n.pick("La rueda de la compuerta", "The lock wheel"), [
+			I18n.pick("Cada jugada válida reduce el contador de la rueda en uno. Combina gemas sobre ella o junto a ella antes de que se agote el plazo.", "Each valid move lowers the wheel counter by one. Match gems on it or beside it before time runs out."),
+			I18n.pick("Si la rueda sigue girando, el guardián absorberá los próximos 6 puntos de daño. También puedes centrar tus ataques en derrotarlo antes.", "If the wheel keeps turning, the keeper will absorb the next 6 damage. You can also focus your attacks on defeating it first."),
+		])
+
+
+func _river_claims(cell: Vector2i) -> bool:
+	return river_marks.any(func(mark): return mark.cell == cell)
+
+
+func _relocate_river_marks() -> void:
+	if river_marks.is_empty():
+		return
+	var reachable := _river_reachable_cells()
+	for mark in river_marks.duplicate():
+		if reachable.has(mark.cell) and not traps.has(mark.cell) and not bombs.has(mark.cell):
+			continue
+		var owner: Combatant = mark.owner
+		mark.label.queue_free()
+		river_marks.erase(mark)
+		if owner.hp <= 0:
+			continue
+		var old_count: int = mark.remaining
+		var previous_size := river_marks.size()
+		_place_river_mark(owner, str(mark.kind))
+		if river_marks.size() > previous_size:
+			var replacement: Dictionary = river_marks.back()
+			replacement.remaining = old_count
+			if replacement.kind == "gate":
+				replacement.label.text = I18n.pick("Rueda %d", "Wheel %d") % old_count
+
+
 func _river_contact(cleared: Dictionary) -> void:
 	var token := wave_token
 	for kind in ["gate", "basket"]:
@@ -3176,7 +3251,12 @@ func _river_contact(cleared: Dictionary) -> void:
 				continue
 			mark.label.queue_free()
 			river_marks.erase(mark)
+			sfx.play_river_fx("basket" if kind == "basket" else "stop")
 			if kind == "basket":
+				if level_mode and river_preparation == "snack" and not river_snack_used:
+					river_snack_used = true
+					hp = mini(hp_max, hp + 3)
+					_refresh_header()
 				if expedition_active and not river_bread_used and bool(exp_state.get("river_bread", false)):
 					river_bread_used = true
 					hp = mini(hp_max, hp + 2)
@@ -3184,6 +3264,17 @@ func _river_contact(cleared: Dictionary) -> void:
 				await _power_damage(foe, 6)
 			if token != wave_token:
 				return
+
+
+func _river_special_contact(cells: Array[Vector2i]) -> bool:
+	if river_marks.is_empty():
+		return true
+	var token := wave_token
+	var cleared := {}
+	for cell in cells:
+		cleared[cell] = true
+	await _river_contact(cleared)
+	return token == wave_token and enemies.any(func(foe): return foe.hp > 0)
 
 
 func _tick_river_marks() -> void:
@@ -3196,11 +3287,13 @@ func _tick_river_marks() -> void:
 			mark.label.queue_free()
 			river_marks.erase(mark)
 			if foe.hp > 0:
-				foe.set_meta("river_guard", 6)
+				foe.set_river_protection(6)
+				sfx.play_river_fx("guard")
 				_record_roll(I18n.pick("La rueda sigue girando. El enemigo absorberá los próximos 6 puntos de daño.", "The wheel is still turning. The enemy will absorb the next 6 damage."))
 	for foe in enemies:
 		if foe.hp > 0 and foe.intent == "mill" and not bool(foe.get_meta("river_phase", false)) and foe.hp * 2 <= foe.hp_max:
 			foe.set_meta("river_phase", true)
+			sfx.play_river_fx("reverse")
 			_clear_river_marks()
 			_place_river_mark(foe, "gate")
 			_place_river_mark(foe, "basket")
@@ -3210,7 +3303,9 @@ func _tick_river_marks() -> void:
 func _river_damage(foe: Combatant, damage: int) -> int:
 	var absorbed := mini(damage, int(foe.get_meta("river_guard", 0)))
 	if absorbed > 0:
-		foe.set_meta("river_guard", int(foe.get_meta("river_guard")) - absorbed)
+		foe.set_river_protection(int(foe.get_meta("river_guard")) - absorbed)
+		if int(foe.get_meta("river_guard")) == 0:
+			sfx.play_river_fx("break")
 		_record_roll(I18n.pick("La protección ha absorbido %d puntos de daño.", "Protection absorbed %d damage.") % absorbed)
 	return damage - absorbed
 
@@ -3242,7 +3337,7 @@ func _after_player_turn() -> void:
 				any_alive = true
 				break
 		if moves_left <= 0 and any_alive and not dying and not celebrating:
-			if level_mode:
+			if level_mode and not river_practice:
 				CombatLevels.record_defeat(level_progress, current_level_num)
 			else:
 				retry_losses += 1
@@ -3531,6 +3626,8 @@ func _fire_special_cell(c: Vector2i) -> void:
 
 
 func _sweep_cells(targets: Array[Vector2i], kind: String, origin: Vector2) -> void:
+	if not await _river_special_contact(targets):
+		return
 	var extra := 0
 	for p in targets:
 		_clear_cell_hazards(p)
@@ -3563,6 +3660,8 @@ func _fire_destino(c: Vector2i, kind: String) -> void:
 	for p in gems.keys():
 		if p != c and gems[p].get_meta("kind") == kind:
 			targets.append(p)
+	if not await _river_special_contact(targets):
+		return
 	_glow_cells(targets, Color(1, 0.88, 0.35), 2.4)
 	fx.exclaim(I18n.pick("¡Dado del Destino!", "Fate Die!"), Vector2(W / 2, BOARD_Y + CELL * 3.5), [Color(1, 0.9, 0.3), Color(1, 0.6, 0.2)])
 	for p in targets:
@@ -3582,6 +3681,8 @@ func _fire_destino(c: Vector2i, kind: String) -> void:
 # --- Action Resolution --------------------------------------------------------------------------------------
 
 func _gain_xp(amount: int) -> void:
+	if level_mode and river_practice:
+		return
 	if level_mode:
 		var res := CombatLevels.add_hero_xp(level_progress, hero_id, amount)
 		xp = int(res["xp"])
@@ -3829,9 +3930,17 @@ func _victory() -> void:
 				Expedition.mark_dialogue_seen(exp_state, vscene)
 				Expedition.save_state(exp_state)
 				_start_dialogue(vscene, func():
+					if vscene == "victoria_cap3":
+						sfx.play_river_fx("flow")
 					if vscene == "victoria_cap3" and not wave_hard:
 						_show_tut_card(I18n.pick("¡Historia completada!", "Story complete!"), [I18n.pick("¿Te apetece otro desafío? Vuelve a jugar en Difícil: Puedes cambiar la dificultad desde el menú de pausa.", "Ready for another challenge? Play again on Hard: Change the difficulty in the pause menu.")], false)
 				)
+		return
+	if level_mode and river_practice:
+		hero.play("reposo")
+		celebrating = false
+		_set_busy(false)
+		_show_level_result(0)
 		return
 	if level_mode:
 		var clear_xp := CombatLevels.victory_xp_bonus(current_level_num)
@@ -3893,6 +4002,8 @@ func _victory() -> void:
 				Expedition.mark_dialogue_seen(exp_state, vscene)
 				Expedition.save_state(exp_state)
 				_start_dialogue(vscene, func():
+					if vscene == "victoria_cap3":
+						sfx.play_river_fx("flow")
 					if vscene == "victoria_cap3" and not wave_hard:
 						_show_tut_card(I18n.pick("¡Historia completada!", "Story complete!"), [I18n.pick("¿Te apetece otro desafío? Vuelve a jugar en Difícil: Puedes cambiar la dificultad desde el menú de pausa.", "Ready for another challenge? Play again on Hard: Change the difficulty in the pause menu.")], false)
 				)
@@ -3956,7 +4067,11 @@ func _spawn_wave() -> void:
 	if not menu_open:
 		var wr := _wave_roster(wave)
 		var is_boss_wave := (str(current_level_def.get("tag", "")) == "jefe") if level_mode else (wr.has("rasca") or wr.has("caballero_cripta") or wr.has("morduk"))
-		if is_boss_wave:
+		var river_arena := str(current_level_def.get("bg", "")) if level_mode else str(Expedition.current_node(exp_state).get("bg", "")) if expedition_active else ""
+		if river_arena in ["river", "lock", "mill"] and not wr.has("caballero_cripta") and not (level_mode and current_level_num == 60):
+			var mill_boss := wr.has("wheel") or (level_mode and current_level_num == 70)
+			sfx.play_river_music(mill_boss)
+		elif is_boss_wave:
 			sfx.play_boss_music()
 		else:
 			sfx.play_normal_music()
@@ -4083,6 +4198,7 @@ func _spawn_wave() -> void:
 	if not tutorial_active and hp_assist < 0.999:
 		_record_roll(I18n.pick("Ánimo de Cosme: Enemigos debilitados (-%d %% PG) tras tu último intento.", "Cosmo's Cheer: Enemies weakened (-%d%% HP) after your last try.") % int(round((1.0 - hp_assist) * 100.0)))
 	_start_river_marks()
+	_show_river_intro.call_deferred(wave_token)
 	for boss_eid in ["rasca", "caballero_cripta", "morduk", "wheel"]:
 		if roster.has(boss_eid):
 			var bname := str(Rules.get_enemy(boss_eid)["name"]).replace(" (Jefe)", "").replace(" (Boss)", "")
@@ -4212,7 +4328,7 @@ func _apply_hero_damage(dmg: int) -> void:
 func _place_bomb() -> void:
 	var candidates: Array[Vector2i] = []
 	for c in gems.keys():
-		if not traps.has(c) and not bombs.has(c) and not specials.has(c):
+		if not traps.has(c) and not bombs.has(c) and not specials.has(c) and not _river_claims(c):
 			candidates.append(c)
 	if candidates.is_empty():
 		return
@@ -4376,7 +4492,7 @@ func _make_trap_entry(pick: Vector2i, kind: String) -> Dictionary:
 func _apply_trap(kind: String) -> void:
 	var candidates: Array[Vector2i] = []
 	for c in gems.keys():
-		if not traps.has(c) and not bombs.has(c) and not specials.has(c):
+		if not traps.has(c) and not bombs.has(c) and not specials.has(c) and not _river_claims(c):
 			candidates.append(c)
 	if candidates.is_empty():
 		return
@@ -4387,6 +4503,7 @@ func _apply_trap(kind: String) -> void:
 		traps[pick] = _make_trap_entry(pick, kind)
 		var bd := Color(0.75, 0.94, 1.0, 0.9) if kind == "escarcha" else (Color(0.45, 1.0, 0.45, 0.95) if kind == "podredumbre" else Color(0.92, 0.92, 0.96, 0.85))
 		fx.burst(_cell_centre(pick), bd, 8, 160.0, 0.3)
+	_relocate_river_marks()
 	if kind == "podredumbre":
 		_maybe_show_cursed_tip()
 
@@ -4435,7 +4552,7 @@ func _run_death_save() -> void:
 		if death_successes >= 3:
 			_revive_hero(1)
 		elif death_failures >= 3:
-			if level_mode:
+			if level_mode and not river_practice:
 				CombatLevels.record_defeat(level_progress, current_level_num)
 			else:
 				retry_losses += 1
@@ -4522,7 +4639,14 @@ func _player_move() -> void:
 			await _trigger_special(cell)
 			next_move = rng.randf_range(4.2, 5.5)
 			return
-	var pair := _find_valid_move(_preferred_gem())
+	var pair: Array[Vector2i] = []
+	for mark in river_marks:
+		if mark.kind == "gate" and int(mark.remaining) <= 2:
+			pair = _find_valid_move("", mark.cell)
+			if not pair.is_empty():
+				break
+	if pair.is_empty():
+		pair = _find_valid_move(_preferred_gem())
 	if pair.is_empty():
 		await _shuffle_board()
 		pair = _find_valid_move(_preferred_gem())
@@ -4820,6 +4944,19 @@ func _start_dialogue(scene_id: String, on_finish: Callable = Callable()) -> void
 	var lines := Dialogues.scene(scene_id, hero_id)
 	if lines.is_empty():
 		return
+	var bread := dialogue_panel.get_node_or_null("RiverBread") as TextureRect
+	if bread == null:
+		bread = TextureRect.new()
+		bread.name = "RiverBread"
+		bread.texture = load("res://assets/ui/river_bread.png")
+		bread.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		bread.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		bread.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		dialogue_panel.add_child(bread)
+	bread.visible = scene_id in ["intro_cap3", "victoria_cap3"]
+	var bread_size := 175.0 if scene_id == "victoria_cap3" else 60.0
+	bread.size = Vector2.ONE * bread_size
+	bread.position = Vector2((dialogue_panel.size.x - bread_size) * 0.5, -bread_size + 8.0)
 	dialogue_queue = lines
 	dialogue_idx = 0
 	dialogue_on_finish = on_finish
@@ -5037,6 +5174,15 @@ func _refresh_map() -> void:
 			map_hero_token.position = Vector2(0.32 * W - 27, 0.78 * H - 27)
 
 
+func _confirm_new_expedition() -> void:
+	var body := _new_power_dialog(I18n.pick("¿Empezar una expedición nueva?", "Start a new expedition?"), 470)
+	body.add_child(RuneUi.label_text(I18n.pick("Si confirmas, volverás al primer capítulo y perderás el avance, el oro y las mejoras de esta expedición.", "If you confirm, you will return to chapter one and lose this expedition’s progress, gold and upgrades."), 22, Color.WHITE))
+	_power_button(body, I18n.pick("Empezar de nuevo", "Start over"), func():
+		_close_power_dialog()
+		_reset_expedition()
+	)
+
+
 func _reset_expedition() -> void:
 	exp_state = Expedition.new_run(hero_id)
 	var hd := Rules.get_hero(hero_id)
@@ -5215,6 +5361,8 @@ func _open_node_preview(idx: int) -> void:
 	}
 	node_preview_type.text = str(type_labels.get(t, t))
 	var preview_txt := str(nd.get("preview", nd.get("subtitle", "")))
+	if nd.get("id", "") == "c3_sawmill":
+		preview_txt += "\n\n" + I18n.pick("Si vences, ganarás 35 monedas adicionales y el Pan de viaje. La primera cesta de cada oleada posterior te curará hasta 2 puntos de vida.", "If you win, you earn 35 extra gold and Trail Bread. The first basket in each later wave restores up to 2 health.")
 	var avail := Expedition.available_node_indices(exp_state)
 	if avail.size() > 1:
 		preview_txt += "\n\n" + I18n.pick(
@@ -5860,7 +6008,7 @@ func _refresh_guide_overlay() -> void:
 func _apply_single_hazard(kind: String) -> void:
 	var candidates: Array[Vector2i] = []
 	for c in gems.keys():
-		if not traps.has(c) and not bombs.has(c) and not specials.has(c):
+		if not traps.has(c) and not bombs.has(c) and not specials.has(c) and not _river_claims(c):
 			candidates.append(c)
 	if candidates.is_empty():
 		return
@@ -5871,7 +6019,7 @@ func _apply_single_hazard(kind: String) -> void:
 
 
 func _maybe_show_cursed_tip() -> void:
-	if capture_path != "" or cursed_tip_shown:
+	if capture_path != "" or cursed_tip_shown or river_practice:
 		return
 	if bool(level_progress.get("seen_cursed_tip", false)) or bool(exp_state.get("seen_cursed_tip", false)):
 		cursed_tip_shown = true
@@ -6028,9 +6176,12 @@ func _open_levels(show_it: bool) -> void:
 	if levels_overlay == null:
 		return
 	if show_it:
+		var return_to_practice := river_practice
+		river_practice = false
+		river_preparation = ""
 		sfx.play_menu_music()
 		var unlocked_until := int(level_progress.get("unlocked_until", CombatLevels.FIRST_PROCEDURAL))
-		levels_ep = CombatLevels.episode_index(unlocked_until)
+		levels_ep = CombatLevels.episode_index(current_level_num if return_to_practice else unlocked_until)
 		_refresh_levels_overlay()
 	levels_overlay.visible = show_it
 
@@ -6093,6 +6244,66 @@ func _refresh_levels_overlay() -> void:
 		levels_card_stars[idx].modulate.a = 0.25 if locked else 1.0
 
 
+var river_preparation := ""
+var river_practice := false
+var river_snack_used := false
+
+
+func _choose_level(n: int) -> void:
+	river_preparation = ""
+	river_practice = false
+	if not CombatLevels.RIVER_STAGES.has(n):
+		_open_levels(false)
+		_with_loading(func(): _start_procedural_level(n))
+		return
+	var definition := CombatLevels.generate(n)
+	var body := _new_power_dialog(I18n.pick("Preparar el nivel %d", "Prepare for stage %d") % n, 870)
+	var lineup: PackedStringArray = []
+	var enemy_ids: Array[String] = []
+	for enemy in definition.enemies:
+		lineup.append(str(enemy.name))
+		enemy_ids.append(str(enemy.id))
+	var boots := int(level_progress.get("shop", {}).get("bonus_moves", 0))
+	var stars := int(level_progress.get("stars", {}).get(str(n), 0))
+	body.add_child(RuneUi.label_text(I18n.pick("Te enfrentarás a %s. Tienes %d movimientos, de los que %d vienen de tus botas. Tu mejor resultado es de %d estrellas.", "You will face %s. You have %d moves, including %d from your boots. Your best score is %d stars.") % [", ".join(lineup), int(definition.moves) + boots, boots, stars], 21, Color.WHITE))
+	var choice := OptionButton.new()
+	choice.custom_minimum_size.y = 56
+	choice.add_item(I18n.pick("Sin preparación", "No preparation"))
+	var aids := [""]
+	if "keeper" in enemy_ids or "wheel" in enemy_ids:
+		aids.append("rope")
+		choice.add_item(I18n.pick("Cuerda", "Rope"))
+	if "porter" in enemy_ids or "wheel" in enemy_ids:
+		aids.append("snack")
+		choice.add_item(I18n.pick("Merienda", "Snack"))
+	RuneUi.button_skin(choice, RuneUi.BUTTON, RuneUi.BLUE)
+	var info := RuneUi.label_text(I18n.pick("Empiezas con tus mejoras habituales.", "You start with your usual upgrades."), 20, Color.WHEAT)
+	body.add_child(RuneUi.label_text(I18n.pick("Jugarás en el tablero %s.", "You will play on the %s board.") % BoardShapes.shape_label(str(definition.shape)), 19, RuneUi.CREAM))
+	body.add_child(choice)
+	body.add_child(info)
+	var selected := {"aid": ""}
+	choice.item_selected.connect(func(index):
+		selected.aid = aids[index]
+		match selected.aid:
+			"rope":
+				info.text = I18n.pick("Tendrás un movimiento más para parar cada rueda. El límite total del nivel sigue siendo el mismo.", "You get one extra move to stop each wheel. The total move limit stays the same.")
+			"snack":
+				info.text = I18n.pick("Recuperas hasta 3 puntos de vida cuando recoges la primera cesta. También se gasta si tienes toda la vida.", "The first basket restores up to 3 health. It uses up your snack even at full health.")
+			_:
+				info.text = I18n.pick("Empiezas con tus mejoras habituales.", "You start with your usual upgrades.")
+	)
+	body.add_child(RuneUi.label_text(I18n.pick("En la práctica puedes ensayar el mismo tablero. Al salir conservas tu partida tal como estaba.", "Practice lets you try the same board. Your saved progress stays as it was when you leave."), 20, RuneUi.CREAM))
+	for practice in [false, true]:
+		var practice_mode: bool = practice
+		_power_button(body, I18n.pick("Practicar", "Practice") if practice_mode else I18n.pick("Jugar", "Play"), func():
+			_close_power_dialog()
+			_open_levels(false)
+			river_preparation = selected.aid
+			river_practice = practice_mode
+			_with_loading(func(): _start_procedural_level(n))
+		)
+
+
 func _start_procedural_level(n: int) -> void:
 	tutorial_active = false
 	expedition_active = false
@@ -6102,6 +6313,9 @@ func _start_procedural_level(n: int) -> void:
 	level_mode = true
 	current_level_num = maxi(CombatLevels.FIRST_PROCEDURAL, n)
 	current_level_def = CombatLevels.generate(current_level_num)
+	river_snack_used = false
+	if CombatLevels.RIVER_STAGES.has(current_level_num):
+		rng.seed = CombatLevels.level_seed(current_level_num)
 	var sh: Dictionary = level_progress.get("shop", CombatLevels.default_shop())
 	gold = int(level_progress.get("gold", 0))
 	moves_max = int(current_level_def["moves"]) + int(sh.get("bonus_moves", 0))
@@ -6109,7 +6323,8 @@ func _start_procedural_level(n: int) -> void:
 	quiet_mode = true
 	_refresh_pause_labels()
 	wave = current_level_num
-	var hprog := CombatLevels.get_hero_progress(level_progress, hero_id)
+	var progress := level_progress.duplicate(true) if river_practice else level_progress
+	var hprog := CombatLevels.get_hero_progress(progress, hero_id)
 	hero_level = int(hprog["level"])
 	xp = int(hprog["xp"])
 	pending_levelup = 0
@@ -6131,12 +6346,12 @@ func _start_procedural_level(n: int) -> void:
 				subclass_rune = sub["rune"]
 				break
 	ultimate_rune = Rules.get_ultimate_rune(hero_id, hero_subclass) if hero_level >= 5 else {}
-	if CombatLevels.level_for_xp(xp) > hero_level and capture_path == "":
+	if not river_practice and CombatLevels.level_for_xp(xp) > hero_level and capture_path == "":
 		pending_levelup = hero_level + 1
 	_update_moves_badge()
 	_spawn_wave()
 	_refresh_header()
-	_record_roll(I18n.pick("Nivel %d (%s) · %d movimientos · %s", "Stage %d (%s) · %d moves · %s") % [
+	_record_roll((I18n.pick("Práctica del nivel %d (%s). Tienes %d movimientos · %s.", "Practice for stage %d (%s). You have %d moves · %s.") if river_practice else I18n.pick("Nivel %d (%s) · %d movimientos · %s", "Stage %d (%s) · %d moves · %s")) % [
 		current_level_num, str(current_level_def["episode_name"]), moves_max, CombatLevels.tag_label(str(current_level_def["tag"]))
 	])
 
@@ -6152,6 +6367,10 @@ func _show_level_result(stars: int) -> void:
 	level_result_info.text = I18n.pick("Movimientos: %d/%d · PG: %d/%d · Nv. %d (%s)", "Moves: %d/%d · HP: %d/%d · Lv. %d (%s)") % [moves_left, moves_max, hp, hp_max, hero_level, xp_txt]
 	if level_result_next_lbl != null:
 		level_result_next_lbl.text = I18n.pick("Tienda del bloque", "Block shop") if str(current_level_def.get("tag", "")) == "jefe" else I18n.pick("Siguiente nivel", "Next stage")
+	if river_practice:
+		level_result_title.text = I18n.pick("Práctica completada", "Practice complete")
+		level_result_stars.text = ""
+		level_result_next_lbl.text = I18n.pick("Practicar otra vez", "Practice again")
 	level_result_dim.visible = true
 	level_result_panel.visible = true
 
@@ -6236,7 +6455,7 @@ func _close_levels_shop() -> void:
 	_open_levels_shop(false)
 	_refresh_levels_overlay()
 	if should_advance:
-		_start_procedural_level(current_level_num + 1)
+		_choose_level(current_level_num + 1)
 
 
 var reset_description: Label
@@ -6314,7 +6533,7 @@ func _confirm_reset_progress() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		if not level_progress.is_empty():
+		if not level_progress.is_empty() and not river_practice:
 			CombatLevels.save_progress(level_progress)
 		if not exp_state.is_empty():
 			Expedition.save_state(exp_state)
@@ -6502,7 +6721,7 @@ func _tick_auto_modals(delta: float) -> void:
 			if str(current_level_def.get("tag", "")) == "jefe":
 				_open_levels_shop(true, true)
 			else:
-				_start_procedural_level(current_level_num + 1)
+				_choose_level(current_level_num + 1)
 		"levels_shop":
 			for it in CombatLevels.shop_catalog(level_progress):
 				if not bool(it.get("maxed", false)) and int(level_progress.get("gold", 0)) >= int(it.get("cost", 9999)):

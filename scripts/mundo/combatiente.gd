@@ -228,9 +228,23 @@ func _draw_ring() -> void:
 	_ring.draw_arc(Vector2.ZERO, r, -PI / 2, -PI / 2 + TAU * clamp(initiative, 0.0, 1.0), 40, c, 5.0, true)
 
 
+func set_river_protection(value: int) -> void:
+	set_meta("river_guard", value)
+	if is_instance_valid(_hp_text):
+		_refresh_hp_text()
+
+
+func _refresh_hp_text() -> void:
+	var protection := int(get_meta("river_guard", 0))
+	_hp_text.text = "%d/%d" % [hp, hp_max]
+	if protection > 0:
+		_hp_text.text += " · +%d" % protection
+	_hp_text.add_theme_color_override("font_color", Color.WHEAT if protection > 0 else Color.WHITE)
+
+
 func _update_hp(animate: bool) -> void:
 	var w := 96.0 * float(hp) / hp_max
-	_hp_text.text = "%d/%d" % [hp, hp_max]
+	_refresh_hp_text()
 	_hp_bar.size.x = w
 	if animate:
 		var tw := create_tween()

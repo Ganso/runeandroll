@@ -1,0 +1,86 @@
+{
+  "imagen": "tools/arte/generado/c3_wheel_2_mesh_entrada.png",
+  "animaciones": "goblin",
+  "mirar": "izquierda",
+  "mano_arma": "L",
+  "pelvis": [
+    512,
+    572
+  ],
+  "espina": [
+    512,
+    432
+  ],
+  "pecho": [
+    512,
+    300
+  ],
+  "cuello": [
+    512,
+    212
+  ],
+  "cabeza": [
+    512,
+    160
+  ],
+  "coronilla": [
+    512,
+    92
+  ],
+  "hombro.R": [
+    416,
+    260
+  ],
+  "codo.R": [
+    356,
+    368
+  ],
+  "muneca.R": [
+    324,
+    508
+  ],
+  "mano.R": [
+    328,
+    596
+  ],
+  "hombro.L": [
+    604,
+    260
+  ],
+  "codo.L": [
+    660,
+    376
+  ],
+  "muneca.L": [
+    688,
+    512
+  ],
+  "mano.L": [
+    688,
+    600
+  ],
+  "cadera.R": [
+    444,
+    604
+  ],
+  "rodilla.R": [
+    432,
+    732
+  ],
+  "tobillo.R": [
+    436,
+    880
+  ],
+  "cadera.L": [
+    580,
+    604
+  ],
+  "rodilla.L": [
+    592,
+    736
+  ],
+  "tobillo.L": [
+    584,
+    880
+  ]
+}

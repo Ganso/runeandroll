@@ -66,6 +66,18 @@ static func _hero_rasca_reply(hero_id: String) -> String:
 static func scene(scene_id: String, hero_id: String) -> Array[Dictionary]:
 	var hname := hero_display_name(hero_id)
 	var hport := "retrato_%s.png" % (hero_id if hero_id in ["ulf", "hildur", "theobald", "elowen"] else "ulf")
+	var mill_reply := ""
+	if scene_id == "jefe_wheel":
+		match hero_id:
+			"hildur":
+				mill_reply = I18n.pick("Poneos detrás de mí. El agua saldrá de golpe.", "Get behind me. All that water will rush out at once.")
+			"theobald":
+				mill_reply = I18n.pick("Si invierto el giro, puede que nos ahorremos el baño.", "If I reverse the spin, we might stay dry.")
+			"elowen":
+				mill_reply = I18n.pick("¿Veis esa tabla suelta? Por ahí podemos pasar.", "See that loose plank? We can slip through there.")
+			_:
+				mill_reply = I18n.pick("Yo la paro. Vosotros apartad los sacos.", "I'll stop it. You get the sacks out of the way.")
+
 	match scene_id:
 		"intro_cap3":
 			return [
@@ -83,6 +95,7 @@ static func scene(scene_id: String, hero_id: String) -> Array[Dictionary]:
 		"jefe_wheel":
 			return [
 				{"speaker": I18n.pick("Cosme", "Cosmo"), "role": "", "portrait": "retrato_cosme.png", "text": I18n.pick("¡Ahí está el atasco! Esa rueda aún cree que tiene que llenar el foso de Morduk.", "There's the trouble! That wheel is still trying to fill Morduk's moat.")},
+				{"speaker": hname, "role": "", "portrait": hport, "text": mill_reply},
 			]
 		"victoria_cap3":
 			return [

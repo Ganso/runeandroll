@@ -12,6 +12,8 @@ const MUSIC_TRACKS := [
 	"batalla_epica_orquestal_v3.ogg",
 	"batalla_mazmorra_jefe_v2.ogg",
 	"batalla_mazmorra_jefe_v3.ogg",
+	"river.ogg",
+	"wheel.ogg",
 ]
 
 var muted := false
@@ -90,6 +92,19 @@ func play_boss_music() -> void:
 	music_idx = idx
 	if _music_started:
 		play_music(idx)
+
+
+func play_river_music(boss: bool) -> void:
+	var index := 6 if boss else 5
+	if music_idx == index:
+		return
+	music_idx = index
+	if _music_started:
+		play_music(index)
+
+
+func play_river_fx(effect: String) -> void:
+	_play_stream(_load_wav("river_%s.wav" % effect), -8.0)
 
 
 func set_muted(flag: bool) -> void:

@@ -26,7 +26,7 @@ func _run() -> void:
 		if arg.begins_with("--semillas="):
 			samples = maxi(1, int(arg.get_slice("=", 1)))
 		elif arg.begins_with("--fase="):
-			stage = clampi(int(arg.get_slice("=", 1)), 1, 60)
+			stage = clampi(int(arg.get_slice("=", 1)), 1, 1000)
 		elif arg.begins_with("--semilla-inicial="):
 			first_seed = int(arg.get_slice("=", 1))
 		elif arg.begins_with("--rama="):

@@ -1,0 +1,86 @@
+{
+  "imagen": "tools/arte/generado/c3_keeper_mesh_entrada.png",
+  "animaciones": "goblin",
+  "mirar": "izquierda",
+  "mano_arma": "L",
+  "pelvis": [
+    508,
+    588
+  ],
+  "espina": [
+    508,
+    468
+  ],
+  "pecho": [
+    508,
+    348
+  ],
+  "cuello": [
+    508,
+    280
+  ],
+  "cabeza": [
+    508,
+    192
+  ],
+  "coronilla": [
+    508,
+    100
+  ],
+  "hombro.R": [
+    420,
+    328
+  ],
+  "codo.R": [
+    392,
+    432
+  ],
+  "muneca.R": [
+    368,
+    552
+  ],
+  "mano.R": [
+    364,
+    592
+  ],
+  "hombro.L": [
+    600,
+    328
+  ],
+  "codo.L": [
+    632,
+    444
+  ],
+  "muneca.L": [
+    652,
+    556
+  ],
+  "mano.L": [
+    656,
+    596
+  ],
+  "cadera.R": [
+    448,
+    612
+  ],
+  "rodilla.R": [
+    444,
+    756
+  ],
+  "tobillo.R": [
+    440,
+    892
+  ],
+  "cadera.L": [
+    564,
+    612
+  ],
+  "rodilla.L": [
+    564,
+    756
+  ],
+  "tobillo.L": [
+    572,
+    892
+  ]
+}
