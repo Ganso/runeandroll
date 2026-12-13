@@ -40,6 +40,17 @@ func _run() -> void:
 	if not gate.is_empty() and not basket.is_empty():
 		var wheel_cell: Vector2i = gate.cell
 		var basket_cell: Vector2i = basket.cell
+		game._show_help_at(game._cell_centre(basket_cell))
+		_check(is_instance_valid(game.power_window), "Holding on a basket opens its animation.")
+		if is_instance_valid(game.power_window):
+			for button in game.power_window.find_children("*", "Button", true, false):
+				if button.text in ["Ver la jugada", "Show the move"]:
+					button.pressed.emit()
+					await create_timer(0.45).timeout
+					_check(not button.disabled, "The animation can be replayed.")
+					break
+			game._close_power_dialog()
+		_check(game.river_marks.size() == 2, "The animated example leaves the real board alone.")
 		var owner = basket.owner
 		var original_hp: int = owner.hp
 		game._tick_river_marks()

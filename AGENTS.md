@@ -119,3 +119,7 @@ Reglas que salieron de fallos (no repetirlos):
 ## Cómo explicamos el juego
 
 Toda explicación dirigida al jugador debe usar frases completas y comprensibles en español e inglés. Esta directiva afecta también al contenido ya publicado de Historia, Combate por niveles y Casual. Explica qué puede hacer la persona, cuándo ocurre el efecto y qué consecuencia observará. Si hay una elección, explica qué sucede al aceptar y al seguir de largo. Presenta las cantidades con sus unidades y distingue los efectos seguros de las tiradas. Un contador puede mostrar «8/12», pero su ayuda debe explicar qué cuenta. Llamamos **poder** a una capacidad del héroe y **hechizo** a un poder mágico. Reservamos **runa** para un símbolo del mundo. El plan de revisión está en docs/AYUDAS_Y_PRUEBAS.md.
+
+## Pista de publicación
+
+Cuando el autor pida publicar, subir la versión a Producción en Google Play. El autor indicó que actualmente es el único jugador y que prefiere recibir todas las versiones allí. Las comprobaciones automatizadas y el empaquetado anteriores a la subida siguen formando parte de la publicación.

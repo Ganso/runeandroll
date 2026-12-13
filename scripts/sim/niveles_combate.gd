@@ -30,7 +30,7 @@ const RIVER_STAGES := {
 	67: [["keeper", "golem"], "esquinas", 30, 0, 0],
 	68: [["keeper", "porter", "esqueleto"], "reloj", 30, 1, 0],
 	69: [["keeper", "porter"], "pilares", 28, 0, 0],
-	70: [["wheel"], "cuadro8", 36, 0, 0],
+	70: [["wheel"], "cuadro8", 42, 0, 0],
 }
 
 const EPISODE_NAMES := [
@@ -267,7 +267,7 @@ static func _river_stage(lvl: int) -> Dictionary:
 		var scale: float = {"respiro": 2.6, "normal": 3.0, "dificil": 3.1, "jefe": 2.3}[stage_tag]
 		if stage_tag == "jefe" and not roster.is_empty():
 			scale = 2.6
-		roster.append(_scaled_enemy(str(enemy_id), scale, 2, 2, 2))
+		roster.append(_scaled_enemy(str(enemy_id), scale, 0 if lvl == 70 else 2, 2, 2))
 	return {
 		"n": lvl,
 		"episode": ep,

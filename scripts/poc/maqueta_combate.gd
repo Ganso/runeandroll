@@ -1960,7 +1960,77 @@ func _record_roll(formula: String) -> void:
 
 # --- Long-Press Contextual Help -----------------------------------------------------------------------------
 
+func _show_river_example(kind: String, remaining: int) -> void:
+	var basket := kind == "basket"
+	var body := _new_power_dialog(I18n.pick("Cesta", "Basket") if basket else I18n.pick("Compuerta", "Sluice gate"), 733.0)
+	var explanation := I18n.pick(
+		"Forma una línea en la casilla de la cesta o en una que comparta un lado con ella. La corriente causa 6 puntos de daño antes de descontar la protección.",
+		"Match on the basket or on a square that shares an edge with it. The current deals 6 damage before protection."
+	) if basket else I18n.pick(
+		"Forma una línea en la casilla de la rueda o en una que comparta un lado con ella. Si se agota el plazo, el enemigo absorberá los próximos 6 puntos de daño.",
+		"Match on the wheel or on a square that shares an edge with it. If time runs out, the enemy absorbs the next 6 damage."
+	)
+	body.add_child(RuneUi.label_text(explanation, 21, Color.WHITE))
+	var example := Control.new()
+	example.custom_minimum_size = Vector2(280, 172)
+	example.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.add_child(example)
+	var gems_demo: Array[TextureRect] = []
+	for row in 2:
+		for col in 3:
+			var square := _panel(example, Vector2(126 + col * 78, row * 78), Vector2(74, 74), RuneUi.BUTTON, RuneUi.BLUE, 10, 2)
+			square.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var picture := TextureRect.new()
+			picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			picture.texture = gem_tex["espada" if (row == 0) != (col == 1) else "mana"]
+			picture.position = square.position + Vector2(10, 8)
+			picture.size = Vector2(54, 54)
+			picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			example.add_child(picture)
+			gems_demo.append(picture)
+	var mark := TextureRect.new()
+	mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	mark.texture = load("res://assets/ui/river_%s.png" % kind)
+	mark.position = Vector2(249, 121)
+	mark.size = Vector2(37, 37)
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	example.add_child(mark)
+	var hint := RuneUi.label_text(
+		I18n.pick("Intercambia las dos gemas del centro.", "Swap the two middle gems.") if basket else I18n.pick("Quedan %d movimientos. Intercambia las dos gemas del centro para detener la rueda.", "%d moves remain. Swap the two middle gems to stop the wheel.") % remaining,
+		20, Color.WHEAT)
+	body.add_child(hint)
+	var initial_top := gems_demo[1].position
+	var initial_bottom := gems_demo[4].position
+	var controls := {}
+	controls.play = _power_button(body, I18n.pick("Ver la jugada", "Show the move"), func():
+		controls.play.disabled = true
+		gems_demo[1].position = initial_top
+		gems_demo[4].position = initial_bottom
+		mark.show()
+		for col in 3:
+			gems_demo[0 if col == 0 else (4 if col == 1 else 2)].modulate = Color.WHITE
+		var animation := example.create_tween()
+		animation.tween_property(gems_demo[1], "position", initial_bottom, 0.30)
+		animation.parallel().tween_property(gems_demo[4], "position", initial_top, 0.30)
+		animation.tween_callback(func():
+			for index in [0, 4, 2]:
+				gems_demo[index].modulate = Color.WHEAT
+			mark.hide()
+			hint.text = I18n.pick("Las tres espadas tocan la cesta por arriba. La corriente golpea al rival.", "The three swords touch the basket from above. The current strikes the enemy.") if basket else I18n.pick("Las tres espadas tocan la rueda por arriba. La compuerta se detiene.", "The three swords touch the wheel from above. The gate stops.")
+			controls.play.disabled = false
+		)
+	)
+
+
 func _show_help_at(pos: Vector2) -> void:
+	if not busy and not celebrating:
+		for mark in river_marks:
+			var cell: Vector2i = mark.cell
+			if Rect2(_cell_centre(cell) - Vector2.ONE * cell_px * 0.5, Vector2.ONE * cell_px).has_point(pos):
+				_show_river_example(str(mark.kind), int(mark.remaining))
+				return
 	for slot in 4:
 		if Rect2(BOARD_X + slot * 164.0, RUNES_Y, 152, 72).has_point(pos) and not busy and not celebrating:
 			var powers: Array = Rules.get_hero(hero_id).runes + [subclass_rune, ultimate_rune]
