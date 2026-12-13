@@ -60,6 +60,7 @@ var fx: Fx
 var sfx: Sfx
 var arena: Node2D
 var arena_bg: TextureRect
+var reflection_surface := ""
 var arena_clip_size := Vector2.ZERO
 var board_layer: Node2D
 var board_cells_node: Node2D
@@ -759,8 +760,10 @@ func _build_arena() -> void:
 	var A := H - ARENA_Y
 	var ground := H - 56.0
 	hero_h = minf(A * 0.62, HERO_MAX)
-	_shadow(Vector2(205, ground), hero_h * 0.42)
+	var hero_shadow := _shadow(Vector2(205, ground), hero_h * 0.42)
 	hero = Combatant.new()
+	hero.set_meta("shadow", hero_shadow)
+	hero.set_reflection_surface(reflection_surface)
 	arena.add_child(hero)
 	hero.position = Vector2(205, ground)
 	hero.setup("res://assets/personajes/%s" % hero_id, {"reposo": true, "reposo_parpadeo": false, "ataque": false, "golpe": false, "victoria": false}, hero_h, false)
@@ -781,6 +784,7 @@ func _build_arena() -> void:
 		arena.add_child(e)
 		e.position = pos
 		e.set_meta("shadow", sh)
+		e.set_reflection_surface(reflection_surface)
 		e.set_meta("base_h", hero_h * 0.62 * k)
 		e.plate_lift = 46.0 * row
 		enemies[i] = e
@@ -3096,21 +3100,53 @@ func _clear_river_marks() -> void:
 
 
 func _place_river_mark(foe: Combatant, kind: String) -> void:
-	var pair := _find_valid_move()
-	if pair.is_empty():
-		return
-	var cells: Array[Vector2i] = [pair[0], pair[1], pair[0] + Vector2i.UP, pair[0] + Vector2i.DOWN, pair[0] + Vector2i.LEFT, pair[0] + Vector2i.RIGHT]
-	for cell in cells:
+	for cell in _river_reachable_cells():
 		if not gems.has(cell) or traps.has(cell) or bombs.has(cell) or specials.has(cell):
 			continue
-		if river_marks.any(func(mark): return (mark.cell as Vector2i).distance_to(cell) < 2.0):
+		if river_marks.any(func(mark):
+			var distance: Vector2i = mark.cell - cell
+			return absi(distance.x) + absi(distance.y) < 3
+		):
 			continue
-		var text := I18n.pick("Cesta", "Basket") if kind == "basket" else "⚙ 3"
+		var text := I18n.pick("Cesta", "Basket") if kind == "basket" else I18n.pick("Rueda 3", "Wheel 3")
 		var badge := _label(self, text, _cell_centre(cell) + Vector2(-cell_px * 0.4, cell_px * 0.1), 16, Color.WHEAT, 3)
 		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		badge.z_index = 12
 		river_marks.append({"cell": cell, "kind": kind, "owner": foe, "label": badge, "remaining": 3})
 		break
+
+
+func _river_reachable_cells() -> Array[Vector2i]:
+	var reachable := {}
+	for y in 8:
+		for x in 8:
+			var first := Vector2i(x, y)
+			if not gems.has(first) or traps.get(first, {}).get("kind") == "telarana":
+				continue
+			for offset in [Vector2i.RIGHT, Vector2i.DOWN]:
+				var second: Vector2i = first + offset
+				if not gems.has(second) or traps.get(second, {}).get("kind") == "telarana":
+					continue
+				var first_kind: String = gems[first].get_meta("kind")
+				var second_kind: String = gems[second].get_meta("kind")
+				if first_kind == second_kind:
+					continue
+				gems[first].set_meta("kind", second_kind)
+				gems[second].set_meta("kind", first_kind)
+				var matches := _find_matches()
+				gems[first].set_meta("kind", first_kind)
+				gems[second].set_meta("kind", second_kind)
+				for line in matches:
+					for matched in line.cells:
+						for direction in [Vector2i.ZERO, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+							reachable[matched + direction] = true
+	var cells: Array[Vector2i] = []
+	for y in 8:
+		for x in 8:
+			var cell := Vector2i(x, y)
+			if reachable.has(cell):
+				cells.append(cell)
+	return cells
 
 
 func _start_river_marks() -> void:
@@ -3155,7 +3191,7 @@ func _tick_river_marks() -> void:
 		var foe: Combatant = mark.owner
 		if foe.hp > 0 and mark.kind == "gate":
 			mark.remaining -= 1
-			mark.label.text = "⚙ %d" % mark.remaining
+			mark.label.text = I18n.pick("Rueda %d", "Wheel %d") % mark.remaining
 		if foe.hp <= 0 or mark.remaining == 0:
 			mark.label.queue_free()
 			river_marks.erase(mark)
@@ -3878,6 +3914,12 @@ func _update_arena_bg() -> void:
 		bg_key = str(Expedition.current_node(exp_state).get("bg", "musgoviejo"))
 	elif _wave_roster(wave).has("rasca") or (not tutorial_active and wave % 3 == 0):
 		bg_key = "mazmorra"
+	reflection_surface = "water" if bg_key == "lock" else ("stone" if bg_key == "bastion" else "")
+	if is_instance_valid(hero):
+		hero.set_reflection_surface(reflection_surface)
+	for foe in enemies:
+		if is_instance_valid(foe):
+			foe.set_reflection_surface(reflection_surface)
 	var bg_path := "res://assets/fondos/arena_%s.png" % bg_key
 	if not ResourceLoader.exists(bg_path):
 		bg_path = "res://assets/fondos/arena_musgoviejo.png"

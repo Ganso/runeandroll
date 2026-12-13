@@ -10,7 +10,11 @@ const OUTLINE := preload("res://shaders/contorno_silueta.gdshader")
 const INK := Color(0.05, 0.035, 0.065)
 const GOLD := Color(1.0, 0.78, 0.2)
 
+const FLOOR_REFLECTION := preload("res://shaders/reflejo_suelo.gdshader")
+
 var sprite: AnimatedSprite2D
+var _reflection: Sprite2D
+var _reflection_surface := ""
 var feet := Vector2.ZERO        # feet point inside the frame (texels), from the idle frame's used rect
 var body_height := 1.0          # idle figure height in texels
 var hp := 7
@@ -233,7 +237,50 @@ func _update_hp(animate: bool) -> void:
 		_hp_ghost.size.x = w
 
 
+func set_reflection_surface(surface: String) -> void:
+	_reflection_surface = surface
+	var shadow := get_meta("shadow", null) as Polygon2D if has_meta("shadow") else null
+	if is_instance_valid(shadow):
+		shadow.self_modulate.a = 1.0 if surface.is_empty() else 0.0
+	if _reflection != null:
+		_reflection.visible = not surface.is_empty()
+
+
+func _update_reflection() -> void:
+	if _reflection_surface.is_empty() or not is_instance_valid(sprite):
+		return
+	if _reflection == null:
+		_reflection = Sprite2D.new()
+		_reflection.centered = false
+		_reflection.flip_v = true
+		var material := ShaderMaterial.new()
+		material.shader = FLOOR_REFLECTION
+		_reflection.material = material
+		add_child(_reflection)
+		move_child(_reflection, 0)
+	var frames := sprite.sprite_frames
+	var count := frames.get_frame_count(sprite.animation)
+	_reflection.visible = count > 0
+	if count == 0:
+		return
+	var frame := frames.get_frame_texture(sprite.animation, mini(sprite.frame, count - 1))
+	if frame == null:
+		_reflection.visible = false
+		return
+	_reflection.texture = frame
+	_reflection.flip_h = sprite.flip_h
+	var compression := 0.46 if _reflection_surface == "water" else 0.65
+	_reflection.scale = Vector2(sprite.scale.x, sprite.scale.y * compression)
+	var bottom := sprite.position.y + frame.get_height() * sprite.scale.y
+	_reflection.position = Vector2(sprite.position.x, 3.0 - bottom * compression)
+	var shader := _reflection.material as ShaderMaterial
+	shader.set_shader_parameter("foot_uv", feet.y / frame.get_height())
+	shader.set_shader_parameter("strength", 0.46 if _reflection_surface == "water" else 0.36)
+	shader.set_shader_parameter("surface_tint", Color(0.54, 0.82, 0.83) if _reflection_surface == "water" else Color(0.67, 0.71, 0.84))
+
+
 func _process(_delta: float) -> void:
+	_update_reflection()
 	if not is_enemy:
 		return
 	_ring.queue_redraw()

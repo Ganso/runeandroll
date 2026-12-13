@@ -200,3 +200,7 @@ La forma identificada internamente como `corazon` se gira 90° para los niveles 
 Las [capturas de la revisión](evidencias/casual-interfaz/) cubren la portada, los cinco pasos de Cosme, el mapa, el tablero inicial, dos configuraciones avanzadas, las ayudas, la pausa, el reinicio, los trucos y ambos resultados. El recorrido se reproduce con `tools/capturar_interfaz_casual.gd`, `-- --portada=1` y la variable `CASUAL_CAPTURAS` apuntando a la carpeta de salida. Usar un perfil temporal para que la prueba empiece desde cero.
 
 El mapa de Casual muestra la Posada detrás de las tarjetas. Comparte la tablilla de la cabecera de partida y agrupa la navegación por episodios y el acceso a la partida guardada. El HUD sitúa los movimientos a la izquierda y muestra cada objetivo con icono, nombre y cantidad pendiente. Las baldosas pendientes usan su textura y las dobles añaden un borde fino de latón. Al completar una baldosa se reproduce un destello dorado si los destellos están activados.
+
+### Reflejos de suelo
+
+La esclusa y el Bastión de Morduk usan un reflejo vertical de la animación actual de cada combatiente. Queda anclado a los pies y se desvanece con la distancia. El agua muestra un reflejo más comprimido. El suelo pulido del Bastión lo alarga ligeramente. Los demás escenarios conservan su sombra habitual.
