@@ -2962,6 +2962,7 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 
 	# Combo of two adjacent power-ups!
 	if specials.has(a) and specials.has(b):
+		_break_power_sequence()
 		ga.remove_meta("busy")
 		gb.remove_meta("busy")
 		await _fire_combo(a, b)
@@ -2982,6 +2983,7 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 
 	# Swapping a Dado del Destino with any neighbor clears all gems of that neighbor's kind.
 	if specials.get(a) == "destino" or specials.get(b) == "destino":
+		_break_power_sequence()
 		var dcell := a if specials.get(a) == "destino" else b
 		var ocell := b if dcell == a else a
 		var target_kind: String = gems[ocell].get_meta("kind")
@@ -3276,6 +3278,7 @@ func _collapse_and_refill() -> void:
 
 
 func _trigger_special(c: Vector2i) -> void:
+	_break_power_sequence()
 	var tut_step_before := tutorial_step
 	var token_before := wave_token
 	_set_busy(true, I18n.pick("Activando potenciador…", "Activating booster…"))
@@ -4342,16 +4345,11 @@ func _player_move() -> void:
 		if token != wave_token or celebrating or dying or level_result_panel.visible:
 			return
 		_set_busy(true)
-	if not specials.is_empty():
-		var sc: Vector2i = specials.keys()[0]
-		await _fire_special_cell(sc)
-		var post_runs := _find_matches()
-		if not post_runs.is_empty():
-			await _resolve_runs(post_runs, Vector2i(-1, -1))
-		await _after_player_turn()
-		next_move = rng.randf_range(4.2, 5.5)
-		_set_busy(false)
-		return
+	for cell in specials:
+		if gems.has(cell) and str(traps.get(cell, {}).get("kind", "")) != "telarana":
+			await _trigger_special(cell)
+			next_move = rng.randf_range(4.2, 5.5)
+			return
 	var pair := _find_valid_move(_preferred_gem())
 	if pair.is_empty():
 		await _shuffle_board()
@@ -6476,6 +6474,12 @@ func _power_damage(foe: Combatant, damage: int) -> void:
 		await _defeat(foe)
 
 
+func _break_power_sequence() -> void:
+	if not combo_first.is_empty():
+		combo_first = ""
+		_refresh_header()
+
+
 func _track_combo(kind: String) -> void:
 	if not prepared.has("espinas"):
 		return
@@ -6536,6 +6540,7 @@ func _new_power_dialog(title_text: String, preferred_height := 930.0) -> VBoxCon
 	back.position = Vector2(80, height - 86)
 	back.size = Vector2(frame.size.x - 160, 60)
 	RuneUi.button_skin(back, Color(0.24, 0.18, 0.10), RuneUi.GOLD)
+	back.grab_focus()
 	return body
 
 
@@ -6565,6 +6570,7 @@ func _open_board_power(power: Dictionary, slot: int) -> void:
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	grid.columns = 8
 	var buttons := {}
+	var confirm := Button.new()
 	if rid == "transmutar":
 		var types := HBoxContainer.new()
 		body.add_child(types)
@@ -6584,10 +6590,10 @@ func _open_board_power(power: Dictionary, slot: int) -> void:
 			RuneUi.button_skin(select)
 			select.pressed.connect(func():
 				choice.kind = kind
-				_preview_power(rid, choice, buttons))
+				_preview_power(rid, choice, buttons)
+				confirm.disabled = choice.first.x < 0 or gems[choice.first].get_meta("kind") == kind)
 			types.add_child(select)
 	body.add_child(grid)
-	var confirm := Button.new()
 	confirm.text = I18n.pick("Confirmar por %d de maná", "Confirm for %d mana") % _power_cost(power, slot)
 	confirm.custom_minimum_size.y = 60
 	RuneUi.button_skin(confirm, Color(0.16, 0.26, 0.18), Color(0.54, 0.9, 0.58))
@@ -6615,8 +6621,8 @@ func _open_board_power(power: Dictionary, slot: int) -> void:
 					choice.second = Vector2i(-1, -1)
 				_preview_power(rid, choice, buttons)
 				confirm.disabled = is_swap and choice.second.x < 0
-				if rid == "egida":
-					confirm.disabled = gems[cell].get_meta("kind") == "escudo"
+				if rid in ["egida", "transmutar"]:
+					confirm.disabled = gems[cell].get_meta("kind") == ("escudo" if rid == "egida" else choice.kind)
 			)
 	body.add_child(confirm)
 	confirm.pressed.connect(func(): _commit_board_power(power, slot, choice))
@@ -6653,10 +6659,15 @@ func _commit_board_power(power: Dictionary, slot: int, choice: Dictionary) -> vo
 		return
 	match rid:
 		"torbellino":
+			if gems[first].get_meta("kind") != "espada" or not _ordinary_gem(first + Vector2i.LEFT) or not _ordinary_gem(first + Vector2i.RIGHT):
+				return
 			_set_gem_kind(first + Vector2i.LEFT, "espada")
 			_set_gem_kind(first + Vector2i.RIGHT, "espada")
 		"egida", "transmutar":
-			_set_gem_kind(first, "escudo" if rid == "egida" else str(choice.kind))
+			var kind := "escudo" if rid == "egida" else str(choice.kind)
+			if kind not in KINDS or kind == "mana" or gems[first].get_meta("kind") == kind:
+				return
+			_set_gem_kind(first, kind)
 		"bola_fuego":
 			ember_gem = gems[first]
 			ember_gem.modulate = Color.ORANGE
@@ -6667,7 +6678,7 @@ func _commit_board_power(power: Dictionary, slot: int, choice: Dictionary) -> vo
 			_swap_cell_data(first, second)
 			if (rid == "paso_ligero" and not _find_matches().is_empty()) or gems[first].get_meta("kind") == gems[second].get_meta("kind"):
 				_swap_cell_data(first, second)
-				power_title.text = I18n.pick("Elige dos gemas distintas que no formen una línea.", "Choose a swap that does not make a match yet.")
+				power_title.text = I18n.pick("Elige dos gemas distintas.", "Choose two different gems.") if rid == "muro_arcano" else I18n.pick("Elige dos gemas distintas que no formen una línea.", "Choose different gems that do not make a match yet.")
 				return
 			gems[first].position = _cell_centre(first)
 			gems[second].position = _cell_centre(second)
@@ -6930,7 +6941,7 @@ func _preferred_gem() -> String:
 		return "mana"
 	if hero_id == "hildur" and guard == 0 and not _counter_available():
 		return "escudo"
-	if hero_id == "theobald" or (hero_id == "elowen" and mana < 2):
+	if (hero_id == "theobald" and mana < max_mana - 2) or (hero_id == "elowen" and mana < 2):
 		return "mana"
 	return "escudo" if combo_first == "espada" else "espada"
 
