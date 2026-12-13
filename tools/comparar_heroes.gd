@@ -58,15 +58,22 @@ func _run() -> void:
 				if game.pending_levelup > game.hero_level:
 					game._open_levelup(game.pending_levelup)
 					game._apply_levelup(branch if game.pending_levelup == 3 else 0)
-				await game._player_move()
+				if game.dying:
+					var recovery: Array = game._find_valid_move("pocion")
+					if recovery.is_empty():
+						await game._shuffle_board()
+						continue
+					await game._try_swap(recovery[0], recovery[1])
+				else:
+					await game._player_move()
 				turns += 1
 				if game.level_result_panel.visible or game.cosme_panel.visible:
 					break
 				for foe in game.enemies:
-					if foe.hp > 0 and foe.initiative >= 1.0 and not game.dying:
+					if game.cosme_panel.visible or game.dying:
+						break
+					if foe.hp > 0 and foe.initiative >= 1.0:
 						await game._enemy_act(foe)
-				if game.dying:
-					await game._run_death_save()
 			print("%d,%d,%s,%d,%d,%d" % [stage, first_seed + sample, hid, int(game.level_result_panel.visible), turns, game.hp])
 			game.queue_free()
 			await process_frame
