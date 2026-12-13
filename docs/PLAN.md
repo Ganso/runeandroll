@@ -145,3 +145,7 @@ Google Play confirmó el código 922 directamente en Producción. GitHub Release
 ### Ampliación del menú de Trucos
 
 El menú mantiene las acciones disponibles tras cada aviso. Permite subir al héroe con la especialidad elegida, recuperar recursos, retirar peligros, sumar movimientos, saltar uno o diez niveles y abrir cualquiera de los capítulos. La prueba automatizada comprueba los saltos y las subidas consecutivas y la conservación de las rutas.
+
+## Publicación 0.9.23 · Menú de Trucos
+
+Google Play confirmó el código 923 directamente en Producción. Itch.io y GitHub publicaron Android, Windows, Linux, macOS y web. Se verificaron la ficha bilingüe de Itch y la respuesta de su compilación web. Pasaron 14 pruebas automatizadas y el menú abrió en el binario Linux exportado. En la prueba por clics, dos saltos seguidos llevaron del nivel 55 al 75, Trucos se mantuvo abierto y el botón Cerrar mostró el mapa del capítulo 3 tras elegirlo. El APK y el AAB solicitan cero permisos.
