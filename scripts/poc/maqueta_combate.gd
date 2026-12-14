@@ -322,8 +322,8 @@ var pending_levelup := 0
 var levelup_auto_timer := 0.0
 var cheats_panel: Panel
 var cheat_message: Label
-var cheat_level_a: Button
-var cheat_level_b: Button
+var cheat_level_button: Button
+var cheat_level_pending := false
 var cheats_dim: ColorRect
 var title_overlay: Control
 var casual_intro: Control
@@ -1603,8 +1603,7 @@ func _build_cheats() -> void:
 	actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	actions.add_theme_constant_override("separation", 10)
 	scroll.add_child(actions)
-	cheat_level_a = _power_button(actions, "", func(): _cheat_level_up(0))
-	cheat_level_b = _power_button(actions, "", func(): _cheat_level_up(1))
+	cheat_level_button = _power_button(actions, I18n.pick("Subir de nivel", "Level up"), _cheat_level_up)
 	actions.add_child(RuneUi.label_text(I18n.pick("Historia", "Story"), 22, RuneUi.CREAM))
 	for chapter in [1, 2, 3]:
 		var target: int = chapter
@@ -1637,7 +1636,7 @@ func _build_cheats() -> void:
 
 func _cheat_notice(message: String) -> void:
 	cheat_message.text = message
-	_refresh_cheat_level_actions()
+	cheat_level_button.disabled = hero_level >= 8 or river_practice
 	overlay_layer.move_child(cheats_dim, -1)
 	overlay_layer.move_child(cheats_panel, -1)
 
@@ -1651,26 +1650,9 @@ func _open_cheats(show_it: bool) -> void:
 		_cheat_notice(I18n.pick("Elige los cambios que quieras aplicar antes de cerrar.", "Choose which changes to apply before closing."))
 
 
-func _refresh_cheat_level_actions() -> void:
-	var next_level := hero_level + 1
-	var title_a := I18n.pick("Temple", "Fortitude")
-	var title_b := I18n.pick("Fuerza", "Might")
-	if hero_subclass.is_empty() and next_level >= 3:
-		var branches := Rules.get_subclasses(hero_id)
-		title_a = str(branches[0].name)
-		title_b = str(branches[1].name)
-	cheat_level_a.disabled = hero_level >= 8
-	cheat_level_b.visible = next_level <= 5 or hero_subclass.is_empty()
-	cheat_level_b.disabled = hero_level >= 8
-	cheat_level_a.text = I18n.pick("Subir al nivel %d con %s", "Reach level %d with %s") % [next_level, title_a]
-	cheat_level_b.text = I18n.pick("Subir al nivel %d con %s", "Reach level %d with %s") % [next_level, title_b]
-	if hero_level >= 8:
-		cheat_level_a.text = I18n.pick("Tu héroe ya está en el nivel máximo", "Your hero is at the maximum level")
-	elif next_level >= 6 and not hero_subclass.is_empty():
-		cheat_level_a.text = I18n.pick("Aprender la mejora del nivel %d", "Learn the level %d upgrade") % next_level
-
-
-func _cheat_level_up(choice: int) -> void:
+func _cheat_level_up() -> void:
+	if cheat_level_pending:
+		return
 	if hero_level >= 8 or river_practice:
 		_cheat_notice(I18n.pick("No puedes subir de nivel desde aquí.", "You cannot level up from here."))
 		return
@@ -1681,9 +1663,10 @@ func _cheat_level_up(choice: int) -> void:
 		xp = int(result.xp)
 	else:
 		xp = maxi(xp, target_xp)
-	pending_levelup = next_level
-	_apply_levelup(choice)
-	_cheat_notice(I18n.pick("Tu héroe ha alcanzado el nivel %d.", "Your hero has reached level %d.") % hero_level)
+	cheat_level_pending = true
+	_open_cheats(false)
+	_open_levelup(next_level)
+
 
 
 func _cheat_refill() -> void:
@@ -2032,6 +2015,10 @@ func _apply_levelup(choice: int) -> void:
 	sfx.play_victory()
 	sfx.play_hero_victory()
 	_refresh_header()
+	if cheat_level_pending:
+		cheat_level_pending = false
+		_open_cheats(true)
+		_cheat_notice(I18n.pick("Tu héroe ha alcanzado el nivel %d.", "Your hero has reached level %d.") % hero_level)
 
 
 func _refresh_header(animate := false) -> void:
@@ -2353,7 +2340,7 @@ func _process(delta: float) -> void:
 			_show_help_at(hold_pos)
 			return
 
-	if levelup_panel.visible and auto_play and capture_path == "":
+	if levelup_panel.visible and auto_play and not cheat_level_pending and capture_path == "":
 		levelup_auto_timer -= delta
 		levelup_title.text = I18n.pick("¡Subes a nivel %d! (Auto: %d s)", "Level %d reached! (Auto: %d s)") % [pending_levelup, maxi(1, int(ceil(levelup_auto_timer)))]
 		if levelup_auto_timer <= 0.0:

@@ -187,3 +187,7 @@ Se retiró la presentación intermedia. Al elegir un nivel en el mapa, el juego 
 ### 0.9.30. Acceso al combate desde el selector
 
 La selección vuelve a ocultar el mapa antes de cargar el tablero. Soltar la tarjeta no debe activar una gema. La prueba tests/test_entrada_niveles.gd pulsa las tarjetas de los niveles 1, 55 y 70 y comprueba el nivel, el cierre del mapa y de la carga y la presencia de un enemigo vivo. En la 0.9.29 fallaba ya en el nivel 1.
+
+### 0.9.31. Subida del héroe con trucos
+
+El botón «Subir de nivel» abre la ventana habitual y espera la decisión del jugador incluso en automático. Al elegir la mejora o confirmar una mejora automática se regresa a Trucos. La prueba de trucos recorre del nivel 2 al 8, elige la segunda subclase y comprueba el límite.

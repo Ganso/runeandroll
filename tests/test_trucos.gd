@@ -19,6 +19,7 @@ func _run() -> void:
 	await process_frame
 	game.set_process(false)
 	game.title_overlay.hide()
+	game.intro_active = false
 	game.sfx.set_muted(true)
 	game.level_progress = CombatLevels.default_progress()
 	game._open_cheats(true)
@@ -27,10 +28,19 @@ func _run() -> void:
 	game._cheat_jump(1)
 	_check(game.current_level_num == 12, "Repeated jumps should accumulate.")
 	_check(game.cheats_panel.visible and "12" in game.cheat_message.text, "Jumps leave the menu and update the notice.")
-	game._cheat_level_up(0)
-	game._cheat_level_up(1)
-	_check(game.hero_level == 3 and not game.hero_subclass.is_empty(), "Repeated level-ups include the subclass choice.")
-	_check(game.cheats_panel.visible and not game.levelup_panel.visible, "Leveling does not open a second panel.")
+	for level in range(2, 9):
+		game.cheat_level_button.pressed.emit()
+		_check(game.levelup_panel.visible and not game.cheats_panel.visible, "The cheat opens the regular level dialog.")
+		_check(game.pending_levelup == level and game.hero_level == level - 1, "The choice is pending.")
+		var tap := InputEventMouseButton.new()
+		tap.button_index = MOUSE_BUTTON_LEFT
+		tap.position = Vector2(150, game.BOARD_Y + (400 if level == 3 else 220))
+		tap.pressed = true
+		game._input(tap)
+		_check(game.hero_level == level and game.cheats_panel.visible, "One choice grants one level and returns to cheats.")
+		if level == 3:
+			_check(game.hero_subclass == Rules.get_subclasses(game.hero_id)[1].id, "The second subclass is selectable.")
+	_check(game.cheat_level_button.disabled, "No level beyond eight.")
 	var old_moves: int = game.moves_left
 	game._cheat_moves()
 	_check(game.moves_left == old_moves + 5, "Extra moves apply to the current encounter.")
