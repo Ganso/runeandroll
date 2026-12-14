@@ -1796,7 +1796,6 @@ func _cheat_jump(step: int) -> void:
 	cosme_dim.hide()
 	map_overlay.hide()
 	river_practice = false
-	river_preparation = ""
 	_start_procedural_level(destination)
 	_cheat_notice(I18n.pick("Has abierto el nivel %d. El menú sigue disponible.", "You opened stage %d. You can keep using this menu.") % destination)
 
@@ -6735,7 +6734,6 @@ func _open_levels(show_it: bool) -> void:
 	if show_it:
 		var return_to_practice := river_practice
 		river_practice = false
-		river_preparation = ""
 		sfx.play_menu_music()
 		var unlocked_until := int(level_progress.get("unlocked_until", CombatLevels.FIRST_PROCEDURAL))
 		levels_ep = CombatLevels.episode_index(current_level_num if return_to_practice else unlocked_until)
@@ -6801,62 +6799,12 @@ func _refresh_levels_overlay() -> void:
 		levels_card_stars[idx].modulate.a = 0.25 if locked else 1.0
 
 
-var river_preparation := ""
 var river_practice := false
 
 
 func _choose_level(n: int) -> void:
-	river_preparation = ""
 	river_practice = false
-	var definition := CombatLevels.generate(n)
-	var body := _new_power_dialog(I18n.pick("Nivel %d" % n, "Stage %d" % n), 870)
-	var first_wave: Array = [definition.get("enemies", [])]
-	var wave_cards := HBoxContainer.new()
-	wave_cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	wave_cards.alignment = BoxContainer.ALIGNMENT_CENTER
-	wave_cards.add_theme_constant_override("separation", 14)
-	body.add_child(wave_cards)
-	for index in first_wave.size():
-		var wave: Array = first_wave[index]
-		var card := _panel(wave_cards, Vector2.ZERO, Vector2(188, 184), Color(0.16, 0.13, 0.22), RuneUi.GOLD if index == 0 else Color(0.48, 0.43, 0.53), 14, 2)
-		card.custom_minimum_size = Vector2(188, 184)
-		var heading := _label(card, I18n.pick("Primera oleada", "First wave") if index == 0 else I18n.pick("Oleada %d" % (index + 1), "Wave %d" % (index + 1)), Vector2(8, 8), 18, RuneUi.GOLD if index == 0 else RuneUi.CREAM, 2)
-		heading.size.x = 172
-		heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		for enemy_index in mini(wave.size(), 3):
-			var enemy_id := str(wave[enemy_index])
-			var enemy_data := Rules.get_enemy(enemy_id)
-			var path := "res://assets/personajes/%s/reposo/01.png" % enemy_id
-			var portrait := TextureRect.new()
-			portrait.texture = load(path) if ResourceLoader.exists(path) else load("res://assets/personajes/goblin/reposo/01.png")
-			portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			portrait.custom_minimum_size = Vector2(46, 74)
-			portrait.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-			var enemy_box := VBoxContainer.new()
-			enemy_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			enemy_box.alignment = BoxContainer.ALIGNMENT_CENTER
-			enemy_box.add_child(portrait)
-			var name_label := _label(enemy_box, str(enemy_data.get("name", enemy_id)), Vector2.ZERO, 15, Color.WHITE, 2)
-			name_label.custom_minimum_size.x = 150
-			name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			card.add_child(enemy_box)
-			enemy_box.position = Vector2(8 + enemy_index * 56, 38)
-			enemy_box.size = Vector2(172 / mini(wave.size(), 3), 136)
-	var boots := int(level_progress.get("shop", {}).get("bonus_moves", 0))
-	var stars := int(level_progress.get("stars", {}).get(str(n), 0))
-	var shape_name := BoardShapes.shape_label(str(definition.shape))
-	var shape_label := _label(body, I18n.pick("Tablero: %s" % shape_name, "Board: %s" % shape_name), Vector2.ZERO, 23, RuneUi.CREAM, 2)
-	shape_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var details := _label(body, I18n.pick("%d movimientos · Mejor resultado: %d estrellas" % [int(definition.moves) + boots, stars], "%d moves · Best result: %d stars" % [int(definition.moves) + boots, stars]), Vector2.ZERO, 21, Color.WHITE, 2)
-	details.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var begin := _power_button(body, I18n.pick("Jugar nivel %d" % n, "Play stage %d" % n), func():
-		_close_power_dialog()
-		_open_levels(false)
-		_with_loading(func(): _start_procedural_level(n))
-	)
-	begin.custom_minimum_size = Vector2(0, 76)
+	_with_loading(func(): _start_procedural_level(n))
 
 func _start_procedural_level(n: int) -> void:
 	tutorial_active = false

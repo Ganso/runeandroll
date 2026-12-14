@@ -179,3 +179,7 @@ Para comparar los tres jefes, ejecutar `XDG_DATA_HOME=$(mktemp -d) ~/bin/godot-4
 Google Play confirmó Producción con estado completed y código 927. GitHub publicó los cinco paquetes del commit 57032b3 y se verificaron sus sumas SHA-256. Itch.io confirmó Android, Linux, Windows, macOS y web. La ficha muestra las notas en ambos idiomas y carga la compilación web 2703575. El APK directo conserva el código interno 20 de su preset. Ambos paquetes Android solicitan cero permisos.
 
 Pasaron los 16 scripts de pruebas y las 260 claves bilingües. Linux abrió el nivel 55 y generó una captura. Al cerrar la captura automática Godot informó de cuatro instancias y dos recursos pendientes de liberar. En la comparación de jefes, con las semillas 31 y 67, Elowen ganó usando poderes en 24 y 17 jugadas, 36 y 49, y 45 y 51 respectivamente. Al azar ganó en 18 y 51, 52 y 55, y en el tercero perdió en 28 y ganó en 80. La muestra sirve para repetir estos casos concretos y no estima tasas generales de victoria.
+
+### 0.9.29. Entrada directa al combate por niveles
+
+Se retiró la presentación intermedia. Al elegir un nivel en el mapa, el juego inicia directamente el combate. Esto elimina información repetida del tablero y los movimientos que ya aparecen en el juego. La pantalla de niveles sigue siendo el lugar para elegir el combate.
