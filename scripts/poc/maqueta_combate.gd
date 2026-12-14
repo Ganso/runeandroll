@@ -531,12 +531,10 @@ func _ready() -> void:
 	fx.font = serif
 	fx_layer.add_child(fx)
 
-	if force_level > 0 and capture_path == "":
+	if force_level > 0:
 		_start_procedural_level(force_level)
 	elif force_levels:
 		_open_levels(true)
-	elif force_level > 0:
-		_choose_level(force_level)
 	elif force_tutorial > 0:
 		_start_tutorial_step(force_tutorial)
 	elif force_intro:
@@ -2724,6 +2722,8 @@ func _input(event: InputEvent) -> void:
 				if Rect2(rx, ry, 326, 156).has_point(pos):
 					var lvl_n := CombatLevels.FIRST_PROCEDURAL + levels_ep * CombatLevels.EPISODE + idx
 					if lvl_n <= unlocked_until:
+						# Consume the release so it cannot select a gem underneath.
+						drag_moved = true
 						_choose_level(lvl_n)
 					return
 			var lhw := (W - 72) * 0.5
@@ -6803,6 +6803,7 @@ var river_practice := false
 
 
 func _choose_level(n: int) -> void:
+	_open_levels(false)
 	river_practice = false
 	_with_loading(func(): _start_procedural_level(n))
 

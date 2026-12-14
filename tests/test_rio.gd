@@ -20,14 +20,12 @@ func _run() -> void:
 	game.set_process(false)
 	game.title_overlay.hide()
 	game.sfx.set_muted(true)
+	game._open_levels(true)
 	game._choose_level(55)
-	_check(is_instance_valid(game.power_window), "River stages open the preparation screen.")
-	_check(game.power_window.find_children("*", "OptionButton", true, false).size() == 1, "The preview offers preparation.")
-	game._close_power_dialog()
-	game.river_practice = true
-	game.river_preparation = "rope"
-	var progress_before: String = JSON.stringify(game.level_progress)
-	game._start_procedural_level(55)
+	for frame in 6:
+		await process_frame
+	_check(not is_instance_valid(game.power_window) and not game.levels_overlay.visible and game.current_level_num == 55, "Stage 55 opens directly.")
+	var progress_before: int = game.xp
 	_check(game.river_marks.size() == 2, "Stage 55 contains both river marks.")
 	var gate: Dictionary = {}
 	var basket: Dictionary = {}
@@ -36,7 +34,7 @@ func _run() -> void:
 			gate = mark
 		else:
 			basket = mark
-	_check(gate.get("remaining") == 4, "Rope adds one move to the wheel.")
+	_check(gate.get("remaining") == 3, "The wheel allows three moves.")
 	if not gate.is_empty() and not basket.is_empty():
 		var wheel_cell: Vector2i = gate.cell
 		var basket_cell: Vector2i = basket.cell
@@ -55,7 +53,6 @@ func _run() -> void:
 		var original_hp: int = owner.hp
 		game._tick_river_marks()
 		game._tick_river_marks()
-		game._tick_river_marks()
 		_check(gate.remaining == 1, "The wheel has one move left.")
 		await game._river_contact({wheel_cell: true})
 		game._tick_river_marks()
@@ -63,8 +60,7 @@ func _run() -> void:
 		await game._river_contact({basket_cell: true})
 		_check(owner.hp == original_hp - 6, "The basket deals six damage to its owner.")
 	game._gain_xp(25)
-	_check(JSON.stringify(game.level_progress) == progress_before, "Practice cannot grant experience.")
-	game.river_preparation = ""
+	_check(game.xp == progress_before + 25, "Direct entry grants stage experience.")
 	game._start_procedural_level(70)
 	var boss = game.enemies[0]
 	boss.hp = floori(boss.hp_max / 2.0)

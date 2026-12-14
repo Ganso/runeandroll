@@ -183,3 +183,7 @@ Pasaron los 16 scripts de pruebas y las 260 claves bilingües. Linux abrió el n
 ### 0.9.29. Entrada directa al combate por niveles
 
 Se retiró la presentación intermedia. Al elegir un nivel en el mapa, el juego inicia directamente el combate. Esto elimina información repetida del tablero y los movimientos que ya aparecen en el juego. La pantalla de niveles sigue siendo el lugar para elegir el combate.
+
+### 0.9.30. Acceso al combate desde el selector
+
+La selección vuelve a ocultar el mapa antes de cargar el tablero. Soltar la tarjeta no debe activar una gema. La prueba tests/test_entrada_niveles.gd pulsa las tarjetas de los niveles 1, 55 y 70 y comprueba el nivel, el cierre del mapa y de la carga y la presencia de un enemigo vivo. En la 0.9.29 fallaba ya en el nivel 1.
