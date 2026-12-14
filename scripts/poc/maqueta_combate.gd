@@ -531,10 +531,12 @@ func _ready() -> void:
 	fx.font = serif
 	fx_layer.add_child(fx)
 
-	if force_level > 0:
+	if force_level > 0 and capture_path == "":
 		_start_procedural_level(force_level)
 	elif force_levels:
 		_open_levels(true)
+	elif force_level > 0:
+		_choose_level(force_level)
 	elif force_tutorial > 0:
 		_start_tutorial_step(force_tutorial)
 	elif force_intro:
@@ -3508,7 +3510,7 @@ func _place_river_mark(foe: Combatant, kind: String) -> void:
 			return absi(distance.x) + absi(distance.y) < 3
 		):
 			continue
-		var countdown := 4 if level_mode and river_preparation == "rope" else 3
+		var countdown := 3
 		var text := I18n.pick("Cesta", "Basket") if kind == "basket" else I18n.pick("Rueda %d", "Wheel %d") % countdown
 		var badge := _label(self, text, _cell_centre(cell) + Vector2(-cell_px * 0.4, cell_px * 0.1), 16, Color.WHEAT, 3)
 		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -3670,10 +3672,6 @@ func _river_contact(cleared: Dictionary) -> void:
 			sfx.play_river_fx("basket" if kind == "basket" else "stop")
 			_river_feedback("basket" if kind == "basket" else "stop", cell, foe)
 			if kind == "basket":
-				if level_mode and river_preparation == "snack" and not river_snack_used:
-					river_snack_used = true
-					hp = mini(hp_max, hp + 3)
-					_refresh_header()
 				if expedition_active and not river_bread_used and bool(exp_state.get("river_bread", false)):
 					river_bread_used = true
 					hp = mini(hp_max, hp + 2)
@@ -6805,63 +6803,60 @@ func _refresh_levels_overlay() -> void:
 
 var river_preparation := ""
 var river_practice := false
-var river_snack_used := false
 
 
 func _choose_level(n: int) -> void:
 	river_preparation = ""
 	river_practice = false
-	if not CombatLevels.RIVER_STAGES.has(n):
-		_open_levels(false)
-		_with_loading(func(): _start_procedural_level(n))
-		return
 	var definition := CombatLevels.generate(n)
-	var body := _new_power_dialog(I18n.pick("Preparar el nivel %d", "Prepare for stage %d") % n, 870)
-	var lineup: PackedStringArray = []
-	var enemy_ids: Array[String] = []
-	for enemy in definition.enemies:
-		lineup.append(str(enemy.name))
-		enemy_ids.append(str(enemy.id))
+	var body := _new_power_dialog(I18n.pick("Nivel %d" % n, "Stage %d" % n), 870)
+	var first_wave: Array = [definition.get("enemies", [])]
+	var wave_cards := HBoxContainer.new()
+	wave_cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	wave_cards.alignment = BoxContainer.ALIGNMENT_CENTER
+	wave_cards.add_theme_constant_override("separation", 14)
+	body.add_child(wave_cards)
+	for index in first_wave.size():
+		var wave: Array = first_wave[index]
+		var card := _panel(wave_cards, Vector2.ZERO, Vector2(188, 184), Color(0.16, 0.13, 0.22), RuneUi.GOLD if index == 0 else Color(0.48, 0.43, 0.53), 14, 2)
+		card.custom_minimum_size = Vector2(188, 184)
+		var heading := _label(card, I18n.pick("Primera oleada", "First wave") if index == 0 else I18n.pick("Oleada %d" % (index + 1), "Wave %d" % (index + 1)), Vector2(8, 8), 18, RuneUi.GOLD if index == 0 else RuneUi.CREAM, 2)
+		heading.size.x = 172
+		heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		for enemy_index in mini(wave.size(), 3):
+			var enemy_id := str(wave[enemy_index])
+			var enemy_data := Rules.get_enemy(enemy_id)
+			var path := "res://assets/personajes/%s/reposo/01.png" % enemy_id
+			var portrait := TextureRect.new()
+			portrait.texture = load(path) if ResourceLoader.exists(path) else load("res://assets/personajes/goblin/reposo/01.png")
+			portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			portrait.custom_minimum_size = Vector2(46, 74)
+			portrait.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			var enemy_box := VBoxContainer.new()
+			enemy_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			enemy_box.alignment = BoxContainer.ALIGNMENT_CENTER
+			enemy_box.add_child(portrait)
+			var name_label := _label(enemy_box, str(enemy_data.get("name", enemy_id)), Vector2.ZERO, 15, Color.WHITE, 2)
+			name_label.custom_minimum_size.x = 150
+			name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			card.add_child(enemy_box)
+			enemy_box.position = Vector2(8 + enemy_index * 56, 38)
+			enemy_box.size = Vector2(172 / mini(wave.size(), 3), 136)
 	var boots := int(level_progress.get("shop", {}).get("bonus_moves", 0))
 	var stars := int(level_progress.get("stars", {}).get(str(n), 0))
-	body.add_child(RuneUi.label_text(I18n.pick("Te enfrentarás a %s. Tienes %d movimientos, de los que %d vienen de tus botas. Tu mejor resultado es de %d estrellas.", "You will face %s. You have %d moves, including %d from your boots. Your best score is %d stars.") % [", ".join(lineup), int(definition.moves) + boots, boots, stars], 21, Color.WHITE))
-	var choice := OptionButton.new()
-	choice.custom_minimum_size.y = 56
-	choice.add_item(I18n.pick("Sin preparación", "No preparation"))
-	var aids := [""]
-	if "keeper" in enemy_ids or "wheel" in enemy_ids:
-		aids.append("rope")
-		choice.add_item(I18n.pick("Cuerda", "Rope"))
-	if "porter" in enemy_ids or "wheel" in enemy_ids:
-		aids.append("snack")
-		choice.add_item(I18n.pick("Merienda", "Snack"))
-	RuneUi.button_skin(choice, RuneUi.BUTTON, RuneUi.BLUE)
-	var info := RuneUi.label_text(I18n.pick("Empiezas con tus mejoras habituales.", "You start with your usual upgrades."), 20, Color.WHEAT)
-	body.add_child(RuneUi.label_text(I18n.pick("Jugarás en el tablero %s.", "You will play on the %s board.") % BoardShapes.shape_label(str(definition.shape)), 19, RuneUi.CREAM))
-	body.add_child(choice)
-	body.add_child(info)
-	var selected := {"aid": ""}
-	choice.item_selected.connect(func(index):
-		selected.aid = aids[index]
-		match selected.aid:
-			"rope":
-				info.text = I18n.pick("Tendrás un movimiento más para parar cada rueda. El límite total del nivel sigue siendo el mismo.", "You get one extra move to stop each wheel. The total move limit stays the same.")
-			"snack":
-				info.text = I18n.pick("Recuperas hasta 3 puntos de vida cuando recoges la primera cesta. También se gasta si tienes toda la vida.", "The first basket restores up to 3 health. It uses up your snack even at full health.")
-			_:
-				info.text = I18n.pick("Empiezas con tus mejoras habituales.", "You start with your usual upgrades.")
+	var shape_name := BoardShapes.shape_label(str(definition.shape))
+	var shape_label := _label(body, I18n.pick("Tablero: %s" % shape_name, "Board: %s" % shape_name), Vector2.ZERO, 23, RuneUi.CREAM, 2)
+	shape_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var details := _label(body, I18n.pick("%d movimientos · Mejor resultado: %d estrellas" % [int(definition.moves) + boots, stars], "%d moves · Best result: %d stars" % [int(definition.moves) + boots, stars]), Vector2.ZERO, 21, Color.WHITE, 2)
+	details.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var begin := _power_button(body, I18n.pick("Jugar nivel %d" % n, "Play stage %d" % n), func():
+		_close_power_dialog()
+		_open_levels(false)
+		_with_loading(func(): _start_procedural_level(n))
 	)
-	body.add_child(RuneUi.label_text(I18n.pick("En la práctica puedes ensayar el mismo tablero. Al salir conservas tu partida tal como estaba.", "Practice lets you try the same board. Your saved progress stays as it was when you leave."), 20, RuneUi.CREAM))
-	for practice in [false, true]:
-		var practice_mode: bool = practice
-		_power_button(body, I18n.pick("Practicar", "Practice") if practice_mode else I18n.pick("Jugar", "Play"), func():
-			_close_power_dialog()
-			_open_levels(false)
-			river_preparation = selected.aid
-			river_practice = practice_mode
-			_with_loading(func(): _start_procedural_level(n))
-		)
-
+	begin.custom_minimum_size = Vector2(0, 76)
 
 func _start_procedural_level(n: int) -> void:
 	tutorial_active = false
@@ -6872,7 +6867,6 @@ func _start_procedural_level(n: int) -> void:
 	level_mode = true
 	current_level_num = maxi(CombatLevels.FIRST_PROCEDURAL, n)
 	current_level_def = CombatLevels.generate(current_level_num)
-	river_snack_used = false
 	if CombatLevels.RIVER_STAGES.has(current_level_num):
 		rng.seed = CombatLevels.level_seed(current_level_num)
 	var sh: Dictionary = level_progress.get("shop", CombatLevels.default_shop())
