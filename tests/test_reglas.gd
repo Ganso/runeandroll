@@ -66,17 +66,15 @@ func _test_hero_attack_variants() -> void:
 
 
 func _test_enemy_attack_and_arcane_shield() -> void:
-	# Find a seed where d20 + 4 >= 12 and < 16 so Arcane Shield (+4 AC) blocks it.
-	var triggered := false
-	for s in 100:
+	var rolls := {}
+	for seed_value in 500:
 		var rng := RandomNumberGenerator.new()
-		rng.seed = s
+		rng.seed = seed_value
 		var res := Rules.resolve_enemy_attack(rng, "Goblin", 4, 6, 2, 12, {"arcane_shield_ready": true})
-		if res["shielded"]:
-			_check(not res["hit"] and res["damage"] == 0, "arcane shield turns hit into miss")
-			triggered = true
-			break
-	_check(triggered, "arcane shield triggers on rolls 8..12 vs AC 12")
+		rolls[res.d20] = true
+		_check(res.shielded == (res.d20 >= 8), "Shield only triggers on hits, including critical hits.")
+		_check(not res.hit and res.damage == 0, "Shield prevents all damage.")
+	_check(rolls.size() == 20, "Every natural roll was exercised.")
 
 	var r_res := RandomNumberGenerator.new()
 	r_res.seed = 1

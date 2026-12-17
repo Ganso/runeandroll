@@ -1538,7 +1538,7 @@ func _build_overlays() -> void:
 		var styles := {
 			"ulf": I18n.pick("Une espadas para asestar golpes fuertes. Furia refuerza tus dos próximos impactos. Temerario te ayuda a acertar, pero también facilita los ataques del rival.", "Match swords for powerful hits. Rage strengthens your next two hits. Reckless makes it easier for both you and your enemy to hit."),
 			"hildur": I18n.pick("Une escudos para protegerte. Cuando el enemigo gaste tu Guardia, usa Castigo para devolver el golpe. Si te falta salud, puedes curarte.", "Match shields to protect yourself. Use Smite to strike back when an enemy consumes your Guard. You can also heal yourself."),
-			"theobald": I18n.pick("Une gemas de maná para lanzar tres dardos que siempre aciertan. Reserva algo de maná si quieres que tu escudo detenga un golpe.", "Match mana gems to fire three bolts that always hit. Keep some mana in reserve if you want your shield to stop a hit."),
+			"theobald": I18n.pick("Une gemas de maná para lanzar tres dardos que siempre aciertan. Reserva 3 puntos de maná si quieres que tu escudo detenga un golpe.", "Match mana gems to fire three bolts that always hit. Keep 3 mana in reserve if you want your shield to stop a hit."),
 			"elowen": I18n.pick("Marca a tu presa. Al activar Espinas, su contador vuelve a tres. Combina dos tipos distintos en jugadas seguidas para disparar una flecha extra.", "Mark your prey. Activating Thorns resets its counter to three. Match different gem types on consecutive moves to fire an extra arrow.")
 		}
 		var desc := _label(card, styles[hid], Vector2(16, 150), 16, Color(0.94, 0.9, 0.98))
@@ -2989,8 +2989,8 @@ func _power_block(power: Dictionary) -> Array:
 		return [I18n.pick("Falta Espinas", "Needs Thorns"), I18n.pick("Activa Espinas para preparar este poder. Úsalo antes de completar la segunda combinación.", "Activate Thorns before preparing this power. Use it before completing the second match.")]
 	if id in SMITE_POWERS and not _counter_available():
 		return [I18n.pick("Espera golpe", "Await a hit"), I18n.pick("Consigue Guardia con escudos. Cuando un enemigo consuma una carga al atacarte, podrás preparar la respuesta.", "Match shields to gain Guard. When an enemy spends a charge by attacking you, you can prepare your response.")]
-	if id == "aullido" and spent_this_wave.has(id):
-		return [I18n.pick("Usado", "Used"), I18n.pick("Podrás volver a usarlo en la siguiente oleada.", "You can use it again in the next wave.")]
+	if id == "aullido" and hp >= hp_max:
+		return [I18n.pick("Salud plena", "Full health"), I18n.pick("Ya tienes toda la salud. Podrás usar Aliento cuando te hieran.", "You are at full health. You can use Recover when you are hurt.")]
 	if prepared.has(id) or (id == "bola_fuego" and is_instance_valid(ember_gem)) or (id == "furia" and furia_left > 0):
 		var status := I18n.pick("Preparado", "Ready")
 		if id == "espinas" and not combo_first.is_empty():
@@ -3130,10 +3130,9 @@ func _activate_rune(slot: int, free := false) -> void:
 			else:
 				_record_roll(str(r["desc"]))
 		"aullido":
-			spent_this_wave[rid] = true
 			var recovered := mini(4, hp_max - hp)
 			hp += recovered
-			fx.combat_cue(I18n.pick("Aullido", "Howl"), hero.chest_point(), Color.PALE_GREEN)
+			fx.combat_cue(I18n.pick("Aliento", "Recover"), hero.chest_point(), Color.PALE_GREEN)
 			fx.number("+%d" % recovered, hero.head_point(), Color.PALE_GREEN)
 			sfx.play_heal()
 		"castigo":
@@ -4771,7 +4770,7 @@ func _enemy_act(e: Combatant) -> void:
 		"advantage": reckless,
 		"disadvantage": guard > 0,
 		"resistance": prepared.has("resistir"),
-		"arcane_shield_ready": hero_id == "theobald" and shield_enabled and mana >= 2,
+		"arcane_shield_ready": hero_id == "theobald" and shield_enabled and mana >= Rules.SHIELD_COST,
 	}
 	var res := Rules.resolve_enemy_attack(rng, ed["name"], e_atk, e_dmg_sides, e_dmg_bonus, int(hd["ac"]) + bonus_ac, opts)
 	if is_boss_unit and rasca_phase2:
@@ -4811,7 +4810,7 @@ func _enemy_act(e: Combatant) -> void:
 			tw.tween_callback(func(): guard_bubble.visible = false)
 
 	if res["shielded"]:
-		mana -= 2
+		mana -= Rules.SHIELD_COST
 		_refresh_header()
 		sfx.play_shield()
 		fx.burst(hero.chest_point(), Color(0.68, 0.45, 1.0), 22, 260.0)
@@ -7831,7 +7830,7 @@ func _preferred_gem() -> String:
 func _auto_power_slot() -> int:
 	match hero_id:
 		"ulf":
-			if hero_subclass == "lobo" and hp <= hp_max - 4 and mana >= 3 and not spent_this_wave.has("aullido"):
+			if hero_subclass == "lobo" and hp <= hp_max - 4 and mana >= 3:
 				return 2
 			if mana >= 3 and furia_left == 0:
 				return 0
@@ -7872,7 +7871,7 @@ func _hero_lesson(hid: String) -> void:
 	var prompts := {
 		"ulf": [I18n.pick("Une las espadas. El dado decidirá si aciertas al goblin.", "Match swords. The die decides whether you hit the goblin."), I18n.pick("Ahora prueba la misma jugada con Furia preparada.", "Now try the same move with Rage prepared.")],
 		"hildur": [I18n.pick("Une los escudos antes de que ataque el goblin.", "Match shields before the goblin attacks."), I18n.pick("El goblin ha consumido tu Guardia. Une maná para pagar Castigo.", "The goblin consumed your Guard. Match mana to pay for Smite.")],
-		"theobald": [I18n.pick("Une maná para preparar Proyectil. Cada grupo de tres gemas moradas te da tres puntos.", "Match mana to prepare Missile. Three purple gems give you three mana."), I18n.pick("Tras gastar 2 de maná en Proyectil te queda 1. Vuelve a cargar para poder protegerte.", "After spending 2 mana on Missile you have 1 left. Charge again to protect yourself.")],
+		"theobald": [I18n.pick("Une maná para preparar Proyectil. Cada grupo de tres gemas moradas te da tres puntos.", "Match mana to prepare Missile. Three purple gems give you three mana."), I18n.pick("Tras lanzar Proyectil te queda 1 punto de maná. Necesitas 3 para que Escudo te proteja.", "After spending 2 mana on Missile you have 1 left. You need 3 mana for Shield to protect you.")],
 		"elowen": [I18n.pick("En esta práctica ya has activado Espinas y renovado Presa a tres jugadas. Empieza uniendo escudos.", "In this lesson you have activated Thorns and renewed Mark for three moves. Start by matching shields."), I18n.pick("Ahora une espadas. Al cambiar de tipo en dos movimientos seguidos, ganas una flecha adicional.", "Now match swords. Two consecutive moves of different types earn an extra arrow.")]
 	}
 	var result := RuneUi.label_text("", 19, Color.WHEAT)
@@ -7917,7 +7916,7 @@ func _hero_lesson(hid: String) -> void:
 				grid.get_child(4).icon = gem_tex["oro"]
 				for child in grid.get_children():
 					child.disabled = true
-				var endings := {"ulf": I18n.pick("Furia refuerza el daño cuando aciertas.", "Rage boosts damage when you hit."), "hildur": I18n.pick("Puedes gastar 2 puntos de ese maná para responder al agresor.", "You can spend 2 of that mana to strike back."), "theobald": I18n.pick("Ya tienes 4 puntos de maná. Puedes atacar y reservar 2 para el escudo.", "You now have 4 mana. You can attack and keep 2 for the shield."), "elowen": I18n.pick("Has atacado con espadas y Espinas ha disparado a la presa.", "You attacked with swords and Thorns fired at your prey.")}
+				var endings := {"ulf": I18n.pick("Furia refuerza el daño cuando aciertas.", "Rage boosts damage when you hit."), "hildur": I18n.pick("Puedes gastar 2 puntos de ese maná para responder al agresor.", "You can spend 2 of that mana to strike back."), "theobald": I18n.pick("Ya tienes 4 puntos de maná. Si lanzas Proyectil, te quedarán 2 y necesitarás 1 más para que Escudo bloquee un golpe.", "You have 4 mana. Casting Missile leaves you with 2, one short of the 3 needed to block a hit."), "elowen": I18n.pick("Has atacado con espadas y Espinas ha disparado a la presa.", "You attacked with swords and Thorns fired at your prey.")}
 				text.text = endings[hid]
 		)
 	body.add_child(result)

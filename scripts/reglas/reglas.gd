@@ -3,6 +3,7 @@ extends RefCounted
 ## Pure, deterministic 5e-inspired combat rules for Rune & Roll (no SceneTree/Node dependencies).
 ## All randomness comes from the caller's RandomNumberGenerator so runs are 100% reproducible.
 
+const SHIELD_COST := 3
 const HEROES := {
 	"ulf": {
 		"name": "Ulf",
@@ -52,7 +53,7 @@ const HEROES := {
 		"max_mana": 10,
 		"runes": [
 			{"id": "proyectil", "name": "Proyectil", "cost": 2, "type": "active", "desc": "Lanzas tres dardos que siempre aciertan. Cada uno causa entre 2 y 4 puntos de daño."},
-			{"id": "escudo_arcano", "name": "Escudo", "cost": 2, "type": "reaction", "desc": "Puedes activar o desactivar Escudo. Mientras esté activado, actúa por sí solo si tienes maná y puede evitar un golpe."},
+			{"id": "escudo_arcano", "name": "Escudo", "cost": SHIELD_COST, "type": "reaction", "desc": "Puedes activar o desactivar Escudo. Si está activo y tienes 3 puntos de maná, los gasta para bloquear todo el daño del siguiente golpe, incluso si es crítico."},
 		],
 	},
 	"elowen": {
@@ -281,7 +282,7 @@ const ENEMIES := {
 const SUBCLASSES := {
 	"ulf": [
 		{"id": "berserker", "name": "Berserker", "rune": {"id": "tajo_salvaje", "name": "Tajo", "cost": 3, "type": "active", "desc": "Prepara tu espada. El próximo impacto alcanza también a otro enemigo por la mitad del daño."}},
-		{"id": "lobo", "name": "Guerrero Lobo", "rune": {"id": "aullido", "name": "Aliento", "cost": 3, "type": "active", "desc": "Recuperas hasta 4 puntos de salud. Puedes hacerlo una vez por oleada."}},
+		{"id": "lobo", "name": "Guerrero Lobo", "rune": {"id": "aullido", "name": "Aliento", "cost": 3, "type": "active", "desc": "Recuperas hasta 4 puntos de salud. Puedes repetirlo mientras te falte salud y tengas 3 puntos de maná."}},
 	],
 	"hildur": [
 		{"id": "vengadora", "name": "Vengadora", "rune": {"id": "luz_abrasadora", "name": "Luz", "cost": 3, "type": "active", "desc": "Cuando Castigo esté listo, activa Luz antes de responder. Tu respuesta causa 2 puntos más de daño."}},
@@ -328,7 +329,7 @@ const HEROES_EN := {
 		"class_name": "Wizard",
 		"runes": [
 			{"name": "Missile", "desc": "You fire three bolts that always hit. Each deals 2 to 4 damage."},
-			{"name": "Shield", "desc": "You can turn Shield on or off. While it is on, it acts automatically if you have enough mana and it can prevent a hit."},
+			{"name": "Shield", "desc": "You can turn Shield on or off. While active, it spends 3 mana per hit to block all damage, even from critical hits."},
 		],
 	},
 	"elowen": {
@@ -357,7 +358,7 @@ const ENEMIES_EN := {
 const SUBCLASSES_EN := {
 	"ulf": [
 		{"name": "Berserker", "rune": {"name": "Cleave", "desc": "Prepare your sword. Your next hit strikes another enemy for half its damage."}},
-		{"name": "Wolf Warrior", "rune": {"name": "Recover", "desc": "Recover up to 4 health. You can do this once per wave."}},
+		{"name": "Wolf Warrior", "rune": {"name": "Recover", "desc": "Recover up to 4 health. Use it again whenever you are hurt and have 3 mana."}},
 	],
 	"hildur": [
 		{"name": "Avenger", "rune": {"name": "Light", "desc": "Once Smite is ready, activate Light to deal 2 extra damage when you strike back."}},
@@ -561,8 +562,7 @@ static func resolve_enemy_attack(
 	var hit: bool = crit or (not fumble and total >= hero_ac)
 	var shielded := false
 
-	# Theobald's automatic reaction: spend 2 mana for +4 AC only when it actually turns a hit into a miss.
-	if hit and not crit and arcane_shield_ready and total < hero_ac + 4:
+	if hit and arcane_shield_ready:
 		hit = false
 		shielded = true
 
@@ -582,7 +582,7 @@ static func resolve_enemy_attack(
 
 	var outcome := I18n.pick("falla", "miss")
 	if shielded:
-		outcome = I18n.pick("Escudo arcano (+4 CA) -> falla", "Arcane Shield (+4 AC) -> miss")
+		outcome = I18n.pick("Escudo bloquea el crítico y gasta %d puntos de maná.", "Shield blocks the critical hit and spends %d mana.") % SHIELD_COST if crit else I18n.pick("Escudo bloquea el golpe y gasta %d puntos de maná.", "Shield blocks the hit and spends %d mana.") % SHIELD_COST
 	elif crit:
 		outcome = I18n.pick("crítico · %d daño", "crit · %d dmg") % dmg
 	elif hit:

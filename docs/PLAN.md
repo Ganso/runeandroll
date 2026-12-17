@@ -90,7 +90,7 @@
 2. **Persistencia de subclase (Nv. 3) y progresión**: `exp_state` guarda `subclass`, `bonus_atk`, `bonus_ac`, `extra_attack`, `bonus_max_hp` y `relics`. `_open_levelup()` nunca omite la elección de subclase aunque se suban varios niveles de golpe. Curva `LEVEL_XP` calibrada en `[0, 0, 240, 680, 1400, 2400]` para alcanzar Nv. 3 en Rasca y Nv. 5 ante Morduk.
 3. **Economía del Puesto de Brom**: Precios escalados por capítulo (`25/45/55` oro en Cap. 1 y `35/75/90` oro en Cap. 2), límite de existencias por visita (`2` pociones, `1` amuleto, `1` piedra de afilar), botín de oro moderado (`45 %` en Expedición) y botón dinámico «Continuar hacia Morduk» en Cap. 2.
 4. **Disyuntiva real y vista previa de ruta**: Las rutas de combate ofrecen reliquias exclusivas (`+1 al ataque` en Senda de Telarañas; `+1 daño y +3 PG máx.` en Galería de Hueso) y al pulsar cualquier nodo se abre una vista previa con riesgo, oleadas y recompensas antes de entrar.
-5. **Reequilibrio de combate**: `Escudo Arcano` de Theobald cuesta `2` maná (`+4 CA`, `max_mana: 10`), curación de poción moderada (`×0.72`), iniciativa enemiga en Modo Historia (`0.28–0.37`) y Ánimo de Cosme escalado para garantizar victoria en `<= 3` reintentos cuando el jugador se atasca.
+5. **Reequilibrio de combate**: El escudo original de Theobald sumaba 4 de armadura por 2 de maná (sustituido por el bloqueo descrito al final), curación de poción moderada (`×0.72`), iniciativa enemiga en Modo Historia (`0.28–0.37`) y Ánimo de Cosme escalado para garantizar victoria en `<= 3` reintentos cuando el jugador se atasca.
 
 ## Modo Casual
 
@@ -201,3 +201,11 @@ El [anuncio](https://www.reddit.com/r/AndroidGaming/comments/1ylc3yl/) quedó fi
 Borrador para moderación, sin enviar
 
 > Hi, my Rune & Roll post (1ylc3yl) was flagged for an APK link. I included an itch.io browser link alongside Google Play and missed the [DEV] prefix. Should I leave the post in the queue or wait for the next eligible posting window? I’d also like to confirm whether the filtered submission counts toward the 30-day limit. Thank you.
+
+### Aliento y Escudo · Diciembre de 2026
+
+Aliento permite a Ulf recuperar hasta 4 puntos de salud por 3 de maná tantas veces como pueda pagarlo. Con salud plena queda inactivo. Manos sigue recuperando hasta 6 por el mismo coste. Así se conserva la ventaja curativa de Hildur.
+
+Escudo gasta 3 de maná por cada ataque enemigo que habría acertado y evita todo su daño, incluidos críticos. No consume maná al fallar el ataque. Desactivarlo permite reservar el maná para hechizos. Las bombas y los efectos del tablero se resuelven por separado.
+
+Ejecuta `python3 tools/comparar_escudo.py` para reproducir la comparación. Cada variante usa las mismas 10 000 secuencias de 12 ataques, armadura 13, ataque +4, maná inicial 2 y reserva máxima 10. Con una recarga de 3 cada tres ataques se bloquea el 32,3 % de los impactos con la regla antigua. Con bloqueo completo se obtiene el 73,7 % por 2, el 48,7 % por 3 y el 36,0 % por 4. El coste elegido equivale a una combinación básica. La comparación aísla la defensa sin gastar en Proyectil y no mide victorias de campaña.

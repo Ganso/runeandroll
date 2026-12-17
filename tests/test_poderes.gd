@@ -64,7 +64,12 @@ func _run() -> void:
 	game.mana = 10
 	await game._activate_rune(2)
 	await game._activate_rune(2)
-	check(game.hp == 7 and game.mana == 7, "Second wind is limited to once per wave.")
+	check(game.hp == 11 and game.mana == 4, "Recover works twice in the same wave.")
+	game.hp = game.hp_max - 1
+	await game._activate_rune(2)
+	game.mana = 7
+	await game._activate_rune(2)
+	check(game.hp == game.hp_max and game.mana == 7, "Recover caps healing and costs nothing at full health.")
 	game.hero_level = 8
 	game.ultimate_rune = Rules.get_ultimate_rune("ulf", "lobo")
 	await game._activate_rune(3)
@@ -130,6 +135,26 @@ func _run() -> void:
 			game._close_power_dialog()
 			await process_frame
 	check(game.mana == 10 and game.rng.state == snapshot, "Examples and practice leave gameplay untouched.")
+	game._apply_hero("theobald")
+	game.hp = game.hp_max
+	game.mana = 8
+	game.guard = 0
+	foe.set_meta("atk", 100)
+	foe.set_meta("dmg_sides", 1)
+	foe.set_meta("dmg_bonus", 0)
+	for expected in [5, 2]:
+		game.rng.seed = 1
+		await game._enemy_act(foe)
+		check(game.hp == game.hp_max and game.mana == expected, "Each blocked hit costs exactly three mana.")
+	game.rng.seed = 1
+	await game._enemy_act(foe)
+	check(game.hp < game.hp_max and game.mana == 2, "Two mana cannot pay for Shield.")
+	game.mana = 3
+	game.hp = game.hp_max
+	await game._activate_rune(1)
+	game.rng.seed = 1
+	await game._enemy_act(foe)
+	check(game.hp < game.hp_max and game.mana == 3, "Switching Shield off saves mana and allows damage.")
 	print("Hero power regression failures: ", failures)
 	game.queue_free()
 	await process_frame
