@@ -1,6 +1,8 @@
 class_name CasualSave
 extends RefCounted
 
+const SafeFile = preload("res://scripts/sim/secure_save.gd")
+
 const PATH := "user://progreso_casual.json"
 const VERSION := 1
 const GENERATOR := 1
@@ -12,9 +14,9 @@ var load_error := OK
 
 func _init(save_path := PATH) -> void:
 	path = save_path
-	if not FileAccess.file_exists(path):
+	if not FileAccess.file_exists(path) and not FileAccess.file_exists(path + ".bak"):
 		return
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var parsed := SafeFile.read(path, _valid)
 	if not _valid(parsed):
 		load_error = ERR_FILE_CORRUPT
 		return
@@ -35,18 +37,8 @@ func commit(edit: Callable) -> Error:
 	var payload := {"schema": VERSION, "generator": GENERATOR, "progress": candidate.data}
 	if not _valid(payload):
 		return ERR_INVALID_DATA
-	var temp := path + ".tmp"
-	var file := FileAccess.open(temp, FileAccess.WRITE)
-	if file == null:
-		return FileAccess.get_open_error()
-	file.store_string(JSON.stringify(payload))
-	file.flush()
-	var error := file.get_error()
-	file.close()
-	if error == OK:
-		error = DirAccess.rename_absolute(temp, path)
+	var error := SafeFile.write(path, payload, _valid)
 	if error != OK:
-		DirAccess.remove_absolute(temp)
 		return error
 	progress = candidate
 	return OK

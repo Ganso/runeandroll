@@ -215,3 +215,15 @@ Ejecuta `python3 tools/comparar_escudo.py` para reproducir la comparación. Cada
 Al elegir una mejora, el juego consume la pulsación antes de volver a mostrar los trucos. Subir de nivel mantiene el combate actual y permite repetir la subida. Desbloquear un capítulo cierra los trucos después de guardar y abre únicamente el mapa elegido. Si falla el guardado, el menú permanece abierto para mostrar el error. La vista previa de la ruta ya no intenta reproducir un sonido inexistente. Al confirmar la ruta se mantiene el sonido de los pasos.
 
 La prueba `tests/test_trucos.gd` envía pulsaciones completas sobre los botones y las zonas de mejora. Comprueba los niveles 2 a 8, el cambio al tercer capítulo, la selección y confirmación de una ruta y la subida de nivel en ese combate. Para proteger la partida personal, ejecuta las pruebas con un directorio de datos temporal mediante `XDG_DATA_HOME=$(mktemp -d)`.
+
+### Versión 0.9.32 · Guardado, ayudas y juego automático
+
+Los tres modos escriben en un archivo temporal y conservan la última versión válida en un archivo local con extensión .bak. Si se interrumpe la escritura, el juego intenta leer la partida principal y después su copia. Historia y Combate por niveles muestran un aviso cuando falla el guardado. Al borrar la partida de Historia también se borra su copia. Casual mantiene su validación de esquema y sus avisos de error.
+
+En el combate, mantén pulsada la barra de salud para consultar hasta tres acontecimientos recientes. Escudo muestra si está desactivado, si falta maná o si está preparado. Cada tres puntos en la barra del mago se puede pagar un bloqueo. La selección de Temple y Fuerza compara los atributos actuales con los que se obtendrán. El poder definitivo se anuncia al alcanzar el nivel 5.
+
+El menú de pausa permite acelerar las animaciones de combate. Casual y combate recuerdan sus preferencias por separado. El botón Atrás cierra las ayudas y los menús sin confirmar mejoras obligatorias. Cuando la aplicación se suspende con un combate en reposo, el juego abre la pausa.
+
+En automático, Ulf prioriza Aliento si está a media salud o menos. Hildur busca Guardia y aprovecha Castigo. Theobald reserva tres puntos de maná si tiene el escudo activo y está a media salud o un enemigo tiene la iniciativa al menos a la mitad. Elowen comprueba los intercambios disponibles antes de gastar en Espinas y vuelve a calcularlos tras cada caída.
+
+Se han probado los textos en español e inglés, las 18 suites de tests de Godot y la validación de llamadas de audio y efectos con python3 tools/verificar_llamadas.py. Para repetir el estudio de combate por turnos, ejecutar bash tools/comparar_combates.sh en Linux. Requiere un directorio de datos aislado por proceso, que el lanzador crea automáticamente. Los resultados se guardan en build/932 y se describen en el informe de balance.

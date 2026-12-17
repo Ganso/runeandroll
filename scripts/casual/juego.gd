@@ -66,6 +66,10 @@ const CHEATS := ["ganar", "nivel_1", "nivel_10", "perder", "movimientos", "espec
 
 
 func _ready() -> void:
+	get_tree().quit_on_go_back = false
+	var settings := ConfigFile.new()
+	if settings.load("user://animations.cfg") == OK:
+		quick_animations = settings.get_value("speed", "casual", false)
 	add_child(sfx)
 	fx.z_index = 4
 	fx.font = RuneUi.SERIF
@@ -95,6 +99,19 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("ui_cancel") or busy:
 		return
 	get_viewport().set_input_as_handled()
+	_back()
+
+
+func _notification(what: int) -> void:
+	if not is_node_ready() or busy:
+		return
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_back()
+	elif what == NOTIFICATION_APPLICATION_PAUSED and is_instance_valid(surface) and not is_instance_valid(menu_overlay) and not is_instance_valid(modal):
+		open_pause()
+
+
+func _back() -> void:
 	if is_instance_valid(modal):
 		modal.canceled.emit()
 	elif is_instance_valid(menu_overlay):
@@ -1366,6 +1383,12 @@ func open_pause() -> void:
 		refresh_pause(), settings, blue)
 	combat_button(content, tr_key("fast_on" if quick_animations else "fast_off"), func():
 		quick_animations = not quick_animations
+		var prefs := ConfigFile.new()
+		prefs.load("user://animations.cfg")
+		prefs.set_value("speed", "casual", quick_animations)
+		if prefs.save("user://animations.cfg") != OK:
+			message("casual_error", "casual_write")
+			return
 		refresh_pause(), settings, blue)
 	combat_button(content, tr_key("flashes_on" if show_flashes else "flashes_off"), func():
 		show_flashes = not show_flashes

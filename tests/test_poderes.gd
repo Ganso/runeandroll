@@ -42,7 +42,7 @@ func _run() -> void:
 	var off_border: Color = game.rune_panels[1].get_theme_stylebox("panel").border_color
 	game.mana = 0
 	await game._activate_rune(1)
-	check(game.shield_enabled and game.rune_costs[1].text == I18n.t("power_state_on"), "The shield still says it is on with no mana.")
+	check(game.shield_enabled and game.rune_costs[1].text == I18n.t("shield_low"), "An enabled shield with no mana signals low mana.")
 	check(game.rune_panels[1].get_theme_stylebox("panel").border_color != off_border, "The off and on states have different borders.")
 	game._apply_hero("ulf")
 	check(game.rune_costs[1].text == I18n.t("power_state_off"), "Reckless shows that it starts off.")

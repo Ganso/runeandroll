@@ -1,5 +1,7 @@
 class_name CombatLevels
 extends RefCounted
+
+const SafeFile = preload("res://scripts/sim/secure_save.gd")
 ## Procedural Candy Crush-style combat levels starting at level 1 (N >= 1).
 ## Each level N is 100% deterministic from its seed and uses a sawtooth episode curve (10 levels/episode).
 
@@ -433,11 +435,13 @@ static func migrate_progress(d: Dictionary) -> Dictionary:
 	return d
 
 
+static func _valid_save(value: Dictionary) -> bool:
+	return value.get("unlocked_until") is float or value.get("unlocked_until") is int or value.get("stars") is Dictionary
+
+
 static func load_progress(path: String = SAVE_PATH) -> Dictionary:
-	if not FileAccess.file_exists(path):
-		return default_progress()
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if not (parsed is Dictionary):
+	var parsed := SafeFile.read(path, _valid_save)
+	if parsed.is_empty():
 		return default_progress()
 	var d: Dictionary = parsed
 	if not d.has("unlocked_until"):
@@ -468,13 +472,7 @@ static func load_progress(path: String = SAVE_PATH) -> Dictionary:
 
 
 static func save_progress(state: Dictionary, path: String = SAVE_PATH) -> bool:
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f == null:
-		return false
-	f.store_string(JSON.stringify(state, "\t"))
-	f.flush()
-	f.close()
-	return true
+	return SafeFile.write(path, state, _valid_save) == OK
 
 
 static func enemy_hp_scale_for_fails(fails: int) -> float:

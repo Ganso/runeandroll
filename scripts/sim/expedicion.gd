@@ -1,5 +1,7 @@
-extends RefCounted
 class_name Expedition
+extends RefCounted
+
+const SafeFile = preload("res://scripts/sim/secure_save.gd")
 ## Pure expedition state, Chapter 1 route, skill checks, camp/shop actions, and JSON save/load.
 
 const SAVE_PATH := "user://save_runeandroll.json"
@@ -680,30 +682,17 @@ static func advance_node(state: Dictionary) -> void:
 	complete_node(state, int(state.get("node_index", 0)))
 
 
+static func _valid_save(value: Dictionary) -> bool:
+	return value.get("hero_id") is String and value.get("completed") is Array and int(value.get("chapter", 1)) in [1, 2, 3]
+
+
 static func save_state(state: Dictionary, path: String = SAVE_PATH) -> bool:
-	var temporary := path + ".tmp"
-	var f := FileAccess.open(temporary, FileAccess.WRITE)
-	if f == null:
-		return false
-	f.store_string(JSON.stringify(state))
-	f.flush()
-	var write_error := f.get_error()
-	f.close()
-	if write_error != OK:
-		return false
-	return DirAccess.rename_absolute(temporary, path) == OK
+	return SafeFile.write(path, state, _valid_save) == OK
 
 
 static func load_state(path: String = SAVE_PATH) -> Dictionary:
-	if not FileAccess.file_exists(path):
-		return {}
-	var f := FileAccess.open(path, FileAccess.READ)
-	if f == null:
-		return {}
-	var text := f.get_as_text()
-	f.close()
-	var parsed = JSON.parse_string(text)
-	if typeof(parsed) != TYPE_DICTIONARY:
+	var parsed := SafeFile.read(path, _valid_save)
+	if parsed.is_empty():
 		return {}
 	if not (parsed.get("seen_dialogues") is Array):
 		parsed["seen_dialogues"] = []
@@ -763,5 +752,4 @@ static func set_hero_subclass(state: Dictionary, hid: String, sub_id: String) ->
 
 
 static func clear_save(path: String = SAVE_PATH) -> void:
-	if FileAccess.file_exists(path):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	SafeFile.clear(path)

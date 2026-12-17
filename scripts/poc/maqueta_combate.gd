@@ -262,6 +262,11 @@ var reckless := false
 var smite_ready := false
 var counter_target: Combatant
 var shield_enabled := true
+var health_history: Array[String] = []
+var fast_combat := false
+var speed_label: Label
+var speed_active := false
+var save_banner: Label
 var prepared := {}
 var spent_this_wave := {}
 var combo_first := ""
@@ -385,6 +390,10 @@ var _auto_modal_key := ""
 
 
 func _ready() -> void:
+	get_tree().quit_on_go_back = false
+	var settings := ConfigFile.new()
+	if settings.load("user://animations.cfg") == OK:
+		fast_combat = settings.get_value("speed", "combat", false)
 	var seed := 5
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--captura="):
@@ -1160,7 +1169,18 @@ func _sanitize_initial_board() -> void:
 				break
 
 
+func _exit_tree() -> void:
+	if speed_active:
+		Engine.time_scale = 1.0
+
+
 func _set_busy(state: bool, reason := "Resolviendo jugada...") -> void:
+	if state and fast_combat and Engine.time_scale == 1.0 and not tutorial_active:
+		speed_active = true
+		Engine.time_scale = 2.0
+	elif not state and speed_active:
+		speed_active = false
+		Engine.time_scale = 1.0
 	busy = state
 	if board_lock_veil != null:
 		board_lock_veil.visible = busy or celebrating
@@ -1265,6 +1285,8 @@ func _update_runes_ui() -> void:
 		var cost: int = r["cost"]
 		if r["type"] in ["toggle", "reaction"]:
 			rune_costs[i].text = I18n.t("power_state_on" if _is_power_enabled(r) else "power_state_off")
+			if r.type == "reaction" and shield_enabled:
+				rune_costs[i].text = I18n.t("shield_ready" if mana >= cost else "shield_low")
 		elif r["type"] == "charge":
 			rune_costs[i].text = I18n.pick("Listo", "Ready") if _counter_available() else "%d mana" % cost
 		else:
@@ -1847,7 +1869,7 @@ func _build_pause_overlay() -> void:
 	pause_dim.visible = false
 	overlay_layer.add_child(pause_dim)
 
-	pause_panel = _panel(overlay_layer, Vector2(80, 220), Vector2(W - 160, 680), Color(0.1, 0.08, 0.16, 0.97), Color(0.95, 0.78, 0.35), 20, 3)
+	pause_panel = _panel(overlay_layer, Vector2(80, 220), Vector2(W - 160, 750), Color(0.1, 0.08, 0.16, 0.97), Color(0.95, 0.78, 0.35), 20, 3)
 	pause_panel.visible = false
 	var pt := _label(pause_panel, I18n.pick("Pausa", "Pause"), Vector2(0, 20), 28, Color(1, 0.9, 0.55), 5)
 	pt.add_theme_font_override("font", serif)
@@ -1863,6 +1885,7 @@ func _build_pause_overlay() -> void:
 		[I18n.pick("Juego: Manual", "Mode: Manual"), Color(0.16, 0.14, 0.24), Color(0.65, 0.78, 0.95)],
 		[I18n.pick("Idioma: Español", "Language: English"), Color(0.16, 0.14, 0.24), Color(0.65, 0.78, 0.95)],
 		[I18n.pick("Dificultad: Normal", "Difficulty: Normal"), Color(0.16, 0.14, 0.24), Color(0.65, 0.78, 0.95)],
+		["", Color(0.16, 0.14, 0.24), Color(0.65, 0.78, 0.95)],
 		[I18n.pick("Reiniciar combate", "Restart battle"), Color(0.2, 0.15, 0.24), Color(0.88, 0.72, 0.4)],
 		[I18n.pick("Salir al menú", "Back to menu"), Color(0.28, 0.14, 0.16), Color(0.95, 0.52, 0.45)],
 	]
@@ -1879,10 +1902,13 @@ func _build_pause_overlay() -> void:
 	auto_btn = labels_out[3]
 	lang_btn = labels_out[4]
 	difficulty_btn = labels_out[5]
+	speed_label = labels_out[6]
 	_refresh_pause_labels()
 
 
 func _refresh_pause_labels() -> void:
+	if speed_label != null:
+		speed_label.text = I18n.t("combat_speed_fast" if fast_combat else "combat_speed_normal")
 	if difficulty_btn != null:
 		difficulty_btn.text = I18n.pick("Dificultad: Difícil (próxima oleada)", "Difficulty: Hard (next wave)") if hard_difficulty else I18n.pick("Dificultad: Normal (próxima oleada)", "Difficulty: Normal (next wave)")
 	if mute_btn != null:
@@ -1929,9 +1955,17 @@ func _open_levelup(lvl: int) -> void:
 	else:
 		levelup_title.text = I18n.pick("¡Subes a nivel %d!", "Level %d reached!") % lvl
 		levelup_opt_a_title.text = I18n.pick("Temple", "Fortitude")
-		levelup_opt_a_desc.text = I18n.pick("Recuperas toda tu salud. Tu salud máxima aumenta en %d y tu armadura mejora en un punto.", "Recover all your health. Your maximum health increases by %d and your armor improves by one.") % (4 if level_mode else 5)
+		var sheet := Rules.get_hero(hero_id)
+		var armor := int(sheet.ac) + bonus_ac
+		var attack := int(sheet.attack_bonus) + bonus_atk
+		var damage := int(sheet.dmg_bonus) + bonus_dmg
+		levelup_opt_a_desc.text = I18n.t("upgrade_ac", [hp_max, hp_max + (4 if level_mode else 5), armor, armor + 1])
 		levelup_opt_b_title.text = I18n.pick("Fuerza", "Might")
-		levelup_opt_b_desc.text = I18n.pick("Tus golpes ganan un punto para acertar y otro de daño. En el nivel 5 también ganas un ataque adicional.", "Your strikes gain one point to hit and one damage. At level 5 you also gain an extra attack.")
+		levelup_opt_b_desc.text = I18n.t("upgrade_atk", [attack, attack + 1, damage, damage + 1])
+		if not level_mode:
+			levelup_opt_b_desc.text += " " + I18n.t("upgrade_hp", [hp_max, hp_max + 2])
+		if lvl == 5:
+			levelup_opt_b_desc.text += " " + I18n.t("upgrade_extra")
 	overlay_layer.move_child(levelup_dim, -1)
 	overlay_layer.move_child(levelup_panel, -1)
 	levelup_dim.visible = true
@@ -1973,7 +2007,8 @@ func _apply_levelup(choice: int) -> void:
 			_record_roll(I18n.pick("Nivel %d (Fuerza): +1 ataque, +1 daño%s.", "Level %d (Might): +1 attack, +1 damage%s.") % [hero_level, I18n.pick(" y Ataque extra", " and Extra Attack") if hero_level >= 5 else ""])
 		if hero_level >= 5 and hero_subclass != "":
 			ultimate_rune = Rules.get_ultimate_rune(hero_id, hero_subclass)
-			_record_roll(I18n.pick("Nivel 5: Desbloqueas el poder definitivo %s.", "Level 5: Unlocked ultimate power %s.") % ultimate_rune["name"])
+			if hero_level == 5:
+				_record_roll(I18n.pick("Nivel 5: Desbloqueas el poder definitivo %s.", "Level 5: Unlocked ultimate power %s.") % ultimate_rune["name"])
 		if not river_practice and CombatLevels.level_for_xp(xp) > hero_level and capture_path == "":
 			pending_levelup = hero_level + 1
 	else:
@@ -2014,7 +2049,8 @@ func _apply_levelup(choice: int) -> void:
 			_record_roll(I18n.pick("Nivel %d (Fuerza): +2 PG máx., +1 ataque, +1 daño%s.", "Level %d (Might): +2 max HP, +1 attack, +1 damage%s.") % [hero_level, I18n.pick(" y Ataque extra", " and Extra Attack") if hero_level >= 5 else ""])
 		if hero_level >= 5 and hero_subclass != "":
 			ultimate_rune = Rules.get_ultimate_rune(hero_id, hero_subclass)
-			_record_roll(I18n.pick("Nivel 5: Desbloqueas el poder definitivo %s.", "Level 5: Unlocked ultimate power %s.") % ultimate_rune["name"])
+			if hero_level == 5:
+				_record_roll(I18n.pick("Nivel 5: Desbloqueas el poder definitivo %s.", "Level 5: Unlocked ultimate power %s.") % ultimate_rune["name"])
 		if story_progress:
 			exp_state["hero_id"] = hero_id
 			exp_state["level"] = hero_level
@@ -2050,6 +2086,7 @@ func _refresh_header(animate := false) -> void:
 		hp_ghost.size.x = w
 	for i in mana_pips.size():
 		mana_pips[i].visible = i < max_mana
+		mana_pips[i].position.x = 144 + i * 22 + (8 * floori(float(i) / Rules.SHIELD_COST) if hero_id == "theobald" else 0)
 		mana_pips[i].color = Color(0.68, 0.45, 1.0) if i < mana else Color(0.3, 0.24, 0.36)
 	gold_label.text = str(gold)
 	if level_mode:
@@ -2086,6 +2123,13 @@ func _refresh_header(animate := false) -> void:
 		var style: StyleBoxFlat = rune_panels[i].get_theme_stylebox("panel")
 		if r["type"] in ["toggle", "reaction"]:
 			var enabled := _is_power_enabled(r)
+			if enabled and r.type == "reaction" and mana < cost:
+				style.bg_color = Color("392919")
+				style.border_color = Color("ffc059")
+				style.set_border_width_all(4)
+				rune_costs[i].add_theme_color_override("font_color", Color("ffe6ac"))
+				rune_icons[i].modulate = Color("ffd889")
+				continue
 			style.bg_color = Color(0.13, 0.27, 0.21) if enabled else Color(0.20, 0.16, 0.24)
 			style.border_color = Color(0.49, 0.93, 0.65) if enabled else Color(0.67, 0.59, 0.72)
 			style.set_border_width_all(4 if enabled else 2)
@@ -2129,6 +2173,19 @@ func _refresh_header(animate := false) -> void:
 		rune_icons[3].modulate = Color(0.6, 0.6, 0.65)
 	_update_runes_ui()
 	_draw_power_requirements()
+
+
+func _health_note(message: String) -> void:
+	health_history.push_front(message)
+	if health_history.size() > 3:
+		health_history.pop_back()
+
+
+func _heal_with(amount: int, source: String) -> void:
+	var gain := mini(amount, hp_max - hp)
+	if gain > 0:
+		hp += gain
+		_health_note(I18n.t("hp_heal", [gain, source]))
 
 
 func _record_roll(formula: String) -> void:
@@ -2266,9 +2323,9 @@ func _describe_at(pos: Vector2) -> Array[String]:
 		return [I18n.pick("Experiencia (Nv. %d)", "Experience (Lv. %d)") % hero_level, I18n.pick("Llevas %d PX. Has alcanzado el nivel máximo.", "You have %d XP. Maximum level reached.") % xp]
 	if Rect2(108, 12, 306, 40).has_point(pos):
 		var hd := Rules.get_hero(hero_id)
-		return [I18n.pick("Salud y Armadura", "Health & Armor"), I18n.pick("Tienes %d de %d puntos de salud y %d puntos temporales que absorben daño primero. Tu armadura vale %d.", "You have %d of %d health and %d temporary points that absorb damage first. Your armor is %d.") % [hp, hp_max, temp_hp, int(hd["ac"]) + bonus_ac]]
+		return [I18n.pick("Salud y Armadura", "Health & Armor"), I18n.pick("Tienes %d de %d puntos de salud y %d puntos temporales que absorben daño primero. Tu armadura vale %d.", "You have %d of %d health and %d temporary points that absorb damage first. Your armor is %d.") % [hp, hp_max, temp_hp, int(hd["ac"]) + bonus_ac] + ("" if health_history.is_empty() else "\n\n" + "\n".join(health_history))]
 	if Rect2(140, 52, 270, 34).has_point(pos):
-		return [I18n.pick("Reserva de maná", "Mana Pool"), I18n.pick("Tienes %d/%d de maná. Se recarga combinando gemas violetas.", "You have %d/%d mana. Recharges by matching purple gems.") % [mana, max_mana]]
+		return [I18n.pick("Reserva de maná", "Mana Pool"), I18n.pick("Tienes %d/%d de maná. Se recarga combinando gemas violetas.", "You have %d/%d mana. Recharges by matching purple gems.") % [mana, max_mana] + (" " + I18n.t("shield_groups") if hero_id == "theobald" else "")]
 	if Rect2(416, 48, 88, 38).has_point(pos):
 		return [I18n.pick("Bolsa de oro", "Gold Pouch"), I18n.pick("Llevas %d monedas de oro obtenidas en el combate.", "You carry %d gold coins earned in battle.") % gold]
 	if Rect2(540, 12, 78, 36).has_point(pos):
@@ -2332,7 +2389,25 @@ func _describe_at(pos: Vector2) -> Array[String]:
 
 # --- Loop & Input -------------------------------------------------------------------------------------------
 
+func _show_save_status() -> void:
+	if is_instance_valid(save_banner):
+		return
+	save_banner = RuneUi.label_text(I18n.t("save_error" if Expedition.SafeFile.failed else "save_back"), 19, RuneUi.CREAM)
+	Expedition.SafeFile.failed = false
+	Expedition.SafeFile.recovered = false
+	var banner := _panel(overlay_layer, Vector2(30, 100), Vector2(W - 60, 94), RuneUi.PANEL, RuneUi.GOLD, 16, 3)
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	save_banner.position = Vector2(16, 10)
+	save_banner.size = Vector2(W - 92, 74)
+	save_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	save_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner.add_child(save_banner)
+	get_tree().create_timer(6.0, true, false, true).timeout.connect(banner.queue_free)
+
+
 func _process(delta: float) -> void:
+	if Expedition.SafeFile.failed or Expedition.SafeFile.recovered:
+		_show_save_status()
 	clock += delta
 	if loading_layer != null and loading_layer.visible and loading_die != null:
 		loading_t += delta
@@ -2449,6 +2524,10 @@ func _set_selected(c: Vector2i) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_back()
+		return
 	if is_instance_valid(cheats_panel) and cheats_panel.visible:
 		if event.is_action_pressed("ui_cancel"):
 			_open_cheats(false)
@@ -2561,7 +2640,7 @@ func _input(event: InputEvent) -> void:
 					_open_pause(false)
 					_open_cheats(true)
 				return
-			for idx in 8:
+			for idx in 9:
 				if Rect2(80 + 24, 220 + 82 + idx * 70, W - 208, 58).has_point(pos):
 					match idx:
 						0:
@@ -2585,9 +2664,17 @@ func _input(event: InputEvent) -> void:
 							cfg.save("user://dificultad.cfg")
 							_refresh_pause_labels()
 						6:
+							fast_combat = not fast_combat
+							var prefs := ConfigFile.new()
+							prefs.load("user://animations.cfg")
+							prefs.set_value("speed", "combat", fast_combat)
+							if prefs.save("user://animations.cfg") != OK:
+								Expedition.SafeFile.failed = true
+							_refresh_pause_labels()
+						7:
 							_open_pause(false)
 							_retry_combat()
-						7:
+						8:
 							_open_pause(false)
 							if not level_progress.is_empty() and not river_practice:
 								CombatLevels.save_progress(level_progress)
@@ -2905,6 +2992,7 @@ func _handle_tap(pos: Vector2) -> void:
 
 
 func _apply_hero(new_id: String) -> void:
+	health_history.clear()
 	_clear_ember()
 	prepared.clear()
 	spent_this_wave.clear()
@@ -3095,7 +3183,7 @@ func _activate_rune(slot: int, free := false) -> void:
 			await _cast_furia_fx()
 		"manos":
 			var healed := mini(6, hp_max - hp)
-			hp += healed
+			_heal_with(healed, str(r.name))
 			_refresh_header()
 			sfx.play_heal()
 			fx.burst(hero.chest_point(), COLOURS["pocion"], 22, 240.0)
@@ -3148,7 +3236,7 @@ func _activate_rune(slot: int, free := false) -> void:
 				_record_roll(str(r["desc"]))
 		"aullido":
 			var recovered := mini(4, hp_max - hp)
-			hp += recovered
+			_heal_with(recovered, str(r.name))
 			fx.combat_cue(I18n.pick("Aliento", "Recover"), hero.chest_point(), Color.PALE_GREEN)
 			fx.number("+%d" % recovered, hero.head_point(), Color.PALE_GREEN)
 			sfx.play_heal()
@@ -3676,7 +3764,7 @@ func _river_contact(cleared: Dictionary) -> void:
 			if kind == "basket":
 				if expedition_active and not river_bread_used and bool(exp_state.get("river_bread", false)):
 					river_bread_used = true
-					hp = mini(hp_max, hp + 2)
+					_heal_with(2, I18n.t("hp_bread"))
 					_refresh_header()
 				await _power_damage(foe, 6)
 			if token != wave_token:
@@ -4266,7 +4354,7 @@ func _resolve(kind: String, from: Vector2, extra_gems := 0, impulse := false, fo
 				if dying:
 					_revive_hero(heal)
 				else:
-					hp = min(hp_max, hp + heal)
+					_heal_with(heal, I18n.t("hp_potion"))
 				_refresh_header()
 				sfx.play_heal()
 				fx.number("+%d" % heal, hero.head_point() + Vector2(0, -20), Color(0.45, 1.0, 0.5))
@@ -4424,10 +4512,11 @@ func _defeat(foe: Combatant) -> void:
 	gold += g_drop
 	_gain_xp(int(ed["xp"]))
 	var last_alive := enemies.all(func(e: Combatant): return e.hp == 0)
-	if last_alive and capture_path == "":
+	if last_alive and capture_path == "" and not fast_combat:
+		var previous_scale := Engine.time_scale
 		Engine.time_scale = 0.35
 		await get_tree().create_timer(0.25, true, false, true).timeout
-		Engine.time_scale = 1.0
+		Engine.time_scale = previous_scale
 	foe.play("muerte")
 	sfx.play_enemy_death(str(foe.get_meta("enemy_id", "goblin")))
 	var tw := create_tween()
@@ -4603,6 +4692,7 @@ func _update_arena_bg() -> void:
 
 
 func _spawn_wave() -> void:
+	health_history.clear()
 	thawed_gems.clear()
 	_clear_river_marks()
 	river_bread_used = false
@@ -4818,7 +4908,7 @@ func _enemy_act(e: Combatant) -> void:
 			smite_ready = true
 			if ultimate_rune.get("id") == "santuario" and not spent_this_wave.has("santuario"):
 				spent_this_wave["santuario"] = true
-				hp = mini(hp_max, hp + (4 if hero_level >= 8 else 3))
+				_heal_with(4 if hero_level >= 8 else 3, str(ultimate_rune.name))
 				fx.combat_cue(I18n.pick("Santuario", "Sanctuary"), hero.chest_point() + Vector2(0, 26), Color(0.66, 1.0, 0.78))
 			_refresh_header()
 		if guard == 0:
@@ -4828,6 +4918,7 @@ func _enemy_act(e: Combatant) -> void:
 
 	if res["shielded"]:
 		mana -= Rules.SHIELD_COST
+		_health_note(I18n.t("hp_block", [ed.name, Rules.SHIELD_COST]))
 		_refresh_header()
 		sfx.play_shield()
 		fx.burst(hero.chest_point(), Color(0.68, 0.45, 1.0), 22, 260.0)
@@ -4844,7 +4935,7 @@ func _enemy_act(e: Combatant) -> void:
 	else:
 		if prepared.erase("resistir"):
 			fx.combat_cue(I18n.pick("Resistir redujo el daño", "Endure reduced damage"), hero.chest_point() + Vector2(0, 26), Color(0.72, 0.94, 1.0))
-		_apply_hero_damage(int(res["damage"]))
+		_apply_hero_damage(int(res["damage"]), str(ed.name))
 
 	if not dying:
 		await _tick_bombs()
@@ -4874,7 +4965,7 @@ func _enemy_act(e: Combatant) -> void:
 	_set_busy(false)
 
 
-func _apply_hero_damage(dmg: int) -> void:
+func _apply_hero_damage(dmg: int, source := "") -> void:
 	sfx.play_hurt()
 	sfx.play_hero_hit()
 	hero.play("golpe")
@@ -4887,6 +4978,10 @@ func _apply_hero_damage(dmg: int) -> void:
 		var absorbed := mini(temp_hp, rem)
 		temp_hp -= absorbed
 		rem -= absorbed
+	if rem != dmg:
+		_health_note(I18n.t("hp_absorb", [dmg - rem]))
+	if rem > 0 and not source.is_empty():
+		_health_note(I18n.t("hp_hit", [source, mini(rem, hp)]))
 	hp = maxi(0, hp - rem)
 	_refresh_header(true)
 	if rem != dmg:
@@ -5006,7 +5101,7 @@ func _tick_bombs() -> void:
 			sfx.play_bomb()
 			fx.burst(_cell_centre(c), Color(1, 0.45, 0.15), 24, 300.0, 0.55)
 			_record_roll(res["formula"])
-			_apply_hero_damage(int(res["damage"]))
+			_apply_hero_damage(int(res["damage"]), I18n.t("hp_bomb"))
 		else:
 			b["label"].text = "B%d" % b["turns"]
 	for c in traps.keys().duplicate():
@@ -5018,7 +5113,7 @@ func _tick_bombs() -> void:
 			_clear_cell_hazards(c)
 			fx.burst(_cell_centre(c), Color(0.45, 1.0, 0.42), 18, 220.0, 0.4)
 			_record_roll(I18n.pick("¡Maldición sin purificar! Sufres 3 de daño.", "Uncleansed curse! You take 3 damage."))
-			_apply_hero_damage(3)
+			_apply_hero_damage(3, I18n.t("hp_curse"))
 		elif t.has("label") and is_instance_valid(t["label"]):
 			t["label"].text = str(int(t["turns"]))
 
@@ -5097,6 +5192,7 @@ func _revive_hero(heal: int) -> void:
 	_save_banner(I18n.pick("¡Vuelves a luchar!", "You are back in the fight!"), Color.PALE_GREEN)
 	dying = false
 	hp = clampi(heal, 1, hp_max)
+	_health_note(I18n.t("hp_heal", [hp, I18n.t("hp_revive")]))
 	arena_dim.visible = false
 	death_box.visible = false
 	_refresh_header()
@@ -5202,6 +5298,14 @@ func _player_move() -> void:
 		if mark.kind == "gate" and int(mark.remaining) <= 2:
 			pair = _find_valid_move("", mark.cell)
 			if not pair.is_empty():
+				break
+	if pair.is_empty() and hero_id == "elowen" and prepared.has("espinas"):
+		var options := _combo_options()
+		options.erase(combo_first)
+		var preference := ["pocion", "espada", "mana"] if prepared.has("balsamo") or hp * 2 < hp_max else ["espada", "mana", "pocion"]
+		for kind in preference + options.keys():
+			if options.has(kind):
+				pair.assign(options[kind])
 				break
 	if pair.is_empty():
 		pair = _find_valid_move(_preferred_gem())
@@ -7036,7 +7140,60 @@ func _confirm_reset_progress() -> void:
 	sfx.play_defeat()
 
 
+func _back() -> void:
+	if not is_node_ready() or intro_active or loading_layer.visible or is_instance_valid(first_language):
+		return
+	if is_instance_valid(power_window):
+		_close_power_dialog()
+	elif cheats_panel.visible:
+		_open_cheats(false)
+	elif quick_help_panel.visible:
+		_open_quick_help(false)
+	elif log_drawer.visible:
+		log_drawer.hide()
+	elif help_panel.visible:
+		help_panel.hide()
+		help_shown = false
+		hold_active = false
+	elif pause_panel.visible:
+		_open_pause(false)
+	elif is_instance_valid(casual_intro):
+		_close_casual_menu_intro()
+	elif reset_panel.visible:
+		_open_reset_confirm(false)
+	elif levels_shop_panel.visible:
+		_close_levels_shop()
+	elif node_preview_panel.visible:
+		_close_node_preview()
+	elif levelup_panel.visible or dialogue_panel.visible or tut_card_panel.visible or event_panel.visible or camp_panel.visible or shop_panel.visible or cosme_panel.visible:
+		# Never confirm a mandatory decision on behalf of the player.
+		return
+	elif selector_overlay.visible:
+		_show_selector(false)
+		selector_return_mode = ""
+		if not levels_overlay.visible and not map_overlay.visible:
+			title_overlay.show()
+	elif level_result_panel.visible:
+		level_result_dim.hide()
+		level_result_panel.hide()
+		_open_levels(true)
+	elif levels_overlay.visible or map_overlay.visible:
+		_open_levels(false)
+		_open_map(false)
+		title_overlay.show()
+	elif title_overlay.visible:
+		if OS.has_feature("android"):
+			get_tree().quit()
+	elif not busy and not celebrating:
+		_open_pause(true)
+
+
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_back()
+	if what == NOTIFICATION_APPLICATION_PAUSED and is_node_ready() and not busy and not celebrating and not intro_active and not is_instance_valid(power_window):
+		if not (title_overlay.visible or selector_overlay.visible or map_overlay.visible or levels_overlay.visible or levelup_panel.visible or cheats_panel.visible or dialogue_panel.visible or tut_card_panel.visible or event_panel.visible or camp_panel.visible or shop_panel.visible or level_result_panel.visible or cosme_panel.visible or quick_help_panel.visible or log_drawer.visible):
+			_open_pause(true)
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		if not level_progress.is_empty() and not river_practice:
 			CombatLevels.save_progress(level_progress)
@@ -7186,7 +7343,7 @@ func _tick_auto_modals(delta: float) -> void:
 	if not auto_play or capture_path != "":
 		_auto_modal_key = ""
 		return
-	if title_overlay.visible or selector_overlay.visible or (pause_panel != null and pause_panel.visible) or (quick_help_panel != null and quick_help_panel.visible):
+	if cheats_panel.visible or levelup_panel.visible or title_overlay.visible or selector_overlay.visible or (pause_panel != null and pause_panel.visible) or (quick_help_panel != null and quick_help_panel.visible):
 		_auto_modal_key = ""
 		return
 	var key := ""
@@ -7431,7 +7588,7 @@ func _track_combo(kind: String) -> void:
 	fx.clear_combat_cue("thorns_wait")
 	var prey := marked_enemy
 	if (kind == "pocion" or combo_first == "pocion") and prepared.erase("balsamo"):
-		hp = mini(hp_max, hp + 3)
+		_heal_with(3, I18n.pick("Bálsamo", "Balm"))
 		fx.combat_cue(I18n.pick("Bálsamo", "Balm"), hero.chest_point() + Vector2(0, 26), Color(0.66, 1.0, 0.78))
 	combo_first = ""
 	prepared.erase("espinas")
@@ -7835,6 +7992,8 @@ func _example_steps(power: Dictionary) -> Array:
 func _preferred_gem() -> String:
 	if hp < hp_max / 3:
 		return "pocion"
+	if hero_id == "ulf" and hero_subclass == "lobo" and hp * 2 <= hp_max and mana < 3:
+		return "mana"
 	if hero_id == "hildur" and _counter_available() and mana < 2:
 		return "mana"
 	if hero_id == "hildur" and guard == 0 and not _counter_available():
@@ -7847,8 +8006,8 @@ func _preferred_gem() -> String:
 func _auto_power_slot() -> int:
 	match hero_id:
 		"ulf":
-			if hero_subclass == "lobo" and hp <= hp_max - 4 and mana >= 3:
-				return 2
+			if hero_subclass == "lobo" and hp * 2 <= hp_max:
+				return 2 if mana >= 3 else -1
 			if mana >= 3 and furia_left == 0:
 				return 0
 		"hildur":
@@ -7857,17 +8016,50 @@ func _auto_power_slot() -> int:
 			if _counter_available() and mana >= 2:
 				return 1
 		"theobald":
-			if ultimate_rune.get("id") == "gran_bola_fuego" and mana >= _power_cost(ultimate_rune, 3):
+			var danger := hp * 2 <= hp_max or enemies.any(func(e): return e.hp > 0 and e.initiative >= 0.5)
+			var budget := mana - (Rules.SHIELD_COST if shield_enabled and danger else 0)
+			if ultimate_rune.get("id") == "gran_bola_fuego" and budget >= _power_cost(ultimate_rune, 3):
 				return 3
-			if mana >= 2:
+			if budget >= 2:
 				return 0
 		"elowen":
-			if mana >= 2:
-				if not _mark_available():
-					return 0
-				if not prepared.has("espinas"):
-					return 1
+			if mana < 2:
+				return -1
+			if not _mark_available():
+				return 0
+			var kinds := _combo_options()
+			if not prepared.has("espinas"):
+				return 1 if kinds.size() >= 2 else -1
+			kinds.erase(combo_first)
+			if combo_first != "" and not kinds.is_empty():
+				var skill := str(subclass_rune.get("id", ""))
+				if skill in ["flecha_doble", "balsamo"] and mana >= int(subclass_rune.cost) and not prepared.has(skill):
+					if skill == "flecha_doble" or (hp < hp_max and (combo_first == "pocion" or kinds.has("pocion"))):
+						return 2
 	return -1
+
+
+func _combo_options() -> Dictionary:
+	var options := {}
+	for cell in gems:
+		if traps.get(cell, {}).get("kind") == "telarana" or specials.has(cell):
+			continue
+		for offset in [Vector2i.RIGHT, Vector2i.DOWN]:
+			var other: Vector2i = cell + offset
+			if not gems.has(other) or specials.has(other) or traps.get(other, {}).get("kind") == "telarana":
+				continue
+			var first := str(gems[cell].get_meta("kind"))
+			var second := str(gems[other].get_meta("kind"))
+			if first == second:
+				continue
+			gems[cell].set_meta("kind", second)
+			gems[other].set_meta("kind", first)
+			var kind := _active_match_kind(_find_matches())
+			gems[cell].set_meta("kind", first)
+			gems[other].set_meta("kind", second)
+			if kind != "" and not options.has(kind):
+				options[kind] = [cell, other]
+	return options
 
 
 func _hero_lesson(hid: String) -> void:
