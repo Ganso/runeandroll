@@ -40,4 +40,14 @@ Las fichas explican cada poder con su propio ejemplo en dos o tres pasos. El bot
 
 Para medir los héroes de esta revisión usa tools/comparar_heroes.sh. Los calibradores anteriores conservan sus propios modelos simplificados de combate. El comparador nuevo ejecuta la escena jugable y registra semilla, fase, héroe, resultado, turnos y salud. Sus resultados miden una estrategia automatizada en condiciones controladas.
 
-Escudo y Temerario muestran «Activado» o «Desactivado» en la barra de poderes. El estado se distingue también por el fondo y el grosor del borde. Escudo puede estar activado con poco maná. En ese caso, la ficha explica que necesita más maná antes de poder proteger al mago.
+Temerario muestra «Activado» o «Desactivado». Escudo muestra «Desactivado» en gris, «Falta maná» en ámbar o «Preparado» en verde. Con 3 puntos de maná disponibles bloquea un impacto, incluidos los críticos. Cada grupo de tres rombos de la barra equivale a un bloqueo. Si el ataque falla o el poder está desactivado se conserva el maná.
+
+Mantén pulsada la barra de salud para ver las causas de los tres últimos cambios. La ayuda distingue la protección temporal, los ataques, el daño de bombas y maldiciones, las curaciones y los bloqueos.
+
+Para comprobar los cambios de modo sin modificar una partida personal, ejecuta la prueba de navegación con un directorio temporal.
+
+```bash
+XDG_DATA_HOME=$(mktemp -d /tmp/rr-nav-XXXXXXXX) ~/bin/godot-4-fp --headless --fixed-fps 60 --script tests/test_transiciones.gd
+```
+
+La prueba entra y sale del selector de cada modo, abre Historia y el primer nivel, simula la suspensión y reanudación, cambia la velocidad, pasa por Casual y comprueba la preferencia al regresar.
