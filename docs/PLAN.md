@@ -191,3 +191,13 @@ La selección vuelve a ocultar el mapa antes de cargar el tablero. Soltar la tar
 ### 0.9.31. Subida del héroe con trucos
 
 El botón «Subir de nivel» abre la ventana habitual y espera la decisión del jugador incluso en automático. Al elegir la mejora o confirmar una mejora automática se regresa a Trucos. La prueba de trucos recorre del nivel 2 al 8, elige la segunda subclase y comprueba el límite.
+
+### 17 de diciembre de 2026 · Fichas y difusión
+
+Google Play aceptó las fichas en inglés y español de docs/play/ficha.md con el tráiler TGjs3af1nSI. Queda por comprobar su propagación pública. En itch.io se verificaron la descripción bilingüe y los enlaces. El resumen anuncia tres capítulos y 70 niveles. Las espadas provocan la tirada de ataque, no todas las combinaciones.
+
+El [anuncio](https://www.reddit.com/r/AndroidGaming/comments/1ylc3yl/) quedó filtrado por AutoModerator con la etiqueta «APK Link Detected». No duplicarlo. Comprobar elegibilidad, plazo de 30 días y reglas antes de volver a publicar. Usar [DEV], nombre oficial y solo el enlace de Google Play.
+
+Borrador para moderación, sin enviar
+
+> Hi, my Rune & Roll post (1ylc3yl) was flagged for an APK link. I included an itch.io browser link alongside Google Play and missed the [DEV] prefix. Should I leave the post in the queue or wait for the next eligible posting window? I’d also like to confirm whether the filtered submission counts toward the 30-day limit. Thank you.
