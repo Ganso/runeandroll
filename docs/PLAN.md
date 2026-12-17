@@ -209,3 +209,9 @@ Aliento permite a Ulf recuperar hasta 4 puntos de salud por 3 de maná tantas ve
 Escudo gasta 3 de maná por cada ataque enemigo que habría acertado y evita todo su daño, incluidos críticos. No consume maná al fallar el ataque. Desactivarlo permite reservar el maná para hechizos. Las bombas y los efectos del tablero se resuelven por separado.
 
 Ejecuta `python3 tools/comparar_escudo.py` para reproducir la comparación. Cada variante usa las mismas 10 000 secuencias de 12 ataques, armadura 13, ataque +4, maná inicial 2 y reserva máxima 10. Con una recarga de 3 cada tres ataques se bloquea el 32,3 % de los impactos con la regla antigua. Con bloqueo completo se obtiene el 73,7 % por 2, el 48,7 % por 3 y el 36,0 % por 4. El coste elegido equivale a una combinación básica. La comparación aísla la defensa sin gastar en Proyectil y no mide victorias de campaña.
+
+### Trucos y navegación por Historia
+
+Al elegir una mejora, el juego consume la pulsación antes de volver a mostrar los trucos. Subir de nivel mantiene el combate actual y permite repetir la subida. Desbloquear un capítulo cierra los trucos después de guardar y abre únicamente el mapa elegido. Si falla el guardado, el menú permanece abierto para mostrar el error. La vista previa de la ruta ya no intenta reproducir un sonido inexistente. Al confirmar la ruta se mantiene el sonido de los pasos.
+
+La prueba `tests/test_trucos.gd` envía pulsaciones completas sobre los botones y las zonas de mejora. Comprueba los niveles 2 a 8, el cambio al tercer capítulo, la selección y confirmación de una ruta y la subida de nivel en ese combate. Para proteger la partida personal, ejecuta las pruebas con un directorio de datos temporal mediante `XDG_DATA_HOME=$(mktemp -d)`.

@@ -1651,7 +1651,7 @@ func _open_cheats(show_it: bool) -> void:
 
 
 func _cheat_level_up() -> void:
-	if cheat_level_pending:
+	if not cheats_panel.visible or cheat_level_pending or levelup_panel.visible:
 		return
 	if hero_level >= 8 or river_practice:
 		_cheat_notice(I18n.pick("No puedes subir de nivel desde aquí.", "You cannot level up from here."))
@@ -1782,6 +1782,8 @@ func _cheat_jump(step: int) -> void:
 
 
 func _cheat_chapter(chapter: int) -> void:
+	if not cheats_panel.visible or cheat_level_pending or levelup_panel.visible:
+		return
 	if busy or celebrating:
 		_cheat_notice(I18n.pick("Espera a que termine el combate.", "Wait for the battle to finish."))
 		return
@@ -1789,6 +1791,19 @@ func _cheat_chapter(chapter: int) -> void:
 	if not Expedition.save_state(updated):
 		_cheat_notice(I18n.pick("No se pudo guardar el acceso al capítulo.", "The chapter could not be saved."))
 		return
+	_open_cheats(false)
+	_open_pause(false)
+	wave_token += 1
+	_open_levels(false)
+	_close_node_preview()
+	guide_overlay.hide()
+	guide_steps.clear()
+	guide_idx = 0
+	dying = false
+	death_box.hide()
+	arena_dim.hide()
+	cosme_panel.hide()
+	cosme_dim.hide()
 	exp_state = updated
 	level_result_dim.hide()
 	level_result_panel.hide()
@@ -1809,7 +1824,6 @@ func _cheat_chapter(chapter: int) -> void:
 	_open_map(true)
 	_apply_hero(str(exp_state.get("hero_id", hero_id)))
 	_refresh_header()
-	_cheat_notice(I18n.pick("El capítulo %d está abierto. Al cerrar verás su mapa.", "Chapter %d is open. Close the menu to see its map.") % chapter)
 
 
 
@@ -1918,6 +1932,8 @@ func _open_levelup(lvl: int) -> void:
 		levelup_opt_a_desc.text = I18n.pick("Recuperas toda tu salud. Tu salud máxima aumenta en %d y tu armadura mejora en un punto.", "Recover all your health. Your maximum health increases by %d and your armor improves by one.") % (4 if level_mode else 5)
 		levelup_opt_b_title.text = I18n.pick("Fuerza", "Might")
 		levelup_opt_b_desc.text = I18n.pick("Tus golpes ganan un punto para acertar y otro de daño. En el nivel 5 también ganas un ataque adicional.", "Your strikes gain one point to hit and one damage. At level 5 you also gain an extra attack.")
+	overlay_layer.move_child(levelup_dim, -1)
+	overlay_layer.move_child(levelup_panel, -1)
 	levelup_dim.visible = true
 	levelup_panel.visible = true
 
@@ -2489,6 +2505,8 @@ func _input(event: InputEvent) -> void:
 				_open_quick_help(false)
 			return
 		if levelup_panel.visible:
+			# Consume the press before the chosen upgrade reveals the buttons underneath.
+			get_viewport().set_input_as_handled()
 			if Rect2(36 + 24, BOARD_Y + 90 + 106, W - 120, 162).has_point(pos):
 				_apply_levelup(0)
 			elif levelup_opt_b_title.get_parent().visible and Rect2(36 + 24, BOARD_Y + 90 + 284, W - 120, 162).has_point(pos):
@@ -2755,7 +2773,6 @@ func _input(event: InputEvent) -> void:
 				var ctr := map_node_centers[idx]
 				if Rect2(ctr - Vector2(44, 44), Vector2(88, 96)).has_point(pos):
 					if avail.has(idx):
-						sfx.play_click()
 						_open_node_preview(idx)
 					return
 			var mhw := (W - 64) * 0.5
