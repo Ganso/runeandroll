@@ -886,6 +886,7 @@ func act(a: Vector2i, b := OUTSIDE, tool := "") -> void:
 		return
 	if not guide_allows(a, b, tool):
 		selected = OUTSIDE
+		sfx.haptics.play("invalid")
 		sfx.play_invalid()
 		surface.queue_redraw()
 		return
@@ -900,6 +901,7 @@ func act(a: Vector2i, b := OUTSIDE, tool := "") -> void:
 		result = board.swap(a, b)
 	selected = OUTSIDE
 	if not result.ok:
+		sfx.haptics.play("invalid")
 		sfx.play_invalid()
 		await bounce(a, b)
 		surface.queue_redraw()
@@ -993,6 +995,8 @@ func play_steps(steps: Array, before: Dictionary) -> void:
 				glow = [step.to]
 				await animate_effect("flight", step.from, step.to, 0.35)
 			"clear":
+				if int(step.wave) == 3:
+					sfx.haptics.play("cascade")
 				sfx.play_match(int(step.wave))
 				glow = []
 				var earned := 0
@@ -1070,6 +1074,7 @@ func play_steps(steps: Array, before: Dictionary) -> void:
 	pieces.clear()
 	finishing = false
 	if board.state == "ganado":
+		sfx.haptics.play("victory")
 		sfx.play_victory()
 		if show_flashes and not fast_finish:
 			fx.confetti(Rect2(cell_screen(board_bounds.position), Vector2(board_bounds.size) * CELL), 36, SPARKS)

@@ -28,6 +28,7 @@ var _cache := {}
 
 
 const PREF_PATH := "user://options.cfg"
+var haptics := preload("res://scripts/ui/vibracion.gd").new()
 var preferences := ConfigFile.new()
 static var flashes_enabled := true
 static var long_cues := false
@@ -36,6 +37,8 @@ static var long_cues := false
 func set_option(key: String, value: Variant) -> void:
 	preferences.set_value("options", key, value)
 	match key:
+		"vibration":
+			haptics.configure(int(value))
 		"large_text":
 			RuneUi.large = value
 			for item in get_tree().get_nodes_in_group("reading_text"):
@@ -52,6 +55,8 @@ func set_option(key: String, value: Variant) -> void:
 
 func _ready() -> void:
 	preferences.load(PREF_PATH)
+	add_child(haptics)
+	haptics.configure(int(preferences.get_value("options", "vibration", 1)))
 	RuneUi.large = preferences.get_value("options","large_text",false)
 	for key in ["music", "effects"]:
 		if AudioServer.get_bus_index(key) == -1:

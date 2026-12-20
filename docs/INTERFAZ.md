@@ -268,3 +268,5 @@ La portada refleja inmediatamente el reinicio y muestra el nivel del tablero act
 El filtro Daño excluye ataques fallidos, golpes bloqueados por el escudo mágico y fallos de salvación. Siguen disponibles en Tiradas.
 
 La ayuda distingue a un rival listo para actuar del que actuará tras la próxima jugada.
+
+Vibración local de Android independiente del volumen y los destellos. El modo suave reduce duración e intensidad. Se separan los impactos 180 ms y se cancelan los pulsos pendientes al perder el foco.
