@@ -245,3 +245,7 @@ La portada y las pausas comparten los ajustes de sonido y accesibilidad. Los acc
 Google Play confirmó el código 934 en Producción con estado `completed`. Se verificaron las sumas SHA-256 del AAB de Play, los cinco paquetes en GitHub Releases y los archivos PCK y WASM de la compilación web 2787706 de Itch.io. Los cinco canales de Itch.io muestran la 0.9.34 y la ficha incluye las novedades en español e inglés.
 
 Pasaron las 19 suites headless, las 302 claves de texto y la validación de audio y efectos. APK y AAB solicitan cero permisos. Se abrieron Opciones y Trucos en el ejecutable Linux exportado a 480 × 854. Al cerrar la captura automática, Godot registró dos recursos pendientes de liberar.
+
+### 0.9.35 · Continuidad y lectura
+
+Portada, registro, iniciativa, ayuda, texto grande y traslado local RR1. Pruebas nuevas en test_partidas, test_reanudar y test_lectura_dialogos. Evidencias enviadas por Telegram tras los cambios visuales. Objetivos de distribución en GitHub e itch.io para Android, Linux, Windows, macOS y web, y en Google Play con el código 935.
