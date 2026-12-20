@@ -6327,8 +6327,8 @@ func _news() -> void:
 	news = RuneDialog.new()
 	title_overlay.add_child(news)
 	news.build(I18n.pick("Novedades","What's new"), I18n.pick(
-		"0.9.35 · Continúa desde la portada. Casual conserva el tablero y los combates vuelven a empezar. Mantén pulsado a un rival para ver cuándo actúa. Toca el registro para filtrar tiradas. En Opciones puedes ampliar el texto y copiar tu partida a otro dispositivo.\n\n0.9.34 · Sonido y trucos en Opciones.\n\n0.9.33 · Más tiempo para leer las salvaciones.",
-		"0.9.35 · Continue from the title. Casual keeps your board and battles restart. Hold a foe to check their timing. Tap the log to filter rolls. In Options you can enlarge text and copy your save to another device.\n\n0.9.34 · Sound and shortcuts in Options.\n\n0.9.33 · More time to read death saves."), I18n.pick("Cerrar","Close"))
+		"0.9.36 · En Android, siente los impactos, las cascadas y las victorias. En Opciones puedes elegir vibración suave o normal, o desactivarla sin cambiar los efectos visuales.\n\n0.9.35 · Continúa desde la portada. Casual conserva el tablero y los combates vuelven a empezar. Mantén pulsado a un rival para ver cuándo actúa. Toca el registro para filtrar tiradas. En Opciones puedes ampliar el texto y copiar tu partida a otro dispositivo.\n\n0.9.34 · Sonido y trucos en Opciones.\n\n0.9.33 · Más tiempo para leer las salvaciones.",
+		"0.9.36 · On Android, feel hits, cascades and victories. In Options, choose soft or normal vibration, or turn it off independently of visual effects.\n\n0.9.35 · Continue from the title. Casual keeps your board and battles restart. Hold a foe to check their timing. Tap the log to filter rolls. In Options you can enlarge text and copy your save to another device.\n\n0.9.34 · Sound and shortcuts in Options.\n\n0.9.33 · More time to read death saves."), I18n.pick("Cerrar","Close"))
 	news.confirmed.connect(news.queue_free)
 
 

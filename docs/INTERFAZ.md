@@ -272,3 +272,5 @@ La ayuda distingue a un rival listo para actuar del que actuará tras la próxim
 Vibración local de Android independiente del volumen y los destellos. El modo suave reduce duración e intensidad. Se separan los impactos 180 ms y se cancelan los pulsos pendientes al perder el foco.
 
 En Android, Opciones → Vibración alterna entre Suave (predeterminado), Normal y Desactivada. Al elegir una intensidad se reproduce una muestra. El ajuste se guarda en el dispositivo y se puede cambiar durante la partida.
+
+0.9.36 incorpora la vibración de Android y presenta sus ajustes en las novedades de ambos idiomas.
