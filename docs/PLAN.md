@@ -249,3 +249,5 @@ Pasaron las 19 suites headless, las 302 claves de texto y la validación de audi
 ### 0.9.35 · Continuidad y lectura
 
 Portada, registro, iniciativa, ayuda, texto grande y traslado local RR1. Pruebas nuevas en test_partidas, test_reanudar y test_lectura_dialogos. Evidencias enviadas por Telegram tras los cambios visuales. Objetivos de distribución en GitHub e itch.io para Android, Linux, Windows, macOS y web, y en Google Play con el código 935.
+
+Publicada la 0.9.35 el 20 de diciembre de 2026 desde 185f412. Pasaron 22 suites y 313 claves ES/EN. Google Play confirmó producción con código 935 y cero permisos. Se verificaron los SHA-256 del AAB, los cinco archivos de GitHub y los recursos PCK y WASM servidos por itch.io. Los cinco canales de itch.io y las notas bilingües están actualizados.
