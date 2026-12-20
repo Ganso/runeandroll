@@ -32,6 +32,15 @@ func _run():
 	for i in 45:
 		await process_frame
 	assert(g.current_level_num == 55)
+	var foe = g.enemies[0]
+	foe.initiative = 0.9
+	var pos: Vector2 = foe.position - Vector2(0,80)
+	for lang in ["es","en"]:
+		I18n.set_lang(lang,false)
+		assert(I18n.pick("próxima jugada","next move") in g._describe_at(pos)[1])
+		g.quiet_mode = false
+		assert("≈" in g._describe_at(pos)[1])
+		g.quiet_mode = true
 	for i in 120:
 		g._record_roll(str(i),"power" if i % 2 else "hurt roll")
 	g._render_log("power")

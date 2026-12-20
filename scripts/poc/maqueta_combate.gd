@@ -2456,7 +2456,12 @@ func _describe_at(pos: Vector2) -> Array[String]:
 				var eid: String = e.get_meta("enemy_id", "goblin")
 				var ed := Rules.get_enemy(eid)
 				var remaining := maxf(0, 1.0 - e.initiative)
-				var timing := I18n.pick("Actúa en %d jugadas","Acts in %d moves") % ceili(remaining / _initiative_step())
+				var moves := ceili(remaining / _initiative_step())
+				var timing := I18n.pick("Actúa en %d jugadas","Acts in %d moves") % moves
+				if moves == 1:
+					timing = I18n.pick("Actúa tras tu próxima jugada","Acts after your next move")
+				elif moves == 0:
+					timing = I18n.pick("Listo para actuar","Ready to act")
 				if not quiet_mode:
 					timing = I18n.pick("Actúa en ≈%.1f s","Acts in ≈%.1f s") % (remaining * ROUND * (1 if auto_play else 1.45) / (1.16 if _mill_chapter() else 1.0))
 				if dying:

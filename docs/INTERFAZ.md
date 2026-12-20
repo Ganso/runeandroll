@@ -266,3 +266,5 @@ Texto grande amplía alrededor del 25 % la lectura de diálogos, ayudas, tarjeta
 La portada refleja inmediatamente el reinicio y muestra el nivel del tablero activo si se está repitiendo un nivel de Casual.
 
 El filtro Daño excluye ataques fallidos, golpes bloqueados por el escudo mágico y fallos de salvación. Siguen disponibles en Tiradas.
+
+La ayuda distingue a un rival listo para actuar del que actuará tras la próxima jugada.
