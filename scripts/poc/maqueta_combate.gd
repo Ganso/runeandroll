@@ -220,6 +220,8 @@ var levels_shop_item_lbls: Array[Label] = []
 var levels_shop_after_victory := false
 var reset_dim: ColorRect
 var reset_panel: Panel
+const Options = preload("res://scripts/ui/opciones.gd")
+var options: Options
 var intro_active := false
 var tutorial_active := false
 var tutorial_step := 0
@@ -303,7 +305,7 @@ var help_body: Label
 var portrait_rect: TextureRect
 var auto_btn: Label
 var pace_btn: Label
-var mute_btn: Label
+var options_btn: Label
 var pause_dim: ColorRect
 var pause_panel: Panel
 var cheats_unlocked := false
@@ -1813,6 +1815,10 @@ func _cheat_chapter(chapter: int) -> void:
 	if not Expedition.save_state(updated):
 		_cheat_notice(I18n.pick("No se pudo guardar el acceso al capítulo.", "The chapter could not be saved."))
 		return
+	_show_cheat_chapter(updated)
+
+
+func _show_cheat_chapter(updated: Dictionary) -> void:
 	_open_cheats(false)
 	_open_pause(false)
 	wave_token += 1
@@ -1880,7 +1886,7 @@ func _build_pause_overlay() -> void:
 	var labels_out: Array[Label] = []
 	var specs := [
 		[I18n.pick("Reanudar", "Resume"), Color(0.16, 0.26, 0.18), Color(0.54, 0.9, 0.58)],
-		[I18n.pick("Sonido: Activado", "Sound: On"), Color(0.16, 0.14, 0.24), Color(0.65, 0.78, 0.95)],
+		[I18n.t("options"), Color(0.16, 0.14, 0.24), Color(0.65, 0.78, 0.95)],
 		[I18n.pick("Ritmo: Turnos", "Pace: Turns"), Color(0.16, 0.14, 0.24), Color(0.65, 0.78, 0.95)],
 		[I18n.pick("Juego: Manual", "Mode: Manual"), Color(0.16, 0.14, 0.24), Color(0.65, 0.78, 0.95)],
 		[I18n.pick("Idioma: Español", "Language: English"), Color(0.16, 0.14, 0.24), Color(0.65, 0.78, 0.95)],
@@ -1897,7 +1903,7 @@ func _build_pause_overlay() -> void:
 		bl.size = Vector2(bw, 28)
 		bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		labels_out.append(bl)
-	mute_btn = labels_out[1]
+	options_btn = labels_out[1]
 	pace_btn = labels_out[2]
 	auto_btn = labels_out[3]
 	lang_btn = labels_out[4]
@@ -1911,8 +1917,8 @@ func _refresh_pause_labels() -> void:
 		speed_label.text = I18n.t("combat_speed_fast" if fast_combat else "combat_speed_normal")
 	if difficulty_btn != null:
 		difficulty_btn.text = I18n.pick("Dificultad: Difícil (próxima oleada)", "Difficulty: Hard (next wave)") if hard_difficulty else I18n.pick("Dificultad: Normal (próxima oleada)", "Difficulty: Normal (next wave)")
-	if mute_btn != null:
-		mute_btn.text = I18n.pick("Sonido: Mudo", "Sound: Muted") if sfx.muted else I18n.pick("Sonido: Activado", "Sound: On")
+	if options_btn != null:
+		options_btn.text = I18n.t("options")
 	if pace_btn != null:
 		pace_btn.text = I18n.pick("Ritmo: Turnos", "Pace: Turns") if quiet_mode else I18n.pick("Ritmo: Reloj", "Pace: Timed")
 	if auto_btn != null:
@@ -2524,6 +2530,11 @@ func _set_selected(c: Vector2i) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if is_instance_valid(options):
+		if event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			options.back()
+		return
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_back()
@@ -2646,8 +2657,7 @@ func _input(event: InputEvent) -> void:
 						0:
 							_open_pause(false)
 						1:
-							sfx.set_muted(not sfx.muted)
-							_refresh_pause_labels()
+							_open_options()
 						2:
 							quiet_mode = not quiet_mode
 							_refresh_pause_labels()
@@ -2720,7 +2730,7 @@ func _input(event: InputEvent) -> void:
 				_open_hero_selector("levels")
 				return
 			if Rect2(120, 764, W - 240, 54).has_point(pos):
-				_open_reset_confirm(true)
+				_open_options()
 				return
 			if not OS.has_feature("web") and Rect2(120, 834, W - 240, 54).has_point(pos):
 				if not level_progress.is_empty():
@@ -5246,7 +5256,7 @@ func _run_death_save() -> void:
 			var fail := I18n.pick("Ganas dos puntos rojos.", "You gain two red points.") if int(res.failures) == 2 else I18n.pick("Ganas un punto rojo.", "You gain a red point.")
 			_save_banner(fail + I18n.pick(" Llevas %d de 3.", " You have %d of 3.") % death_failures, Color.SALMON)
 		if death_successes >= 3 or death_failures >= 3:
-			await get_tree().create_timer(Fx.DEATH_SAVE_READ_TIME, true, false, true).timeout
+			await get_tree().create_timer(Fx.save_read_time(), true, false, true).timeout
 		if death_successes >= 3:
 			_revive_hero(1)
 		elif death_failures >= 3:
@@ -5256,7 +5266,7 @@ func _run_death_save() -> void:
 				retry_losses += 1
 			sfx.play_defeat()
 			_show_cosme_retry()
-	death_timer = 4.0
+	death_timer = maxf(4.0, Fx.save_read_time())
 	_set_busy(false)
 
 
@@ -6192,7 +6202,7 @@ func _build_title_overlay() -> void:
 	lexp.add_theme_font_override("font", serif)
 	lexp.size = Vector2(W - 180, 30)
 	lexp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var lexp_sub := _label(btn_exp, I18n.pick("Acto I y Acto II (Cap. 1–2)", "Act I & Act II (Ch. 1–2)"), Vector2(0, 40), 13, Color(1, 0.84, 0.34), 3)
+	var lexp_sub := _label(btn_exp, I18n.pick("Capítulos 1–3", "Chapters 1–3"), Vector2(0, 40), 13, Color(1, 0.84, 0.34), 3)
 	lexp_sub.size = Vector2(W - 180, 22)
 	lexp_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
@@ -6212,8 +6222,8 @@ func _build_title_overlay() -> void:
 
 	casual_mode_cards.assign([casual, btn_tut, btn_exp, btn_free])
 
-	var btn_reset := _panel(title_overlay, Vector2(120, 764), Vector2(W - 240, 54), Color(0.24, 0.12, 0.14, 0.95), Color(0.92, 0.45, 0.42), 14, 2)
-	var lrst := _label(btn_reset, I18n.pick("Reiniciar progreso", "Reset progress"), Vector2(0, 13), 19, Color(1, 0.9, 0.86), 4)
+	var btn_options := _panel(title_overlay, Vector2(120, 764), Vector2(W - 240, 54), RuneUi.BUTTON, RuneUi.BLUE, 14, 2)
+	var lrst := _label(btn_options, I18n.t("options"), Vector2(0, 13), 19, Color(1, 0.9, 0.86), 4)
 	lrst.add_theme_font_override("font", serif)
 	lrst.size = Vector2(W - 240, 28)
 	lrst.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -7159,6 +7169,9 @@ func _confirm_reset_progress() -> void:
 
 
 func _back() -> void:
+	if is_instance_valid(options):
+		options.back()
+		return
 	if not is_node_ready() or intro_active or loading_layer.visible or is_instance_valid(first_language):
 		return
 	if is_instance_valid(power_window):
@@ -8177,3 +8190,101 @@ func _crack_shells(matches: Dictionary) -> void:
 				if foe.hp > 0 and foe.get_meta("enemy_id", "") == "golem":
 					await _power_damage(foe, 6)
 					break
+
+func _open_options() -> void:
+	options = Options.new()
+	add_child(options)
+	options.selected.connect(_option_selected)
+	options.open(sfx, title_overlay.visible)
+
+
+func _option_selected(action: String) -> void:
+	if action == "story_3" and not _prepare_story():
+		options.warning.show()
+		return
+	if action in ["combat_55", "combat_70"] and not _prepare_stage(int(action.get_slice("_", 1))):
+		options.warning.show()
+		return
+	if action == "casual_57" and not _prepare_casual():
+		options.warning.show()
+		return
+	options.queue_free()
+	options = null
+	match action:
+		"language":
+			I18n.set_lang("es" if I18n.is_en() else "en")
+			get_tree().reload_current_scene()
+		"reset":
+			_open_reset_confirm(true)
+		"story_3":
+			title_overlay.hide()
+			_show_cheat_chapter(exp_state)
+		"combat_55", "combat_70":
+			title_overlay.hide()
+			_clear_death_saves()
+			_choose_level(int(action.get_slice("_", 1)))
+		"casual_57":
+			get_tree().set_meta("casual_jump", 57)
+			get_tree().change_scene_to_file("res://scenes/casual.tscn")
+
+
+func _prepare_story() -> bool:
+	var next := Expedition.open_chapter_with_cheats(exp_state, 3)
+	var id := str(next.hero_id)
+	# Apply only missing upgrades, with Fortitude at 2 and Might at 4 and 5.
+	for level in range(int(next.level) + 1, 6):
+		if level == 2:
+			next.bonus_ac += 1
+			next.bonus_max_hp += 5
+		elif level == 3:
+			next.bonus_max_hp += 3
+		else:
+			next.bonus_atk += 1
+			next.bonus_damage += 1
+			next.bonus_max_hp += 2
+			next.extra_attack = level >= 5
+		next.level = level
+	if Expedition.get_hero_subclass(next, id).is_empty():
+		Expedition.set_hero_subclass(next, id, Rules.get_subclasses(id)[0].id)
+	next.xp = maxi(next.xp, Rules.LEVEL_XP[5])
+	next.max_hp = int(Rules.get_hero(id).hp) + int(next.bonus_max_hp)
+	next.hp = next.max_hp
+	next.tutorial_done = true
+	Expedition.mark_dialogue_seen(next, "intro_historia")
+	if not Expedition.save_state(next):
+		return false
+	exp_state = next
+	return true
+
+
+func _prepare_stage(stage: int) -> bool:
+	var next := level_progress.duplicate(true)
+	var progress := CombatLevels.get_hero_progress(next, hero_id)
+	var target_level := CombatLevels.expected_hero_level(stage)
+	next.unlocked_until = maxi(next.unlocked_until, stage)
+	next.hero_id = hero_id
+	CombatLevels.add_hero_xp(next, hero_id, maxi(0, CombatLevels.LEVEL_XP[target_level] - int(progress.xp)))
+	for level in range(int(progress.level) + 1, target_level + 1):
+		CombatLevels.apply_hero_levelup(next, hero_id, level, 1 if level in [4, 5] else 0, "")
+	if not CombatLevels.save_progress(next):
+		return false
+	level_progress = next
+	return true
+
+
+func _prepare_casual() -> bool:
+	var save := CasualSave.new()
+	return save.commit(func(progress: CasualProgress):
+		progress.data.visto = true
+		progress.data.nivel = maxi(progress.data.nivel, 57)
+		var lessons: Array = CasualData.cfg().calendario.keys() + CasualData.cfg().potenciadores.ids
+		for n in CasualLevels.fixed():
+			var definition: Dictionary = CasualLevels.fixed()[n]
+			if definition.has("guia"):
+				lessons.append("guia_%d" % n)
+			if definition.has("presenta"):
+				lessons.append(definition.presenta)
+		for lesson in lessons:
+			if lesson not in progress.data.tutoriales:
+				progress.data.tutoriales.append(lesson)
+	) == OK

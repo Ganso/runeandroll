@@ -27,13 +27,42 @@ var _cursor := 0
 var _cache := {}
 
 
+const PREF_PATH := "user://options.cfg"
+var preferences := ConfigFile.new()
+static var flashes_enabled := true
+static var long_cues := false
+
+
+func set_option(key: String, value: Variant) -> void:
+	preferences.set_value("options", key, value)
+	match key:
+		"flashes":
+			flashes_enabled = value
+		"long_cues":
+			long_cues = value
+		"music", "effects":
+			var bus := AudioServer.get_bus_index(key)
+			AudioServer.set_bus_mute(bus, value == 0)
+			AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(0.001, float(value) / 100.0)))
+
+
 func _ready() -> void:
+	preferences.load(PREF_PATH)
+	for key in ["music", "effects"]:
+		if AudioServer.get_bus_index(key) == -1:
+			AudioServer.add_bus()
+			AudioServer.set_bus_name(AudioServer.bus_count - 1, key)
+		set_option(key, preferences.get_value("options", key, 100))
+	flashes_enabled = preferences.get_value("options", "flashes", true)
+	long_cues = preferences.get_value("options", "long_cues", false)
 	_music_player = AudioStreamPlayer.new()
+	_music_player.bus = "music"
 	_music_player.volume_db = -14.0
 	_music_player.finished.connect(_on_music_finished)
 	add_child(_music_player)
 	for i in POOL_SIZE:
 		var p := AudioStreamPlayer.new()
+		p.bus = "effects"
 		p.volume_db = -6.0
 		add_child(p)
 		_players.append(p)

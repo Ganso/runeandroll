@@ -58,7 +58,13 @@ var cheats_visible := false
 var cheat_bot := false
 var cheat_tools := false
 var quick_animations := false
-var show_flashes := true
+const Options = preload("res://scripts/ui/opciones.gd")
+var options: Options
+var show_flashes: bool:
+	get:
+		return Sfx.flashes_enabled
+	set(value):
+		Sfx.flashes_enabled = value
 
 const CHEATS := ["ganar", "nivel_1", "nivel_10", "perder", "movimientos", "especiales", "prismas",
 	"barajar", "potenciadores", "reiniciar_pot", "caja", "bot", "victoria", "derrota", "presenta"]
@@ -77,9 +83,16 @@ func _ready() -> void:
 	sfx.play_menu_music()
 	sfx.start_music()
 	last_action = Time.get_ticks_msec()
+	var jump := int(get_tree().get_meta("casual_jump", 0))
+	if jump > 0:
+		get_tree().remove_meta("casual_jump")
 	if save.load_error != OK:
 		show_map()
 		message("casual_error", "casual_corrupt")
+	elif jump > 0:
+		page = CasualLevels.episode(jump)
+		show_map()
+		request_level(jump)
 	elif not save.progress.data.en_curso.is_empty():
 		board = save.restore_board()
 		show_board()
@@ -112,6 +125,9 @@ func _notification(what: int) -> void:
 
 
 func _back() -> void:
+	if is_instance_valid(options):
+		options.back()
+		return
 	if is_instance_valid(modal):
 		modal.canceled.emit()
 	elif is_instance_valid(menu_overlay):
@@ -1378,9 +1394,7 @@ func open_pause() -> void:
 	var settings := Color(0.16, 0.14, 0.24)
 	var blue := Color(0.65, 0.78, 0.95)
 	combat_button(content, tr_key("resume_short"), close_menu, Color(0.16, 0.26, 0.18), Color(0.54, 0.9, 0.58))
-	combat_button(content, tr_key("sound_off" if sfx.muted else "sound_on"), func():
-		sfx.set_muted(not sfx.muted)
-		refresh_pause(), settings, blue)
+	combat_button(content, I18n.t("options"), open_options, settings, blue)
 	combat_button(content, tr_key("fast_on" if quick_animations else "fast_off"), func():
 		quick_animations = not quick_animations
 		var prefs := ConfigFile.new()
@@ -1389,9 +1403,6 @@ func open_pause() -> void:
 		if prefs.save("user://animations.cfg") != OK:
 			message("casual_error", "casual_write")
 			return
-		refresh_pause(), settings, blue)
-	combat_button(content, tr_key("flashes_on" if show_flashes else "flashes_off"), func():
-		show_flashes = not show_flashes
 		refresh_pause(), settings, blue)
 	combat_button(content, tr_key("language"), func():
 		I18n.set_lang("es" if I18n.is_en() else "en", true)
@@ -1531,3 +1542,12 @@ func apply_cheat(id: String) -> void:
 		message("casual_error", "casual_write")
 		return
 	show_board()
+
+func open_options() -> void:
+	options = Options.new()
+	add_child(options)
+	options.selected.connect(func(_action):
+		options.queue_free()
+		options = null
+	)
+	options.open(sfx, false)

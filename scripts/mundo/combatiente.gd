@@ -122,6 +122,8 @@ func _on_frame() -> void:
 
 
 func flash(colour := Color(3, 3, 3)) -> void:
+	if not Sfx.flashes_enabled:
+		return
 	var tw := create_tween()
 	tw.tween_property(sprite, "modulate", colour, 0.04)
 	tw.tween_property(sprite, "modulate", Color.WHITE, 0.16)

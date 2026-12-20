@@ -237,3 +237,7 @@ Los avisos de salvación se mantienen tres segundos, también con las animacione
 Google Play confirmó el código 933 con estado `completed` en Producción. GitHub Releases publicó los cinco paquetes y se verificaron sus sumas SHA-256. En Itch.io se confirmaron los cinco canales, las notas en los dos idiomas y el arranque en navegador de la compilación 2787575.
 
 Pasaron los 19 scripts headless y la auditoría de cero permisos en APK y AAB. El paso 8 completo cabe a 480 × 854 en ambos idiomas en el ejecutable Linux. La prueba visual confirmó que el resultado de una salvación se lee 2,4 segundos después de la tirada con animaciones rápidas y que una derrota real facilita el reintento. El ejecutable Linux registró recursos pendientes de liberar al cerrar la captura automática.
+
+### Versión 0.9.34 · Opciones y saltos de partida
+
+La portada y las pausas comparten los ajustes de sonido y accesibilidad. Los accesos a Historia, Combate y Casual se encuentran en Opciones → Trucos. Véanse los criterios de progreso y confirmación en [Interfaz](INTERFAZ.md#opciones-y-accesos-de-trucos).

@@ -238,3 +238,13 @@ El marco dorado pulsante identifica la línea que decide el efecto. El marco azu
 Ascua lleva un marco naranja con su nombre que sigue al sprite. Una combinación o un potenciador que consume la gema dispara el estallido una sola vez. Los trazos van del origen al destinatario. En las salvaciones, el cartel anuncia la tirada y después muestra los puntos ganados y el total. Un 1 suma dos fallos y un 20 permite levantarse. Las mejoras automáticas desde el nivel 6 tienen una sola zona activa. La biblioteca de prácticas mantiene los ejemplos de cada poder.
 
 En el capítulo 3 la rueda absorbe hasta 12 puntos si no se detiene. En los niveles absorbe 6. El guardián puede reactivarla tras su tercer ataque. A media vida el autómata renueva las marcas y gana dos puntos de daño en campaña. El porteador que lo acompaña permite desviar la atención del jefe hacia la cesta.
+
+### Opciones y accesos de Trucos
+
+Desde la portada, Opciones abre dos controles de volumen con porcentaje. Música y Efectos y voces se aplican al momento en los tres modos y el cero silencia cada canal. Al soltar el control de efectos se oye una muestra. El panel también controla los destellos y las sacudidas. Con Más tiempo para leer avisos, las salvaciones duran cinco segundos y los demás avisos de acción duran tres. Desde Pausa se abre la misma sección de sonido y efectos y al cerrarla se vuelve a Pausa.
+
+La portada permite además cambiar el idioma, abrir Trucos y reiniciar el progreso de los tres modos con confirmación. El reinicio conserva los ajustes. En Trucos, Volver cancela el salto y Guardar y jugar aplica el avance. Se mantienen los trucos propios de cada partida al tocar cinco veces el título de Pausa.
+
+- Historia abre el capítulo 3 con salud completa y nivel mínimo 5. Recupera la ruta si ya se había empezado. Se completan las mejoras pendientes con Temple en el nivel 2, la primera especialidad en el 3 y Fuerza en el 4 y el 5.
+- Combate permite entrar al 55 o al 70 con nivel mínimo 7 u 8 respectivamente. El héroe actual recibe las mejoras pendientes y todos comparten los PX. Se conservan las estrellas y los desbloqueos superiores.
+- Casual abre el 57 tras la introducción del virus en el 56. Se marcan las guías iniciales como vistas. Si hay otro intento abierto, se pide confirmación para sustituirlo.

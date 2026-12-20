@@ -5,7 +5,8 @@ extends Node2D
 # Dulce Voltaje's M3Fx. Nothing here decides anything: it only shows what the fight already resolved.
 
 const POOL := 300
-const DEATH_SAVE_READ_TIME := 3.0
+static func save_read_time() -> float:
+	return 5.0 if Sfx.long_cues else 3.0
 
 var _pool: Array[Sprite2D] = []
 var _next := 0
@@ -212,7 +213,7 @@ func confetti(area: Rect2, count: int, colours: Array) -> void:
 
 
 func shake(target: Node2D, power: float, time := 0.25) -> void:
-	if not flashes:
+	if not flashes or not Sfx.flashes_enabled:
 		return
 	if _shake_left <= 0.0:
 		_shake_base = target.position
@@ -291,7 +292,7 @@ func combat_cue(text: String, at: Vector2, colour: Color, key := "") -> void:
 				_combat_cues.erase(key)
 		)
 	var tween := cue.create_tween().set_ignore_time_scale(true)
-	tween.tween_interval(DEATH_SAVE_READ_TIME if key == "death_save" else 1.8)
+	tween.tween_interval(save_read_time() if key == "death_save" else (3.0 if Sfx.long_cues else 1.8))
 	tween.tween_property(cue, "modulate:a", 0.0, 0.28)
 	tween.tween_callback(cue.queue_free)
 
