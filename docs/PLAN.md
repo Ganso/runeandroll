@@ -261,3 +261,9 @@ Publicada la 0.9.35 el 20 de diciembre de 2026 desde 185f412. Pasaron 22 suites 
 El commit 733e1d3 está en producción en Play (936), GitHub e itch.io en sus cinco canales. Pasaron 23 suites, 317 claves bilingües y las comprobaciones de permisos, firmas y archivos publicados. Vibración verificada con pulsos simulados. Falta probarla en un teléfono y desplegar docs/play/runeandrollprivacy.html en ganso.org.
 
 Hasta nueva orden del autor, publicar los cambios de Rune & Roll directamente en producción tras las comprobaciones, sin pasar por pruebas cerradas ni esperar otra confirmación.
+
+### 0.9.37 · Vibración ampliada
+
+Publicada desde e2d1f7a en Google Play (producción 937), GitHub y los cinco canales de itch.io. Verificados los resúmenes SHA-256 de Play, GitHub y los recursos web. Pasaron 23 suites y 317 claves bilingües.
+
+Probado runeandroll-0.9.37-android.apk en el AVD paparazzi, Android 36 en sesión desechable. Se comprobaron instalación, arranque en Normal, navegación, segundo plano, reanudación, combate 55 y Casual 1 con gestos. El servicio de Android registró la muestra Normal de 105 ms al 92 %, Suave de 42 ms al 35 % y ninguna solicitud al desactivar. El combate registró cascadas de 110 ms. Intensidad física pendiente de valorar en móvil. Evidencias en build/937 y Telegram.
