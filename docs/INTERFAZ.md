@@ -254,3 +254,5 @@ El registro conserva cien entradas por encuentro, agrupadas por jugada y filtrab
 Mantener pulsado muestra el ritmo de iniciativa o salvación y las estadísticas actuales. Cosme explica la ayuda a partir de la segunda derrota.
 
 Portada con progreso de los modos, estado del tutorial, novedades locales y acceso al último encuentro o tablero de Casual. Las partidas antiguas permiten repetir el tutorial sin atribuirles un resultado desconocido.
+
+El formato RR1 contiene los tres modos y el último destino. Usa JSON comprimido, Base64 y una suma de comprobación para detectar errores al copiar. Excluye la configuración local.
