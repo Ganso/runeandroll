@@ -101,8 +101,34 @@ func _run() -> void:
 	game.rng.seed = 31
 	await game._run_death_save()
 	_check(game.fx._combat_cues.has("death_save"), "Death saves explain the result.")
+	await _check_stage_win_at_zero_hp(game)
 	game.queue_free()
 	await process_frame
 	if failures == 0:
 		print("ALL COMBAT READABILITY TESTS PASSED")
 	quit(0 if failures == 0 else 1)
+
+
+func _check_stage_win_at_zero_hp(game) -> void:
+	game._start_procedural_level(1)
+	game.hp = 0
+	game._enter_dying()
+	game.death_failures = 2
+	var probe := RandomNumberGenerator.new()
+	for seed_value in 100:
+		probe.seed = seed_value
+		if int(Rules.resolve_death_save(probe).failures) > 0:
+			game.rng.seed = seed_value
+			break
+	for enemy in game.enemies:
+		enemy.hp = 0
+	await game._victory()
+	await game._after_player_turn()
+	_check(game.level_result_panel.visible and not game.cosme_panel.visible, "A final blow at 0 HP only shows victory.")
+	_check(CombatLevels.get_level_fails(game.level_progress, 1) == 0, "A win at 0 HP does not count as a defeat.")
+	game.level_result_panel.hide()
+	game.level_result_dim.hide()
+	game._start_procedural_level(2)
+	_check(game.hp == game.hp_max and not game.dying, "The next stage starts at full health outside death saves.")
+	_check(game.death_failures == 0 and not game.death_box.visible and not game.arena_dim.visible, "The next stage clears the old death-save UI.")
+	_check(not game.cosme_panel.visible and game._alive_target() != null, "The next stage starts with a live enemy and no retry prompt.")

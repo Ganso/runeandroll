@@ -301,8 +301,9 @@
           "titulo": "0 HP & Death Saves!",
           "parrafos": [
             "When you drop to 0 HP, you do not fall right away: 3 green dots and 3 red dots appear above your hero.",
-            "Every few seconds you roll a death saving throw: 3 green dots revive you with 1 HP; 3 red dots defeat you and Cosmo lets you retry.",
-            "You can also revive immediately by matching 3 Potions (green)."
+            "Each death save adds green or red dots. With 3 green dots you get back up with 1 HP. With 3 red dots you lose the fight and Cosmo lets you retry.",
+            "You can also revive immediately by matching 3 Potions (green).",
+            "If a fight feels too tough, don't worry about falling. Sometimes it helps: If you lose, the enemies will have less health when you retry."
           ]
         },
         {

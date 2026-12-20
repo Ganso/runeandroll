@@ -3821,6 +3821,9 @@ func _river_damage(foe: Combatant, damage: int) -> int:
 
 
 func _after_player_turn() -> void:
+	# A winning move can finish the stage before end-of-turn hazards and saves.
+	if level_result_panel.visible:
+		return
 	thawed_gems.clear()
 	_tick_mark()
 	_tick_river_marks()
@@ -4536,6 +4539,8 @@ func _victory() -> void:
 	if celebrating:
 		return
 	celebrating = true
+	if level_mode:
+		_clear_death_saves()
 	retry_losses = 0
 	_set_busy(true, I18n.pick("¡Victoria!", "Victory!"))
 	if expedition_active:
@@ -5188,6 +5193,16 @@ func _enter_dying() -> void:
 	_record_roll(I18n.pick("¡0 PG! Combina Pociones para levantarte o resiste las salvaciones.", "0 HP! Match Potions to get back up or endure death saves."))
 
 
+func _clear_death_saves() -> void:
+	dying = false
+	death_successes = 0
+	death_failures = 0
+	death_timer = 0.0
+	arena_dim.hide()
+	death_box.hide()
+	fx.clear_combat_cue("death_save")
+
+
 func _revive_hero(heal: int) -> void:
 	_save_banner(I18n.pick("¡Vuelves a luchar!", "You are back in the fight!"), Color.PALE_GREEN)
 	dying = false
@@ -5231,7 +5246,7 @@ func _run_death_save() -> void:
 			var fail := I18n.pick("Ganas dos puntos rojos.", "You gain two red points.") if int(res.failures) == 2 else I18n.pick("Ganas un punto rojo.", "You gain a red point.")
 			_save_banner(fail + I18n.pick(" Llevas %d de 3.", " You have %d of 3.") % death_failures, Color.SALMON)
 		if death_successes >= 3 or death_failures >= 3:
-			await get_tree().create_timer(1.1).timeout
+			await get_tree().create_timer(Fx.DEATH_SAVE_READ_TIME, true, false, true).timeout
 		if death_successes >= 3:
 			_revive_hero(1)
 		elif death_failures >= 3:
@@ -6915,6 +6930,9 @@ func _choose_level(n: int) -> void:
 	_with_loading(func(): _start_procedural_level(n))
 
 func _start_procedural_level(n: int) -> void:
+	_clear_death_saves()
+	cosme_dim.hide()
+	cosme_panel.hide()
 	tutorial_active = false
 	expedition_active = false
 	last_expedition_mode = false

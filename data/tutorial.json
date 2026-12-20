@@ -301,8 +301,9 @@
           "titulo": "¡0 PG y salvación de muerte!",
           "parrafos": [
             "Cuando llegas a 0 puntos de golpe (PG), no caes al instante: Aparecen 3 puntos verdes y 3 puntos rojos sobre tu héroe.",
-            "Cada pocos segundos tiras un dado de salvación: Si acumulas 3 puntos verdes te levantas con 1 PG; si sumas 3 rojos quedas derrotado y Cosme te permite reintentar.",
-            "También puedes levantarte al instante alineando 3 Pociones (verdes)."
+            "Cada tirada de salvación suma puntos verdes o rojos. Con 3 verdes te levantas con 1 PG. Con 3 rojos pierdes el combate y Cosme te deja reintentar.",
+            "También puedes levantarte al instante alineando 3 Pociones (verdes).",
+            "Si un combate se te hace cuesta arriba, no te preocupes por caer. A veces te conviene: Si pierdes, los enemigos tendrán menos salud al reintentar."
           ]
         },
         {

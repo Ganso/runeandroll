@@ -227,3 +227,9 @@ El menú de pausa permite acelerar las animaciones de combate. Casual y combate 
 En automático, Ulf prioriza Aliento si está a media salud o menos. Hildur busca Guardia y aprovecha Castigo. Theobald reserva tres puntos de maná si tiene el escudo activo y está a media salud o un enemigo tiene la iniciativa al menos a la mitad. Elowen comprueba los intercambios disponibles antes de gastar en Espinas y vuelve a calcularlos tras cada caída.
 
 Se han probado los textos en español e inglés, las 18 suites de tests de Godot y la validación de llamadas de audio y efectos con python3 tools/verificar_llamadas.py. Para repetir el estudio de combate por turnos, ejecutar bash tools/comparar_combates.sh en Linux. Requiere un directorio de datos aislado por proceso, que el lanzador crea automáticamente. Los resultados se guardan en build/932 y se describen en el informe de balance.
+
+### Versión 0.9.33 · Salvaciones y reintentos
+
+En Combate por niveles, derrotar al último enemigo con 0 PG cierra las salvaciones pendientes y conserva la victoria. Cada nivel nuevo empieza con los contadores de salvación vacíos y el aviso de derrota cerrado. El paso 8 del tutorial explica en español e inglés que los enemigos pueden tener menos salud al reintentar un combate perdido.
+
+Los avisos de salvación se mantienen tres segundos, también con las animaciones rápidas. Los demás avisos flotantes de acciones permanecen 1,8 segundos antes de desvanecerse.
