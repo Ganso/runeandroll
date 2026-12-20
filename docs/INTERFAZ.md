@@ -250,3 +250,5 @@ La portada permite además cambiar el idioma, abrir Trucos y reiniciar el progre
 - Casual abre el 57 tras la introducción del virus en el 56. Se marcan las guías iniciales como vistas. Si hay otro intento abierto, se pide confirmación para sustituirlo.
 
 El registro conserva cien entradas por encuentro, agrupadas por jugada y filtrables por daño, tiradas o poderes.
+
+Mantener pulsado muestra el ritmo de iniciativa o salvación y las estadísticas actuales. Cosme explica la ayuda a partir de la segunda derrota.

@@ -2436,10 +2436,28 @@ func _describe_at(pos: Vector2) -> Array[String]:
 			if e.hp > 0 and absf(pos.x - e.position.x) < 76.0 and pos.y >= e.position.y - 260.0 and pos.y <= e.position.y + 24.0:
 				var eid: String = e.get_meta("enemy_id", "goblin")
 				var ed := Rules.get_enemy(eid)
-				return ["%s (PG %d/%d · CA %d)" % [ed["name"], e.hp, e.hp_max, ed["ac"]], ed["desc"]]
+				var remaining := maxf(0, 1.0 - e.initiative)
+				var timing := I18n.pick("Actúa en %d jugadas","Acts in %d moves") % ceili(remaining / _initiative_step())
+				if not quiet_mode:
+					timing = I18n.pick("Actúa en ≈%.1f s","Acts in ≈%.1f s") % (remaining * ROUND * (1 if auto_play else 1.45) / (1.16 if _mill_chapter() else 1.0))
+				if dying:
+					timing = I18n.pick("En pausa durante las salvaciones","Paused during death saves")
+				var rage := int(eid in ["rasca","caballero_cripta","morduk"] and (rasca_phase2 or e.hp <= e.hp_max / 2))
+				var stats := I18n.pick("%d/%d PG · CA %d · Ataque +%d · Daño d%d+%d", "%d/%d HP · AC %d · Attack +%d · Damage d%d+%d") % [e.hp,e.hp_max,e.get_meta("ac", ed.ac),int(e.get_meta("atk", ed.atk))+rage,e.get_meta("dmg_sides",ed.dmg_sides),int(e.get_meta("dmg_bonus",ed.dmg_bonus))+rage]
+				if wave_hard:
+					stats += " ×2"
+				if e == marked_enemy:
+					stats += I18n.pick(" · Presa %d"," · Mark %d") % mark_left
+				return [ed.name, timing + "\n" + stats + "\n" + ed.desc]
 		if absf(pos.x - hero.position.x) < 90.0:
 			var hd := Rules.get_hero(hero_id)
-			return ["%s (%s)" % [hd["name"], hd["class_name"]], "Guardia: %d · Furia: %d · Castigo: %s" % [guard, furia_left, "Sí" if smite_ready else "No"]]
+			var action := I18n.pick("Combina espadas para atacar ahora.", "Match swords to attack now.")
+			if auto_play:
+				action = I18n.pick("Jugada automática en ≈%.1f s","Auto move in ≈%.1f s") % maxf(0,next_move)
+			if dying:
+				action = (I18n.pick("Salvación tras la jugada","Save after your move") if quiet_mode and not auto_play else I18n.pick("Salvación en %.1f s","Save in %.1f s") % maxf(0,death_timer))
+				action += I18n.pick(" · Aciertos %d · Fallos %d"," · Successes %d · Failures %d") % [death_successes,death_failures]
+			return [hd.name, action + I18n.pick("\n%d/%d PG · CA %d · Guardia %d · Furia %d","\n%d/%d HP · AC %d · Guard %d · Rage %d") % [hero.hp,hero.hp_max,int(hd.ac)+bonus_ac,guard,furia_left] + (I18n.pick(" · Castigo listo"," · Smite ready") if smite_ready else "")]
 	return ["Rune & Roll", "Intercambia gemas para atacar y defenderte. Mantén apretado sobre cualquier pieza para ver su ayuda."]
 
 
@@ -2496,7 +2514,7 @@ func _process(delta: float) -> void:
 
 	_tick_auto_modals(delta)
 
-	if title_overlay.visible or selector_overlay.visible or cosme_panel.visible or log_drawer.visible or levelup_panel.visible or cheats_panel.visible or map_overlay.visible or event_panel.visible or camp_panel.visible or shop_panel.visible or (tut_card_panel != null and tut_card_panel.visible) or (levels_overlay != null and levels_overlay.visible) or (level_result_panel != null and level_result_panel.visible) or (pause_panel != null and pause_panel.visible) or (levels_shop_panel != null and levels_shop_panel.visible) or (reset_panel != null and reset_panel.visible) or (dialogue_panel != null and dialogue_panel.visible) or (quick_help_panel != null and quick_help_panel.visible):
+	if help_panel.visible or title_overlay.visible or selector_overlay.visible or cosme_panel.visible or log_drawer.visible or levelup_panel.visible or cheats_panel.visible or map_overlay.visible or event_panel.visible or camp_panel.visible or shop_panel.visible or (tut_card_panel != null and tut_card_panel.visible) or (levels_overlay != null and levels_overlay.visible) or (level_result_panel != null and level_result_panel.visible) or (pause_panel != null and pause_panel.visible) or (levels_shop_panel != null and levels_shop_panel.visible) or (reset_panel != null and reset_panel.visible) or (dialogue_panel != null and dialogue_panel.visible) or (quick_help_panel != null and quick_help_panel.visible):
 		return
 	_idle_board()
 	if guide_overlay != null and guide_overlay.visible:
@@ -3880,6 +3898,20 @@ func _river_damage(foe: Combatant, damage: int) -> int:
 	return damage - absorbed
 
 
+func _initiative_step() -> float:
+	var step := float(current_level_def.get("init_step", 0.34)) if level_mode else 0.38
+	if expedition_active:
+		var ch_s := int(exp_state.get("chapter", 1))
+		var nd_t := str(Expedition.current_node(exp_state).get("type", "combate"))
+		if ch_s == 3:
+			step = 0.46 if nd_t in ["elite", "jefe"] else 0.39
+		elif ch_s >= 2:
+			step = 0.37 if nd_t in ["elite", "jefe"] else 0.33
+		else:
+			step = 0.32 if nd_t in ["elite", "jefe"] else 0.28
+	return step
+
+
 func _after_player_turn() -> void:
 	# A winning move can finish the stage before end-of-turn hazards and saves.
 	if level_result_panel.visible:
@@ -3890,16 +3922,7 @@ func _after_player_turn() -> void:
 	_tick_river_marks()
 	board_power_used = false
 	if quiet_mode:
-		var step := float(current_level_def.get("init_step", 0.34)) if level_mode else 0.38
-		if expedition_active:
-			var ch_s := int(exp_state.get("chapter", 1))
-			var nd_t := str(Expedition.current_node(exp_state).get("type", "combate"))
-			if ch_s == 3:
-				step = 0.46 if nd_t in ["elite", "jefe"] else 0.39
-			elif ch_s >= 2:
-				step = 0.37 if nd_t in ["elite", "jefe"] else 0.33
-			else:
-				step = 0.32 if nd_t in ["elite", "jefe"] else 0.28
+		var step := _initiative_step()
 		for e in enemies:
 			if e.hp > 0:
 				e.initiative += step
@@ -5672,7 +5695,14 @@ func _build_map_overlays() -> void:
 
 func _show_cosme_retry() -> void:
 	if cosme_quote_lbl != null:
+		var losses := CombatLevels.get_level_fails(level_progress, current_level_num) if level_mode else retry_losses
 		cosme_quote_lbl.text = Dialogues.cosme_retry_line(rng)
+		if losses >= 2 and (level_mode or expedition_active):
+			var reduction := roundi(100 * (1 - CombatLevels.enemy_hp_scale_for_fails(losses)))
+			var tip := I18n.pick("Enemigos hasta −%d%% PG", "Enemies up to −%d%% HP") % reduction
+			if expedition_active:
+				tip += I18n.pick(", −%d ataque y daño", ", −%d attack and damage") % (2 if losses >= 3 else 1)
+			cosme_quote_lbl.text = tip + I18n.pick(". Usa escudos antes del ataque. Mantén pulsado al rival para ver cuándo actúa.", ". Match shields before an attack. Hold a foe to see when they act.")
 	sfx.play_cosme_lute()
 	overlay_layer.move_child(cosme_dim, -1)
 	overlay_layer.move_child(cosme_panel, -1)
