@@ -233,3 +233,7 @@ Se han probado los textos en español e inglés, las 18 suites de tests de Godot
 En Combate por niveles, derrotar al último enemigo con 0 PG cierra las salvaciones pendientes y conserva la victoria. Cada nivel nuevo empieza con los contadores de salvación vacíos y el aviso de derrota cerrado. El paso 8 del tutorial explica en español e inglés que los enemigos pueden tener menos salud al reintentar un combate perdido.
 
 Los avisos de salvación se mantienen tres segundos, también con las animaciones rápidas. Los demás avisos flotantes de acciones permanecen 1,8 segundos antes de desvanecerse.
+
+Google Play confirmó el código 933 con estado `completed` en Producción. GitHub Releases publicó los cinco paquetes y se verificaron sus sumas SHA-256. En Itch.io se confirmaron los cinco canales, las notas en los dos idiomas y el arranque en navegador de la compilación 2787575.
+
+Pasaron los 19 scripts headless y la auditoría de cero permisos en APK y AAB. El paso 8 completo cabe a 480 × 854 en ambos idiomas en el ejecutable Linux. La prueba visual confirmó que el resultado de una salvación se lee 2,4 segundos después de la tirada con animaciones rápidas y que una derrota real facilita el reintento. El ejecutable Linux registró recursos pendientes de liberar al cerrar la captura automática.
