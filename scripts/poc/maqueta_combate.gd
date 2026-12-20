@@ -6266,7 +6266,7 @@ func _refresh_title() -> void:
 	var stage := int(level_progress.get("unlocked_until",1))
 	var story := I18n.pick("Capítulo %d · Paso %d","Chapter %d · Stop %d") % [exp_state.chapter,int(exp_state.node_index)+1]
 	var stage_name := I18n.pick("Nivel %d","Stage %d") % stage
-	var casual_name := I18n.pick("Nivel %d","Level %d") % casual.data.nivel
+	var casual_name := I18n.pick("Nivel %d","Level %d") % casual.data.en_curso.get("nivel",casual.data.nivel)
 	details[0].text = casual_name + I18n.pick(" · %d estrellas"," · %d stars") % casual.total_stars()
 	details[1].text = I18n.pick("Aprende a combatir","Learn to fight")
 	if exp_state.get("tutorial_done", false):
@@ -7375,6 +7375,7 @@ func _confirm_reset_progress() -> void:
 		_refresh_levels_overlay()
 	if map_overlay != null:
 		_refresh_map()
+	_refresh_title()
 	sfx.play_defeat()
 
 

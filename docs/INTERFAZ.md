@@ -262,3 +262,5 @@ Antes de importar se guarda una copia recuperable. Una transacción incompleta s
 Opciones → Partidas permite copiar o pegar un código, comparar los niveles antes de confirmar y recuperar la partida previa. El campo admite selección y pegado manual.
 
 Texto grande amplía alrededor del 25 % la lectura de diálogos, ayudas, tarjetas y registro. Los controles del tablero mantienen su espacio. Las tarjetas adaptan la posición de los botones al texto.
+
+La portada refleja inmediatamente el reinicio y muestra el nivel del tablero activo si se está repitiendo un nivel de Casual.
