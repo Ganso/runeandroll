@@ -2241,7 +2241,7 @@ func _render_log(category: String) -> void:
 		journal_rows.remove_child(child)
 		child.queue_free()
 	var previous := -1
-	var colors := {"hit": Color.GOLD, "hurt": Color.SALMON, "heal": Color.PALE_GREEN, "guard": Color.SKY_BLUE, "power": Color.PLUM, "xp": Color.YELLOW}
+	var colors := {"failed": Color.SALMON, "hit": Color.GOLD, "hurt": Color.SALMON, "heal": Color.PALE_GREEN, "guard": Color.SKY_BLUE, "power": Color.PLUM, "xp": Color.YELLOW}
 	for entry in journal:
 		var tags: String = entry.tags
 		if category == "damage":
@@ -4546,7 +4546,7 @@ func _hero_attack(from: Vector2, extra_gems := 0, impulse := false, forced_crit 
 		dice.position = Vector2((hero.position.x + foe.position.x) * 0.5 - Die3D.SIZE * 0.5, ARENA_Y + (H - ARENA_Y) * 0.3)
 		await dice.roll(res["d20"], Color(0.96, 0.78, 0.24), fx)
 		dice.fade(0.9)
-	_record_roll(res["formula"], "hit roll")
+	_record_roll(res["formula"], "hit roll" if res.hit else "roll")
 
 	hero.play("ataque")
 	await hero.impact
@@ -5015,7 +5015,7 @@ func _enemy_act(e: Combatant) -> void:
 	lunge.tween_property(e.sprite, "position:x", e.sprite.position.x, 0.3)
 	await dice.roll(res["d20"], Color(0.9, 0.42, 0.36), fx)
 	dice.fade(0.7)
-	_record_roll(res["formula"], "hurt roll")
+	_record_roll(res["formula"], "guard roll" if res.shielded else ("hurt roll" if res.hit else "roll"))
 
 	if guard > 0:
 		guard -= 1
@@ -5344,7 +5344,7 @@ func _run_death_save() -> void:
 	dice.position = Vector2(290, ARENA_Y + 90)
 	await dice.roll(res["roll"], Color(0.85, 0.85, 0.95), fx)
 	dice.fade(0.8)
-	_record_roll(res["formula"], "hurt roll" if res["failures"] else "heal roll")
+	_record_roll(res["formula"], "failed roll" if res["failures"] else "heal roll")
 	if res["revived"]:
 		_revive_hero(1)
 	else:

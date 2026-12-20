@@ -264,3 +264,5 @@ Opciones → Partidas permite copiar o pegar un código, comparar los niveles an
 Texto grande amplía alrededor del 25 % la lectura de diálogos, ayudas, tarjetas y registro. Los controles del tablero mantienen su espacio. Las tarjetas adaptan la posición de los botones al texto.
 
 La portada refleja inmediatamente el reinicio y muestra el nivel del tablero activo si se está repitiendo un nivel de Casual.
+
+El filtro Daño excluye ataques fallidos, golpes bloqueados por el escudo mágico y fallos de salvación. Siguen disponibles en Tiradas.
