@@ -313,6 +313,9 @@ var pause_title_taps := 0
 var pause_tap_time := 0.0
 var hero_h := 320.0
 
+var journal: Array[Dictionary] = []
+var journal_move := 1
+var journal_rows: VBoxContainer
 var roll_history: Array[String] = []
 var log_drawer: Control
 var log_drawer_text: Label
@@ -1432,14 +1435,34 @@ func _build_overlays() -> void:
 	close_log.position = Vector2(log_drawer.size.x - 130, 10)
 	close_log.size = Vector2(110, 40)
 	var log_scroll := ScrollContainer.new()
-	log_scroll.position = Vector2(20, 60)
-	log_scroll.size = Vector2(log_drawer.size.x - 40, log_drawer.size.y - 80)
+	var filters := HBoxContainer.new()
+	filters.position = Vector2(20, 58)
+	filters.size.x = log_drawer.size.x - 40
+	log_drawer.add_child(filters)
+	var group := ButtonGroup.new()
+	for item in [["", I18n.pick("Todo","All")], ["damage", I18n.pick("Daño","Damage")], ["roll", I18n.pick("Tiradas","Rolls")], ["power", I18n.pick("Poderes","Powers")]]:
+		var button := _power_button(filters, item[1], _render_log.bind(item[0]))
+		button.toggle_mode = true
+		button.button_group = group
+		button.button_pressed = item[0] == ""
+	var log_reset := filters.get_child(0) as Button
+	log_drawer.visibility_changed.connect(func():
+		if log_drawer.visible:
+			log_reset.button_pressed = true
+			_render_log("")
+	)
+	log_scroll.position = Vector2(20, 124)
+	log_scroll.size = Vector2(log_drawer.size.x - 40, log_drawer.size.y - 144)
 	log_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	log_drawer.add_child(log_scroll)
 	log_drawer_text = RuneUi.label_text("", 16, Color(0.95, 0.92, 0.86))
 	log_drawer_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	log_drawer_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	log_drawer_text.hide()
 	log_scroll.add_child(log_drawer_text)
+	journal_rows = VBoxContainer.new()
+	journal_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	log_scroll.add_child(journal_rows)
 
 	cosme_dim = ColorRect.new()
 	cosme_dim.color = Color(0.03, 0.02, 0.06, 0.65)
@@ -2194,11 +2217,38 @@ func _heal_with(amount: int, source: String) -> void:
 		_health_note(I18n.t("hp_heal", [gain, source]))
 
 
-func _record_roll(formula: String) -> void:
+func _render_log(category: String) -> void:
+	for child in journal_rows.get_children():
+		journal_rows.remove_child(child)
+		child.queue_free()
+	var previous := -1
+	var colors := {"hit": Color.GOLD, "hurt": Color.SALMON, "heal": Color.PALE_GREEN, "guard": Color.SKY_BLUE, "power": Color.PLUM, "xp": Color.YELLOW}
+	for entry in journal:
+		var tags: String = entry.tags
+		if category == "damage":
+			if not ("hit" in tags or "hurt" in tags):
+				continue
+		elif category != "" and not category in tags:
+			continue
+		if previous != entry.turn:
+			previous = entry.turn
+			journal_rows.add_child(RuneUi.label_text(I18n.pick("Jugada %d","Move %d") % previous, 19, Color.LIGHT_GRAY))
+		var row := RuneUi.label_text(entry.line, 18, colors.get(tags.get_slice(" ",0), Color.WHITE))
+		row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		journal_rows.add_child(row)
+	if not journal_rows.get_child_count():
+		journal_rows.add_child(RuneUi.label_text(I18n.pick("Sin entradas","No entries"),18,Color.WHITE))
+	(journal_rows.get_parent() as ScrollContainer).scroll_vertical = 0
+
+
+func _record_roll(formula: String, tags := "") -> void:
+	journal.push_front({"turn": journal_move, "line": formula, "tags": tags})
+	if journal.size() > 100:
+		journal.pop_back()
 	log_label.text = formula
 	roll_history.push_front(formula)
-	if roll_history.size() > 12:
-		roll_history.resize(12)
+	if roll_history.size() > 100:
+		roll_history.resize(100)
 	if log_drawer != null and log_drawer_text != null:
 		log_drawer_text.text = "\n".join(roll_history)
 
@@ -2380,7 +2430,7 @@ func _describe_at(pos: Vector2) -> Array[String]:
 			extra += I18n.pick("\n• La bomba estallará en %d asaltos. Combina su gema para desactivarla.", "\n• The bomb will explode in %d turns. Match its gem to defuse it.") % bombs[c]["turns"]
 		return [base_h[0], base_h[1] + extra]
 	if Rect2(14, ARENA_Y + 10, W - 28, LOG_RIBBON_HEIGHT).has_point(pos):
-		return [I18n.pick("Registro de tiradas", "Roll log"), I18n.pick("Pulsa brevemente esta cinta para abrir las últimas 12 tiradas del combate.", "Tap this bar briefly to inspect the last 12 combat rolls.")]
+		return [I18n.pick("Registro de tiradas", "Roll log"), I18n.pick("Pulsa brevemente esta cinta para abrir las últimas 100 entradas del combate.", "Tap this bar briefly to inspect the last 100 combat events.")]
 	if pos.y >= ARENA_Y:
 		for e in enemies:
 			if e.hp > 0 and absf(pos.x - e.position.x) < 76.0 and pos.y >= e.position.y - 260.0 and pos.y <= e.position.y + 24.0:
@@ -3152,7 +3202,7 @@ func _activate_rune(slot: int, free := false) -> void:
 	var rid: String = r["id"]
 	var cost := 0 if free else _power_cost(r, slot)
 	if r["type"] == "passive":
-		_record_roll(r["desc"])
+		_record_roll(r["desc"], "power")
 		return
 	if r["type"] == "reaction":
 		shield_enabled = not shield_enabled
@@ -3167,10 +3217,10 @@ func _activate_rune(slot: int, free := false) -> void:
 		return
 	var why := _power_block(r)
 	if not why.is_empty():
-		_record_roll(why[1])
+		_record_roll(why[1], "power")
 		return
 	if mana < cost:
-		_record_roll(I18n.pick("Te faltan %d puntos de maná. Une gemas moradas para recuperarlos.", "You need %d more mana. Match purple gems to recover it.") % (cost - mana))
+		_record_roll(I18n.pick("Te faltan %d puntos de maná. Une gemas moradas para recuperarlos.", "You need %d more mana. Match purple gems to recover it.") % (cost - mana), "power")
 		return
 	if rid in BOARD_POWERS:
 		_open_board_power(r, slot)
@@ -3198,7 +3248,7 @@ func _activate_rune(slot: int, free := false) -> void:
 			sfx.play_heal()
 			fx.burst(hero.chest_point(), COLOURS["pocion"], 22, 240.0)
 			fx.number("+%d" % healed, hero.head_point() + Vector2(0, -20), Color(0.45, 1.0, 0.5))
-			_record_roll(I18n.pick("Hildur recupera %d puntos de salud.", "Hildur recovers %d health.") % healed)
+			_record_roll(I18n.pick("Hildur recupera %d puntos de salud.", "Hildur recovers %d health.") % healed, "heal power")
 			await get_tree().create_timer(0.45).timeout
 		"proyectil":
 			var foe := _alive_target()
@@ -3219,7 +3269,7 @@ func _activate_rune(slot: int, free := false) -> void:
 				foe.damage(total)
 				sfx.play_hit(false)
 				fx.number(str(total), foe.head_point(), Color(0.75, 0.6, 1.0))
-				_record_roll(I18n.pick("Proyectil mágico: 3 dardos (%s) = %d daño", "Magic Missile: 3 bolts (%s) = %d dmg") % [str(darts), total])
+				_record_roll(I18n.pick("Proyectil mágico: 3 dardos (%s) = %d daño", "Magic Missile: 3 bolts (%s) = %d dmg") % [str(darts), total], "hit power")
 				if foe.hp == 0:
 					await _defeat(foe)
 		"presa":
@@ -3231,7 +3281,7 @@ func _activate_rune(slot: int, free := false) -> void:
 				fx.burst(foe.chest_point(), Color(0.4, 0.9, 0.45), 18, 220.0)
 				fx.combat_trace(hero.chest_point(), foe.chest_point(), Color(0.6, 0.96, 0.69))
 				fx.combat_cue(I18n.pick("Presa marcada", "Prey marked"), foe.chest_point() + Vector2(0, 30), Color(0.6, 0.96, 0.69))
-				_record_roll(I18n.pick("%s es tu presa durante tus próximas tres jugadas.", "%s is marked for your next three moves.") % _enemy_name(foe))
+				_record_roll(I18n.pick("%s es tu presa durante tus próximas tres jugadas.", "%s is marked for your next three moves.") % _enemy_name(foe), "power")
 				_refresh_header()
 				await get_tree().create_timer(0.35).timeout
 		"espinas", "tajo_salvaje", "luz_abrasadora", "flecha_doble", "balsamo", "resistir", "aura_solar", "lluvia_flechas":
@@ -3241,9 +3291,9 @@ func _activate_rune(slot: int, free := false) -> void:
 				thorns_extension_used = false
 				mark_left = MARK_TURNS
 				marked_enemy.set_mark_turns(mark_left)
-				_record_roll(I18n.pick("Espinas ha renovado Presa. Vuelves a tener tres jugadas para combinar dos tipos de gema.", "Thorns renewed Mark. You have three moves again to match two gem types."))
+				_record_roll(I18n.pick("Espinas ha renovado Presa. Vuelves a tener tres jugadas para combinar dos tipos de gema.", "Thorns renewed Mark. You have three moves again to match two gem types."), "power")
 			else:
-				_record_roll(str(r["desc"]))
+				_record_roll(str(r["desc"]), "power")
 		"aullido":
 			var recovered := mini(4, hp_max - hp)
 			_heal_with(recovered, str(r.name))
@@ -3286,7 +3336,7 @@ func _activate_rune(slot: int, free := false) -> void:
 					e.damage(dmg)
 					fx.number(str(dmg), e.head_point(), Color(1.0, 0.5, 0.2))
 			sfx.play_hit(true)
-			_record_roll(I18n.pick("Bola de Fuego: 4d6+2 a todos (%d total).", "Fireball: 4d6+2 to all (%d total).") % total)
+			_record_roll(I18n.pick("Bola de Fuego: 4d6+2 a todos (%d total).", "Fireball: 4d6+2 to all (%d total).") % total, "hit power")
 			await get_tree().create_timer(0.35).timeout
 			for e in enemies:
 				if e.hp == 0 and e.modulate.a > 0.5:
@@ -3747,7 +3797,7 @@ func _river_feedback(kind: String, cell: Vector2i, foe: Combatant) -> void:
 	var recipient := _enemy_name(foe)
 	if basket:
 		var net := maxi(0, 6 - int(foe.get_meta("river_guard", 0)))
-		_record_roll(I18n.pick("La cesta golpea a %s y le quita %d puntos de vida.", "The basket hits %s and takes off %d health.") % [recipient, net])
+		_record_roll(I18n.pick("La cesta golpea a %s y le quita %d puntos de vida.", "The basket hits %s and takes off %d health.") % [recipient, net], "hit")
 	elif stops:
 		_record_roll(I18n.pick("Has parado la compuerta. %s no recibe protección de la rueda.", "You stopped the gate. %s gets no protection from the wheel.") % recipient)
 	else:
@@ -3834,6 +3884,7 @@ func _after_player_turn() -> void:
 	# A winning move can finish the stage before end-of-turn hazards and saves.
 	if level_result_panel.visible:
 		return
+	journal_move += 1
 	thawed_gems.clear()
 	_tick_mark()
 	_tick_river_marks()
@@ -3952,7 +4003,7 @@ func _detonate_ember(cells: Array) -> bool:
 		sfx.play_cast()
 		fx.burst(source, orange, 20, 220.0)
 		fx.combat_cue(I18n.pick("Ascua estalla", "Ember bursts"), source + Vector2(0, -63 if cell.y > 0 else 41), orange, "ember_cast")
-		_record_roll(I18n.pick("Ascua estalla y golpea a todos los enemigos vivos.", "Ember bursts and hits every living enemy."))
+		_record_roll(I18n.pick("Ascua estalla y golpea a todos los enemigos vivos.", "Ember bursts and hits every living enemy."), "hit power")
 		for foe in enemies:
 			if foe.hp > 0:
 				fx.combat_trace(source, foe.chest_point(), orange)
@@ -4372,7 +4423,7 @@ func _resolve(kind: String, from: Vector2, extra_gems := 0, impulse := false, fo
 				sfx.play_heal()
 				fx.number("+%d" % heal, hero.head_point() + Vector2(0, -20), Color(0.45, 1.0, 0.5))
 				fx.burst(hero.chest_point(), COLOURS["pocion"], 16, 160.0)
-				_record_roll(res["formula"])
+				_record_roll(res["formula"], "heal roll")
 			fx.motes(from, hero.chest_point(), COLOURS["pocion"], 9, arrive)
 			await get_tree().create_timer(0.65).timeout
 		"escudo":
@@ -4387,7 +4438,7 @@ func _resolve(kind: String, from: Vector2, extra_gems := 0, impulse := false, fo
 				var tw := create_tween()
 				tw.tween_property(guard_bubble, "modulate:a", 1.0, 0.15)
 				sfx.play_shield()
-				_record_roll(I18n.pick("Escudo: guardia (%d cargas)%s", "Shield: guard (%d charges)%s") % [guard, (I18n.pick(" · +%d PG temp.", " · +%d temp HP") % temp_hp) if temp_hp > 0 else ""])
+				_record_roll(I18n.pick("Escudo: guardia (%d cargas)%s", "Shield: guard (%d charges)%s") % [guard, (I18n.pick(" · +%d PG temp.", " · +%d temp HP") % temp_hp) if temp_hp > 0 else ""], "guard")
 			fx.motes(from, hero.chest_point(), COLOURS["escudo"], 9, arrive)
 			await get_tree().create_timer(0.65).timeout
 		"mana":
@@ -4396,7 +4447,7 @@ func _resolve(kind: String, from: Vector2, extra_gems := 0, impulse := false, fo
 				mana = min(max_mana, mana + gain)
 				_refresh_header()
 				sfx.play_cast()
-				_record_roll(I18n.pick("Maná: +%d (%d/%d)", "Mana: +%d (%d/%d)") % [gain, mana, max_mana])
+				_record_roll(I18n.pick("Maná: +%d (%d/%d)", "Mana: +%d (%d/%d)") % [gain, mana, max_mana], "power")
 			fx.motes(from, Vector2(144 + mana * 22, 65), COLOURS["mana"], 9, arrive)
 			await get_tree().create_timer(0.65).timeout
 			if forced_crit:
@@ -4413,7 +4464,7 @@ func _resolve(kind: String, from: Vector2, extra_gems := 0, impulse := false, fo
 			var gain := (15 + extra_gems * 5) * (2 if forced_crit else 1)
 			var arrive := func() -> void:
 				_gain_xp(gain)
-				_record_roll(I18n.pick("Estrella: +%d PX", "Star: +%d XP") % gain)
+				_record_roll(I18n.pick("Estrella: +%d PX", "Star: +%d XP") % gain, "xp")
 			fx.motes(from, Vector2(60, 50), COLOURS["estrella"], 9, arrive)
 			await get_tree().create_timer(0.65).timeout
 
@@ -4449,7 +4500,7 @@ func _hero_attack(from: Vector2, extra_gems := 0, impulse := false, forced_crit 
 		dice.position = Vector2((hero.position.x + foe.position.x) * 0.5 - Die3D.SIZE * 0.5, ARENA_Y + (H - ARENA_Y) * 0.3)
 		await dice.roll(res["d20"], Color(0.96, 0.78, 0.24), fx)
 		dice.fade(0.9)
-	_record_roll(res["formula"])
+	_record_roll(res["formula"], "hit roll")
 
 	hero.play("ataque")
 	await hero.impact
@@ -4606,7 +4657,7 @@ func _victory() -> void:
 	if level_mode:
 		var clear_xp := CombatLevels.victory_xp_bonus(current_level_num)
 		_gain_xp(clear_xp)
-		_record_roll(I18n.pick("Bono de fase: +%d PX", "Stage clear bonus: +%d XP") % clear_xp)
+		_record_roll(I18n.pick("Bono de fase: +%d PX", "Stage clear bonus: +%d XP") % clear_xp, "xp")
 		level_progress["gold"] = gold
 		var stars := CombatLevels.calc_stars(moves_left, moves_max, hp, hp_max)
 		CombatLevels.record_victory(level_progress, current_level_num, stars)
@@ -4741,6 +4792,9 @@ func _spawn_wave() -> void:
 		_clear_cell_hazards(c)
 	for c in bombs.keys():
 		_clear_cell_hazards(c)
+	journal.clear()
+	roll_history.clear()
+	journal_move = 1
 	var fails_now := CombatLevels.get_level_fails(level_progress, current_level_num) if level_mode else retry_losses
 	var hp_assist := CombatLevels.enemy_hp_scale_for_fails(fails_now)
 	if level_mode and not current_level_def.is_empty():
@@ -4914,7 +4968,7 @@ func _enemy_act(e: Combatant) -> void:
 	lunge.tween_property(e.sprite, "position:x", e.sprite.position.x, 0.3)
 	await dice.roll(res["d20"], Color(0.9, 0.42, 0.36), fx)
 	dice.fade(0.7)
-	_record_roll(res["formula"])
+	_record_roll(res["formula"], "hurt roll")
 
 	if guard > 0:
 		guard -= 1
@@ -5115,7 +5169,7 @@ func _tick_bombs() -> void:
 			var res := Rules.resolve_bomb_damage(rng, 2 if wave_hard else 1)
 			sfx.play_bomb()
 			fx.burst(_cell_centre(c), Color(1, 0.45, 0.15), 24, 300.0, 0.55)
-			_record_roll(res["formula"])
+			_record_roll(res["formula"], "hurt roll")
 			_apply_hero_damage(int(res["damage"]), I18n.t("hp_bomb"))
 		else:
 			b["label"].text = "B%d" % b["turns"]
@@ -5127,7 +5181,7 @@ func _tick_bombs() -> void:
 		if int(t["turns"]) <= 0:
 			_clear_cell_hazards(c)
 			fx.burst(_cell_centre(c), Color(0.45, 1.0, 0.42), 18, 220.0, 0.4)
-			_record_roll(I18n.pick("¡Maldición sin purificar! Sufres 3 de daño.", "Uncleansed curse! You take 3 damage."))
+			_record_roll(I18n.pick("¡Maldición sin purificar! Sufres 3 de daño.", "Uncleansed curse! You take 3 damage."), "hurt")
 			_apply_hero_damage(3, I18n.t("hp_curse"))
 		elif t.has("label") and is_instance_valid(t["label"]):
 			t["label"].text = str(int(t["turns"]))
@@ -5243,7 +5297,7 @@ func _run_death_save() -> void:
 	dice.position = Vector2(290, ARENA_Y + 90)
 	await dice.roll(res["roll"], Color(0.85, 0.85, 0.95), fx)
 	dice.fade(0.8)
-	_record_roll(res["formula"])
+	_record_roll(res["formula"], "hurt roll" if res["failures"] else "heal roll")
 	if res["revived"]:
 		_revive_hero(1)
 	else:

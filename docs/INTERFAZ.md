@@ -248,3 +248,5 @@ La portada permite además cambiar el idioma, abrir Trucos y reiniciar el progre
 - Historia abre el capítulo 3 con salud completa y nivel mínimo 5. Recupera la ruta si ya se había empezado. Se completan las mejoras pendientes con Temple en el nivel 2, la primera especialidad en el 3 y Fuerza en el 4 y el 5.
 - Combate permite entrar al 55 o al 70 con nivel mínimo 7 u 8 respectivamente. El héroe actual recibe las mejoras pendientes y todos comparten los PX. Se conservan las estrellas y los desbloqueos superiores.
 - Casual abre el 57 tras la introducción del virus en el 56. Se marcan las guías iniciales como vistas. Si hay otro intento abierto, se pide confirmación para sustituirlo.
+
+El registro conserva cien entradas por encuentro, agrupadas por jugada y filtrables por daño, tiradas o poderes.
