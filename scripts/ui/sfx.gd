@@ -56,7 +56,7 @@ func set_option(key: String, value: Variant) -> void:
 func _ready() -> void:
 	preferences.load(PREF_PATH)
 	add_child(haptics)
-	haptics.configure(int(preferences.get_value("options", "vibration", 1)))
+	haptics.configure(int(preferences.get_value("options", "vibration", haptics.Mode.NORMAL)))
 	RuneUi.large = preferences.get_value("options","large_text",false)
 	for key in ["music", "effects"]:
 		if AudioServer.get_bus_index(key) == -1:

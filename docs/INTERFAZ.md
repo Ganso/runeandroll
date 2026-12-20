@@ -274,3 +274,5 @@ Vibración local de Android independiente del volumen y los destellos. El modo s
 En Android, Opciones → Vibración alterna entre Suave (predeterminado), Normal y Desactivada. Al elegir una intensidad se reproduce una muestra. El ajuste se guarda en el dispositivo y se puede cambiar durante la partida.
 
 0.9.36 incorpora la vibración de Android y presenta sus ajustes en las novedades de ambos idiomas.
+
+En 0.9.37 Normal es el valor predeterminado si no hay elección guardada. Suave omite los detalles menores y emplea pulsos únicos más breves y de menor amplitud. Los efectos de mayor prioridad pueden sustituir los pulsos pendientes sin cortar el que está en curso.
