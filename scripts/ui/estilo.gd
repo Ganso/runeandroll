@@ -10,6 +10,21 @@ const DIM := Color(0.03, 0.02, 0.06, 0.72)
 const BUTTON := Color(0.16, 0.14, 0.24)
 const BLUE := Color(0.65, 0.78, 0.95)
 
+static var large := false
+
+
+static func reading_label(item: Label) -> void:
+	var size := item.get_theme_font_size("font_size")
+	item.set_meta("reading_size", size)
+	item.add_to_group("reading_text")
+	apply_size(item)
+
+
+static func apply_size(item: Label) -> void:
+	var size := int(item.get_meta("reading_size"))
+	item.add_theme_font_size_override("font_size", roundi(size * 1.25) if large else size)
+
+
 static func box(fill: Color, border: Color, radius: int, width: int) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = fill
@@ -43,6 +58,8 @@ static func label_text(text: String, font_size: int, color: Color, heading := fa
 	item.add_theme_color_override("font_outline_color", Color(0.06, 0.04, 0.07))
 	item.add_theme_constant_override("outline_size", 3 if heading else 2)
 	item.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not heading and font_size <= 22:
+		reading_label(item)
 	return item
 
 

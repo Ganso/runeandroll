@@ -376,6 +376,7 @@ var shop_item_lbls: Array[Label] = []
 var node_preview_panel: Panel
 var node_preview_title: Label
 var node_preview_type: Label
+var preview_actions: Array[Panel] = []
 var node_preview_body: Label
 var node_preview_icon: TextureRect
 var node_preview_idx := -1
@@ -1497,6 +1498,7 @@ func _build_overlays() -> void:
 	var ct := _label(cosme_panel, I18n.pick("Cosme · Bardo narrador", "Cosmo · Storyteller bard"), Vector2(140, 22), 20, Color(1, 0.9, 0.6), 4)
 	ct.add_theme_font_override("font", serif)
 	cosme_quote_lbl = _label(cosme_panel, I18n.pick("«¡Espera, espera! Así no rimaba la estrofa... Volvamos a empezar.»", "\"Wait, wait! That verse did not rhyme at all... Let us start over.\""), Vector2(140, 56), 17, Color(0.95, 0.93, 0.88), 3)
+	RuneUi.reading_label(cosme_quote_lbl)
 	cosme_quote_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cosme_quote_lbl.custom_minimum_size = Vector2(W - 96 - 160, 84)
 	cosme_quote_lbl.size = Vector2(W - 96 - 160, 84)
@@ -1532,6 +1534,7 @@ func _build_overlays() -> void:
 	dialogue_role_lbl.name = "Role"
 	dialogue_role_lbl.size = Vector2(W - 48 - 200, 20)
 	dialogue_body_lbl = _label(dialogue_panel, "", Vector2(180, 74), 17, Color(0.96, 0.95, 0.92), 3)
+	RuneUi.reading_label(dialogue_body_lbl)
 	dialogue_body_lbl.name = "Body"
 	dialogue_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dialogue_body_lbl.custom_minimum_size = Vector2(W - 48 - 200, 128)
@@ -1615,6 +1618,7 @@ func _build_overlays() -> void:
 	help_title = _label(help_panel, "", Vector2(16, 12), 19, Color(1, 0.9, 0.55), 4)
 	help_title.add_theme_font_override("font", serif)
 	help_body = _label(help_panel, "", Vector2(16, 44), 15, Color(0.92, 0.92, 0.95))
+	RuneUi.reading_label(help_body)
 	help_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	help_body.custom_minimum_size = Vector2(388, 92)
 	help_body.size = Vector2(388, 92)
@@ -2932,11 +2936,10 @@ func _input(event: InputEvent) -> void:
 				_on_camp_action()
 			return
 		if node_preview_panel != null and node_preview_panel.visible:
-			var np_hw := (W - 148) * 0.5 - 8
-			if Rect2(48 + 26, BOARD_Y + 20 + 362, np_hw, 56).has_point(pos):
+			if preview_actions[0].get_global_rect().has_point(pos):
 				_confirm_node_preview()
 				return
-			if Rect2(48 + 26 + np_hw + 16, BOARD_Y + 20 + 362, np_hw, 56).has_point(pos):
+			if preview_actions[1].get_global_rect().has_point(pos):
 				_close_node_preview()
 				return
 			return
@@ -5600,6 +5603,7 @@ func _build_map_overlays() -> void:
 	var et := _label(event_panel, I18n.pick("Puente de Piedra", "Stone Bridge"), Vector2(108, 146), 24, Color(1, 0.9, 0.58), 5)
 	et.add_theme_font_override("font", serif)
 	event_body = _label(event_panel, "", Vector2(26, 192), 18, Color(0.92, 0.9, 0.86))
+	RuneUi.reading_label(event_body)
 	event_body.size = Vector2(W - 148, 140)
 	event_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var ebtn := _panel(event_panel, Vector2(40, 356), Vector2(W - 176, 56), Color(0.18, 0.24, 0.18), Color(0.55, 0.9, 0.58), 14, 2)
@@ -5629,6 +5633,7 @@ func _build_map_overlays() -> void:
 	var ct := _label(camp_panel, I18n.pick("Hoguera del Viejo Roble", "Old Oak Campfire"), Vector2(108, 146), 24, Color(1, 0.86, 0.48), 5)
 	ct.add_theme_font_override("font", serif)
 	camp_body = _label(camp_panel, "", Vector2(26, 192), 18, Color(0.92, 0.9, 0.86))
+	RuneUi.reading_label(camp_body)
 	camp_body.size = Vector2(W - 148, 108)
 	camp_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var cbtn := _panel(camp_panel, Vector2(40, 316), Vector2(W - 176, 56), Color(0.26, 0.16, 0.12), Color(0.98, 0.68, 0.34), 14, 2)
@@ -5699,6 +5704,7 @@ func _build_map_overlays() -> void:
 	node_preview_type.size = Vector2(W - 224, 26)
 	var np_body_box := _panel(node_preview_panel, Vector2(24, 110), Vector2(W - 144, 232), Color(0.14, 0.11, 0.22, 0.95), Color(0.45, 0.42, 0.62), 14, 1)
 	node_preview_body = _label(np_body_box, "", Vector2(18, 16), 17, Color(0.94, 0.92, 0.88), 3)
+	RuneUi.reading_label(node_preview_body)
 	node_preview_body.size = Vector2(W - 180, 200)
 	node_preview_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var np_hw := (W - 148) * 0.5 - 8
@@ -5708,6 +5714,7 @@ func _build_map_overlays() -> void:
 	np_go_lbl.size = Vector2(np_hw, 28)
 	np_go_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var np_bk := _panel(node_preview_panel, Vector2(26 + np_hw + 16, 362), Vector2(np_hw, 56), Color(0.22, 0.14, 0.18), Color(0.86, 0.52, 0.56), 14, 2)
+	preview_actions.assign([np_go,np_bk])
 	var np_bk_lbl := _label(np_bk, I18n.pick("Volver al mapa", "Back to map"), Vector2(0, 14), 19, Color(1, 0.94, 0.9), 4)
 	np_bk_lbl.add_theme_font_override("font", serif)
 	np_bk_lbl.size = Vector2(np_hw, 28)
@@ -5723,7 +5730,7 @@ func _show_cosme_retry() -> void:
 			var tip := I18n.pick("Enemigos hasta −%d%% PG", "Enemies up to −%d%% HP") % reduction
 			if expedition_active:
 				tip += I18n.pick(", −%d ataque y daño", ", −%d attack and damage") % (2 if losses >= 3 else 1)
-			cosme_quote_lbl.text = tip + I18n.pick(". Usa escudos antes del ataque. Mantén pulsado al rival para ver cuándo actúa.", ". Match shields before an attack. Hold a foe to see when they act.")
+			cosme_quote_lbl.text = tip + I18n.pick(". Mantén pulsado al rival y prepara escudos.", ". Hold a foe to check timing. Prepare shields.")
 	sfx.play_cosme_lute()
 	overlay_layer.move_child(cosme_dim, -1)
 	overlay_layer.move_child(cosme_panel, -1)
@@ -6165,6 +6172,11 @@ func _open_node_preview(idx: int) -> void:
 			"Fork in the road: You can compare both paths on the map before committing."
 		)
 	node_preview_body.text = preview_txt
+	var extra := maxf(0, node_preview_body.get_minimum_size().y - 200)
+	node_preview_body.get_parent().size.y = 232 + extra
+	node_preview_panel.size.y = 444 + extra
+	for action in preview_actions:
+		action.position.y = 362 + extra
 	var npc_file := str(nd.get("npc", ""))
 	var icon_path := ""
 	if npc_file != "" and ResourceLoader.exists("res://assets/ui/%s" % npc_file):
@@ -6482,6 +6494,7 @@ func _build_guide_overlay() -> void:
 	tut_card_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	tut_card_body = _label(tut_card_panel, "", Vector2(28, 84), 19, Color(0.96, 0.94, 0.88), 3)
+	RuneUi.reading_label(tut_card_body)
 	tut_card_body.size = Vector2(W - 144, 360)
 	tut_card_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tut_card_body.vertical_alignment = VERTICAL_ALIGNMENT_TOP
@@ -6510,7 +6523,11 @@ func _show_tut_card(title_txt: String, paragraphs: Array, is_intro := false) -> 
 	tut_card_body.text = joined
 	tut_card_btn_ok_lbl.text = I18n.pick("Empezar tutorial", "Start tutorial") if is_intro else I18n.pick("Continuar", "Continue")
 	tut_card_btn_skip.visible = is_intro
-	tut_card_panel.size.y = 602 if is_intro else 554
+	var extra := maxf(0,tut_card_body.get_minimum_size().y - 360)
+	tut_card_btn_ok.position.y = 468 + extra
+	tut_card_btn_skip.position.y = 538 + extra
+	tut_card_panel.size.y = (602 if is_intro else 554) + extra
+	tut_card_panel.position.y = minf(210, H - tut_card_panel.size.y - 20)
 	tut_card_dim.visible = true
 	tut_card_panel.visible = true
 

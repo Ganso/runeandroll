@@ -110,6 +110,7 @@ func show_page(target: String) -> void:
 		_volume("effects")
 		_toggle("flashes", true)
 		_toggle("long_cues", false)
+		_toggle("large_text", false)
 		if main_menu:
 			_button("option_language", func(): selected.emit("language"))
 			_button("shortcuts", show_page.bind("shortcuts"), RuneUi.GOLD)

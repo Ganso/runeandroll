@@ -36,6 +36,10 @@ static var long_cues := false
 func set_option(key: String, value: Variant) -> void:
 	preferences.set_value("options", key, value)
 	match key:
+		"large_text":
+			RuneUi.large = value
+			for item in get_tree().get_nodes_in_group("reading_text"):
+				RuneUi.apply_size(item)
 		"flashes":
 			flashes_enabled = value
 		"long_cues":
@@ -48,6 +52,7 @@ func set_option(key: String, value: Variant) -> void:
 
 func _ready() -> void:
 	preferences.load(PREF_PATH)
+	RuneUi.large = preferences.get_value("options","large_text",false)
 	for key in ["music", "effects"]:
 		if AudioServer.get_bus_index(key) == -1:
 			AudioServer.add_bus()
