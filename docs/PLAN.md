@@ -255,3 +255,9 @@ Publicada la 0.9.35 el 20 de diciembre de 2026 desde 185f412. Pasaron 22 suites 
 ### Vibración opcional en Android
 
 Único permiso previsto en los dos paquetes Android a partir de la próxima entrega, android.permission.VIBRATE. Sigue prohibido el acceso a la red. Antes de publicar, actualizar también las fichas y la política de privacidad con los textos de docs/play.
+
+### 0.9.36 · Publicada el 20 de diciembre de 2026
+
+El commit 733e1d3 está en producción en Play (936), GitHub e itch.io en sus cinco canales. Pasaron 23 suites, 317 claves bilingües y las comprobaciones de permisos, firmas y archivos publicados. Vibración verificada con pulsos simulados. Falta probarla en un teléfono y desplegar docs/play/runeandrollprivacy.html en ganso.org.
+
+Hasta nueva orden del autor, publicar los cambios de Rune & Roll directamente en producción tras las comprobaciones, sin pasar por pruebas cerradas ni esperar otra confirmación.
