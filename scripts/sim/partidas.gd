@@ -93,3 +93,41 @@ static func valid(data: Dictionary) -> bool:
 			if not objective is Dictionary:
 				return false
 	return true
+
+
+const BACKUP := "user://previous.rr"
+const PENDING := "user://pending.rr"
+
+
+static func _write(data: Dictionary) -> bool:
+	var paths := {"story": Expedition.SAVE_PATH, "stages": CombatLevels.SAVE_PATH, "casual": CasualSave.PATH, "last": LAST}
+	for key in paths:
+		var path: String = paths[key]
+		if data[key].is_empty():
+			Storage.clear(path)
+			if FileAccess.file_exists(path) or FileAccess.file_exists(path + ".bak"):
+				return false
+			continue
+		for suffix in ["", ".bak"]:
+			if Storage._replace(path + suffix, JSON.stringify(data[key])) != OK:
+				return false
+	return true
+
+
+static func recover() -> bool:
+	if not FileAccess.file_exists(PENDING):
+		return true
+	var old := decode(FileAccess.get_file_as_string(PENDING))
+	return not old.is_empty() and _write(old) and DirAccess.remove_absolute(PENDING) == OK
+
+
+static func install(data: Dictionary) -> bool:
+	if not valid(data) or FileAccess.file_exists(PENDING):
+		return false
+	var old := encode(snapshot())
+	if old.is_empty() or Storage._replace(BACKUP, old) != OK or Storage._replace(PENDING, old) != OK:
+		return false
+	if _write(data) and DirAccess.remove_absolute(PENDING) == OK:
+		return true
+	recover()
+	return false

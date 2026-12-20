@@ -394,7 +394,16 @@ var auto_modal_timer := 0.0
 var _auto_modal_key := ""
 
 
+const Saves = preload("res://scripts/sim/partidas.gd")
+
+
 func _ready() -> void:
+	if not Saves.recover():
+		set_process(false)
+		set_process_input(false)
+		OS.alert(I18n.pick("No se pudo recuperar la partida. Libera espacio y vuelve a abrir el juego.", "Could not restore the save. Free some space and reopen the game."))
+		get_tree().quit(1)
+		return
 	get_tree().quit_on_go_back = false
 	var settings := ConfigFile.new()
 	if settings.load("user://animations.cfg") == OK:
@@ -7326,6 +7335,7 @@ func _confirm_reset_progress() -> void:
 		return
 	_open_reset_confirm(false)
 	Storage.clear(LAST)
+	Storage.clear(Saves.BACKUP)
 	level_progress = CombatLevels.reset_progress()
 	Expedition.clear_save()
 	exp_state = Expedition.new_run(hero_id)

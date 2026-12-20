@@ -256,3 +256,5 @@ Mantener pulsado muestra el ritmo de iniciativa o salvación y las estadísticas
 Portada con progreso de los modos, estado del tutorial, novedades locales y acceso al último encuentro o tablero de Casual. Las partidas antiguas permiten repetir el tutorial sin atribuirles un resultado desconocido.
 
 El formato RR1 contiene los tres modos y el último destino. Usa JSON comprimido, Base64 y una suma de comprobación para detectar errores al copiar. Excluye la configuración local.
+
+Antes de importar se guarda una copia recuperable. Una transacción incompleta se revierte al arrancar antes de cargar los modos. Reiniciar el progreso borra la copia.

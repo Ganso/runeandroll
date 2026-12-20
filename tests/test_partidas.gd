@@ -14,6 +14,13 @@ func _initialize():
 	assert(JSON.stringify(parsed) == JSON.stringify(JSON.parse_string(JSON.stringify(data))))
 	assert(Saves.decode(code.left(-4)).is_empty())
 	assert(Saves.decode(code.replace("RR1.","RR2.")).is_empty())
+	parsed.story.gold = 765
+	assert(Saves.install(parsed))
+	assert(Expedition.load_state().gold == 765)
+	assert(Saves.Storage._replace(Saves.PENDING,code) == OK)
+	assert(Saves.recover())
+	assert(Expedition.load_state().gold == data.story.gold)
+	assert(not FileAccess.file_exists(Saves.PENDING))
 	data.story.hero_id = "?"
 	assert(not Saves.valid(data))
 	parsed.casual.progress.en_curso.tablero.mask = ""
