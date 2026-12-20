@@ -49,6 +49,10 @@ func _run() -> void:
 	var g = current_scene
 	if g.intro_active:
 		await tap(5, 5)
+	check(is_instance_valid(g.news), "Returning player sees release notes")
+	g._notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	await settle()
+	check(not is_instance_valid(g.news), "Back closes release notes")
 	for y in [535, 625, 705]:
 		await tap(350, y)
 		check(g.selector_overlay.visible, "Mode leads to hero selector")

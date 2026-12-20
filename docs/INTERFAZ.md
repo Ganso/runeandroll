@@ -252,3 +252,5 @@ La portada permite además cambiar el idioma, abrir Trucos y reiniciar el progre
 El registro conserva cien entradas por encuentro, agrupadas por jugada y filtrables por daño, tiradas o poderes.
 
 Mantener pulsado muestra el ritmo de iniciativa o salvación y las estadísticas actuales. Cosme explica la ayuda a partir de la segunda derrota.
+
+Portada con progreso de los modos, estado del tutorial, novedades locales y acceso al último encuentro o tablero de Casual. Las partidas antiguas permiten repetir el tutorial sin atribuirles un resultado desconocido.

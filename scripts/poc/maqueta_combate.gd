@@ -472,6 +472,10 @@ func _ready() -> void:
 		elif a.begins_with("--auto="):
 			force_auto = a.get_slice("=", 1) == "1"
 
+	var version := str(ProjectSettings.get_setting("application/config/version"))
+	var seen := Storage.read("user://news.json", func(d): return d.has("version"))
+	updated_game = seen.get("version","") != version and (FileAccess.file_exists(Expedition.SAVE_PATH) or FileAccess.file_exists(CasualSave.PATH) or FileAccess.file_exists(CombatLevels.SAVE_PATH))
+	Storage._replace("user://news.json",JSON.stringify({"version":version}))
 	var difficulty_config := ConfigFile.new()
 	if difficulty_config.load("user://dificultad.cfg") == OK:
 		hard_difficulty = bool(difficulty_config.get_value("game", "hard", false))
@@ -586,7 +590,9 @@ func _ready() -> void:
 				if I18n.saved_language() == "":
 					_show_first_language()
 				else:
-					_show_casual_menu_intro(0))
+					_show_casual_menu_intro(0)
+			elif updated_game and title_overlay.visible:
+				_news())
 		add_child(intro)
 		intro.play()
 	if capture_path != "":
@@ -2457,7 +2463,7 @@ func _describe_at(pos: Vector2) -> Array[String]:
 			if dying:
 				action = (I18n.pick("Salvación tras la jugada","Save after your move") if quiet_mode and not auto_play else I18n.pick("Salvación en %.1f s","Save in %.1f s") % maxf(0,death_timer))
 				action += I18n.pick(" · Aciertos %d · Fallos %d"," · Successes %d · Failures %d") % [death_successes,death_failures]
-			return [hd.name, action + I18n.pick("\n%d/%d PG · CA %d · Guardia %d · Furia %d","\n%d/%d HP · AC %d · Guard %d · Rage %d") % [hero.hp,hero.hp_max,int(hd.ac)+bonus_ac,guard,furia_left] + (I18n.pick(" · Castigo listo"," · Smite ready") if smite_ready else "")]
+			return [hd.name, action + I18n.pick("\n%d/%d PG · CA %d · Guardia %d · Furia %d","\n%d/%d HP · AC %d · Guard %d · Rage %d") % [hp,hp_max,int(hd.ac)+bonus_ac,guard,furia_left] + (I18n.pick(" · Castigo listo"," · Smite ready") if smite_ready else "")]
 	return ["Rune & Roll", "Intercambia gemas para atacar y defenderte. Mantén apretado sobre cualquier pieza para ver su ayuda."]
 
 
@@ -2598,6 +2604,11 @@ func _set_selected(c: Vector2i) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if is_instance_valid(news):
+		if event.is_action_pressed("ui_cancel"):
+			news.queue_free()
+			get_viewport().set_input_as_handled()
+		return
 	if is_instance_valid(options):
 		if event.is_action_pressed("ui_cancel"):
 			get_viewport().set_input_as_handled()
@@ -4652,6 +4663,7 @@ func _victory() -> void:
 		tutorial_active = false
 		if guide_overlay != null:
 			guide_overlay.visible = false
+		exp_state["tutorial_passed"] = true
 		exp_state["tutorial_done"] = true
 		Expedition.save_state(exp_state)
 		hero.play("reposo")
@@ -5982,7 +5994,9 @@ func _enter_map_node(idx: int) -> void:
 	var avail := Expedition.available_node_indices(exp_state)
 	if bool(exp_state.get("victory", false)) or not avail.has(idx):
 		return
+	Storage._replace(LAST, JSON.stringify({"mode":"story","index":idx}))
 	exp_state["node_index"] = idx
+	Expedition.save_state(exp_state)
 	retry_losses = 0
 	var node := Expedition.current_node(exp_state)
 	if node.is_empty():
@@ -6217,6 +6231,67 @@ func _on_shop_continue() -> void:
 	_refresh_map()
 
 
+const Storage = preload("res://scripts/sim/secure_save.gd")
+const LAST := "user://resume.json"
+var resume_button: Button
+var details: Array[Label] = []
+var last := {}
+var news: RuneDialog
+var updated_game := false
+
+
+func _refresh_title() -> void:
+	var casual := CasualSave.new().progress
+	var stage := int(level_progress.get("unlocked_until",1))
+	var story := I18n.pick("Capítulo %d · Paso %d","Chapter %d · Stop %d") % [exp_state.chapter,int(exp_state.node_index)+1]
+	var stage_name := I18n.pick("Nivel %d","Stage %d") % stage
+	var casual_name := I18n.pick("Nivel %d","Level %d") % casual.data.nivel
+	details[0].text = casual_name + I18n.pick(" · %d estrellas"," · %d stars") % casual.total_stars()
+	details[1].text = I18n.pick("Aprende a combatir","Learn to fight")
+	if exp_state.get("tutorial_done", false):
+		details[1].text = I18n.pick("Repetir","Replay")
+		if exp_state.has("tutorial_passed"):
+			details[1].text = I18n.pick("Completado","Completed") if exp_state.tutorial_passed else I18n.pick("Omitido","Skipped")
+	details[2].text = story + " · " + Rules.get_hero(exp_state.hero_id).name
+	details[3].text = stage_name + I18n.pick(" · %d estrellas"," · %d stars") % CombatLevels.total_stars(level_progress)
+	last = Storage.read(LAST, func(d): return d.get("mode") in ["story","stage","casual"])
+	resume_button.visible = not last.is_empty()
+	if last.is_empty():
+		return
+	var caption := "Casual · " + casual_name
+	if last.mode == "story":
+		caption = Rules.get_hero(exp_state.hero_id).name + " · " + story
+	elif last.mode == "stage":
+		var hid := str(level_progress.get("hero_id","ulf"))
+		caption = Rules.get_hero(hid).name + I18n.pick(" · Combate %d"," · Stage %d") % clampi(int(last.index),1,stage)
+	resume_button.text = I18n.pick("Continuar · ","Continue · ") + caption
+
+
+func _resume_last() -> void:
+	if last.mode == "casual":
+		get_tree().change_scene_to_file("res://scenes/casual.tscn")
+		return
+	title_overlay.hide()
+	if last.mode == "story":
+		_show_cheat_chapter(exp_state)
+		if int(last.index) in Expedition.available_node_indices(exp_state):
+			_enter_map_node(int(last.index))
+	else:
+		_apply_hero(str(level_progress.get("hero_id","ulf")))
+		_choose_level(clampi(int(last.index),1,int(level_progress.unlocked_until)))
+
+
+func _news() -> void:
+	if is_instance_valid(news):
+		return
+	news = RuneDialog.new()
+	title_overlay.add_child(news)
+	news.build(I18n.pick("Novedades","What's new"), I18n.pick(
+		"0.9.35 · Continúa desde la portada. Casual conserva el tablero y los combates vuelven a empezar. Mantén pulsado a un rival para ver cuándo actúa. Toca el registro para filtrar tiradas. En Opciones puedes ampliar el texto y copiar tu partida a otro dispositivo.\n\n0.9.34 · Sonido y trucos en Opciones.\n\n0.9.33 · Más tiempo para leer las salvaciones.",
+		"0.9.35 · Continue from the title. Casual keeps your board and battles restart. Hold a foe to check their timing. Tap the log to filter rolls. In Options you can enlarge text and copy your save to another device.\n\n0.9.34 · Sound and shortcuts in Options.\n\n0.9.33 · More time to read death saves."), I18n.pick("Cerrar","Close"))
+	news.confirmed.connect(news.queue_free)
+
+
 func _build_title_overlay() -> void:
 	title_overlay = Control.new()
 	title_overlay.size = Vector2(W, H)
@@ -6243,15 +6318,15 @@ func _build_title_overlay() -> void:
 	llng.size = Vector2(120, 24)
 	llng.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-	var logo_box := _panel(title_overlay, Vector2(56, 135), Vector2(W - 112, 240), Color(0.09, 0.07, 0.14, 0.84), Color(0.95, 0.78, 0.34), 24, 3)
+	var logo_box := _panel(title_overlay, Vector2(56, 82), Vector2(W - 112, 210), Color(0.09, 0.07, 0.14, 0.84), Color(0.95, 0.78, 0.34), 24, 3)
 	var logo_tex := TextureRect.new()
 	logo_tex.texture = load("res://assets/marca/logo.png")
 	logo_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	logo_tex.position = Vector2(24, 22)
+	logo_tex.position = Vector2(24, 10)
 	logo_tex.size = Vector2(W - 160, 134)
 	logo_box.add_child(logo_tex)
-	var sub_t := _label(logo_box, I18n.pick("Un match-3 de dados y mazmorras", "A dice & dungeon match-3"), Vector2(0, 174), 22, Color(0.92, 0.9, 0.86), 4)
+	var sub_t := _label(logo_box, I18n.pick("Un match-3 de dados y mazmorras", "A dice & dungeon match-3"), Vector2(0, 154), 22, Color(0.92, 0.9, 0.86), 4)
 	sub_t.size = Vector2(W - 112, 36)
 	sub_t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
@@ -6305,6 +6380,26 @@ func _build_title_overlay() -> void:
 	lfree.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	casual_mode_cards.assign([casual, btn_tut, btn_exp, btn_free])
+	for label in [casual_label, ltut, lfree]:
+		label.position.y = 4
+		label.position.x = 0
+		label.size.x = 540
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lexp.position.y = 4
+	lexp_sub.hide()
+	for card in casual_mode_cards:
+		var detail := _label(card, "", Vector2(50, 37), 17, RuneUi.CREAM)
+		detail.size = Vector2(440, 28)
+		detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		details.append(detail)
+	resume_button = _power_button(title_overlay, "", _resume_last)
+	resume_button.position = Vector2(90, 313)
+	resume_button.size = Vector2(540, 78)
+	var news_button := _power_button(title_overlay, I18n.pick("Novedades", "What's new"), _news)
+	news_button.position = Vector2(120, 906)
+	news_button.size = Vector2(480, 58)
+	title_overlay.visibility_changed.connect(_refresh_title)
+	_refresh_title()
 
 	var btn_options := _panel(title_overlay, Vector2(120, 764), Vector2(W - 240, 54), RuneUi.BUTTON, RuneUi.BLUE, 14, 2)
 	var lrst := _label(btn_options, I18n.t("options"), Vector2(0, 13), 19, Color(1, 0.9, 0.86), 4)
@@ -6649,6 +6744,7 @@ func _skip_tutorial() -> void:
 	guide_idx = 0
 	if guide_overlay != null:
 		guide_overlay.visible = false
+	exp_state["tutorial_passed"] = exp_state.get("tutorial_passed",false)
 	exp_state["tutorial_done"] = true
 	Expedition.save_state(exp_state)
 	_open_map(true)
@@ -7024,6 +7120,8 @@ func _choose_level(n: int) -> void:
 	_with_loading(func(): _start_procedural_level(n))
 
 func _start_procedural_level(n: int) -> void:
+	if not river_practice:
+		Storage._replace(LAST, JSON.stringify({"mode":"stage","index":n}))
 	_clear_death_saves()
 	cosme_dim.hide()
 	cosme_panel.hide()
@@ -7227,6 +7325,7 @@ func _confirm_reset_progress() -> void:
 		reset_description.text = I18n.pick("No se pudo borrar el progreso de Casual. Puedes volver a intentarlo.", "Casual progress could not be reset. You can try again.")
 		return
 	_open_reset_confirm(false)
+	Storage.clear(LAST)
 	level_progress = CombatLevels.reset_progress()
 	Expedition.clear_save()
 	exp_state = Expedition.new_run(hero_id)
@@ -7253,6 +7352,9 @@ func _confirm_reset_progress() -> void:
 
 
 func _back() -> void:
+	if is_instance_valid(news):
+		news.queue_free()
+		return
 	if is_instance_valid(options):
 		options.back()
 		return

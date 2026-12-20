@@ -72,6 +72,7 @@ const CHEATS := ["ganar", "nivel_1", "nivel_10", "perder", "movimientos", "espec
 
 
 func _ready() -> void:
+	preload("res://scripts/sim/secure_save.gd")._replace("user://resume.json", JSON.stringify({"mode":"casual","index":0}))
 	get_tree().quit_on_go_back = false
 	var settings := ConfigFile.new()
 	if settings.load("user://animations.cfg") == OK:
