@@ -12,14 +12,15 @@ timeout 180 "$GODOT" --headless --path . --import >/dev/null 2>&1 || true
 [ -f "$APK" ] || { echo "ERROR: no se ha generado $APK" >&2; exit 1; }
 
 AAPT=$(ls -d "$SDK"/build-tools/*/aapt2 | sort -V | tail -1)
-PERMS=$("$AAPT" dump permissions "$APK" | grep -c "uses-permission" || true)
-if [ "$PERMS" != "0" ]; then
+MANIFEST=$("$AAPT" dump permissions "$APK")
+PERMS=$(echo "$MANIFEST" | grep "uses-permission" || true)
+if [[ "$PERMS" != "uses-permission: name='android.permission.VIBRATE'" ]]; then
     "$AAPT" dump permissions "$APK" >&2
-    echo "ERROR: el APK pide permisos; Rune & Roll es offline y no pide ninguno." >&2
+    echo "ERROR: Solo se admite el permiso de vibración." >&2
     exit 1
 fi
 if ! "$AAPT" dump xmltree --file AndroidManifest.xml "$APK" | grep -E "allowBackup" | grep -qE "true|0xffffffff"; then
     echo "ERROR: el APK no permite allowBackup." >&2
     exit 1
 fi
-echo "APK OK: $APK ($(du -h "$APK" | cut -f1)), 0 permisos, allowBackup=true"
+echo "APK OK: $APK ($(du -h "$APK" | cut -f1)), solo VIBRATE, allowBackup=true"
