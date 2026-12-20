@@ -258,3 +258,5 @@ Portada con progreso de los modos, estado del tutorial, novedades locales y acce
 El formato RR1 contiene los tres modos y el último destino. Usa JSON comprimido, Base64 y una suma de comprobación para detectar errores al copiar. Excluye la configuración local.
 
 Antes de importar se guarda una copia recuperable. Una transacción incompleta se revierte al arrancar antes de cargar los modos. Reiniciar el progreso borra la copia.
+
+Opciones → Partidas permite copiar o pegar un código, comparar los niveles antes de confirmar y recuperar la partida previa. El campo admite selección y pegado manual.

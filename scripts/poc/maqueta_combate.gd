@@ -8407,6 +8407,8 @@ func _option_selected(action: String) -> void:
 	options.queue_free()
 	options = null
 	match action:
+		"imported":
+			get_tree().reload_current_scene()
 		"language":
 			I18n.set_lang("es" if I18n.is_en() else "en")
 			get_tree().reload_current_scene()

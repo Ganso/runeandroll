@@ -37,7 +37,7 @@ func back() -> void:
 		_save()
 		selected.emit("close")
 	else:
-		show_page("options" if page == "shortcuts" else "shortcuts")
+		show_page("options" if page in ["shortcuts","saves"] else ("saves" if page in ["share_save","read_save","preview_save"] else "shortcuts"))
 
 
 func _button(key: String, action: Callable, border := RuneUi.BLUE) -> Button:
@@ -113,7 +113,21 @@ func show_page(target: String) -> void:
 		if main_menu:
 			_button("option_language", func(): selected.emit("language"))
 			_button("shortcuts", show_page.bind("shortcuts"), RuneUi.GOLD)
+			_button("saves", show_page.bind("saves"))
 			_button("option_reset", func(): selected.emit("reset"), Color.SALMON)
+	elif page == "saves":
+		column.add_child(RuneUi.label_text(I18n.t("save_description"),21,RuneUi.CREAM))
+		_button("share_save",show_page.bind("share_save"))
+		_button("read_save",show_page.bind("read_save"))
+		if FileAccess.file_exists(Saves.BACKUP):
+			_button("undo_save",func(): _preview(FileAccess.get_file_as_string(Saves.BACKUP)))
+	elif page in ["share_save","read_save"]:
+		_code_field(page == "share_save")
+	elif page == "preview_save":
+		column.add_child(RuneUi.label_text(I18n.pick("Partida actual","Current save") + _summary(Saves.snapshot()),22,RuneUi.CREAM))
+		column.add_child(RuneUi.label_text(I18n.pick("Partida entrante","Incoming save") + _summary(candidate),22,Color.PALE_GREEN))
+		column.add_child(RuneUi.label_text(I18n.pick("Se sustituirán los tres modos. Guardaremos una copia de la partida actual.", "All three modes will be replaced. A backup of your current save will be kept."),21,RuneUi.CREAM))
+		_button("install_save",_install,Color.SALMON)
 	elif page == "shortcuts":
 		column.add_child(RuneUi.label_text(I18n.t("shortcut_intro"), 20, RuneUi.CREAM))
 		for key in ["story_3", "combat_55", "combat_70", "casual_57"]:
@@ -125,3 +139,58 @@ func show_page(target: String) -> void:
 	warning.hide()
 	column.add_child(warning)
 	_button("option_back", back, RuneUi.GOLD)
+
+
+const Saves = preload("res://scripts/sim/partidas.gd")
+var candidate := {}
+
+
+func _summary(data: Dictionary) -> String:
+	if data.is_empty():
+		return " —"
+	return I18n.pick("\nHistoria · Capítulo %d, paso %d · %s\nCombate · Nivel %d   /   Casual · Nivel %d", "\nStory · Chapter %d, stop %d · %s\nCombat · Stage %d   /   Casual · Level %d") % [data.story.chapter,int(data.story.node_index)+1,Rules.get_hero(data.story.hero_id).name,data.stages.unlocked_until,data.casual.progress.nivel]
+
+
+func _code_field(exporting: bool) -> void:
+	var field := TextEdit.new()
+	field.custom_minimum_size = Vector2(510,230)
+	field.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	field.editable = not exporting
+	field.placeholder_text = I18n.t("paste_save")
+	column.add_child(field)
+	if exporting:
+		field.text = Saves.encode(Saves.snapshot())
+		if field.text.is_empty():
+			column.add_child(RuneUi.label_text(I18n.t("option_error"),19,Color.SALMON))
+			return
+		_button("copy_save",func():
+			field.grab_focus()
+			field.select_all()
+			field.copy()
+			warning.text = I18n.pick("Si el portapapeles está bloqueado, copia el texto seleccionado.", "If clipboard access is blocked, copy the selected text.")
+			warning.modulate = Color.WHITE
+			warning.show()
+		)
+	else:
+		_button("paste_save",func():
+			field.grab_focus()
+			field.select_all()
+			field.paste()
+		)
+		_button("preview_save",func(): _preview(field.text))
+
+
+func _preview(code: String) -> void:
+	candidate = Saves.decode(code)
+	if candidate.is_empty():
+		warning.text = I18n.t("save_invalid")
+		warning.show()
+	else:
+		show_page("preview_save")
+
+
+func _install() -> void:
+	if Saves.install(candidate):
+		selected.emit("imported")
+	else:
+		warning.show()
