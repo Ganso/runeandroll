@@ -1,4 +1,8 @@
 {
+  "vibration": "Vibration",
+  "vibration_soft": "Soft",
+  "vibration_normal": "Normal",
+  "vibration_off": "Off",
   "large_text": "Large text",
   "saves": "Saved games",
   "share_save": "Export save",

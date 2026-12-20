@@ -97,6 +97,17 @@ func _toggle(key: String, default_value: bool) -> void:
 	item.text += " · " + I18n.t("option_on" if sound.preferences.get_value("options", key, default_value) else "option_off")
 
 
+func _vibration() -> void:
+	var modes := ["vibration_off", "vibration_soft", "vibration_normal"]
+	var item := _button("vibration", func():
+		sound.set_option("vibration", (int(sound.haptics.mode) + 1) % modes.size())
+		show_page("options")
+		_save()
+		sound.haptics.play("hurt")
+	)
+	item.text += " · " + I18n.t(modes[sound.haptics.mode])
+
+
 func show_page(target: String) -> void:
 	page = target
 	for child in column.get_children():
@@ -108,6 +119,8 @@ func show_page(target: String) -> void:
 	if page == "options":
 		_volume("music")
 		_volume("effects")
+		if sound.haptics.supported:
+			_vibration()
 		_toggle("flashes", true)
 		_toggle("long_cues", false)
 		_toggle("large_text", false)

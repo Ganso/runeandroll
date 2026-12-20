@@ -1,4 +1,8 @@
 {
+  "vibration": "Vibración",
+  "vibration_soft": "Suave",
+  "vibration_normal": "Normal",
+  "vibration_off": "Desactivada",
   "large_text": "Texto grande",
   "saves": "Partidas",
   "share_save": "Exportar partida",
