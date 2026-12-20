@@ -13,6 +13,7 @@ func _run():
 	root.add_child(g)
 	await process_frame
 	g.intro_active = false
+	g.sfx.set_muted(true)
 	assert(g._prepare_story())
 	assert(g._prepare_stage(70))
 	assert(g._prepare_casual())
