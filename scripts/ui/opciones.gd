@@ -45,6 +45,8 @@ func _button(key: String, action: Callable, border := RuneUi.BLUE) -> Button:
 	item.text = I18n.t(key)
 	item.custom_minimum_size.y = 64
 	RuneUi.button_skin(item, RuneUi.BUTTON, border, 21)
+	if key != "vibration":
+		item.pressed.connect(sound.haptics.play.bind("tap"))
 	item.pressed.connect(action)
 	column.add_child(item)
 	return item

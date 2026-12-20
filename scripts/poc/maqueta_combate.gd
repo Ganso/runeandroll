@@ -2622,6 +2622,8 @@ func _set_selected(c: Vector2i) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if not is_instance_valid(options) and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		sfx.haptics.play("tap")
 	if is_instance_valid(news):
 		if event.is_action_pressed("ui_cancel"):
 			news.queue_free()
@@ -3022,7 +3024,6 @@ func _input(event: InputEvent) -> void:
 				if active_cells.has(nb) and gems.has(nb):
 					if traps.has(nb) and traps[nb]["kind"] == "telarana":
 						sfx.play_web()
-						sfx.haptics.play("invalid")
 						fx.shake(gems[nb], 3.0, 0.15)
 						return
 					if not _guide_allows_swap(from, nb):
@@ -3073,7 +3074,6 @@ func _handle_tap(pos: Vector2) -> void:
 		var c := tap_c
 		if traps.has(c) and traps[c]["kind"] == "telarana":
 			sfx.play_web()
-			sfx.haptics.play("invalid")
 			fx.shake(gems[c], 3.0, 0.15)
 			return
 		if specials.has(c) and selected.x < 0:
@@ -3315,7 +3315,6 @@ func _activate_rune(slot: int, free := false) -> void:
 				foe.play("golpe")
 				total = _river_damage(foe, total)
 				foe.damage(total)
-				sfx.haptics.play("hit")
 				sfx.play_hit(false)
 				fx.number(str(total), foe.head_point(), Color(0.75, 0.6, 1.0))
 				_record_roll(I18n.pick("Proyectil mágico: 3 dardos (%s) = %d daño", "Magic Missile: 3 bolts (%s) = %d dmg") % [str(darts), total], "hit power")
@@ -3384,7 +3383,6 @@ func _activate_rune(slot: int, free := false) -> void:
 					total += dmg
 					e.damage(dmg)
 					fx.number(str(dmg), e.head_point(), Color(1.0, 0.5, 0.2))
-			sfx.haptics.play("critical")
 			sfx.play_hit(true)
 			_record_roll(I18n.pick("Bola de Fuego: 4d6+2 a todos (%d total).", "Fireball: 4d6+2 to all (%d total).") % total, "hit power")
 			await get_tree().create_timer(0.35).timeout
@@ -3637,7 +3635,6 @@ func _try_swap(a: Vector2i, b: Vector2i) -> void:
 
 	var runs := _find_matches()
 	if runs.is_empty():
-		sfx.haptics.play("invalid")
 		sfx.play_invalid()
 		var back := create_tween()
 		back.tween_property(ga, "position", _cell_centre(a), 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
@@ -3975,6 +3972,7 @@ func _after_player_turn() -> void:
 				CombatLevels.record_defeat(level_progress, current_level_num)
 			else:
 				retry_losses += 1
+			sfx.haptics.play("defeat")
 			sfx.play_defeat()
 			_record_roll(I18n.pick("¡Sin movimientos en el nivel %d!", "Out of moves on stage %d!") % current_level_num)
 			_show_cosme_retry()
@@ -4083,8 +4081,6 @@ func _resolve_runs(runs: Array, focus: Vector2i) -> void:
 	var cascade := 0
 	while not runs.is_empty() and cascade < 25:
 		cascade += 1
-		if cascade == 3:
-			sfx.haptics.play("cascade")
 		sfx.play_match(cascade)
 		if cascade == 2:
 			fx.exclaim(I18n.pick("¡Impulso!", "Momentum!"), Vector2(W / 2, BOARD_Y + CELL * 3.5), [Color(1, 0.88, 0.35), Color(0.95, 0.55, 0.25)])
@@ -4299,7 +4295,7 @@ func _fire_combo(a: Vector2i, b: Vector2i) -> void:
 	var cells: Array[Vector2i] = []
 	for k in targets.keys():
 		cells.append(k)
-	sfx.play_powerup()
+	sfx.play_powerup(true)
 	fx.exclaim(I18n.pick("¡Combo!", "Combo!"), Vector2(W / 2, BOARD_Y + CELL * 3.5), [Color(1, 0.9, 0.3), Color(1, 0.5, 0.25)])
 	await _sweep_cells(cells, kind, _cell_centre(b))
 
@@ -4332,7 +4328,6 @@ func _fire_special_cell(c: Vector2i) -> void:
 				if active_cells.has(p) and gems.has(p):
 					targets.append(p)
 	sfx.play_powerup()
-	sfx.haptics.play("cascade")
 	fx.shake(self, 4.5, 0.2)
 	await _sweep_cells(targets, kind, _cell_centre(c))
 
@@ -4376,7 +4371,7 @@ func _sweep_cells(targets: Array[Vector2i], kind: String, origin: Vector2) -> vo
 func _fire_destino(c: Vector2i, kind: String) -> void:
 	specials.erase(c)
 	special_badges.erase(c)
-	sfx.play_powerup()
+	sfx.play_powerup(true)
 	var targets: Array[Vector2i] = [c]
 	for p in gems.keys():
 		if p != c and gems[p].get_meta("kind") == kind:
@@ -4581,7 +4576,6 @@ func _hero_attack(from: Vector2, extra_gems := 0, impulse := false, forced_crit 
 			off.tween_property(aura, "modulate:a", 0.0, 0.4)
 	_refresh_header()
 
-	sfx.haptics.play("critical" if crit else "hit")
 	sfx.play_hit(crit)
 	if crit:
 		sfx.play_hero_crit()
@@ -5097,7 +5091,6 @@ func _enemy_act(e: Combatant) -> void:
 
 
 func _apply_hero_damage(dmg: int, source := "") -> void:
-	sfx.haptics.play("hurt")
 	sfx.play_hurt()
 	sfx.play_hero_hit()
 	hero.play("golpe")
@@ -5230,7 +5223,6 @@ func _tick_bombs() -> void:
 				b["node"].queue_free()
 			bombs.erase(c)
 			var res := Rules.resolve_bomb_damage(rng, 2 if wave_hard else 1)
-			sfx.haptics.play("bomb")
 			sfx.play_bomb()
 			fx.burst(_cell_centre(c), Color(1, 0.45, 0.15), 24, 300.0, 0.55)
 			_record_roll(res["formula"], "hurt roll")
@@ -5362,6 +5354,8 @@ func _run_death_save() -> void:
 	await dice.roll(res["roll"], Color(0.85, 0.85, 0.95), fx)
 	dice.fade(0.8)
 	_record_roll(res["formula"], "failed roll" if res["failures"] else "heal roll")
+	if not res["failures"]:
+		sfx.haptics.play("heal")
 	if res["revived"]:
 		_revive_hero(1)
 	else:
@@ -5384,6 +5378,7 @@ func _run_death_save() -> void:
 				CombatLevels.record_defeat(level_progress, current_level_num)
 			else:
 				retry_losses += 1
+			sfx.haptics.play("defeat")
 			sfx.play_defeat()
 			_show_cosme_retry()
 	death_timer = maxf(4.0, Fx.save_read_time())

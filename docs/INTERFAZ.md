@@ -276,3 +276,5 @@ En Android, Opciones → Vibración alterna entre Suave (predeterminado), Normal
 0.9.36 incorpora la vibración de Android y presenta sus ajustes en las novedades de ambos idiomas.
 
 En 0.9.37 Normal es el valor predeterminado si no hay elección guardada. Suave omite los detalles menores y emplea pulsos únicos más breves y de menor amplitud. Los efectos de mayor prioridad pueden sustituir los pulsos pendientes sin cortar el que está en curso.
+
+Normal añade respuesta al tacto, intercambio, dados, recompensas, obstáculos, poderes y combinaciones crecientes en ambos tableros. Críticos, bombas, prismas y combos usan doble pulso a máxima amplitud. La vibración sigue siendo independiente de volumen y destellos.

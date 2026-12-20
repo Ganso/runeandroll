@@ -213,6 +213,7 @@ func button(parent: Control, title: String, action: Callable) -> Button:
 	item.text = title
 	item.custom_minimum_size.y = 56
 	RuneUi.button_skin(item)
+	item.pressed.connect(sfx.haptics.play.bind("tap"))
 	item.pressed.connect(action)
 	parent.add_child(item)
 	return item
@@ -796,6 +797,8 @@ func draw_board() -> void:
 
 
 func board_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and event.pressed and not busy:
+		sfx.haptics.play("tap")
 	if is_instance_valid(menu_overlay):
 		return
 	if busy:
@@ -886,7 +889,6 @@ func act(a: Vector2i, b := OUTSIDE, tool := "") -> void:
 		return
 	if not guide_allows(a, b, tool):
 		selected = OUTSIDE
-		sfx.haptics.play("invalid")
 		sfx.play_invalid()
 		surface.queue_redraw()
 		return
@@ -901,7 +903,6 @@ func act(a: Vector2i, b := OUTSIDE, tool := "") -> void:
 		result = board.swap(a, b)
 	selected = OUTSIDE
 	if not result.ok:
-		sfx.haptics.play("invalid")
 		sfx.play_invalid()
 		await bounce(a, b)
 		surface.queue_redraw()
@@ -975,6 +976,7 @@ func play_steps(steps: Array, before: Dictionary) -> void:
 					merging[uid] = step.into
 				await move_pieces(merging, 0.09)
 			"special_new":
+				sfx.haptics.play("cast")
 				pieces.erase(int(step.old))
 				pieces[int(step.uid)] = {"kind": CasualBoard.KIND_NAMES.find(step.kind), "colour": step.colour, "at": Vector2(step.c)}
 				await animate_effect("ring", step.c, step.c, 0.14)
@@ -988,15 +990,14 @@ func play_steps(steps: Array, before: Dictionary) -> void:
 					if step.t == "convert" and show_flashes and not fast_finish:
 						fx.burst(cell_screen(pieces[int(step.uid)].at), RuneUi.BLUE, 6)
 			"activate":
-				sfx.play_powerup()
+				sfx.play_powerup(str(step.kind).begins_with("combo_") or step.kind == "prisma")
 				glow = step.cells
 				await animate_effect(str(step.kind), step.at, step.at, 0.26)
 			"drone_fly":
+				sfx.haptics.play("swap")
 				glow = [step.to]
 				await animate_effect("flight", step.from, step.to, 0.35)
 			"clear":
-				if int(step.wave) == 3:
-					sfx.haptics.play("cascade")
 				sfx.play_match(int(step.wave))
 				glow = []
 				var earned := 0
@@ -1025,6 +1026,7 @@ func play_steps(steps: Array, before: Dictionary) -> void:
 				for item in step.items:
 					pieces.erase(int(item.uid))
 			"hit":
+				sfx.haptics.play("break")
 				var i := CasualBoard.idx(step.c.x, step.c.y)
 				if show_flashes and not fast_finish:
 					fx.burst(cell_screen(step.c), RuneUi.GOLD if step.what == "losa" and int(step.left) == 0 else RuneUi.BLUE, 10)
@@ -1052,17 +1054,21 @@ func play_steps(steps: Array, before: Dictionary) -> void:
 					paths[int(spawn.uid)] = spawn.path
 				await fall_pieces(paths)
 			"shuffle":
+				sfx.haptics.play("chain")
 				var targets := {}
 				for move in step.moves:
 					targets[int(move.uid)] = move.to
 				await move_pieces(targets, 0.24)
 			"exit":
+				sfx.haptics.play("heal")
 				await animate_effect("ring", step.c, step.c, 0.21)
 				pieces.erase(int(step.uid))
 			"glitch_spread":
+				sfx.haptics.play("invalid")
 				pieces.erase(int(step.uid))
 				pieces[int(step.new)] = {"kind": CasualBoard.GLITCH, "colour": -1, "at": Vector2(step.to)}
 			"virus_tick":
+				sfx.haptics.play("tap")
 				for tick in step.cells:
 					visual.virus[CasualBoard.idx(tick[0].x, tick[0].y)] = int(tick[1])
 					for piece in pieces.values():
@@ -1079,6 +1085,7 @@ func play_steps(steps: Array, before: Dictionary) -> void:
 		if show_flashes and not fast_finish:
 			fx.confetti(Rect2(cell_screen(board_bounds.position), Vector2(board_bounds.size) * CELL), 36, SPARKS)
 	elif board.state == "perdido":
+		sfx.haptics.play("defeat")
 		sfx.play_defeat()
 
 

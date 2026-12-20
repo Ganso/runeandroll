@@ -143,6 +143,7 @@ func play_river_music(boss: bool) -> void:
 
 
 func play_river_fx(effect: String) -> void:
+	haptics.play("break" if effect in ["break", "basket"] else "shield")
 	_play_stream(_load_wav("river_%s.wav" % effect), -8.0)
 
 
@@ -220,29 +221,35 @@ func _tone(freq0: float, freq1: float, dur: float, wave: String = "sine", vol :=
 
 
 func play_swap() -> void:
+	haptics.play("swap")
 	_play_asset("m3_desliza.wav", "swap", func(): return _tone(320.0, 480.0, 0.07, "sine", 0.22), -8.0)
 
 
 func play_invalid() -> void:
+	haptics.play("invalid")
 	_play_asset("m3_no.wav", "invalid", func(): return _tone(220.0, 140.0, 0.12, "square", 0.2), -8.0)
 
 
 func play_match(cascade_step: int = 1) -> void:
+	haptics.play("match" if cascade_step <= 1 else ("chain" if cascade_step == 2 else "cascade"))
 	var idx := clampi(cascade_step, 1, 8)
 	var f: float = PENTATONIC[idx - 1]
 	_play_asset("m3_nota_%d.wav" % idx, "match_%d" % idx, func(): return _tone(f, f * 1.25, 0.14, "tri", 0.3), -6.0)
 
 
-func play_powerup() -> void:
+func play_powerup(heavy := false) -> void:
+	haptics.play("combo" if heavy else "power")
 	_play_asset("m3_rayo.wav", "powerup", func(): return _tone(520.0, 1040.0, 0.22, "tri", 0.35), -5.0)
 
 
 func play_dice() -> void:
+	haptics.play("dice")
 	var idx := (Time.get_ticks_msec() % 3) + 1
 	_play_asset("dados_%d.wav" % idx, "dice", func(): return _tone(260.0, 180.0, 0.09, "noise", 0.22), -7.0)
 
 
 func play_hit(crit: bool = false) -> void:
+	haptics.play("critical" if crit else "hit")
 	if crit:
 		_play_asset("m3_combo.wav", "crit", func(): return _tone(240.0, 70.0, 0.24, "square", 0.35), -4.0)
 	else:
@@ -251,30 +258,37 @@ func play_hit(crit: bool = false) -> void:
 
 
 func play_miss() -> void:
+	haptics.play("miss")
 	_play_asset("m3_no.wav", "miss", func(): return _tone(320.0, 160.0, 0.11, "sine", 0.2), -10.0)
 
 
 func play_heal() -> void:
+	haptics.play("heal")
 	_play_asset("m3_estrella.wav", "heal", func(): return _tone(440.0, 660.0, 0.22, "sine", 0.28), -6.0)
 
 
 func play_shield() -> void:
+	haptics.play("shield")
 	_play_asset("m3_burbuja.wav", "shield", func(): return _tone(300.0, 450.0, 0.18, "tri", 0.28), -6.0)
 
 
 func play_cast() -> void:
+	haptics.play("cast")
 	_play_asset("m3_prisma.wav", "cast", func(): return _tone(380.0, 760.0, 0.24, "sine", 0.32), -6.0)
 
 
 func play_hurt() -> void:
+	haptics.play("hurt")
 	_play_asset("dado_golpe.wav", "hurt", func(): return _tone(160.0, 75.0, 0.18, "square", 0.28), -5.0)
 
 
 func play_ice() -> void:
+	haptics.play("break")
 	_play_asset("m3_cristal.wav", "ice", func(): return _tone(980.0, 1320.0, 0.12, "tri", 0.25), -6.0)
 
 
 func play_web() -> void:
+	haptics.play("invalid")
 	_play_asset("m3_candado.wav", "web", func(): return _tone(340.0, 260.0, 0.12, "square", 0.22), -7.0)
 
 
@@ -282,6 +296,7 @@ func play_victory() -> void:
 	_play_asset("m3_victoria.wav", "victory", func(): return _tone(523.25, 783.99, 0.32, "tri", 0.32), -5.0)
 
 func play_coin() -> void:
+	haptics.play("coin")
 	_play_asset("m3_estrella.wav", "coin", func(): return _tone(880.0, 1320.0, 0.14, "tri", 0.28), -6.0)
 
 
@@ -290,10 +305,12 @@ func play_defeat() -> void:
 
 
 func play_shuffle() -> void:
+	haptics.play("chain")
 	_play_asset("m3_baraja.wav", "shuffle", func(): return _tone(300.0, 620.0, 0.25, "noise", 0.22), -6.0)
 
 
 func play_bomb() -> void:
+	haptics.play("bomb")
 	_play_asset("m3_burbuja.wav", "bomb", func(): return _tone(140.0, 55.0, 0.3, "square", 0.38), -4.0)
 
 
@@ -343,6 +360,7 @@ func play_enemy_attack(eid: String = "goblin") -> void:
 
 
 func play_enemy_death(eid: String = "goblin") -> void:
+	haptics.play("break")
 	if eid == "arana":
 		_play_voice("voz_arana_muerte.wav", -4.0)
 	else:
@@ -354,20 +372,25 @@ func play_cosme_lute() -> void:
 
 
 func play_map_step() -> void:
+	haptics.play("swap")
 	_play_stream(_load_wav("mapa_paso.wav"), -4.0)
 
 
 func play_campfire() -> void:
+	haptics.play("heal")
 	_play_stream(_load_wav("hoguera_descanso.wav"), -5.0)
 
 
 func play_coins() -> void:
+	haptics.play("coin")
 	_play_stream(_load_wav("monedas_bolsa.wav"), -4.0)
 
 
 func play_event_success() -> void:
+	haptics.play("power")
 	_play_stream(_load_wav("suceso_exito.wav"), -4.0)
 
 
 func play_skeleton_bones() -> void:
+	haptics.play("break")
 	_play_stream(_load_wav("esqueleto_huesos.wav"), -4.0)
