@@ -30,7 +30,11 @@ func run_test() -> void:
 	var opening_hash: int = game.board.state_hash()
 	game.act(Vector2i(4, 4), Vector2i(4, 3))
 	check(game.board.state_hash() == opening_hash, "A different swap does not spend the guided move")
-	game.open_pause()
+	game.propagate_notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	game.propagate_notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+	await process_frame
+	check(is_instance_valid(game.menu_overlay) and game.menu_overlay.is_inside_tree(), "Backgrounding attaches the pause menu")
+	check(game.board.state_hash() == opening_hash, "Pause preserves the board")
 	for tap in 4:
 		game.tap_pause_title()
 	check(game.pause_taps == 4 and not game.cheats_visible, "Four taps leave the pause menu open")

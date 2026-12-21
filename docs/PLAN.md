@@ -2,6 +2,7 @@
 
 **Versión publicada** · 0.9.37 en Google Play, Itch.io y GitHub privado. Las tablas de las primeras fases reflejan el plan original. Consultar las últimas entradas para el estado de cada entrega.
 **Candidata privada 0.9.40** · Créditos bilingües, licencias sin conexión y [guía de producción](PRODUCCION.md). Sin cambios en las reglas ni en el formato de partidas. La 1.0 queda pendiente de validar rendimiento, accesibilidad y continuidad de partidas.
+En Casual, la pausa al pasar a segundo plano se abre después de que Godot termine de avisar a los nodos. La prueba de escena reproduce dos avisos consecutivos y comprueba el panel y el estado del tablero.
 
 ---
 

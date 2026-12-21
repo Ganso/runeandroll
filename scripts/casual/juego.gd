@@ -122,6 +122,12 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		_back()
 	elif what == NOTIFICATION_APPLICATION_PAUSED and is_instance_valid(surface) and not is_instance_valid(menu_overlay) and not is_instance_valid(modal):
+		# Godot blocks add_child while propagating the pause notification.
+		_pause_after_notification.call_deferred(surface)
+
+
+func _pause_after_notification(previous_surface: Control) -> void:
+	if is_inside_tree() and is_instance_valid(surface) and surface == previous_surface and not is_instance_valid(menu_overlay) and not is_instance_valid(modal):
 		open_pause()
 
 
