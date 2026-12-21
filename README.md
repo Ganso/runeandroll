@@ -1,11 +1,35 @@
 # Rune & Roll
 
-Un *match-3* en el que cada línea es una tirada de dados: arriba se juega con gemas; abajo, el héroe lucha
-con reglas de rol y los dados ruedan a la vista. De GeeseBumps. Gratis, sin anuncios.
+**[Jugar en Itch.io](https://geese-bumps.itch.io/runeandroll) · [Android](https://play.google.com/store/apps/details?id=com.geesebumps.runeandroll) · [Experimentar con el dado / Try the dice](docs/DADO.md)**
 
-Estado: prueba de concepto P0 (pipeline de arte y escena de combate en Godot). Diseño completo en
-[docs/GDD.md](docs/GDD.md); guía de trabajo en [AGENTS.md](AGENTS.md).
+| Combate · Combat | Historia · Story | Elige héroe · Pick a hero |
+|:---:|:---:|:---:|
+| ![Combate en la fragua](docs/play/capturas/captura_2_combate_fragua.png) | ![Mapa del primer capítulo](docs/play/capturas/captura_3_mapa_cap1.png) | ![Selección de héroe](docs/play/capturas/captura_5_selector_heroes.png) |
 
-```bash
-~/bin/godot-4-fp --path .          # la escena de prueba
+## Español
+
+Une tres espadas y mira rodar el dado de veinte caras que decide si aciertas. Junta gemas moradas y podrás gastar maná en tus poderes. Con Theobald, quizá prefieras reservarlo para absorber el siguiente golpe.
+
+Puedes resolver puzles en Casual, elegir tu ruta en Historia o superar los 70 niveles de Combate y probar el modo infinito. Juega por turnos o contrarreloj. Gratis, sin anuncios ni compras integradas. Disponible en español e inglés.
+
+**Abrir el proyecto.** Descarga una copia, abre Godot 4.7.2, importa `project.godot` y pulsa F5. Espera a que termine la primera importación. Los recursos del juego ya están incluidos. Para probar una regla sin abrir el tablero, sigue la [guía del dado](docs/DADO.md).
+
+## English
+
+Match three swords and watch a twenty-sided die decide whether you hit. Purple gems give you mana. As Theobald, you can spend it on spells or save it to absorb the next blow.
+
+Solve a Casual puzzle, choose your path through Story mode, or take on 70 combat levels and try endless mode. Play at your own pace or against the clock. Free, with no ads or in-app purchases. Available in English and Spanish.
+
+**Run the project.** Download a copy, import `project.godot` in Godot 4.7.2, wait for the initial import and press F5. Game assets are included. Try the [dice walkthrough](docs/DADO.md) to explore the rules without opening the board.
+
+## Terminal
+
+Desde la raíz, con Godot en el PATH · From the project root, with Godot on your PATH
+
+```sh
+godot --headless --path . --import
+godot --headless --path . --script tests/test_reglas.gd
+godot --path .
 ```
+
+[Diseño · Design](docs/GDD.md) · [Interfaz · UI](docs/INTERFAZ.md) · [Reglas · Rules](scripts/reglas/reglas.gd) · [Pruebas · Tests](tests)

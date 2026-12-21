@@ -1,7 +1,7 @@
 # Plan de Proyecto — Rune & Roll
 
-**Estado actual:** Versión `0.6.0` publicada en Itch.io privado para pruebas (`https://geese-bumps.itch.io/runeandroll`, canales `html5` y `android`, 0 permisos, clave `match3`) y respaldada en `main` y en el NAS (`~/GusDatos/Codigo/GeeseBumps/RuneAndRoll/originales/`).
-**Fecha de revisión:** 03-12-2026.
+**Versión publicada** · 0.9.37 en Google Play, Itch.io y GitHub privado. Las tablas de las primeras fases reflejan el plan original. Consultar las últimas entradas para el estado de cada entrega.
+**Revisión del 21 de diciembre de 2026** · En preparación la apertura del código. El README y [la guía del d20](DADO.md) permiten empezar con Godot desde una copia limpia. Quedan por validar el histórico de descargas, los avisos de licencia, las partidas anteriores y la candidata de publicación.
 
 ---
 
