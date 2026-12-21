@@ -33,11 +33,13 @@ func open(audio: Sfx, from_title: bool) -> void:
 
 
 func back() -> void:
-	if page == "options":
+	if page == "notices":
+		show_page("credits")
+	elif page == "options":
 		_save()
 		selected.emit("close")
 	else:
-		show_page("options" if page in ["shortcuts","saves"] else ("saves" if page in ["share_save","read_save","preview_save"] else "shortcuts"))
+		show_page("options" if page in ["shortcuts","saves","credits"] else ("saves" if page in ["share_save","read_save","preview_save"] else "shortcuts"))
 
 
 func _button(key: String, action: Callable, border := RuneUi.BLUE) -> Button:
@@ -130,7 +132,12 @@ func show_page(target: String) -> void:
 			_button("option_language", func(): selected.emit("language"))
 			_button("shortcuts", show_page.bind("shortcuts"), RuneUi.GOLD)
 			_button("saves", show_page.bind("saves"))
+			_button("credits", show_page.bind("credits"))
 			_button("option_reset", func(): selected.emit("reset"), Color.SALMON)
+	elif page == "credits":
+		_credits()
+	elif page == "notices":
+		_notices()
 	elif page == "saves":
 		column.add_child(RuneUi.label_text(I18n.t("save_description"),21,RuneUi.CREAM))
 		_button("share_save",show_page.bind("share_save"))
@@ -210,3 +217,35 @@ func _install() -> void:
 		selected.emit("imported")
 	else:
 		warning.show()
+
+func _credit_line(value: String, size: int, color: Color) -> void:
+	var line := RuneUi.label_text(value, size, color)
+	line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(line)
+
+
+func _credits() -> void:
+	var version := str(ProjectSettings.get_setting("application/config/version"))
+	_credit_line("Rune & Roll · " + version, 28, RuneUi.GOLD)
+	_credit_line(I18n.t("credits_author"), 22, RuneUi.CREAM)
+	_credit_line(I18n.t("credits_tools"), 22, RuneUi.CREAM)
+	_credit_line(I18n.t("credits_source"), 22, RuneUi.GOLD)
+	_credit_line("github.com/Ganso/runeandroll", 24, RuneUi.BLUE)
+	_credit_line("v" + version + " · MIT", 22, RuneUi.CREAM)
+	_button("notices", show_page.bind("notices"))
+
+
+func _notices() -> void:
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(540, 640)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(scroll)
+	var notices := PackedStringArray([
+		"Rune & Roll", FileAccess.get_file_as_string("res://LICENSE"),
+		"DejaVu", FileAccess.get_file_as_string("res://assets/legal/DejaVu.txt"),
+		"Godot Engine", Engine.get_license_text()
+	])
+	var text := RuneUi.label_text("\n\n".join(notices), 20, RuneUi.CREAM)
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	scroll.add_child(text)

@@ -33,3 +33,9 @@ godot --path .
 ```
 
 [Diseño · Design](docs/GDD.md) · [Interfaz · UI](docs/INTERFAZ.md) · [Reglas · Rules](scripts/reglas/reglas.gd) · [Pruebas · Tests](tests)
+
+## Código y recursos · Code and assets
+
+El código y los recursos propios se ofrecen bajo [MIT](LICENSE). Las fuentes conservan su [licencia DejaVu](assets/legal/DejaVu.txt). Consulta [cómo se hizo el juego](docs/PRODUCCION.md), [cómo colaborar](CONTRIBUTING.md) y [cómo comunicar un problema de seguridad](SECURITY.md).
+
+Original code and assets are available under [MIT](LICENSE). Fonts retain their [DejaVu license](assets/legal/DejaVu.txt). Read about [production and AI tools](docs/PRODUCCION.md), [contributing](CONTRIBUTING.md) and [security reports](SECURITY.md).

@@ -1,4 +1,9 @@
 {
+  "credits": "Source & credits",
+  "credits_author": "A game by Javier Prieto · GeeseBumps",
+  "credits_tools": "Built with Godot. Art and audio made with local AI tools. DejaVu Sans and Serif fonts.",
+  "credits_source": "Source code and dice walkthrough",
+  "notices": "Licenses",
   "vibration": "Vibration",
   "vibration_soft": "Soft",
   "vibration_normal": "Normal",

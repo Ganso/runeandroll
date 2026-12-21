@@ -1,7 +1,7 @@
 # Plan de Proyecto — Rune & Roll
 
 **Versión publicada** · 0.9.37 en Google Play, Itch.io y GitHub privado. Las tablas de las primeras fases reflejan el plan original. Consultar las últimas entradas para el estado de cada entrega.
-**Revisión del 21 de diciembre de 2026** · En preparación la apertura del código. El README y [la guía del d20](DADO.md) permiten empezar con Godot desde una copia limpia. Quedan por validar el histórico de descargas, los avisos de licencia, las partidas anteriores y la candidata de publicación.
+**Candidata privada 0.9.40** · Créditos bilingües, licencias sin conexión y [guía de producción](PRODUCCION.md). Sin cambios en las reglas ni en el formato de partidas. La 1.0 queda pendiente de validar rendimiento, accesibilidad y continuidad de partidas.
 
 ---
 

@@ -1,4 +1,9 @@
 {
+  "credits": "Código y créditos",
+  "credits_author": "Un juego de Javier Prieto · GeeseBumps",
+  "credits_tools": "Creado con Godot. Arte y sonido con herramientas locales de IA. Tipografías DejaVu Sans y Serif.",
+  "credits_source": "Código fuente y guía del dado",
+  "notices": "Licencias",
   "vibration": "Vibración",
   "vibration_soft": "Suave",
   "vibration_normal": "Normal",
