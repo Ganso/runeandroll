@@ -1,7 +1,7 @@
 # Estudio Automatizado de Balanceo — Rune & Roll (0.5.1)
 
 **Fecha:** 03-12-2026  
-**Herramienta:** [estudio_balanceo.gd](file:///home/ganso/codigo/runeandroll/tools/estudio_balanceo.gd) (`N = 300` simulaciones Monte Carlo por celda, usando `Rules` y `Expedition`).
+**Herramienta:** [estudio_balanceo.gd](../tools/estudio_balanceo.gd) (`N = 300` simulaciones Monte Carlo por celda, usando `Rules` y `Expedition`).
 
 ---
 
@@ -130,7 +130,7 @@ Cambios aplicados en `scripts/reglas/reglas.gd` y `scripts/poc/maqueta_combate.g
 
 ## 4. Calibración integral de Campaña Completa (`v0.9.12`, 07-12-2026)
 
-**Herramienta:** [simular_historia.gd](file:///home/ganso/codigo/runeandroll/tools/simular_historia.gd) (`N = 100` campañas completas Cap. 1 → Cap. 2 por héroe y perfil, con oleadas dobles/triples, Puesto de Brom con existencias limitadas, reliquias de ruta y Ánimo de Cosme).
+**Herramienta:** [simular_historia.gd](../tools/simular_historia.gd) (`N = 100` campañas completas Cap. 1 → Cap. 2 por héroe y perfil, con oleadas dobles/triples, Puesto de Brom con existencias limitadas, reliquias de ruta y Ánimo de Cosme).
 
 | Perfil | Héroe | Campaña sin muertes (Try 1) | Victoria en <= 3 reintentos | Muertes med. / campaña | Nivel en Rasca | Nivel en Morduk |
 |---|---|---:|---:|---:|---:|---:|

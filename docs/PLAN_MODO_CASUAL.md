@@ -1,6 +1,6 @@
 # Plan de desarrollo: Casual y bienvenida de Cosme
 
-**Estado:** Especificación para implementar; no es una descripción de trabajo terminado. El código vigente manda si el documento histórico discrepa. La IA ejecutora leerá este documento completo, `AGENTS.md`, `docs/PLAN.md`, `docs/GDD.md`, `docs/INTERFAZ.md` y `../notrunner/docs/versiones/DULCE_VOLTAJE.md` §§4–8, además del código citado. Registrará el commit de ambos repositorios y el estado de trabajo antes de empezar. No modificará Notrunner.
+Documento de diseño de Casual y registro de pruebas. Para comprobar el comportamiento actual, abre [la escena](../scenes/casual.tscn) o ejecuta [la prueba de partida](../tests/test_casual_e2e.gd).
 
 ## 1. Objetivo y decisiones
 
@@ -106,7 +106,7 @@ Guardar cada jugada estable, cambio de herramienta, victoria, derrota, tutorial 
 
 ## 9. Verificación y riesgos
 
-Ejecutar todos los `tests/test_*.gd` con `~/bin/godot-4-fp --headless --path . --script <test>` y `python3 tools/textos.py`, más tests nuevos. Si un test necesita preparación o falla antes de cambios, documentarlo y no ocultarlo. Ejecutar capturas bajo `xvfb-run` según `AGENTS.md` en portada con cada foco, primer nivel, ayudas, obstáculos, mapa, victoria y derrota, en ambos idiomas; inspeccionarlas. Verificar que cuadros de texto crecen o desplazan, objetivos no quedan ocultos y tamaños permiten interacción. Si se exporta Android, usar `tools/export_android.sh` y auditar manifiesto sin INTERNET. No publicar por el mero hecho de ejecutar el plan.
+Ejecutar todos los `tests/test_*.gd` con `godot --headless --path . --script <test>` y `python3 tools/textos.py`, más tests nuevos. Si un test necesita preparación o falla antes de cambios, documentarlo y no ocultarlo. Ejecutar capturas bajo `xvfb-run` en portada con cada foco, primer nivel, ayudas, obstáculos, mapa, victoria y derrota, en ambos idiomas; inspeccionarlas. Verificar que cuadros de texto crecen o desplazan, objetivos no quedan ocultos y tamaños permiten interacción. Si se exporta Android, usar `tools/export_android.sh` y auditar manifiesto sin INTERNET. No publicar por el mero hecho de ejecutar el plan.
 
 | Riesgo | Medida y comprobación |
 |---|---|
@@ -128,7 +128,7 @@ Cada fase termina con los entregables y controles indicados. Ejecutarlas en orde
 
 ### Fase 0. Auditoría y preparación
 
-**Ejecutada el 08-12-2026.** Las revisiones de partida, los resultados y el inventario están en [la línea base de Casual](evidencias/casual_linea_base.md). La auditoría confirma que el bot se verifica con las pruebas de tablero y el calibrador, ya que el archivo `test_m3_bot.gd` citado en el plan no existe en la revisión de referencia.
+**Ejecutada el 08-12-2026.** Las revisiones de partida, los resultados y el inventario están en la línea base de Casual. La auditoría confirma que el bot se verifica con las pruebas de tablero y el calibrador, ya que el archivo `test_m3_bot.gd` citado en el plan no existe en la revisión de referencia.
 
 **Depende de:** Nada. **Objetivo:** Dejar una línea base reproducible y comprobar los contratos reales antes de portar.
 
@@ -276,7 +276,7 @@ La regresión de Rune & Roll quedó en verde tras repetir `test_dialogos.gd` con
 
 ## Estado integrado de F4–F9
 
-Se incorporaron los catorce recursos aprobados, el acceso Casual, el mapa, el tablero con reproducción de eventos, la guía de Cosme y las ayudas de partida. La verificación headless y la comparación estratificada están recogidas en [la entrega de Casual](evidencias/casual_entrega.md). Allí se indican también las comprobaciones que requieren pantalla, dispositivo o almacenamiento externo.
+Se incorporaron los catorce recursos aprobados, el acceso Casual, el mapa, el tablero con reproducción de eventos, la guía de Cosme y las ayudas de partida. La verificación headless y la comparación estratificada están recogidas en la entrega de Casual. Allí se indican también las comprobaciones que requieren pantalla, dispositivo o almacenamiento externo.
 
 ## Revisión de integración tras las pruebas de juego del 8 de diciembre
 
@@ -352,7 +352,7 @@ Probar reproducción normal, animación rápida y destellos desactivados. En las
 R1 precede a las pruebas con perfil limpio. R2 y R3 definen dónde aparecen el gesto y el marcador. Cerrar R4 sobre sus controles definitivos y R5 con las mismas semillas. Hacer después un recorrido completo sin trucos desde portada hasta ganar el nivel 1. Reservar los perfiles preparados y los trucos para reproducir los casos avanzados.
 
 - Automatizar las regresiones de semilla inicial, restauración del paso guiado, objetivo destruido, consulta sin gasto, objetivo completado, y reinicio confirmado o cancelado. Ejecutar `tests/test_casual_*.gd` y el resto de `tests/test_*.gd` con Godot headless y perfil aislado. Ejecutar `python3 tools/textos.py` y `python3 tools/comparar_casual.py`. Registrar errores de Godot además del código de salida.
-- Extender `tools/capturar_interfaz_casual.gd` con portada, Cosme, primer turno, segundo paso, marcador múltiple, cuatro herramientas y consultas superpuestas. Entregar por Telegram comparativas visibles y vídeo corto de un Filo, vuelo, cascada y cierre. Una captura fija no valida movimiento, ritmo ni una pulsación larga.
+- Extender `tools/capturar_interfaz_casual.gd` con portada, Cosme, primer turno, segundo paso, marcador múltiple, cuatro herramientas y consultas superpuestas. Preparar comparativas visibles y vídeo corto de un Filo, vuelo, cascada y cierre. Una captura fija no valida movimiento, ritmo ni una pulsación larga.
 - Verificar por entrada real el reinicio desde portada y la ayuda por pulsación mantenida. Identificar plataforma y tamaño en las evidencias. Distinguir las pruebas con ratón, táctiles simuladas y táctiles en dispositivo. Registrar cualquier caso sin ejecutar.
 - Cerrar la matriz de R0 fila a fila. Un comportamiento diferente necesita una razón concreta de adaptación a Rune & Roll y una prueba. La coincidencia del motor por sí sola deja pendientes la enseñanza, el ritmo visual y las consultas.
 
@@ -401,7 +401,7 @@ Hacer un pulido acotado de presentación. No cambiar el motor, los objetivos, la
 
 ### Tareas para la IA que implemente el cambio
 
-1. Leer `AGENTS.md`, `docs/INTERFAZ.md` y esta sección. Comparar las capturas indicadas con `scripts/poc/maqueta_combate.gd` (`_build_levels_overlay()`, `_refresh_levels_overlay()`, `build_combat_header()`) y `scripts/casual/juego.gd` (`show_map()`, `draw_board()`, `build_objectives()`). Usar como referencia funcional original `~/codigo/notrunner/scripts/mundo/m3/recreativa.gd` (`_draw_top()`, `_draw_goals()`, `goal_icon()`) y como referencia de los estados de baldosa `~/codigo/notrunner/scripts/mundo/m3/tablero_vista.gd` (`_draw()` y los marcos de losas). No copiar código con licencia sin respetar la procedencia ya documentada en §F1.
+1. Leer `docs/INTERFAZ.md` y esta sección. Comparar las capturas indicadas con `scripts/poc/maqueta_combate.gd` (`_build_levels_overlay()`, `_refresh_levels_overlay()`, `build_combat_header()`) y `scripts/casual/juego.gd` (`show_map()`, `draw_board()`, `build_objectives()`). Usar como referencia funcional original `scripts/mundo/m3/recreativa.gd` (`_draw_top()`, `_draw_goals()`, `goal_icon()`) y como referencia de los estados de baldosa `scripts/mundo/m3/tablero_vista.gd` (`_draw()` y los marcos de losas). No copiar código con licencia sin respetar la procedencia ya documentada en §F1.
 2. Implementar los puntos 1–3 en una sola rama de interfaz. No tocar `scripts/sim/casual/`, `data/casual/`, migraciones ni tablas de balance. Respetar ES/EN y el layout vertical de 720×1280.
 3. Generar e inspeccionar capturas nuevas del mapa y de partida en nivel 1, nivel con dos objetivos, nivel avanzado con baldosa doble y una baldosa ya encendida. Compararlas lado a lado con el mapa de Combate y el tablero original. Corregir todo texto recortado, cuenta ilegible, contraste insuficiente, cambio de tamaño del tablero o control que haya perdido su zona de toque.
 4. Ejecutar `tests/test_casual_*.gd`, `python3 tools/textos.py` y `python3 tools/comparar_casual.py`. Revisar el log de Godot. Las pruebas deben confirmar también que el redibujo no cambia el valor de `tile`, la progresión de objetivos ni el consumo de movimientos.

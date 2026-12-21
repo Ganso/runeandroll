@@ -94,7 +94,7 @@ También se revalidó `tools/calibrar_niveles.gd` sobre los 60 Niveles de Combat
 ## 4. Verificación y publicación (v0.9.12 / 912)
 
 - Pruebas automáticas pasadas en modo headless: `test_reglas.gd`, `test_expedicion.gd`, `test_niveles.gd`, `test_i18n.gd`, `test_tutorial_e2e.gd` (4 héroes × 9 pasos) y `tools/textos.py` (37 claves ES/EN).
-- Evidencias visuales revisadas y enviadas por Telegram: Vista previa de ruta en Cap. 2, Puesto de Brom con existencias y «Continuar hacia Morduk», y tablero inicial limpio con subclase Nv. 3 desbloqueada.
+- Evidencias visuales revisadas: Vista previa de ruta en Cap. 2, Puesto de Brom con existencias y «Continuar hacia Morduk», y tablero inicial limpio con subclase Nv. 3 desbloqueada.
 - Publicación en producción:
   - Google Play (Producción, `versionCode 912`): Subido `runeandroll-0.9.12-android.aab` (auditoría `aapt2` con 0 permisos, sin `INTERNET`).
   - Itch.io (`geese-bumps/runeandroll`): Actualizados los 5 canales (`android`, `windows`, `linux`, `mac`, `html5`).

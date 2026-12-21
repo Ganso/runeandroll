@@ -1,91 +1,9 @@
-# Rune & Roll — Documento de diseño (GDD)
+# Rune & Roll · Diseño del juego
 
-> **Estado**: Primer borrador, 02-12-2026. Escrito por la IA a partir del encargo y de las
-> decisiones del usuario (§0). Todo lo que no decidió el usuario está marcado en §0.3 como decisión
-> de la IA, y se puede vetar.
->
-> **Título: «Rune & Roll»** (usuario, 02-12-2026), **el mismo en español y en inglés**. Juega con
-> «rock & roll»: runas (las habilidades) y tiradas de dados. Se pronuncia y se recuerda bien en los
-> dos idiomas, así que no hace falta traducirlo.
->
-> - Historial: «Triple Crítico / Triple Crit» quedó descartado («me suena a "Clit", que tiene otras
->   connotaciones»: **nada con «crit» en el título**). «Tirada Triple» también se descartó: su
->   versión inglesa, «Triple Roll», ya es una tragaperras online.
-> - En una búsqueda del 02-12-2026 no aparece ningún juego con ese nombre. El más parecido es
->   *Rune Dice* (Smart Raven Studio y Kwalee, 2026), un *deckbuilder* con dados; también existe el
->   juego de mesa *Rune & Write*. **[verificar]** En Play, Steam e itch, antes de publicar.
-> - El título pone las runas en primer plano: Las habilidades ya son runas (§5.5). En la P2 se
->   valorará que tengan más presencia visual (que la runa cargada brille en el tablero, que se
->   grabe sobre el dado al lanzarla).
->
-> Carpeta: `~/codigo/runeandroll`. Estudio: GeeseBumps. Paquete: `com.geesebumps.runeandroll`.
+Este documento conserva las decisiones de diseño y los experimentos de los primeros prototipos. Algunas ideas se descartaron o cambiaron. Para conocer la versión que se puede jugar, consulta el [estado del proyecto](PLAN.md).
 
----
+Para explorar las reglas, empieza por [una tirada de ataque](DADO.md) o por el [ejemplo de combate](#anexo-a-así-se-lee-un-combate). Los apartados de arte describen también el proceso de producción del estudio. Los modelos y archivos de trabajo originales se conservan aparte.
 
-## 0. El encargo y las decisiones del usuario
-
-### 0.1 El encargo
-
-> **Usuario, 02-12-2026**: «Quiero migrar el motor del match-3 de Notrunner a otro juego: En este
-> caso jugaremos al match 3 en la parte superior de la pantalla, mientras que en la parte inferior
-> ocurren combates con las reglas de D&D y dados visibles que operan según nuestros logros en el
-> juego. Así, si tardamos recibiremos golpes, si hacemos un match-3 conseguiremos una tirada normal,
-> y los potenciadores nos darán golpes críticos o nos permitirán usar nuestras habilidades.
-> Acumularemos experiencia que nos servirá para evolucionar nuestro personaje (dentro de las reglas
-> D&D estándar), mejorando habilidades y consiguiendo nuevas acciones. En las partidas lucharemos
-> contra enemigos sueltos, grupos de enemigos, o bosses, siempre interactuando únicamente a través
-> del juego match-3. […] Los gráficos me gustaría que fueran tipo cartoon, hechos en blender pero
-> representados en 2D con cel-shading o al menos con un outline negro visible. La filosofía ética
-> será igual que notrunner (gratis, sin anuncios, progresión solo jugando). Debes poder elegir entre
-> varios personajes según los arquetipos clásicos (quizá los 4 de los Gauntlet clásicos, por
-> ejemplo) […] no se referenciará directamente a marcas registradas».
-
-### 0.2 Decisiones del usuario (02-12-2026)
-
-| Tema | Decisión | Qué implica |
-|---|---|---|
-| **Ritmo** | Tiempo real + modo tranquilo | Cada enemigo tiene una barra de iniciativa que se llena con el tiempo de pensar. Mientras caen las cascadas, el reloj se para. En ajustes hay un «modo tranquilo» que mueve las barras por jugadas (§5.2, §5.10) |
-| **Colores del tablero** | Acciones temáticas | Seis gemas: Espada, Escudo, Poción, Maná, Oro y Estrella (experiencia) (§5.3) |
-| **Grupo** | Un héroe solo | La historia presta aliados puntuales (§3.3) |
-| **Personajes** | Cuatro héroes fijos al estilo Gauntlet | Bárbaro, valquiria paladina, mago y elfa exploradora, con nombre, raza y aspecto propios (§4) |
-| **Reglas** | Adaptación ligera propia | Mecánicas de quinta edición sin seguir ninguna al pie de la letra y con todos los nombres propios. No se copia texto de ningún SRD, así que no hace falta atribución (§6, §13) |
-| **Alcance de la 1.0** | Acto I (niveles 1–5) + mazmorra infinita | Unas 5 h de historia. Los actos siguientes llegan como actualizaciones (§8, §12) |
-| **Mundo** | Base + expediciones | Una posada que se reconstruye, desde la que se sale a expediciones (§8.1, §8.2) |
-| **Botín** | Equipo de rol ligero | Arma, armadura, escudo, tres objetos sintonizados y un cinturón de frascos. Oro solo jugando, sin cofres aleatorios (§8.3) |
-| **Arte** | ComfyUI → 3D por IA → Blender | Diseño en ComfyUI, malla por imagen a 3D, rig, animación y render toon en Blender, todo convertido a sprites 2D (§9) |
-| **Tono** | Aventura luminosa con humor | Para todos los públicos (PEGI 7–12) |
-| **Idiomas** | Español e inglés + voces clave | Narrador, jefes y escenas clave con VoiceStudio, siempre validadas con STT (§10) |
-| **Sin dioses** | «No me gusta meter dioses en el juego. Nos centramos en la historia que se juega, no en el jugador real» | Sin capa por encima de la historia; el narrador es un personaje (§3.1) |
-| **Título** | «Rune & Roll», el mismo en los dos idiomas | Descartados «Triple Crítico» y «Tirada Triple» (cabecera del documento) |
-| **Nombres** | Ulf, Hildur, Teobaldo (`Theobald` en EN, **calvo**), Elowen; Morduk el Bizco (`Morduk the Squint`), Brunilda (`Brunhilde`), Cosme (`Cosmo`), Brom, Tía Ortiga (`Aunt Nettle`), Zarza (`Bramble`), Rigoberta (`Rowena`), Rasca (`Scratch`) | Los nombres muy españoles tienen equivalente natural en inglés (§3.3) |
-| **Modo automático** | «Hacer un modo automático en que se juegue solo y tú mires, si quieres una experiencia relajante y vistosa. No hace falta que la IA juegue muy bien, porque no hay penalizaciones por fallar y se puede reintentar todo lo que quieras» (03-12-2026) | El juego se juega solo, con el bot del tablero; §8.6 |
-| **Autonomía** | Total, como Notrunner | La IA toma las indicaciones como dirección, decide, diseña y sorprende. Avisa por Telegram de todo lo visible |
-
-### 0.3 Decisiones que toma la IA (vetables)
-
-1. **Proyecto independiente, con copia del motor**: Se copian y adaptan los ficheros de Dulce Voltaje
-   (§11.2). No se comparte una librería con Notrunner: el tablero va a cambiar demasiado (combate,
-   8×8, piezas nuevas) y mantenerlo en común frenaría a los dos juegos.
-2. **Plataformas iguales que Notrunner**: Android en vertical para cualquier teléfono, una demo web
-   para itch y una versión de escritorio. Godot 4.7.2 con `gl_compatibility`.
-3. **Alta resolución, sin pixel art**: Base lógica de 720×1280, `stretch/mode = canvas_items` y
-   `aspect = expand`. Las pantallas más altas (20:9) dan más espacio a la arena. Aquí sí se puede
-   escalar y rotar sprites: las reglas de pixel art de Notrunner no se aplican.
-4. **Tablero de 8×8** de 80 px, como Puzzle Quest y Bejeweled: Deja a la arena al menos 512 px en
-   9:16. Se confirma con la maqueta de la P0.
-5. **Un asalto dura 6 s**, como en las reglas de mesa. Por defecto, cada enemigo actúa una vez por
-   asalto (§5.2).
-6. **El bardo narra**: Cosme cuenta la historia como una balada desde dentro del mundo; al caer, «lo
-   cuenta otra vez», y así se justifica reintentar (§3.1, §5.8).
-7. **Caer no es perder**: Al llegar a 0 PG hay tiradas de salvación contra muerte visibles y se
-   puede levantar al héroe con pociones del tablero. Si cae del todo, se reintenta sin perder nada (§5.8).
-8. **Los dados se ven en 3D** dentro de la arena 2D: Se renderizan en tiempo real con el mismo
-   sombreado toon (§9.3). Es lo único que se dibuja en 3D en el juego.
-9. **Pruebas de habilidad como *puzzles***: Los objetivos de Dulce Voltaje (losas, gatitos, cristal,
-   glitch, virus) se convierten en pruebas sin reloj, como forzar cerraduras o rescatar mineros, con
-   una tirada de habilidad visible antes de empezar (§7.4).
-
----
 
 ## 1. Visión
 
@@ -118,7 +36,7 @@ si haces un potenciador, críticos.
 
 ---
 
-## 2. Invariantes (heredados de Notrunner, AGENTS §3)
+## 2. Invariantes
 
 - **Cero monetización y cero red**: Ni anuncios, ni compras, ni monedas premium, ni energía ni
   vidas, ni esperas, ni «ver un vídeo», ni premios por entrar cada día. El APK **no pide ningún
@@ -130,7 +48,7 @@ si haces un potenciador, críticos.
 - **La simulación no sabe que existe una pantalla**: Las reglas y la simulación son clases puras,
   deterministas, que reciben el tiempo y la semilla por parámetro (§11.4).
 - **Los originales no se pierden**: `.blend`, renders y salidas de ComfyUI a resolución completa,
-  y tomas de audio, al NAS (`~/GusDatos/Codigo/GeeseBumps/RuneAndRoll/originales/`).
+  y tomas de audio, en el archivo de originales.
 - **Textos fuera del código**, en `textos/es/` y `textos/en/`. Mayúscula tras punto y tras dos
   puntos. Ningún texto desborda (se mira en captura).
 - **Sin marcas ajenas** en el juego, las fichas, los vídeos y los devlogs (§13).
@@ -702,9 +620,6 @@ Godot: AnimatedSprite2D / atlas
 
 - Todo con **semilla fija y guion en `tools/arte/`**, como los encargos de Notrunner: Se regenera
   sin intervención.
-- Originales (`.blend`, renders a 2×, salidas de ComfyUI) **al NAS** con `respaldar.sh`.
-- Mientras se trabaja el arte, ComfyUI se queda en VRAM hasta que el usuario dé las tandas por buenas
-  (directiva de Notrunner).
 
 ### 9.2b Lo aprendido en la P0 (02-12-2026)
 
@@ -745,7 +660,6 @@ retratos circulares, gemas, fondo de Musgoviejo, piezas de interfaz y el d20 num
 
 7. **Sin imagen de referencia** al diseñar un personaje nuevo: la de Ulf metía su pelliza y sus trenzas en el goblin.
 8. Los **enemigos se renderizan mirando a la izquierda** y con un encuadre más ancho: su caída hacia atrás no cabía.
-9. **Nunca generar con ComfyUI mientras otro proceso tenga la CPU al 100 %**: el PC se apagó dos veces (AGENTS.md).
 
 ### 9.2c Comparativa de sombreado (02-12-2026)
 
@@ -799,7 +713,7 @@ pintado; para hacerlo bien haría falta una textura de color sin luz (por ejempl
 
 ### 11.1 Motor y plataformas
 
-- Godot **4.7.2** (`~/bin/godot-4-fp`), GDScript y `gl_compatibility` en todas las plataformas.
+- Godot **4.7.2** (`godot`), GDScript y `gl_compatibility` en todas las plataformas.
 - Android vertical, para cualquier teléfono; demo web para itch y escritorio en ventana vertical.
 - 720×1280 lógicos, `canvas_items` y `expand`.
 - Código e identificadores en inglés, con comentarios en inglés que explican el porqué. Documentos,
@@ -892,8 +806,6 @@ Desde el primero, **jugable y vistoso** (filosofía de Notrunner: no hay fases d
 | **P6** | **El Sótano sin Fondo** | Mazmorra infinita, bestiario, baladas, dados cosméticos, trofeos | Pisos generados validados por el bot |
 | **P7** | **Publicación** | Pase bilingüe, accesibilidad, rendimiento en móviles modestos, demo web, escritorio, Play (pruebas internas) e itch | **1.0** |
 
-Cada prototipo cierra con APK en una *release* de GitHub (cuando haya repositorio remoto),
-evidencias por Telegram y la documentación al día.
 
 > **Estado (03-12-2026)**: P0 completada y la maqueta evoluciona ya hacia P1/P2 (`0.1.0` en Itch.io privado):
 > reglas puras deterministas (`scripts/reglas/reglas.gd`, probadas en `tests/test_reglas.gd`), selector de los

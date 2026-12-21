@@ -5,7 +5,7 @@ build/
 android/build/
 
 # Planificación privada de distribución
-/data/shorts_estrategia.json
+/data/shorts_*.json
 /docs/*MIROFISH*.md
 /docs/ESTRATEGIA*.md
 /docs/*MARKETING*.md
@@ -15,3 +15,22 @@ android/build/
 /docs/SHORTS_TEMPORADA*.md
 /docs/play/TEXTOS_CAMPANA*.md
 *.ics
+
+# Archivos de trabajo del estudio y resultados locales
+/AGENTS.md
+/docs/evidencias/
+/docs/presentacion/
+/docs/capitulo3/
+/docs/RELEVO_PRUEBAS.md
+/tools/presentacion/
+/tools/video/
+/tools/subir_*.py
+/tools/export_play_aab.sh
+/tools/lote_noche.sh
+/tools/arte/respaldar.sh
+/tools/arte/comfy.py
+/tools/arte/construir_marca.py
+/tools/arte/extraer_dado_icono.py
+/tools/arte/generar_iconos_potenciadores.py
+/tools/audio/generar_voces*.py
+/tools/audio/generar_sfx_historia.py

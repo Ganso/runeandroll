@@ -47,7 +47,7 @@ Mantén pulsada la barra de salud para ver las causas de los tres últimos cambi
 Para comprobar los cambios de modo sin modificar una partida personal, ejecuta la prueba de navegación con un directorio temporal.
 
 ```bash
-XDG_DATA_HOME=$(mktemp -d /tmp/rr-nav-XXXXXXXX) ~/bin/godot-4-fp --headless --fixed-fps 60 --script tests/test_transiciones.gd
+XDG_DATA_HOME=$(mktemp -d /tmp/rr-nav-XXXXXXXX) godot --headless --fixed-fps 60 --script tests/test_transiciones.gd
 ```
 
 La prueba entra y sale del selector de cada modo, abre Historia y el primer nivel, simula la suspensión y reanudación, cambia la velocidad, pasa por Casual y comprueba la preferencia al regresar.
