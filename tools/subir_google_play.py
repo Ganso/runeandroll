@@ -37,6 +37,7 @@ import json
 import os
 import re
 import sys
+import subprocess
 
 try:
     from google.oauth2 import service_account
@@ -432,6 +433,9 @@ def main():
     )
 
     args = parser.parse_args()
+    studio = os.environ.get("GEESEBUMPS_STUDIO") or os.path.expanduser("~/codigo/geesebumps-studio")
+    guard = os.path.join(studio, "controles", "distribucion.py")
+    subprocess.run([sys.executable, guard, "--", args.aab], check=True)
 
     info = obtener_info_proyecto()
     version_name = args.version_name or info.get('version_name')

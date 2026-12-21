@@ -267,3 +267,7 @@ Hasta nueva orden del autor, publicar los cambios de Rune & Roll directamente en
 Publicada desde e2d1f7a en Google Play (producción 937), GitHub y los cinco canales de itch.io. Verificados los resúmenes SHA-256 de Play, GitHub y los recursos web. Pasaron 23 suites y 317 claves bilingües.
 
 Probado runeandroll-0.9.37-android.apk en el AVD paparazzi, Android 36 en sesión desechable. Se comprobaron instalación, arranque en Normal, navegación, segundo plano, reanudación, combate 55 y Casual 1 con gestos. El servicio de Android registró la muestra Normal de 105 ms al 92 %, Suave de 42 ms al 35 % y ninguna solicitud al desactivar. El combate registró cascadas de 110 ms. Intensidad física pendiente de valorar en móvil. Evidencias en build/937 y Telegram.
+
+## Distribución
+
+Los planes de campaña y los informes de MiroFish se mantienen en el estudio privado. Los presets no almacenan credenciales de firma. La exportación de Play usa el entorno local.
