@@ -78,7 +78,34 @@ static func scene(scene_id: String, hero_id: String) -> Array[Dictionary]:
 			_:
 				mill_reply = I18n.pick("Yo la paro. Vosotros apartad los sacos.", "I'll stop it. You get the sacks out of the way.")
 
+	if scene_id.begins_with("boat_"):
+		var boat := int(scene_id.get_slice("_",1))
+		var logbook := [
+			["El segundo bote trae un cargamento de botas izquierdas. Espero que el tercero tenga las otras.", "The second boat is full of left boots. I hope the third has the others."],
+			["El tercero traía un ciempiés. Las botas eran suyas.", "The third carried a centipede. Those were his boots."],
+			["Hay una carta en el cuarto. La escribió el campanero. Pide que nadie toque la cuerda roja.", "A letter in the fourth. The bell keeper says nobody should touch the red rope."],
+			["El quinto viene cargado de cuerda roja. Será mejor dejarlo atado por ahora.", "The fifth is loaded with red rope. We should probably leave it tied up."],
+			["¡Medio puerto a salvo! He encontrado una llave de bronce bajo el banco de popa.", "Half the fleet is safe! I found a bronze key under the stern seat."],
+			["La llave encaja en el séptimo bote. Dentro hay una campanita sin badajo.", "The key fits the seventh boat. Inside is a little bell with no clapper."],
+			["El octavo trae un badajo de cristal. ¿Y si la torre solo intentaba llamar a su pequeña?", "The eighth brings a glass clapper. What if the tower was calling its little one?"],
+			["El noveno venía vacío. He dejado la campanita a bordo y el agua se ha calmado.", "The ninth was empty. I left the little bell aboard and the water went still."],
+			["Diez barcas. Dos sombras bajo el agua. Ambas se mueven cuando acerco el badajo.", "Ten boats. Two shadows underwater. Both move when I bring the clapper close."],
+			["Once. La última está debajo de la torre. Tú distrae al campanero y yo haré sonar la pequeña.", "Eleven. The last is under the tower. Distract the keeper while I ring the little bell."]]
+		if boat >= 2 and boat <= 11:
+			return [{"speaker":"Zarza","role":"","portrait":"retrato_zarza.png","text": I18n.pick(logbook[boat-2][0],logbook[boat-2][1])}]
 	match scene_id:
+		"intro_cap4":
+			return [
+				{"speaker": "Zarza", "role": "", "portrait": "retrato_zarza.png", "text": I18n.pick("Ha vuelto el agua. Pero cada campanada se lleva una barca. Ya van doce.", "The water is back. But every toll takes a boat. Twelve gone so far.")},
+				{"speaker": hname, "role": "", "portrait": hport, "text": I18n.pick("Entonces nos queda una campanada para subir a la torre.", "Then we have one toll left to climb the tower.")}]
+		"jefe_bell":
+			return [{"speaker": "Zarza", "role": "", "portrait": "retrato_zarza.png", "text": I18n.pick("¡Las barcas están dentro de la campana! Cuando levante el mazo, mueve las espadas antes de que las atrape.", "The boats are inside the bell! When he raises his hammer, move your swords before he traps them.")}]
+		"victoria_mareas":
+			return [
+				{"speaker": "Zarza", "role": "", "portrait": "retrato_zarza.png", "text": I18n.pick("Doce barcas en el puerto. ¿Oyes eso? Es la primera vez en años que se oyen las gaviotas.", "Twelve boats in port. Hear that? For the first time in years we can hear the gulls.")},
+				{"speaker": hname, "role": "", "portrait": hport, "text": I18n.pick("Y a Cosme. Dice que le devolvamos la del tejado.", "And Cosmo. He wants the one from the roof back.")}]
+		"victoria_cap4":
+			return [{"speaker": I18n.pick("Cosme","Cosmo"), "role": "", "portrait": "retrato_cosme.png", "text": I18n.pick("¡Una barca en el tejado! Por fin puedo pescar desde la cama. Quedan once por sacar. Cada marea cambia el camino.", "A boat on the roof! At last I can fish from bed. Eleven more to free. Each tide changes the path.")}]
 		"intro_cap3":
 			return [
 				{"speaker": I18n.pick("Cosme", "Cosmo"), "role": "", "portrait": "retrato_cosme.png", "text": I18n.pick("La suerte ha vuelto a Valdetrébol. La harina, por lo visto, sigue de viaje.", "Luck is back in Clovervale. The flour seems to be taking the scenic route.")},

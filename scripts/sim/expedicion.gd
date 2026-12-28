@@ -28,13 +28,13 @@ const CHAPTER_1 := [
 		"type": "suceso",
 		"title": "Puente de Piedra",
 		"subtitle": "Un viajero atrapado bajo un carro volcado",
-		"preview": "Ruta segura (sin combate): Prueba 1d20 + FUE vs CD 11.\nVentaja: Conservas PG. Éxito: +18 oro y +45 PX. Fallo: 4 daño.",
+		"preview": "Elige cómo preparar el siguiente combate.",
 		"npc": "retrato_cosme.png",
 		"dc": 11,
 		"stat": "fue",
 		"success_gold": 18,
 		"success_xp": 45,
-		"fail_damage": 4,
+
 		"pos": Vector2(0.32, 0.51),
 		"next": [3],
 	},
@@ -77,7 +77,7 @@ const CHAPTER_1 := [
 		"type": "tienda",
 		"title": "Puesto de Brom",
 		"subtitle": "Pócimas y amuletos antes de la guarida",
-		"preview": "Tienda de Brom (gasta tu oro antes del jefe):\nPociones de musgo (máx. 2), Amuleto de Roble (1) y Piedra de Afilar (1).",
+		"preview": "Tienda de Brom (gasta tu oro antes del jefe):\nTinta lunar (máx. 2), Amuleto de Roble (1) y Piedra de Afilar (1).",
 		"npc": "retrato_brom.png",
 		"pos": Vector2(0.24, 0.32),
 		"next": [6],
@@ -87,9 +87,9 @@ const CHAPTER_1 := [
 		"type": "hoguera",
 		"title": "Viejo Roble",
 		"subtitle": "Brasas seguras para recuperar aliento",
-		"preview": "Descanso gratuito junto al fuego:\nRecupera un 45% de tus PG máximos sin gastar oro.",
+		"preview": "Elige cómo preparar el siguiente combate.",
 		"npc": "retrato_cosme.png",
-		"heal_pct": 0.45,
+
 		"pos": Vector2(0.73, 0.34),
 		"next": [6],
 	},
@@ -115,11 +115,11 @@ const CHAPTER_1 := [
 
 const CHAPTER_1_EN := {
 	"n1_claro": {"title": "Forest Clearing", "subtitle": "2 waves · Goblins, spider & trapper", "preview": "Combat (2 waves): Goblins, spider & trapper.\nReward: Battle XP and +8 gold."},
-	"n2a_puente": {"title": "Stone Bridge", "subtitle": "A traveler trapped under an overturned cart", "preview": "Safe route (no combat): Roll 1d20 + STR vs DC 11.\nBenefit: Preserves HP. Success: +18 gold & +45 XP. Fail: 4 dmg."},
+	"n2a_puente": {"title": "Stone Bridge", "subtitle": "A traveler trapped under an overturned cart", "preview": "Choose how to prepare for the next battle."},
 	"n2b_telaranas": {"title": "Cobweb Trail", "subtitle": "2 waves · Spider, shaman & trapper (+30 gold, +1 ATK)", "preview": "Risky route (2 waves): Spider, shaman & trapper.\nExclusive reward: +30 gold, extra XP & Relic (+1 attack)."},
 	"n3_campamento": {"title": "Artificer Camp", "subtitle": "2 waves · Skeleton, artificer & spider", "preview": "Elite (2 waves): Skeleton, artificer with bombs & spider.\nHigh danger: 3-turn bombs and cobwebs."},
-	"n4a_buhonero": {"title": "Brom's Stall", "subtitle": "Potions and charms before the lair", "preview": "Brom's Shop (spend gold before the boss):\nMoss Potions (max 2), Oak Charm (1) & Whetstone (1)."},
-	"n4b_hoguera": {"title": "Old Oak", "subtitle": "Safe embers to catch your breath", "preview": "Free campfire rest:\nRestores 45% of your max HP at no gold cost."},
+	"n4a_buhonero": {"title": "Brom's Stall", "subtitle": "Ink and charms before the lair", "preview": "Brom's Shop (spend gold before the boss):\nMoon ink (max 2), Oak Charm (1) & Whetstone (1)."},
+	"n4b_hoguera": {"title": "Old Oak", "subtitle": "Safe embers to catch your breath", "preview": "Choose how to prepare for the next battle."},
 	"n5_rasca": {"title": "Scratch's Lair", "subtitle": "2 waves · Guards & Scratch with his club", "preview": "Chapter 1 Boss (2 waves): Guards & Scratch.\nScratch enrages below 50% HP."},
 }
 
@@ -146,13 +146,13 @@ const CHAPTER_2 := [
 		"type": "suceso",
 		"title": "Puente de la Fragua",
 		"subtitle": "Zarza vigila el mecanismo del puente",
-		"preview": "Ruta segura (sin combate): Prueba 1d20 + FUE vs CD 12.\nVentaja: Ahorra PG. Éxito: +25 oro y +65 PX. Fallo: 5 daño.",
+		"preview": "Elige cómo preparar el siguiente combate.",
 		"npc": "retrato_zarza.png",
 		"dc": 12,
 		"stat": "fue",
 		"success_gold": 25,
 		"success_xp": 65,
-		"fail_damage": 5,
+
 		"pos": Vector2(0.30, 0.56),
 		"next": [3],
 	},
@@ -196,7 +196,7 @@ const CHAPTER_2 := [
 		"type": "tienda",
 		"title": "Puesto de Brom",
 		"subtitle": "Provisiones antes del Bastión",
-		"preview": "Tienda de Brom (gasta tu oro antes de Morduk):\nPociones de musgo (máx. 2), Amuleto de Roble (1) y Piedra de Afilar (1).",
+		"preview": "Tienda de Brom (gasta tu oro antes de Morduk):\nTinta lunar (máx. 2), Amuleto de Roble (1) y Piedra de Afilar (1).",
 		"npc": "retrato_brom.png",
 		"pos": Vector2(0.26, 0.29),
 		"next": [6],
@@ -206,9 +206,9 @@ const CHAPTER_2 := [
 		"type": "hoguera",
 		"title": "Santuario de Ortiga",
 		"subtitle": "Tía Ortiga aviva unas brasas seguras",
-		"preview": "Descanso gratuito junto al fuego:\nRecupera un 50% de tus PG máximos sin gastar oro.",
+		"preview": "Elige cómo preparar el siguiente combate.",
 		"npc": "retrato_ortiga.png",
-		"heal_pct": 0.50,
+
 		"pos": Vector2(0.72, 0.30),
 		"next": [6],
 	},
@@ -234,11 +234,11 @@ const CHAPTER_2 := [
 
 const CHAPTER_2_EN := {
 	"c2_desfiladero": {"title": "Runic Gorge", "subtitle": "3 waves · Golems, cultists & artificers", "preview": "Combat (3 waves): Golems, cultists & artificers.\nDanger: Cursed rot gems and bombs."},
-	"c2_forja": {"title": "Forge Bridge", "subtitle": "Bramble watches the bridge mechanism", "preview": "Safe route (no combat): Roll 1d20 + STR vs DC 12.\nBenefit: Preserves HP. Success: +25 gold & +65 XP. Fail: 5 dmg."},
+	"c2_forja": {"title": "Forge Bridge", "subtitle": "Bramble watches the bridge mechanism", "preview": "Choose how to prepare for the next battle."},
 	"c2_galeria": {"title": "Bone Gallery", "subtitle": "3 waves · Skeletons, spiders & cultists (+45 gold, +1 dmg, +3 HP)", "preview": "Risky route (3 waves): Skeletons, spiders & cultists.\nExclusive reward: +45 gold, extra XP & Relic (+1 dmg & +3 max HP)."},
 	"c2_cripta": {"title": "Crypt Altar", "subtitle": "3 waves · The Bone Knight guards the second leaf", "preview": "Elite (3 waves): Cultists, golems & the Bone Knight.\nVery high danger: 3 waves in a row without rest."},
-	"c2_buhonero": {"title": "Brom's Stall", "subtitle": "Supplies before the Bastion", "preview": "Brom's Shop (spend gold before Morduk):\nMoss Potions (max 2), Oak Charm (1) & Whetstone (1)."},
-	"c2_hoguera": {"title": "Nettle's Shrine", "subtitle": "Aunt Nettle tends safe embers", "preview": "Free campfire rest:\nRestores 50% of your max HP at no gold cost."},
+	"c2_buhonero": {"title": "Brom's Stall", "subtitle": "Supplies before the Bastion", "preview": "Brom's Shop (spend gold before Morduk):\nMoon ink (max 2), Oak Charm (1) & Whetstone (1)."},
+	"c2_hoguera": {"title": "Nettle's Shrine", "subtitle": "Aunt Nettle tends safe embers", "preview": "Choose how to prepare for the next battle."},
 	"c2_morduk": {"title": "Morduk's Bastion", "subtitle": "3 waves · Morduk the Squint awaits on his throne", "preview": "Final Boss (3 waves): Bastion Guard & Morduk.\nDecisive battle for the Four-Leaf Clover."},
 }
 
@@ -273,10 +273,10 @@ const CHAPTER_3 := [
 		"dc": 12,
 		"success_gold": 30,
 		"success_xp": 65,
-		"fail_damage": 3,
+
 		"npc": "retrato_zarza.png",
-		"preview": "Si el total llega a 12, ganas 30 monedas y 65 puntos de experiencia. Si sacas menos, cruzas igualmente y pierdes hasta 3 puntos de vida.",
-		"preview_en": "If your total is at least 12, you gain 30 gold and 65 experience. Otherwise you still cross and lose up to 3 health.",
+		"preview": "Elige cómo preparar el siguiente combate.",
+		"preview_en": "Choose how to cross the river.",
 		"pos": Vector2(0.26, 0.68),
 	},
 	{
@@ -348,10 +348,10 @@ const CHAPTER_3 := [
 		"title": "Hoguera",
 		"title_en": "Campfire",
 		"next": [7],
-		"subtitle": "Recupera la mitad de tus puntos de vida máximos.",
-		"subtitle_en": "Recover half your maximum health.",
+		"subtitle": "Prepara tinta o entrena.",
+		"subtitle_en": "Brew ink or train.",
 		"npc": "retrato_ortiga.png",
-		"heal_pct": 0.5,
+
 		"pos": Vector2(0.74, 0.35),
 	},
 	{
@@ -409,7 +409,41 @@ static func _localize_node(nd: Dictionary) -> Dictionary:
 	return nd
 
 
+# Each tide keeps the same junctions so saved routes survive board changes.
+static func _bell_route() -> Array:
+	var route := [
+		["Salinas", "Salt flats", "combate", 0.50, 0.82, [1,2], [["weaver"],["weaver","porter"]]],
+		["El contrapeso", "Counterweight", "suceso", 0.26, 0.71, [3], []],
+		["El dique", "Sea wall", "elite", 0.74, 0.71, [3], [["scribe","arana"],["weaver","scribe"],["golem","scribe"]]],
+		["Fundición", "Foundry", "combate", 0.50, 0.60, [4,5], [["scribe"],["artificiero","weaver"],["scribe","porter"]]],
+		["Brasas azules", "Blue embers", "hoguera", 0.25, 0.49, [6], []],
+		["La bóveda", "The vault", "elite", 0.75, 0.49, [6], [["weaver","cultista"],["scribe","golem"],["weaver","scribe"]]],
+		["El carillón", "The chimes", "combate", 0.50, 0.38, [7,8], [["scribe","weaver"],["arana","weaver"],["scribe","artificiero"]]],
+		["Mercado", "Market", "tienda", 0.26, 0.27, [9], []],
+		["La cuerda", "Bell rope", "suceso", 0.74, 0.27, [9], []],
+		["Campanario", "Belfry", "jefe", 0.50, 0.16, [], [["weaver","scribe"],["scribe","porter"],["bell"]]],
+	]
+	var result := []
+	for i in route.size():
+		var r: Array = route[i]
+		var tip := I18n.pick("Los hechiceros buscan tus mejores líneas. La tejedora las congela y el escriba las enreda.", "Casters hunt your best lines. The weaver freezes them and the scribe webs them.")
+		if r[2] == "elite":
+			tip += I18n.pick(" Si ganas las tres oleadas, recibes 70 monedas extra.", " Win three waves for 70 extra coins.")
+		elif r[2] == "tienda":
+			tip = I18n.pick("Brom vende mejoras antes del último duelo.", "Brom sells upgrades before the final duel.")
+		elif i == 9:
+			tip = I18n.pick("Tras dos escoltas, el campanero alterna hielo y redes. A media vida también convierte espadas en oro.", "After two escorts, the bell keeper alternates frost and webs. At half health he can also turn swords into gold.")
+		result.append({"id":"c4_%d" % i, "title":I18n.pick(r[0],r[1]), "type":r[2],
+			"pos":Vector2(r[3],r[4]), "next":r[5], "waves":r[6], "boss":i == 9,
+			"enemies":2, "wave_base":10, "bg":"belfry" if i == 9 else ["lock","fragua","bastion","cripta"][i % 4],
+			"subtitle":tip, "bonus_gold":70 if r[2] == "elite" else 0,
+			"dc":14, "success_xp":95, "success_gold":65})
+	return result
+
+
 static func _raw_chapter(ch: int) -> Array:
+	if ch == 4:
+		return _bell_route()
 	if ch == 3:
 		return CHAPTER_3
 	return CHAPTER_2 if ch == 2 else CHAPTER_1
@@ -424,10 +458,12 @@ static func chapter_nodes(ch: int = 1) -> Array:
 
 
 static func chapter_map(ch: int = 1) -> String:
-	return "res://assets/fondos/mapa_cap%d.png" % clampi(ch, 1, 3)
+	return "res://assets/fondos/mapa_cap%d.png" % clampi(ch, 1, 4)
 
 
 static func chapter_title(ch: int = 1) -> String:
+	if ch == 4:
+		return I18n.pick("Cap. 4 · Las doce mareas", "Ch. 4 · The Twelve Tides")
 	if ch == 3:
 		return I18n.pick("Cap. 3 · El río al revés", "Ch. 3 · The Backward River")
 	if ch >= 2:
@@ -460,7 +496,7 @@ static func open_chapter_with_cheats(state: Dictionary, chapter: int) -> Diction
 
 static func advance_chapter(state: Dictionary) -> Dictionary:
 	var ch := int(state.get("chapter", 1))
-	if not bool(state.get("victory", false)) or ch not in [1, 2]:
+	if not bool(state.get("victory", false)) or ch not in [1, 2, 3]:
 		return state
 	var next := open_chapter_with_cheats(state, ch + 1)
 	state.merge(next, true)
@@ -501,7 +537,22 @@ static func current_node(state: Dictionary) -> Dictionary:
 	var idx := int(state.get("node_index", 0))
 	if idx < 0 or idx >= arr.size():
 		return {}
-	return _localize_node(arr[idx].duplicate(true))
+	var node := _localize_node(arr[idx].duplicate(true))
+	if ch == 4:
+		var tide := int(state.get("tide", 1))
+		var shapes := ["esquinas", "puente", "pilares", "reloj", "cruz", "hueco", "escudo", "cuadro8"]
+		node.forma = shapes[(idx + tide) % shapes.size()]
+		if tide > 1 and not node.waves.is_empty():
+			var escort := ["arana","artificiero","golem","cultista","esqueleto","porter"]
+			node.waves[0] = ["scribe" if tide % 2 else "weaver", escort[(idx + tide) % escort.size()]]
+	return node
+
+
+static func victory_scene(state: Dictionary) -> String:
+	var tide := int(state.get("tide",1))
+	if state.chapter == 4 and tide > 1:
+		return "victoria_mareas" if tide == 12 else "boat_%d" % tide
+	return "victoria_cap%d" % int(state.chapter)
 
 
 static func resolve_skill_check(rng: RandomNumberGenerator, stat_mod: int, dc: int = 11) -> Dictionary:
@@ -516,34 +567,41 @@ static func resolve_skill_check(rng: RandomNumberGenerator, stat_mod: int, dc: i
 	}
 
 
-static func apply_campfire(state: Dictionary, hero_max_hp: int, heal_pct: float = 0.45) -> Dictionary:
-	var effective_max := maxi(1, hero_max_hp + int(state.get("bonus_max_hp", 0)))
-	var cur_hp := int(state.get("hp", -1))
-	if cur_hp <= 0:
-		cur_hp = effective_max
-	var heal_amt := maxi(4, int(round(float(effective_max) * heal_pct)))
-	var new_hp := mini(effective_max, cur_hp + heal_amt)
-	state["hp"] = new_hp
-	state["max_hp"] = effective_max
-	return {
-		"healed": new_hp - cur_hp,
-		"hp": new_hp,
-		"max_hp": effective_max,
-	}
+# Only the three optional stat picks change. Keep fixed gains, relics and purchases.
+static func retrain(state: Dictionary, hid: String, build: Dictionary) -> Dictionary:
+	var next := state.duplicate(true)
+	var delta := int(build.bonus_ac) - int(state.bonus_ac)
+	next.bonus_ac = build.bonus_ac
+	next.bonus_atk = maxi(0, int(state.bonus_atk) - delta)
+	next.bonus_damage = maxi(0, int(state.bonus_damage) - delta)
+	next.bonus_max_hp = maxi(0, int(state.bonus_max_hp) + 3 * delta)
+	next.extra_attack = build.extra_attack
+	if build.level >= 3:
+		set_hero_subclass(next, hid, build.subclass)
+	return next
+
+
+static func next_tide(state: Dictionary) -> Dictionary:
+	if state.chapter != 4 or not state.victory or int(state.get("tide",1)) >= 12:
+		return state
+	var next := state.duplicate(true)
+	var fresh := new_run()
+	for key in CHAPTER_ROUTE_FIELDS:
+		next[key] = fresh[key]
+	next.tide = int(state.get("tide", 1)) + 1
+	return next
 
 
 static func shop_catalog(ch: int = 1) -> Array:
 	var is_c2 := ch >= 2
-	var heal_amt := 16 if is_c2 else 12
 	var p_cost := 35 if is_c2 else 25
 	var r_cost := 75 if is_c2 else 45
 	var w_cost := 90 if is_c2 else 55
 	return [
 		{
 			"id": "pocion",
-			"name": I18n.pick("Poción de Musgo", "Moss Potion"),
-			"desc": I18n.pick("Recupera +%d PG al instante", "Restores +%d HP instantly") % heal_amt,
-			"heal": heal_amt,
+			"name": I18n.pick("Tinta lunar", "Moon ink"),
+			"desc": I18n.pick("Empiezas el próximo combate con 2 de maná extra.", "Start the next fight with 2 extra mana."),
 			"cost": p_cost,
 			"max_stock": 2,
 			"icon": "res://assets/ui/tienda_pocion.png",
@@ -551,7 +609,7 @@ static func shop_catalog(ch: int = 1) -> Array:
 		{
 			"id": "amuleto_roble",
 			"name": I18n.pick("Amuleto de Roble", "Oak Charm"),
-			"desc": I18n.pick("+3 PG máximos y +3 PG", "+3 max HP and +3 HP"),
+			"desc": I18n.t("guide_story_hp"),
 			"cost": r_cost,
 			"max_stock": 1,
 			"icon": "res://assets/ui/tienda_roble.png",
@@ -559,7 +617,7 @@ static func shop_catalog(ch: int = 1) -> Array:
 		{
 			"id": "piedra_afilado",
 			"name": I18n.pick("Piedra de Afilar", "Whetstone"),
-			"desc": I18n.pick("+1 al daño de tus ataques", "+1 damage on your attacks"),
+			"desc": I18n.t("guide_story_hit"),
 			"cost": w_cost,
 			"max_stock": 1,
 			"icon": "res://assets/ui/tienda_piedra.png",
@@ -605,19 +663,12 @@ static func buy_shop_item(state: Dictionary, item_id: String, hero_max_hp: int) 
 	if not (state.get("shop_stock") is Dictionary) or (state["shop_stock"] as Dictionary).is_empty():
 		reset_shop_stock(state)
 	state["shop_stock"][item_id] = rem - 1
-	var effective_max := maxi(1, hero_max_hp + int(state.get("bonus_max_hp", 0)))
-	var cur_hp := int(state.get("hp", -1))
-	if cur_hp <= 0:
-		cur_hp = effective_max
 	match item_id:
 		"pocion":
-			var heal_amt := int(found.get("heal", 12))
-			state["hp"] = mini(effective_max, cur_hp + heal_amt)
+			state["ink"] = int(state.get("ink", 0)) + 2
 		"amuleto_roble":
 			state["bonus_max_hp"] = int(state.get("bonus_max_hp", 0)) + 3
-			effective_max += 3
-			state["max_hp"] = effective_max
-			state["hp"] = mini(effective_max, cur_hp + 3)
+			state["max_hp"] = hero_max_hp + int(state.bonus_max_hp)
 		"piedra_afilado":
 			state["bonus_damage"] = int(state.get("bonus_damage", 0)) + 1
 	return {"ok": true, "reason": "", "item": found}
@@ -641,7 +692,6 @@ static func apply_node_relic(state: Dictionary, node: Dictionary) -> String:
 		var add_hp := int(rel.get("hp", 3))
 		state["bonus_max_hp"] = int(state.get("bonus_max_hp", 0)) + add_hp
 		state["max_hp"] = int(state.get("max_hp", 14)) + add_hp
-		state["hp"] = mini(int(state["max_hp"]), int(state.get("hp", 14)) + add_hp)
 	return str(rel.get("label_en" if I18n.is_en() else "label_es", ""))
 
 
@@ -683,7 +733,7 @@ static func advance_node(state: Dictionary) -> void:
 
 
 static func _valid_save(value: Dictionary) -> bool:
-	return value.get("hero_id") is String and value.get("completed") is Array and int(value.get("chapter", 1)) in [1, 2, 3]
+	return int(value.get("tide",1)) in range(1,13) and value.get("hero_id") is String and value.get("completed") is Array and int(value.get("chapter", 1)) in [1, 2, 3, 4]
 
 
 static func save_state(state: Dictionary, path: String = SAVE_PATH) -> bool:

@@ -416,6 +416,12 @@ func present_next(notices: Array[String]) -> void:
 		return
 
 
+func goal_help(goal: Dictionary) -> String:
+	var progress := board.score if goal.tipo == "puntos" else int(goal.get("hecho",0))
+	var done := int(goal.get("n",0)) > 0 and progress >= int(goal.n)
+	return goal_text([goal]) + "\n" + tr_key("done" if done else "how_" + str(goal.tipo))
+
+
 func goal_text(goals: Array) -> String:
 	var lines := PackedStringArray()
 	for goal in goals:
@@ -555,8 +561,8 @@ func build_objectives(status: VBoxContainer, run: Dictionary) -> void:
 		RuneUi.button_skin(item, RuneUi.BUTTON, RuneUi.GOLD, 17)
 		item.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
 		item.add_theme_color_override("font_color", RuneUi.GOLD if remaining == 0 else RuneUi.CREAM)
-		bind_context(item, tr_key("objective"), goal_text([goal]), item.icon, func():
-			show_context(tr_key("objective"), goal_text([goal]), item.icon, item.get_global_rect().get_center(), false))
+		bind_context(item, tr_key("objective"), goal_help(goal), item.icon, func():
+			show_context(tr_key("objective"), goal_help(goal), item.icon, item.get_global_rect().get_center(), false))
 	var score := HBoxContainer.new()
 	status.add_child(score)
 	label(score, tr_key("points", [board.score]), 17).autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -1291,14 +1297,17 @@ func show_help() -> void:
 	content.add_theme_constant_override("separation", 8)
 	scroll.add_child(content)
 	help_group(content, "help_board", Color(0.45, 0.95, 0.65), [
+		["start", "res://assets/gemas/estrella.png"],
 		["swipe", "res://assets/gemas/espada.png"], ["premio", ART + "premio.png"]])
 	help_group(content, "help_specials", Color(0.45, 0.88, 1.0), [
+		["combo", "res://assets/gemas/estrella.png"],
 		["rayo", "res://assets/ui/potenciador_filo_h.png"], ["burbuja", "res://assets/ui/potenciador_estallido.png"],
 		["prisma", "res://assets/ui/potenciador_destino.png"], ["dron", ART + "dron.png"]])
 	help_group(content, "help_hazards", Color(1.0, 0.56, 0.45), [
 		["losa", ART + "losa.png"], ["cristal", ART + "cristal.png"], ["gatito", ART + "gatito.png"],
 		["candado", ART + "candado.png"], ["glitch", ART + "glitch.png"], ["virus", ART + "virus.png"]])
 	help_group(content, "help_tools", Color(1.0, 0.82, 0.42), [
+		["potenciadores", "res://assets/gemas/estrella.png"],
 		["martillo", ART + "martillo.png"], ["guante", ART + "guante.png"],
 		["remezcla", ART + "remezcla.png"], ["pila", ART + "pila.png"]])
 

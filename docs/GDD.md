@@ -500,16 +500,25 @@ Una expedición es un **camino de 5 a 9 escenas** con alguna bifurcación, que s
 | **Combate** | Enemigo suelto o grupo |
 | **Élite** | Más duro y con mejor botín; suele estar en el camino opcional |
 | **Prueba** | Un *puzzle* de habilidad (§7.4) |
-| **Suceso** | Escena narrativa con 2 o 3 opciones, cada una resuelta con una tirada visible (Persuasión para que el troll del puente te deje pasar, Percepción para ver la emboscada) |
-| **Hoguera** | Descanso corto: Recuperas la mitad de los PG que te faltan |
-| **Cofre** | Botín fijo; a veces es un cofre mordedor |
-| **Jefe** | Final de capítulo |
+| **Suceso** | Elige entre una tirada automática y un mecanismo de seis pesas conectadas por ruedas. |
+| **Hoguera** | Ortiga ofrece tinta lunar para el siguiente combate o entrenamiento por 85 PX y 30 monedas. |
+| **Jefe** | Cierra el capítulo o la marea. |
 
-- Los **PG se arrastran** de una escena a otra dentro de la expedición; ahí está la tensión de
-  administrarse. En la posada se recupera todo.
-- Se puede **volver a la posada en cualquier momento** sin perder nada: Las escenas superadas
-  quedan superadas y se continúa desde la última hoguera.
-- Duración: 20–40 min por capítulo de historia y 5–10 min por encargo.
+Empiezas cada combate de Historia con los PG al máximo. Se conserva el desgaste entre sus oleadas. Las mejoras permanentes de capacidad se mantienen. La tinta añade maná inicial y dura hasta superar el encuentro. El juego compara el resultado del dado de veinte caras más dos con la dificultad del suceso. Antes de decidir, ves el valor mínimo que debe salir en el dado, con el bono ya descontado. Un fallo en la prueba de fuerza congela dos gemas de la primera oleada. Si eliges las pesas, siempre obtienes dos puntos de maná extra y, si equilibras las seis, también 25 monedas.
+
+Cada rueda avanza las dos pesas que une. Al pasar del último valor vuelven a 1. Para equilibrarlas, todas deben mostrar el número objetivo. El ciclo va del 1 al 3 en los capítulos 1 y 2, hasta el 4 en el capítulo 3 y hasta el 5 a partir de la tercera marea del capítulo 4. La dificultad mínima sube de dos a cuatro, cinco y seis giros respectivamente. El reto de igualar el mínimo es voluntario. Las pistas y los intentos son gratuitos.
+
+#### Capítulo 4 · Las doce mareas
+
+Tras las compuertas espera una torre que se ha tragado doce barcas. Cada rescate cambia el tablero, las escoltas de apertura y la secuencia del Repique. Cada ruta recorre siete de los diez lugares. Puedes ganar dinero en el dique y la bóveda o tomar los desvíos de preparación. El mercado y la cuerda compiten por la última parada antes del campanario. La victoria en la última marea conserva la expedición completada.
+
+Los rivales prueban intercambios adyacentes y valoran las líneas largas, las espadas y las necesidades de maná y curación del héroe. La tejedora de sal congela un apoyo de la línea. El escriba de brea inmoviliza una pieza móvil si queda otra jugada legal. El campanero alterna ambos hechizos y, a media vida, puede cambiar por oro una espada que serviría para atacar. Respeta las bombas, los potenciadores y las casillas con trampas.
+
+El Repique se completa una vez por oleada al resolver en orden los dos símbolos del pie de pantalla. Se pueden intercalar otras combinaciones. Borra hielo y redes, reinicia la iniciativa enemiga y recupera tres puntos de maná.
+
+#### Evolución
+
+En el selector de héroe, abre **Poderes y evolución** y elige **Rehacer evolución**. Desde el nivel 2 se repiten las decisiones y las mejoras automáticas. Volver cancela el borrador. La confirmación conserva experiencia, compras, reliquias y ruta. En Historia los atributos son del grupo y cada héroe conserva su subclase. Combate guarda una evolución por héroe. Para convertir una partida anterior, cada punto de diferencia en Temple sustituye una elección de Fuerza y aporta tres PG máximos de diferencia. Este cálculo presupone que solo Temple proporciona armadura permanente.
 
 ### 8.3 Equipo, oro y tiendas
 

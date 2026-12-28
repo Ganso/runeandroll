@@ -40,15 +40,6 @@ const SLOTS := {
 }
 const HERO_MAX := 380.0
 const HERO_ORDER := ["ulf", "hildur", "theobald", "elowen"]
-const GEM_HELP := {
-	"espada": ["Espada (Ataque)", "Une espadas para atacar. Tu héroe tira un dado de veinte caras para intentar superar la armadura del rival. Cada espada después de la tercera añade un punto de daño."],
-	"escudo": ["Escudo (Guardia)", "Une escudos para protegerte. El enemigo tirará dos dados en su próximo ataque y usará el peor. Puedes guardar tres cargas. Con cuatro escudos o más también ganas salud temporal."],
-	"pocion": ["Poción (Cura)", "Une pociones para recuperar salud. La cantidad depende del dado y la constitución de tu héroe. Si has caído, las pociones te levantan al instante."],
-	"mana": ["Maná", "Une tres gemas moradas para recuperar tres puntos de maná. Cada gema adicional te da un punto más. Gasta ese maná en los poderes de la barra inferior."],
-	"oro": ["Oro", "Suma monedas a la bolsa del combate."],
-	"estrella": ["Estrella (PX)", "Otorga experiencia para subir de nivel y elegir mejoras."],
-}
-
 var hard_difficulty := false
 var difficulty_btn: Label
 var wave_hard := false
@@ -119,6 +110,9 @@ var hp_text: Label
 var mana_pips: Array[ColorRect] = []
 var gold_label: Label
 var wave_label: Label
+var chimes: Array[String] = []
+var chime_strip: Panel
+var chime_icons: Array[TextureRect] = []
 var xp_label: Label
 var xp_rem_label: Label
 var xp_bar_bg: ColorRect
@@ -360,6 +354,12 @@ var map_node_subs: Array[Label] = []
 var map_node_badges: Array[Label] = []
 var map_hero_token: Panel
 var map_hero_token_img: TextureRect
+var pulleys := preload("res://scripts/ui/poleas.gd").new()
+var road_dim: ColorRect
+var road_titles := {}
+var road_art: TextureRect
+var road_portrait: TextureRect
+var road_choices := {}
 var event_panel: Panel
 var event_body: Label
 var event_btn_lbl: Label
@@ -913,6 +913,7 @@ func _configure_enemy(idx: int, eid: String) -> void:
 	if eid in ["rasca", "caballero_cripta", "morduk"]:
 		rasca_phase2 = false
 		rasca_lair_counter = 0
+	e.set_meta("beats", 0)
 	e.intent = ed["intent"]
 	e.hp_max = int(ed["hp"]) + maxi(0, (wave - 1) / 3) * 4
 	e.hp = e.hp_max
@@ -957,6 +958,8 @@ func _configure_enemy(idx: int, eid: String) -> void:
 	elif eid == "morduk" and ResourceLoader.exists("res://assets/personajes/morduk/reposo/01.png"):
 		art = "res://assets/personajes/morduk"
 		use_tint = false
+	if ed.has("art"):
+		art = "res://assets/personajes/" + str(ed.art)
 	if ResourceLoader.exists(art + "/reposo/01.png"):
 		e.setup(art, {"reposo": true, "reposo_parpadeo": false, "ataque": false, "golpe": false, "muerte": false}, h, true)
 		e.impact_frame = {"ataque": 9}
@@ -1430,6 +1433,19 @@ func _build_header() -> void:
 	moves_label = _label(moves_badge, I18n.pick("Mov: 14", "Moves: 14"), Vector2(0, 6), 17, Color(1, 0.94, 0.75), 4)
 	moves_label.size = Vector2(114, 24)
 	moves_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	chime_strip = _panel(hud_layer,Vector2(262,H-60),Vector2(208,54),Color("201832"),Color.GOLD,14,2)
+	chime_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_label(chime_strip,I18n.pick("Repique","Chimes"),Vector2(12,14),18,Color.GOLD)
+	chime_strip.hide()
+	for i in 2:
+		var gem := TextureRect.new()
+		gem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		gem.position = Vector2(99+i*55,6)
+		gem.size = Vector2(42,42)
+		gem.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chime_strip.add_child(gem)
+		gem.hide()
+		chime_icons.append(gem)
 	_refresh_header()
 
 
@@ -1580,7 +1596,7 @@ func _build_overlays() -> void:
 	selector_overlay.visible = false
 	var st := _label(selector_overlay, I18n.pick("Elige a tu héroe", "Choose your hero"), Vector2(24, 20), 28, Color(1, 0.9, 0.58), 6)
 	st.add_theme_font_override("font", serif)
-	_label(selector_overlay, I18n.pick("Pulsa una tarjeta para empezar el combate en Musgoviejo.", "Tap a card to begin battle in Oldmoss."), Vector2(24, 58), 17, Color(0.88, 0.85, 0.8))
+	_label(selector_overlay, I18n.pick("Elige una tarjeta o revisa tus poderes y tu evolución.", "Choose a card or review your powers and progression."), Vector2(24, 58), 17, Color(0.88, 0.85, 0.8))
 
 	for i in HERO_ORDER.size():
 		var hid: String = HERO_ORDER[i]
@@ -1625,7 +1641,7 @@ func _build_overlays() -> void:
 
 	var practice := Button.new()
 	RuneUi.button_skin(practice)
-	practice.text = I18n.pick("Practicar poderes y revisar especialidades", "Practice powers and review specialties")
+	practice.text = I18n.pick("Poderes y evolución", "Powers and progression")
 	practice.position = Vector2(22, 800)
 	practice.size = Vector2(W - 80, 68)
 	selector_overlay.add_child(practice)
@@ -1671,7 +1687,7 @@ func _build_cheats() -> void:
 	scroll.add_child(actions)
 	cheat_level_button = _power_button(actions, I18n.pick("Subir de nivel", "Level up"), _cheat_level_up)
 	actions.add_child(RuneUi.label_text(I18n.pick("Historia", "Story"), 22, RuneUi.CREAM))
-	for chapter in [1, 2, 3]:
+	for chapter in [1, 2, 3, 4]:
 		var target: int = chapter
 		_power_button(actions, I18n.pick("Desbloquear y abrir el capítulo %d", "Unlock and open chapter %d") % target,
 			func(): _cheat_chapter(target))
@@ -2065,11 +2081,13 @@ func _apply_levelup(choice: int) -> void:
 			var picked: Dictionary = subs[clampi(choice, 0, 1)]
 			hero_subclass = str(picked["id"])
 			subclass_rune = picked["rune"]
-			hp_max += 3
-			hp = mini(hp_max, hp + 5)
-			if story_progress:
-				exp_state["bonus_max_hp"] = int(exp_state.get("bonus_max_hp", 0)) + 3
-			_record_roll(I18n.pick("Subclase %s: desbloqueas el poder %s (+3 PG máx.).", "Subclass %s: unlocked %s power (+3 max HP).") % [picked["name"], subclass_rune["name"]])
+			# Switching heroes at a shared level only unlocks the missing branch.
+			if not story_progress or int(exp_state.get("level",1)) < 3:
+				hp_max += 3
+				hp = mini(hp_max, hp + 5)
+				if story_progress:
+					exp_state["bonus_max_hp"] = int(exp_state.get("bonus_max_hp", 0)) + 3
+			_record_roll(I18n.pick("Subclase %s: Desbloqueas el poder %s.", "Subclass %s: Unlocked %s power.") % [picked["name"], subclass_rune["name"]])
 		elif hero_level >= 6:
 			if hero_level == 6:
 				hp_max += 2
@@ -2126,6 +2144,7 @@ func _refresh_header(animate := false) -> void:
 	hp_bar.size.x = w
 	temp_bar.size.x = minf(185.0, 185.0 * temp_hp / maxf(1.0, float(hp_max)))
 	hp_text.text = ("%d+%d/%d" % [hp, temp_hp, hp_max]) if temp_hp > 0 else ("%d/%d" % [hp, hp_max])
+	hp_text.add_theme_font_size_override("font_size", 15 if temp_hp > 0 else 20)
 	if animate:
 		var tw := create_tween()
 		tw.tween_interval(0.35)
@@ -2163,6 +2182,7 @@ func _refresh_header(animate := false) -> void:
 			xp_label.text = I18n.pick("Nv. %d · %d PX (Máx.)", "Lv. %d · %d XP (Max)") % [hero_level, xp]
 			xp_bar_fill.size.x = 154.0
 			xp_rem_label.text = I18n.pick("Nivel máx.", "Max level")
+		xp_rem_label.visible = gold < 100
 
 	var runes: Array = Rules.get_hero(hero_id)["runes"]
 	for i in 2:
@@ -2367,18 +2387,15 @@ func _show_help_at(pos: Vector2) -> void:
 
 
 func _gem_help(k: String) -> Array:
-	if not I18n.is_en():
-		return GEM_HELP[k]
-	match k:
-		"espada": return ["Sword (Attack)", "Match swords to attack. Your hero rolls a twenty-sided die to try to overcome the target’s armor. Each sword after the third adds one damage."]
-		"escudo": return ["Shield (Guard)", "Match shields to protect yourself. The next enemy attack rolls two dice and uses the worse result. You can store three charges. Four or more shields also grant temporary health."]
-		"pocion": return ["Potion (Heal)", "Match potions to recover health. The amount depends on your hero’s die and constitution. If you have fallen, the potions immediately revive you."]
-		"mana": return ["Mana", "Match three purple gems to recover three mana. Each extra gem gives you one more. Spend mana on the powers at the bottom of the screen."]
-		"oro": return ["Gold", "Adds gold coins to your battle pouch."]
-		_: return ["Star (XP)", "Grants experience to level up and choose upgrades."]
+	return [I18n.t("gem_name_" + k), I18n.t("gem_help_" + k)]
 
 
 func _describe_at(pos: Vector2) -> Array[String]:
+	if moves_badge.visible and moves_badge.get_global_rect().has_point(pos):
+		var goals := CombatLevels.star_targets(moves_max,hp_max)
+		return [I18n.t("guide_stage"),I18n.t("guide_stars",[moves_left,goals[0].x,goals[0].y,goals[1].x,goals[1].y])]
+	if chime_strip != null and chime_strip.visible and chime_strip.get_global_rect().has_point(pos):
+		return [I18n.pick("Repique", "Chimes"), I18n.t("guide_chime")]
 	for mark in river_marks:
 		var cell: Vector2i = mark.cell
 		if not Rect2(_cell_centre(cell) - Vector2.ONE * cell_px * 0.5, Vector2.ONE * cell_px).has_point(pos):
@@ -2394,13 +2411,13 @@ func _describe_at(pos: Vector2) -> Array[String]:
 		var xp_table: Array = CombatLevels.LEVEL_XP if level_mode else Rules.LEVEL_XP
 		var next_xp_h: int = xp_table[hero_level + 1] if hero_level + 1 < xp_table.size() else 0
 		if next_xp_h > 0:
-			return [I18n.pick("Experiencia (Nv. %d)", "Experience (Lv. %d)") % hero_level, I18n.pick("Llevas %d PX. Te faltan %d PX para subir a nivel %d.", "You have %d XP. %d XP left to reach level %d.") % [xp, maxi(0, next_xp_h - xp), hero_level + 1]]
+			return [I18n.pick("Experiencia (Nv. %d)", "Experience (Lv. %d)") % hero_level, I18n.t("guide_xp") % [xp, maxi(0, next_xp_h - xp), hero_level + 1]]
 		return [I18n.pick("Experiencia (Nv. %d)", "Experience (Lv. %d)") % hero_level, I18n.pick("Llevas %d PX. Has alcanzado el nivel máximo.", "You have %d XP. Maximum level reached.") % xp]
 	if Rect2(108, 12, 306, 40).has_point(pos):
 		var hd := Rules.get_hero(hero_id)
-		return [I18n.pick("Salud y Armadura", "Health & Armor"), I18n.pick("Tienes %d de %d puntos de salud y %d puntos temporales que absorben daño primero. Tu armadura vale %d.", "You have %d of %d health and %d temporary points that absorb damage first. Your armor is %d.") % [hp, hp_max, temp_hp, int(hd["ac"]) + bonus_ac] + ("" if health_history.is_empty() else "\n\n" + "\n".join(health_history))]
+		return [I18n.pick("Salud y Armadura", "Health & Armor"), I18n.pick("Tienes %d de %d puntos de salud y %d puntos temporales que absorben daño primero. Tu armadura vale %d.", "You have %d of %d health and %d temporary points that absorb damage first. Your armor is %d.") % [hp, hp_max, temp_hp, int(hd["ac"]) + bonus_ac] + " " + I18n.t("guide_attacks") + ("" if health_history.is_empty() else "\n\n" + "\n".join(health_history))]
 	if Rect2(140, 52, 270, 34).has_point(pos):
-		return [I18n.pick("Reserva de maná", "Mana Pool"), I18n.pick("Tienes %d/%d de maná. Se recarga combinando gemas violetas.", "You have %d/%d mana. Recharges by matching purple gems.") % [mana, max_mana] + (" " + I18n.t("shield_groups") if hero_id == "theobald" else "")]
+		return [I18n.pick("Reserva de maná", "Mana Pool"), I18n.t("guide_mana") % [mana, max_mana] + (" " + I18n.t("shield_groups") if hero_id == "theobald" else "")]
 	if Rect2(416, 48, 88, 38).has_point(pos):
 		return [I18n.pick("Bolsa de oro", "Gold Pouch"), I18n.pick("Llevas %d monedas de oro obtenidas en el combate.", "You carry %d gold coins earned in battle.") % gold]
 	if Rect2(540, 12, 78, 36).has_point(pos):
@@ -2431,10 +2448,10 @@ func _describe_at(pos: Vector2) -> Array[String]:
 			extra += I18n.pick(" Esta gema lleva Ascua. Cuando la consumas con una combinación o un potenciador, causará entre 3 y 8 puntos de daño a cada enemigo vivo.", "This gem carries Ember. When a match or booster clears it, it deals 3 to 8 damage to each living enemy.")
 		if specials.has(c):
 			match specials[c]:
-				"filo_h": extra += I18n.pick("\n• Potenciador Filo horizontal: barre su fila con crítico.", "\n• Horizontal Edge booster: sweeps its row with a crit.")
-				"filo_v": extra += I18n.pick("\n• Potenciador Filo vertical: barre su columna con crítico.", "\n• Vertical Edge booster: sweeps its column with a crit.")
-				"estallido": extra += I18n.pick("\n• Potenciador Estallido: limpia un área 3×3 con crítico.", "\n• Blast booster: clears a 3x3 area with a crit.")
-				"destino": extra += I18n.pick("\n• Dado del Destino: limpia todas las gemas de un tipo.", "\n• Fate Die: clears all gems of one kind.")
+				"filo_h": extra += I18n.t("hint_filo_h")
+				"filo_v": extra += I18n.t("hint_filo_v")
+				"estallido": extra += I18n.t("hint_blast")
+				"destino": extra += I18n.t("hint_die")
 		if traps.has(c):
 			var tkind := str(traps[c]["kind"])
 			if tkind == "coraza":
@@ -2449,7 +2466,7 @@ func _describe_at(pos: Vector2) -> Array[String]:
 			extra += I18n.pick("\n• La bomba estallará en %d asaltos. Combina su gema para desactivarla.", "\n• The bomb will explode in %d turns. Match its gem to defuse it.") % bombs[c]["turns"]
 		return [base_h[0], base_h[1] + extra]
 	if Rect2(14, ARENA_Y + 10, W - 28, LOG_RIBBON_HEIGHT).has_point(pos):
-		return [I18n.pick("Registro de tiradas", "Roll log"), I18n.pick("Pulsa brevemente esta cinta para abrir las últimas 100 entradas del combate.", "Tap this bar briefly to inspect the last 100 combat events.")]
+		return [I18n.pick("Registro de tiradas", "Roll log"), I18n.t("guide_log")]
 	if pos.y >= ARENA_Y:
 		for e in enemies:
 			if e.hp > 0 and absf(pos.x - e.position.x) < 76.0 and pos.y >= e.position.y - 260.0 and pos.y <= e.position.y + 24.0:
@@ -2467,12 +2484,14 @@ func _describe_at(pos: Vector2) -> Array[String]:
 				if dying:
 					timing = I18n.pick("En pausa durante las salvaciones","Paused during death saves")
 				var rage := int(eid in ["rasca","caballero_cripta","morduk"] and (rasca_phase2 or e.hp <= e.hp_max / 2))
-				var stats := I18n.pick("%d/%d PG · CA %d · Ataque +%d · Daño d%d+%d", "%d/%d HP · AC %d · Attack +%d · Damage d%d+%d") % [e.hp,e.hp_max,e.get_meta("ac", ed.ac),int(e.get_meta("atk", ed.atk))+rage,e.get_meta("dmg_sides",ed.dmg_sides),int(e.get_meta("dmg_bonus",ed.dmg_bonus))+rage]
-				if wave_hard:
-					stats += " ×2"
+				var bonus := int(e.get_meta("dmg_bonus",ed.dmg_bonus)) + rage
+				var multiplier := 2 if wave_hard else 1
+				var stats := I18n.t("foe_stats",[e.hp,e.hp_max,e.get_meta("ac",ed.ac),
+					int(e.get_meta("atk",ed.atk))+rage,(1+bonus)*multiplier,
+					(int(e.get_meta("dmg_sides",ed.dmg_sides))+bonus)*multiplier])
 				if e == marked_enemy:
 					stats += I18n.pick(" · Presa %d"," · Mark %d") % mark_left
-				return [ed.name, timing + "\n" + stats + "\n" + ed.desc]
+				return [ed.name, timing + "\n" + ed.desc + "\n" + stats]
 		if absf(pos.x - hero.position.x) < 90.0:
 			var hd := Rules.get_hero(hero_id)
 			var action := I18n.pick("Combina espadas para atacar ahora.", "Match swords to attack now.")
@@ -2481,8 +2500,14 @@ func _describe_at(pos: Vector2) -> Array[String]:
 			if dying:
 				action = (I18n.pick("Salvación tras la jugada","Save after your move") if quiet_mode and not auto_play else I18n.pick("Salvación en %.1f s","Save in %.1f s") % maxf(0,death_timer))
 				action += I18n.pick(" · Aciertos %d · Fallos %d"," · Successes %d · Failures %d") % [death_successes,death_failures]
-			return [hd.name, action + I18n.pick("\n%d/%d PG · CA %d · Guardia %d · Furia %d","\n%d/%d HP · AC %d · Guard %d · Rage %d") % [hp,hp_max,int(hd.ac)+bonus_ac,guard,furia_left] + (I18n.pick(" · Castigo listo"," · Smite ready") if smite_ready else "")]
-	return ["Rune & Roll", "Intercambia gemas para atacar y defenderte. Mantén apretado sobre cualquier pieza para ver su ayuda."]
+				action += "\n" + I18n.t("guide_dying")
+			action += "\n" + I18n.t("guide_hero",[hp,hp_max,int(hd.ac)+bonus_ac,guard])
+			if furia_left > 0:
+				action += "\n" + I18n.t("guide_fury",[furia_left])
+			if smite_ready:
+				action += I18n.pick(" · Castigo listo"," · Smite ready")
+			return [hd.name, action]
+	return ["Rune & Roll", I18n.t("guide_general")]
 
 
 # --- Loop & Input -------------------------------------------------------------------------------------------
@@ -2517,7 +2542,7 @@ func _process(delta: float) -> void:
 	if capture_path != "" and clock >= capture_at:
 		get_viewport().get_texture().get_image().save_png(capture_path)
 		capture_path = ""
-		get_tree().quit()
+		_quit_after_audio()
 	if is_instance_valid(power_window):
 		return
 	if hold_active and not help_shown:
@@ -2836,7 +2861,7 @@ func _input(event: InputEvent) -> void:
 					CombatLevels.save_progress(level_progress)
 				if not exp_state.is_empty():
 					Expedition.save_state(exp_state)
-				get_tree().quit()
+				_quit_after_audio()
 				return
 			if Rect2(140, H - 76, W - 280, 48).has_point(pos):
 				OS.shell_open("https://www.geesebumps.com")
@@ -2935,12 +2960,19 @@ func _input(event: InputEvent) -> void:
 				return
 			return
 		if event_panel.visible:
-			if Rect2(48 + 40, BOARD_Y + 40 + 356, W - 176, 56).has_point(pos):
-				_on_event_action()
+			if pulleys.visible:
+				pulleys.tap(pos)
+				return
+			for option in 2:
+				if road_choices[event_panel][option].visible and road_choices[event_panel][option].get_global_rect().has_point(pos):
+					_on_event_action(option)
+					break
 			return
 		if camp_panel.visible:
-			if Rect2(48 + 40, BOARD_Y + 60 + 316, W - 176, 56).has_point(pos):
-				_on_camp_action()
+			for option in 2:
+				if road_choices[camp_panel][option].visible and road_choices[camp_panel][option].get_global_rect().has_point(pos):
+					_on_camp_action(option)
+					break
 			return
 		if node_preview_panel != null and node_preview_panel.visible:
 			if preview_actions[0].get_global_rect().has_point(pos):
@@ -2972,8 +3004,8 @@ func _input(event: InputEvent) -> void:
 					return
 			var mhw := (W - 64) * 0.5
 			if Rect2(24, H - 74, mhw, 52).has_point(pos):
-				if int(exp_state.get("chapter", 1)) in [1, 2] and bool(exp_state.get("victory", false)):
-					var next_state := Expedition.advance_chapter(exp_state.duplicate(true))
+				if bool(exp_state.get("victory", false)) and (exp_state.chapter < 4 or int(exp_state.get("tide", 1)) < 12):
+					var next_state := Expedition.next_tide(exp_state) if exp_state.chapter == 4 else Expedition.advance_chapter(exp_state.duplicate(true))
 					if not Expedition.save_state(next_state):
 						_show_tut_card(I18n.pick("Intentar guardar de nuevo", "Try saving again"), [I18n.pick("No se pudo guardar el nuevo capítulo. Tu partida anterior sigue disponible.", "The next chapter could not be saved. Your previous progress is still available.")], false)
 						return
@@ -3725,8 +3757,8 @@ func _place_river_mark(foe: Combatant, kind: String) -> void:
 		break
 
 
-func _river_reachable_cells() -> Array[Vector2i]:
-	var reachable := {}
+func _board_threats() -> Array:
+	var threats := []
 	for y in 8:
 		for x in 8:
 			var first := Vector2i(x, y)
@@ -3746,9 +3778,17 @@ func _river_reachable_cells() -> Array[Vector2i]:
 				gems[first].set_meta("kind", first_kind)
 				gems[second].set_meta("kind", second_kind)
 				for line in matches:
-					for matched in line.cells:
-						for direction in [Vector2i.ZERO, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-							reachable[matched + direction] = true
+					if first in line.cells or second in line.cells:
+						threats.append({"a":first, "b":second, "line":line})
+	return threats
+
+
+func _river_reachable_cells() -> Array[Vector2i]:
+	var reachable := {}
+	for threat in _board_threats():
+		for matched in threat.line.cells:
+			for direction in [Vector2i.ZERO, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				reachable[matched + direction] = true
 	var cells: Array[Vector2i] = []
 	for y in 8:
 		for x in 8:
@@ -4457,7 +4497,38 @@ func _show_sources(cells: Array, primary: Array) -> Node2D:
 	return layer
 
 
+func _show_chimes() -> void:
+	chime_strip.visible = not chimes.is_empty()
+	for i in chime_icons.size():
+		var icon := chime_icons[i]
+		icon.visible = i < chimes.size()
+		if icon.visible:
+			icon.texture = load("res://assets/gemas/%s.png" % chimes[i])
+
+
+func _ring_chime(kind: String) -> void:
+	if not expedition_active or chimes.is_empty() or kind != chimes.front():
+		return
+	chimes.pop_front()
+	_show_chimes()
+	if not chimes.is_empty():
+		return
+	for c in traps.keys():
+		if traps[c].kind in ["escarcha","telarana"] and not bombs.has(c):
+			_clear_cell_hazards(c)
+	for foe in enemies:
+		if foe.hp > 0:
+			foe.initiative = 0.0
+	mana = mini(max_mana,mana + 3)
+	_refresh_header()
+	sfx.play_cast()
+	var msg := I18n.pick("¡Repique! +3 maná", "Chimes! +3 mana")
+	fx.exclaim(msg, Vector2(W/2,BOARD_Y+240), [Color.GOLD,Color.AQUA])
+	_record_roll(msg)
+
+
 func _resolve(kind: String, from: Vector2, extra_gems := 0, impulse := false, forced_crit := false) -> void:
+	_ring_chime(kind)
 	if kind != "espada":
 		fx.combat_trace(from, _destination(kind), COLOURS[kind])
 	match kind:
@@ -4693,14 +4764,14 @@ func _victory() -> void:
 		_refresh_header()
 		_open_map(true)
 		if bool(exp_state.get("victory", false)) and capture_path == "":
-			var vscene := "victoria_cap%d" % int(exp_state.get("chapter", 1))
+			var vscene := Expedition.victory_scene(exp_state)
 			if not Expedition.has_seen_dialogue(exp_state, vscene):
 				Expedition.mark_dialogue_seen(exp_state, vscene)
 				Expedition.save_state(exp_state)
 				_start_dialogue(vscene, func():
 					if vscene == "victoria_cap3":
 						sfx.play_river_fx("flow")
-					if vscene == "victoria_cap3" and not wave_hard:
+					if vscene == "victoria_mareas" and not wave_hard:
 						_show_tut_card(I18n.pick("¡Historia completada!", "Story complete!"), [I18n.pick("¿Te apetece otro desafío? Vuelve a jugar en Difícil: Puedes cambiar la dificultad desde el menú de pausa.", "Ready for another challenge? Play again on Hard: Change the difficulty in the pause menu.")], false)
 				)
 		return
@@ -4738,13 +4809,15 @@ func _victory() -> void:
 		if node.get("id", "") == "c3_sawmill":
 			exp_state["river_bread"] = true
 			_record_roll(I18n.pick("El Pan de viaje recupera hasta 2 puntos de vida con la primera cesta de cada oleada.", "Trail bread restores up to 2 health from the first basket of each wave."))
+		exp_state.erase("ink")
+		exp_state.erase("ambush")
 		var relic_lbl := Expedition.apply_node_relic(exp_state, node)
 		if relic_lbl != "":
 			bonus_atk = int(exp_state.get("bonus_atk", bonus_atk))
 			bonus_dmg = int(exp_state.get("bonus_damage", bonus_dmg))
 			var hd_r := Rules.get_hero(hero_id)
 			hp_max = int(hd_r["hp"]) + int(exp_state.get("bonus_max_hp", 0))
-			hp = mini(hp_max, hp + int(node.get("relic", {}).get("hp", 0)))
+			hp = hp_max
 			_record_roll(I18n.pick("Reliquia obtenida: %s", "Relic earned: %s") % relic_lbl)
 		exp_state["hero_id"] = hero_id
 		exp_state["hp"] = hp
@@ -4765,14 +4838,14 @@ func _victory() -> void:
 		_refresh_header()
 		_open_map(true)
 		if bool(exp_state.get("victory", false)) and capture_path == "":
-			var vscene := "victoria_cap%d" % int(exp_state.get("chapter", 1))
+			var vscene := Expedition.victory_scene(exp_state)
 			if not Expedition.has_seen_dialogue(exp_state, vscene):
 				Expedition.mark_dialogue_seen(exp_state, vscene)
 				Expedition.save_state(exp_state)
 				_start_dialogue(vscene, func():
 					if vscene == "victoria_cap3":
 						sfx.play_river_fx("flow")
-					if vscene == "victoria_cap3" and not wave_hard:
+					if vscene == "victoria_mareas" and not wave_hard:
 						_show_tut_card(I18n.pick("¡Historia completada!", "Story complete!"), [I18n.pick("¿Te apetece otro desafío? Vuelve a jugar en Difícil: Puedes cambiar la dificultad desde el menú de pausa.", "Ready for another challenge? Play again on Hard: Change the difficulty in the pause menu.")], false)
 				)
 		return
@@ -4814,6 +4887,13 @@ func _update_arena_bg() -> void:
 
 
 func _spawn_wave() -> void:
+	chimes.clear()
+	if expedition_active and int(exp_state.chapter) == 4:
+		var sequence := ["escudo","espada","oro","mana","pocion","estrella"]
+		var tide := int(exp_state.get("tide",1))
+		var note := (int(exp_state.node_index) + tide + exp_wave_idx) % sequence.size()
+		chimes.assign([sequence[note],sequence[(note + 1 + (tide-1)/3) % sequence.size()]])
+	_show_chimes()
 	health_history.clear()
 	thawed_gems.clear()
 	_clear_river_marks()
@@ -4835,7 +4915,7 @@ func _spawn_wave() -> void:
 	var menu_open := (title_overlay != null and title_overlay.visible) or (levels_overlay != null and levels_overlay.visible) or (map_overlay != null and map_overlay.visible) or (selector_overlay != null and selector_overlay.visible)
 	if not menu_open:
 		var wr := _wave_roster(wave)
-		var is_boss_wave := (str(current_level_def.get("tag", "")) == "jefe") if level_mode else (wr.has("rasca") or wr.has("caballero_cripta") or wr.has("morduk"))
+		var is_boss_wave := (str(current_level_def.get("tag", "")) == "jefe") if level_mode else (wr.has("rasca") or wr.has("caballero_cripta") or wr.has("morduk") or wr.has("bell"))
 		var river_arena := str(current_level_def.get("bg", "")) if level_mode else str(Expedition.current_node(exp_state).get("bg", "")) if expedition_active else ""
 		if river_arena in ["river", "lock", "mill"] and not wr.has("caballero_cripta") and not (level_mode and current_level_num == 60):
 			var mill_boss := wr.has("wheel") or (level_mode and current_level_num == 70)
@@ -4948,7 +5028,7 @@ func _spawn_wave() -> void:
 				enemies[i].hp = enemies[i].hp_max
 				enemies[i].damage(0)
 			if not tutorial_active and not wave_hard:
-				enemies[i].hp_max = maxi(1, int(round(enemies[i].hp_max * (0.72 if expedition_active and int(exp_state.get("chapter", 1)) == 3 else 0.5))))
+				enemies[i].hp_max = maxi(1, int(round(enemies[i].hp_max * (0.72 if expedition_active and int(exp_state.get("chapter", 1)) >= 3 else 0.5))))
 				enemies[i].hp = enemies[i].hp_max
 				enemies[i].damage(0)
 			if not tutorial_active and hp_assist < 0.999:
@@ -4958,6 +5038,8 @@ func _spawn_wave() -> void:
 	if expedition_active and capture_path == "":
 		var ch_h := int(exp_state.get("chapter", 1))
 		var nd_h := Expedition.current_node(exp_state)
+		if exp_state.get("ambush", false) and exp_wave_idx == 0:
+			_apply_trap("escarcha")
 		if ch_h == 2:
 			_apply_single_hazard("podredumbre")
 			if exp_wave_idx >= 1:
@@ -4971,7 +5053,7 @@ func _spawn_wave() -> void:
 		_record_roll(I18n.pick("Ánimo de Cosme: Enemigos debilitados (-%d %% PG) tras tu último intento.", "Cosmo's Cheer: Enemies weakened (-%d%% HP) after your last try.") % int(round((1.0 - hp_assist) * 100.0)))
 	_start_river_marks()
 	_show_river_intro.call_deferred(wave_token)
-	for boss_eid in ["rasca", "caballero_cripta", "morduk", "wheel"]:
+	for boss_eid in ["rasca", "caballero_cripta", "morduk", "wheel", "bell"]:
 		if roster.has(boss_eid):
 			var bname := str(Rules.get_enemy(boss_eid)["name"]).replace(" (Jefe)", "").replace(" (Boss)", "")
 			fx.exclaim(I18n.pick("¡Jefe: %s!", "Boss: %s!") % bname, Vector2(W / 2, ARENA_Y + 120), [Color(1, 0.45, 0.25), Color(1, 0.85, 0.3)])
@@ -4982,7 +5064,79 @@ func _spawn_wave() -> void:
 
 # --- Enemy Actions, Traps, Bombs & Death Saves --------------------------------------------------------------
 
+# Score actual legal swaps. Web a moving piece, freeze a stationary part of the line.
+func _counterplay(e: Combatant) -> void:
+	var beat := int(e.get_meta("beats", 0))
+	e.set_meta("beats", beat + 1)
+	var boss: bool = e.get_meta("enemy_id") == "bell"
+	var fast: bool = boss and e.hp * 2 <= e.hp_max
+	if beat % 2 and not fast:
+		return
+	if fast and beat % 2 and _levy_sword(e):
+		return
+	if traps.size() >= 4:
+		return
+	var web: bool = e.get_meta("enemy_id") == "scribe" or (boss and (beat if fast else beat / 2) % 2 == 1)
+	var kind := "telarana" if web else "escarcha"
+	var targets := {}
+	for threat in _board_threats():
+		var line: Dictionary = threat.line
+		var priority := 9 if line.kind == "espada" else 4
+		if line.kind == "pocion" and hp * 2 <= hp_max:
+			priority = 12
+		if line.kind == "mana" and mana < 3:
+			priority = 8
+		for c in ([threat.a, threat.b] if web else line.cells):
+			if not web and c in [threat.a, threat.b]:
+				continue
+			if traps.has(c) or bombs.has(c) or specials.has(c) or _river_claims(c):
+				continue
+			targets[c] = int(targets.get(c, 0)) + priority + 6 * (line.cells.size() - 3)
+	var ranked := targets.keys()
+	ranked.sort_custom(func(a,b): return targets[a] > targets[b])
+	for cell in ranked:
+		if web:
+			traps[cell] = {"kind":kind}
+			var safe := not _find_valid_move().is_empty()
+			traps.erase(cell)
+			if not safe:
+				continue
+		traps[cell] = _make_trap_entry(cell, kind)
+		var point := _cell_centre(cell)
+		fx.combat_trace(e.chest_point(), point, Color.AQUA)
+		fx.burst(point, Color.AQUA, 12, 150)
+		var spell := I18n.pick("Red de brea", "Tar web") if web else I18n.pick("Sal helada", "Frozen salt")
+		fx.combat_cue(spell, point, Color.AQUA)
+		_record_roll("%s · %s · %d,%d" % [_enemy_name(e),spell,cell.x+1,cell.y+1])
+		return
+
+
+# The bell keeper taxes a sword only if it breaks a real attack and leaves a stable board.
+func _levy_sword(e: Combatant) -> bool:
+	var checked := {}
+	for threat in _board_threats():
+		if threat.line.kind != "espada":
+			continue
+		for c in threat.line.cells:
+			if checked.has(c) or c in [threat.a,threat.b] or traps.has(c) or bombs.has(c) or specials.has(c):
+				continue
+			checked[c] = true
+			_set_gem_kind(c,"oro")
+			if not _find_matches().is_empty() or _find_valid_move().is_empty():
+				_set_gem_kind(c,"espada")
+				continue
+			var point := _cell_centre(c)
+			fx.combat_trace(e.chest_point(),point,Color.GOLD)
+			fx.burst(point,Color.GOLD,16,160)
+			fx.combat_cue(I18n.pick("Diezmo","Tithe"),point,Color.GOLD)
+			_record_roll(I18n.pick("El campanero convierte una espada en oro.", "The bell keeper turns a sword into gold."))
+			return true
+	return false
+
+
 func _enemy_act(e: Combatant) -> void:
+	if e.intent == "spell":
+		_counterplay(e)
 	_set_busy(true, I18n.pick("Acción enemiga…", "Enemy action…"))
 	var hd := Rules.get_hero(hero_id)
 	var eid: String = e.get_meta("enemy_id", "goblin")
@@ -5399,6 +5553,8 @@ func _retry_combat() -> void:
 	if level_mode:
 		_start_procedural_level(current_level_num)
 		return
+	if expedition_active and exp_wave_idx == 0:
+		mana = mini(max_mana, 2 + int(exp_state.get("ink", 0)))
 	if tutorial_active:
 		_start_tutorial_step(tutorial_step)
 		return
@@ -5596,6 +5752,11 @@ func _build_map_overlays() -> void:
 	bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_rebuild_map_nodes(1)
 
+	road_dim = ColorRect.new()
+	road_dim.size = Vector2(W,H)
+	road_dim.color = Color(0.02,0.01,0.07,0.76)
+	road_dim.hide()
+	overlay_layer.add_child(road_dim)
 	event_panel = _panel(overlay_layer, Vector2(48, BOARD_Y + 40), Vector2(W - 96, 440), Color(0.1, 0.08, 0.16, 0.97), Color(0.92, 0.76, 0.36), 20, 3)
 	event_panel.visible = false
 	var ev_art := TextureRect.new()
@@ -5604,7 +5765,8 @@ func _build_map_overlays() -> void:
 	ev_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ev_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	ev_art.position = Vector2(18, 16)
-	ev_art.size = Vector2(W - 132, 120)
+	ev_art.size = Vector2(W - 132, 234)
+	road_art = ev_art
 	event_panel.add_child(ev_art)
 	var ev_npc := _panel(event_panel, Vector2(26, 98), Vector2(68, 68), Color(0.14, 0.11, 0.22), Color(0.92, 0.76, 0.36), 12, 2)
 	var ev_npc_img := TextureRect.new()
@@ -5613,15 +5775,16 @@ func _build_map_overlays() -> void:
 	ev_npc_img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ev_npc_img.position = Vector2(4, 4)
 	ev_npc_img.size = Vector2(60, 60)
+	road_portrait = ev_npc_img
 	ev_npc.add_child(ev_npc_img)
 	var et := _label(event_panel, I18n.pick("Puente de Piedra", "Stone Bridge"), Vector2(108, 146), 24, Color(1, 0.9, 0.58), 5)
 	et.add_theme_font_override("font", serif)
-	event_body = _label(event_panel, "", Vector2(26, 192), 18, Color(0.92, 0.9, 0.86))
+	event_body = _label(event_panel, "", Vector2(26, 180), 18, Color(0.92, 0.9, 0.86))
 	RuneUi.reading_label(event_body)
 	event_body.size = Vector2(W - 148, 140)
 	event_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var ebtn := _panel(event_panel, Vector2(40, 356), Vector2(W - 176, 56), Color(0.18, 0.24, 0.18), Color(0.55, 0.9, 0.58), 14, 2)
-	event_btn_lbl = _label(ebtn, I18n.pick("Tirar 1d20 (FUE vs CD 11)", "Roll 1d20 (STR vs DC 11)"), Vector2(0, 14), 20, Color(1, 0.96, 0.88), 4)
+	event_btn_lbl = _label(ebtn, I18n.t("road_roll"), Vector2(0, 14), 20, Color(1, 0.96, 0.88), 4)
 	event_btn_lbl.add_theme_font_override("font", serif)
 	event_btn_lbl.size = Vector2(W - 176, 28)
 	event_btn_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -5646,7 +5809,7 @@ func _build_map_overlays() -> void:
 	cp_npc.add_child(cp_npc_img)
 	var ct := _label(camp_panel, I18n.pick("Hoguera del Viejo Roble", "Old Oak Campfire"), Vector2(108, 146), 24, Color(1, 0.86, 0.48), 5)
 	ct.add_theme_font_override("font", serif)
-	camp_body = _label(camp_panel, "", Vector2(26, 192), 18, Color(0.92, 0.9, 0.86))
+	camp_body = _label(camp_panel, "", Vector2(26, 180), 18, Color(0.92, 0.9, 0.86))
 	RuneUi.reading_label(camp_body)
 	camp_body.size = Vector2(W - 148, 108)
 	camp_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -5655,6 +5818,38 @@ func _build_map_overlays() -> void:
 	camp_btn_lbl.add_theme_font_override("font", serif)
 	camp_btn_lbl.size = Vector2(W - 176, 28)
 	camp_btn_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+	road_titles = {event_panel:et, camp_panel:ct}
+	for panel in [event_panel, camp_panel]:
+		panel.size.y = 1020
+		for child in panel.get_children():
+			if child is TextureRect:
+				child.size.y = 234
+			else:
+				child.position.y += 114
+		var first: Panel = ebtn if panel == event_panel else cbtn
+		first.position.y = 860
+		var alt := _panel(panel, Vector2(40,936), first.size, Color("35234b"), Color("cda4ff"),14,2)
+		var caption := _label(alt,"",Vector2(0,14),20,Color.WHITE,4)
+		caption.size = event_btn_lbl.size
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		road_choices[panel] = [first,alt]
+		var copy: Label = event_body if panel == event_panel else camp_body
+		copy.size.y = 548
+		for i in 3:
+			var token := TextureRect.new()
+			token.texture = load("res://assets/gemas/%s.png" % (["oro","estrella","mana"] if panel == event_panel else ["mana","estrella","mana"])[i])
+			token.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			token.size = Vector2(64,64)
+			token.position = Vector2(353 + 75*i, 175)
+			panel.add_child(token)
+
+	pulleys.position = Vector2(24,544)
+	pulleys.size = Vector2(576,560)
+	pulleys.hide()
+	event_panel.add_child(pulleys)
+	pulleys.completed.connect(_finish_balance)
+	pulleys.changed.connect(sfx.play_swap)
 
 	shop_panel = _panel(overlay_layer, Vector2(40, BOARD_Y + 10), Vector2(W - 80, 580), Color(0.1, 0.08, 0.16, 0.97), Color(0.88, 0.74, 0.36), 20, 3)
 	shop_panel.visible = false
@@ -5818,6 +6013,9 @@ func _close_dialogue() -> void:
 
 func _open_map(show_it: bool) -> void:
 	if show_it:
+		level_mode = false
+		river_practice = false
+		_update_moves_badge()
 		_clear_river_marks()
 	map_overlay.visible = show_it
 	if show_it:
@@ -5835,6 +6033,7 @@ func _rebuild_map_nodes(ch: int) -> void:
 		var mpath := Expedition.chapter_map(ch)
 		if ResourceLoader.exists(mpath):
 			map_bg_rect.texture = load(mpath)
+			map_bg_rect.modulate = Color(0.9,0.94,1.0) if ch == 4 else Color.WHITE
 	if map_title_lbl != null:
 		map_title_lbl.text = Expedition.chapter_title(ch)
 	if map_paths_node != null:
@@ -5928,17 +6127,26 @@ func _refresh_map() -> void:
 	if map_hero_lbl != null:
 		map_hero_lbl.text = str(hd["name"])
 	var base_max := int(hd["hp"]) + int(exp_state.get("bonus_max_hp", 0))
-	if int(exp_state.get("hp", -1)) <= 0:
-		exp_state["hp"] = base_max
-		exp_state["max_hp"] = base_max
+	exp_state["hp"] = base_max
+	exp_state["max_hp"] = base_max
 	var cur_hp := int(exp_state.get("hp", hp))
 	var cur_gold := int(exp_state.get("gold", gold))
 	var cur_bdmg := int(exp_state.get("bonus_damage", bonus_dmg))
 	var vic := bool(exp_state.get("victory", false))
-	var state_tag := (I18n.pick(" · ¡Capítulo %d completado!", " · Chapter %d complete!") % ch) if vic else ""
-	map_status_lbl.text = I18n.pick("%s Nv.%d · %d/%d PG · %d oro · +%d daño%s", "%s Lv.%d · %d/%d HP · %d gold · +%d dmg%s") % [hd["name"], hero_level, cur_hp, base_max, cur_gold, cur_bdmg, state_tag]
+	if ch == 4:
+		map_title_lbl.text = Expedition.chapter_title(ch) + " · %d/12" % int(exp_state.get("tide", 1))
+	var state_tag := I18n.pick(" · Victoria", " · Victory") if vic else ""
+	if exp_state.get("ambush",false):
+		state_tag = I18n.pick(" · Hielo", " · Frost")
+	elif int(exp_state.get("ink",0)) > 0:
+		state_tag = I18n.pick(" · +%d maná"," · +%d mana") % int(exp_state.ink)
+	map_status_lbl.text = I18n.pick("%s Nv.%d · %d/%d PG · %d oro · +%d daño%s", "%s Lv.%d · %d/%d HP · %d gold · +%d dmg%s") % [hd["name"], int(exp_state.level), cur_hp, base_max, cur_gold, cur_bdmg, state_tag]
 	if map_reset_lbl != null:
-		if ch == 2 and vic:
+		if ch == 4 and vic and int(exp_state.get("tide", 1)) < 12:
+			map_reset_lbl.text = I18n.pick("Marea %d de 12", "Tide %d of 12") % (int(exp_state.get("tide", 1)) + 1)
+		elif ch == 3 and vic:
+			map_reset_lbl.text = I18n.pick("Ir al capítulo 4", "Go to chapter 4")
+		elif ch == 2 and vic:
 			map_reset_lbl.text = I18n.pick("Continuar hacia el río", "Continue to the river")
 		elif ch == 1 and vic:
 			map_reset_lbl.text = I18n.pick("Ir al Capítulo 2 →", "Continue to Chapter 2 →")
@@ -6054,11 +6262,19 @@ func _enter_map_node(idx: int) -> void:
 	if int(exp_state.get("hp", -1)) > 0:
 		hp = mini(hp_max, int(exp_state["hp"]))
 	gold = int(exp_state.get("gold", gold))
-	if hero_level >= 3 and hero_subclass == "" and capture_path == "":
-		pending_levelup = hero_level
+	if capture_path == "":
+		if hero_level >= 3 and hero_subclass == "":
+			pending_levelup = hero_level
+		elif Rules.level_for_xp(xp) > hero_level:
+			pending_levelup = hero_level + 1
 	match str(node["type"]):
 		"combate", "elite", "jefe":
 			expedition_active = true
+			hp = hp_max
+			temp_hp = 0
+			guard = 0
+			guard_bubble.hide()
+			mana = mini(max_mana, 2 + int(exp_state.get("ink", 0)))
 			last_expedition_mode = true
 			exp_wave_idx = 0
 			var warr: Array = node.get("waves", [])
@@ -6074,88 +6290,139 @@ func _enter_map_node(idx: int) -> void:
 				_start_dialogue("jefe_cripta")
 			elif str(node["type"]) == "jefe" and capture_path == "":
 				var chapter_boss := int(exp_state.get("chapter", 1))
-				var jscene: String = ["jefe_rasca", "jefe_morduk", "jefe_wheel"][clampi(chapter_boss, 1, 3) - 1]
+				var jscene: String = ["jefe_rasca", "jefe_morduk", "jefe_wheel", "jefe_bell"][clampi(chapter_boss, 1, 4) - 1]
 				if not Expedition.has_seen_dialogue(exp_state, jscene):
 					Expedition.mark_dialogue_seen(exp_state, jscene)
 					Expedition.save_state(exp_state)
 					_start_dialogue(jscene)
-		"suceso":
+		"suceso", "hoguera":
+			var camp: bool = node.type == "hoguera"
+			var panel := camp_panel if camp else event_panel
 			event_resolved = false
-			var ev_dc := int(node.get("dc", 11))
-			event_body.text = "%s — %s. %s" % [
-				str(node.get("title", "")),
-				str(node.get("subtitle", "")),
-				I18n.pick("Tira 1d20 + FUE contra dificultad %d.", "Roll 1d20 + STR against difficulty %d.") % ev_dc,
-			]
-			event_btn_lbl.text = I18n.pick("Tirar 1d20 (FUE vs CD %d)", "Roll 1d20 (STR vs DC %d)") % ev_dc
-			event_panel.visible = true
-		"hoguera":
 			camp_resolved = false
-			camp_body.text = "%s — %s." % [str(node.get("title", "")), str(node.get("subtitle", ""))]
-			camp_btn_lbl.text = I18n.pick("Descansar junto al fuego", "Rest by the fire")
-			camp_panel.visible = true
+			pulleys.hide()
+			road_titles[panel].text = node.title
+			road_choices[panel][0].show()
+			road_choices[panel][1].show()
+			road_choices[panel][1].get_child(0).text = I18n.pick("Entrenar", "Train") if camp else I18n.t("road_pair")
+			if camp:
+				camp_body.text = _road_terms(node)
+				camp_btn_lbl.text = I18n.pick("Preparar tinta lunar", "Brew moon ink")
+			else:
+				road_art.texture = load("res://assets/fondos/arena_%s.png" % ["musgoviejo","fragua","river","belfry"][int(exp_state.chapter)-1])
+				if int(exp_state.chapter) in [1,3]:
+					road_art.texture = load("res://assets/fondos/road_cart.png" if exp_state.chapter == 1 else "res://assets/fondos/road_ferry.png")
+				road_portrait.texture = load("res://assets/ui/" + str(node.get("npc","retrato_zarza.png")))
+				event_body.text = _road_terms(node)
+				event_btn_lbl.text = I18n.t("road_roll")
+			_layout_road(panel)
+			road_dim.show()
+			panel.show()
+			panel.modulate.a = 0
+			create_tween().tween_property(panel,"modulate:a",1.0,0.25)
 		"tienda":
-			Expedition.reset_shop_stock(exp_state)
+			if exp_state.get("shop_stock",{}).is_empty():
+				Expedition.reset_shop_stock(exp_state)
 			_refresh_shop()
 			shop_panel.visible = true
 
 
-func _on_event_action() -> void:
-	if not event_resolved:
-		var node := Expedition.current_node(exp_state)
-		var dc := int(node.get("dc", 11))
-		var sg := int(node.get("success_gold", 14))
-		var sx := int(node.get("success_xp", 12))
-		var fd := int(node.get("fail_damage", 3))
-		var res := Expedition.resolve_skill_check(rng, 2, dc)
-		sfx.play_dice()
-		if bool(res["success"]):
-			sfx.play_event_success()
-			sfx.play_coins()
-			exp_state["gold"] = int(exp_state.get("gold", 0)) + sg
-			gold = int(exp_state["gold"])
-			_gain_xp(sx)
-			exp_state["xp"] = xp
-			event_body.text = I18n.pick(
-				"Tirada: %d + 2 = %d (CD %d). ¡Éxito! Superas la prueba y recibes +%d oro y +%d PX.",
-				"Roll: %d + 2 = %d (DC %d). Success! You clear the hazard and earn +%d gold and +%d XP."
-			) % [int(res["roll"]), int(res["total"]), dc, sg, sx]
-		else:
-			hp = maxi(1, hp - fd)
-			exp_state["hp"] = hp
-			event_body.text = I18n.pick(
-				"Tirada: %d + 2 = %d (CD %d). Fallas la maniobra y sufres %d de daño.",
-				"Roll: %d + 2 = %d (DC %d). You slip and take %d damage."
-			) % [int(res["roll"]), int(res["total"]), dc, fd]
-		Expedition.complete_node(exp_state, int(exp_state.get("node_index", 0)))
-		Expedition.save_state(exp_state)
-		event_resolved = true
-		event_btn_lbl.text = I18n.pick("Continuar", "Continue")
-		_refresh_header()
-	else:
-		event_panel.visible = false
-		_refresh_map()
+func _layout_road(panel: Panel) -> void:
+	var copy: Label = event_body if panel == event_panel else camp_body
+	copy.size.y = maxf(120,copy.get_minimum_size().y)
+	var y := copy.position.y + copy.size.y + 32
+	road_choices[panel][0].position.y = y
+	road_choices[panel][1].position.y = y + 76
+	panel.size.y = y + (160 if road_choices[panel][1].visible else 88)
+	panel.position.y = floorf((H-panel.size.y)*0.5)
 
 
-func _on_camp_action() -> void:
-	if not camp_resolved:
-		var node := Expedition.current_node(exp_state)
-		var hpct := float(node.get("heal_pct", 0.45))
-		var hd := Rules.get_hero(hero_id)
-		var base_max := int(hd["hp"])
-		var res := Expedition.apply_campfire(exp_state, base_max, hpct)
-		hp_max = int(res["max_hp"])
-		hp = int(res["hp"])
-		sfx.play_campfire()
-		camp_body.text = I18n.pick("Recuperas +%d PG junto a la hoguera (%d/%d PG).", "You recover +%d HP by the fire (%d/%d HP).") % [int(res["healed"]), hp, hp_max]
-		Expedition.complete_node(exp_state, int(exp_state.get("node_index", 0)))
-		Expedition.save_state(exp_state)
-		camp_resolved = true
-		camp_btn_lbl.text = I18n.pick("Continuar", "Continue")
-		_refresh_header()
-	else:
-		camp_panel.visible = false
+func _road_terms(node: Dictionary, preview := false) -> String:
+	if node.type == "hoguera":
+		return I18n.t("road_camp_short" if preview else "road_camp")
+	var scene := I18n.t("road_" + str(node.id))
+	var target := int(node.dc) - 2
+	if preview:
+		return scene + "\n\n" + I18n.t("road_preview",[target,node.success_gold,node.success_xp])
+	return scene + "\n\n" + I18n.t("road_dice",[target,node.success_gold,node.success_xp]) + "\n\n" + I18n.t("road_scales")
+
+
+func _finish_road(panel: Panel, ink: int, coins: int, experience: int) -> void:
+	exp_state.ink = int(exp_state.get("ink",0)) + ink
+	gold = int(exp_state.gold) + coins
+	exp_state.gold = gold
+	if experience:
+		_gain_xp(experience)
+	exp_state.xp = xp
+	Expedition.complete_node(exp_state, int(exp_state.node_index))
+	Expedition.save_state(exp_state)
+	road_choices[panel][1].hide()
+	_layout_road(panel)
+	_refresh_header()
+
+
+func _start_balance() -> void:
+	for button in road_choices[event_panel]:
+		button.hide()
+	pulleys.start(rng,int(exp_state.get("chapter",1)),int(exp_state.get("tide",1)))
+	event_body.text = I18n.t("pulley_intro",[pulleys.puzzle.goal])
+	event_body.size.y = 178
+	event_panel.size.y = 1128
+	event_panel.position.y = floorf((H-event_panel.size.y)*0.5)
+
+
+func _finish_balance(won: bool) -> void:
+	road_choices[event_panel][0].show()
+	event_btn_lbl.text = I18n.pick("Continuar", "Continue")
+	event_body.text = I18n.t("road_won" if won else "road_lost")
+	if won:
+		sfx.play_coins()
+	event_resolved = true
+	_finish_road(event_panel,2,25 if won else 0,0)
+
+
+func _on_event_action(option := 0) -> void:
+	if pulleys.visible:
+		return
+	if event_resolved:
+		event_panel.hide()
+		road_dim.hide()
 		_refresh_map()
+		return
+	var node := Expedition.current_node(exp_state)
+	event_resolved = true
+	event_btn_lbl.text = I18n.pick("Continuar", "Continue")
+	if option:
+		event_resolved = false
+		_start_balance()
+		return
+	var res := Expedition.resolve_skill_check(rng, 2, node.dc)
+	sfx.play_dice()
+	event_body.text = I18n.t("road_result",[res.roll,node.dc-2])
+	if res.success:
+		sfx.play_event_success()
+		event_body.text += I18n.t("road_success") % [node.success_gold,node.success_xp]
+		_finish_road(event_panel,4,node.success_gold,node.success_xp)
+	else:
+		exp_state.ambush = true
+		event_body.text += I18n.t("road_ice")
+		_finish_road(event_panel,0,0,0)
+
+
+func _on_camp_action(option := 0) -> void:
+	if camp_resolved:
+		camp_panel.hide()
+		road_dim.hide()
+		_refresh_map()
+		return
+	sfx.play_campfire()
+	camp_resolved = true
+	camp_btn_lbl.text = I18n.pick("Continuar","Continue")
+	camp_body.text = I18n.t("road_training") if option else I18n.pick("La tinta está lista. Tendrás 5 de maná extra en el próximo combate.", "Your ink is ready. You get 5 extra mana next fight.")
+	if option:
+		_finish_road(camp_panel,0,30,85)
+	else:
+		_finish_road(camp_panel,5,0,0)
 
 
 func _open_node_preview(idx: int) -> void:
@@ -6171,16 +6438,20 @@ func _open_node_preview(idx: int) -> void:
 		"combate": I18n.pick("Combate", "Combat"),
 		"elite": I18n.pick("Combate élite", "Elite combat"),
 		"jefe": I18n.pick("Jefe del capítulo", "Chapter boss"),
-		"suceso": I18n.pick("Suceso · Prueba de habilidad", "Event · Skill check"),
+		"suceso": I18n.t("road_type"),
 		"hoguera": I18n.pick("Hoguera · Descanso", "Campfire · Rest"),
 		"tienda": I18n.pick("Puesto de Brom · Tienda", "Brom's Stall · Shop"),
 	}
 	node_preview_type.text = str(type_labels.get(t, t))
 	var preview_txt := str(nd.get("preview", nd.get("subtitle", "")))
+	if t in ["suceso","hoguera"]:
+		preview_txt = _road_terms(nd,true)
+	if int(exp_state.chapter) == 4 and t in ["combate","elite","jefe"]:
+		preview_txt += "\n" + I18n.pick("Repique · Combina las dos gemas indicadas de izquierda a derecha durante la oleada. Puedes intercalar otras. Eliminas hielo y redes, reinicias la iniciativa rival y ganas 3 de maná.", "Chimes · Match the two shown gems in order this wave. Other matches can come between. Clear ice and webs, reset enemy initiative and gain 3 mana.")
 	if nd.get("id", "") == "c3_sawmill":
 		preview_txt += "\n\n" + I18n.pick("Si vences, ganarás 35 monedas adicionales y el Pan de viaje. La primera cesta de cada oleada posterior te curará hasta 2 puntos de vida.", "If you win, you earn 35 extra gold and Trail Bread. The first basket in each later wave restores up to 2 health.")
 	var avail := Expedition.available_node_indices(exp_state)
-	if avail.size() > 1:
+	if avail.size() > 1 and int(exp_state.chapter) != 4 and t not in ["suceso","hoguera"]:
 		preview_txt += "\n\n" + I18n.pick(
 			"Disyuntiva: Puedes elegir entre dos caminos en el mapa antes de continuar.",
 			"Fork in the road: You can compare both paths on the map before committing."
@@ -6195,14 +6466,15 @@ func _open_node_preview(idx: int) -> void:
 	var icon_path := ""
 	if npc_file != "" and ResourceLoader.exists("res://assets/ui/%s" % npc_file):
 		icon_path = "res://assets/ui/%s" % npc_file
+	elif t == "suceso":
+		icon_path = "res://assets/ui/retrato_zarza.png"
 	elif t in ["combate", "elite", "jefe"] and ResourceLoader.exists("res://assets/gemas/espada.png"):
 		icon_path = "res://assets/gemas/espada.png"
 	elif t == "hoguera" and ResourceLoader.exists("res://assets/ui/menu_hoguera.png"):
 		icon_path = "res://assets/ui/menu_hoguera.png"
 	elif t == "tienda" and ResourceLoader.exists("res://assets/ui/menu_tienda.png"):
 		icon_path = "res://assets/ui/menu_tienda.png"
-	if icon_path != "":
-		node_preview_icon.texture = load(icon_path)
+	node_preview_icon.texture = load(icon_path) if icon_path != "" else null
 	overlay_layer.move_child(node_preview_panel, -1)
 	node_preview_panel.visible = true
 
@@ -6238,7 +6510,9 @@ func _refresh_shop() -> void:
 		shop_item_btns[i].modulate.a = 0.48 if rem <= 0 else 1.0
 	if shop_continue_lbl != null:
 		shop_continue_lbl.text = I18n.pick("Continuar hacia Morduk", "Continue toward Morduk") if ch == 2 else I18n.pick("Continuar hacia Rasca", "Continue toward Scratch")
-		if ch == 3:
+		if ch == 4:
+			shop_continue_lbl.text = I18n.pick("Subir al campanario", "Climb the belfry")
+		elif ch == 3:
 			shop_continue_lbl.text = I18n.pick("Continuar hacia el dique", "Continue toward the dam")
 
 
@@ -6321,9 +6595,7 @@ func _news() -> void:
 		return
 	news = RuneDialog.new()
 	title_overlay.add_child(news)
-	news.build(I18n.pick("Novedades","What's new"), I18n.pick(
-		"0.9.40 · Consulta el autor, las herramientas y las licencias desde Opciones → Código y créditos. Funciona sin conexión.\n\n0.9.37 · La vibración de Android tiene más fuerza. Normal responde desde los toques hasta los grandes combos. Suave reduce los pulsos y su intensidad. Se conserva tu elección en Opciones.\n\n0.9.36 · En Android, siente los impactos, las cascadas y las victorias. En Opciones puedes elegir vibración suave o normal, o desactivarla sin cambiar los efectos visuales.\n\n0.9.35 · Continúa desde la portada. Casual conserva el tablero y los combates vuelven a empezar. Mantén pulsado a un rival para ver cuándo actúa. Toca el registro para filtrar tiradas. En Opciones puedes ampliar el texto y copiar tu partida a otro dispositivo.\n\n0.9.34 · Sonido y trucos en Opciones.\n\n0.9.33 · Más tiempo para leer las salvaciones.",
-		"0.9.40 · Find the author, tools and licenses under Options → Source & credits, even offline.\n\n0.9.37 · Android vibration packs more punch. Normal responds to everything from taps to big combos. Soft uses fewer, gentler pulses. Your saved preference is preserved.\n\n0.9.36 · On Android, feel hits, cascades and victories. In Options, choose soft or normal vibration, or turn it off independently of visual effects.\n\n0.9.35 · Continue from the title. Casual keeps your board and battles restart. Hold a foe to check their timing. Tap the log to filter rolls. In Options you can enlarge text and copy your save to another device.\n\n0.9.34 · Sound and shortcuts in Options.\n\n0.9.33 · More time to read death saves."), I18n.pick("Cerrar","Close"))
+	news.build(I18n.t("news_title"), I18n.t("news_body"), I18n.t("news_close"))
 	news.confirmed.connect(news.queue_free)
 
 
@@ -6942,8 +7214,8 @@ func _maybe_show_cursed_tip() -> void:
 	_show_tut_card(
 		I18n.pick("¡Gemas malditas!", "Cursed Gems!"),
 		[
-			I18n.pick("Los cultistas y Morduk maldicen gemas del tablero con un aura verde (2 asaltos).", "Cultists and Morduk curse board gems with a green aura (2 turns)."),
-			I18n.pick("Combínalas para purificarlas antes de que lleguen a 0 o sufrirás 3 de daño.", "Match them to cleanse before the counter hits 0 or you take 3 damage."),
+			I18n.t("guide_curse"),
+			I18n.t("guide_curse_action"),
 			I18n.pick("Recuerda: Mantén pulsado sobre cualquier gema, peligro, poder o enemigo si tienes alguna duda.", "Remember: Press and hold any gem, hazard, power, or enemy whenever you have a question."),
 		],
 		false
@@ -7442,9 +7714,23 @@ func _back() -> void:
 		title_overlay.show()
 	elif title_overlay.visible:
 		if OS.has_feature("android"):
-			get_tree().quit()
+			_quit_after_audio()
 	elif not busy and not celebrating:
 		_open_pause(true)
+
+
+var closing := false
+
+
+func _quit_after_audio() -> void:
+	if closing:
+		return
+	closing = true
+	set_process(false)
+	set_process_input(false)
+	sfx.stop_playback()
+	await get_tree().create_timer(0.18, true, false, true).timeout
+	get_tree().quit()
 
 
 func _notification(what: int) -> void:
@@ -7555,6 +7841,12 @@ func _build_quick_help_overlay() -> void:
 	vb.add_theme_constant_override("separation", 8)
 	sc.add_child(vb)
 
+	_qh_row(vb, "res://assets/gemas/espada.png", I18n.t("guide_move"), I18n.t("guide_move_text"))
+	_qh_row(vb, "res://assets/ui/dado_carga.png", I18n.t("guide_roll"), I18n.t("guide_roll_text"))
+	_qh_row(vb, "res://assets/gemas/escudo.png", I18n.t("guide_hit"), I18n.t("guide_hit_text"))
+	_qh_row(vb,"res://assets/gemas/espada.png",I18n.t("guide_cascade"),I18n.t("guide_cascade_text"))
+	_qh_row(vb, "res://assets/ui/intencion_ataque.png", I18n.t("guide_target"), I18n.t("guide_target_text"))
+	_qh_row(vb, "res://assets/ui/menu_combate.png", I18n.t("guide_modes"), I18n.t("guide_modes_text"))
 	_qh_section(vb, I18n.pick("Gemas del tablero", "Board Gems"), Color(0.45, 0.95, 0.65))
 	for kind in KINDS:
 		var info := _gem_help(kind)
@@ -7562,24 +7854,31 @@ func _build_quick_help_overlay() -> void:
 
 	_qh_section(vb, I18n.pick("Potenciadores y cascadas", "Boosters & Cascades"), Color(0.45, 0.88, 1.0))
 	_qh_row(vb, "res://assets/gemas/espada.png", I18n.pick("¿Qué activó la tirada?", "What caused the roll?"), I18n.pick("El marco dorado señala la línea que activa el efecto. Si se forman varias a la vez, las gemas con marco azul cuentan como extras. Si al caer las gemas se forma otra línea, verás su efecto por separado.", "The gold frame marks the line that triggers the effect. Blue frames show extra gems matched at the same time. If falling gems make a new line, you see its effect separately."))
-	_qh_row(vb, "res://assets/ui/potenciador_filo_h.png", I18n.pick("Línea de 4 → Filo", "Line of 4 → Edge"), I18n.pick("Si unes cuatro gemas, creas un Filo. Actívalo para despejar su fila o columna.", "Sweeps its row or column with a crit"))
-	_qh_row(vb, "res://assets/ui/potenciador_estallido.png", I18n.pick("Forma L o T → Estallido", "L or T Shape → Blast"), I18n.pick("Une gemas en forma de L o T para crear un Estallido. Al activarlo, desaparecen las gemas de las nueve casillas que cubre.", "Clears a 3x3 area with a crit"))
-	_qh_row(vb, "res://assets/ui/potenciador_destino.png", I18n.pick("Línea de 5 → Dado d20", "Line of 5 → Fate Die"), I18n.pick("Une cinco gemas en línea. Intercambia el dado con una gema para eliminar todas las de ese tipo.", "Clears all gems of one kind"))
+	_qh_row(vb, "res://assets/ui/potenciador_filo_h.png", I18n.t("guide_edge"), I18n.t("guide_edge_text"))
+	_qh_row(vb, "res://assets/ui/potenciador_estallido.png", I18n.t("guide_blast"), I18n.t("guide_blast_text"))
+	_qh_row(vb, "res://assets/ui/potenciador_destino.png", I18n.t("guide_destiny"), I18n.t("guide_destiny_text"))
 
+	_qh_row(vb, "res://assets/ui/intencion_escarcha.png", I18n.t("guide_magic"), I18n.t("guide_magic_text"))
+	_qh_row(vb,"res://assets/gemas/escudo.png",I18n.t("guide_shell"),I18n.t("guide_shell_text"))
+	_qh_row(vb,"res://assets/gemas/estrella.png",I18n.pick("Repique del campanario","Belfry chimes"),I18n.t("guide_chime"))
 	_qh_section(vb, I18n.pick("Peligros del tablero", "Board Hazards"), Color(1.0, 0.56, 0.45))
 	_qh_row(vb, "res://assets/ui/intencion_escarcha.png", I18n.pick("Escarcha", "Frost"), I18n.pick("La primera combinación rompe el hielo. Combina la gema en otra jugada para activarla.", "The first match breaks the ice. Match the gem on another move to activate it."))
 	_qh_row(vb, "res://assets/ui/river_basket.png", I18n.pick("Cesta", "Basket"), I18n.pick("La cesta te ayuda. Une gemas sobre ella o justo al lado para que la corriente golpee al enemigo que la dejó.", "The basket helps you. Match gems on it or beside it to hit the enemy who dropped it."))
-	_qh_row(vb, "res://assets/ui/river_gate.png", I18n.pick("Compuerta", "Sluice gate"), I18n.pick("La rueda protege al enemigo. Une gemas sobre ella o justo al lado antes de que termine la cuenta. La rueda no inflige daño.", "The wheel protects the enemy. Match on it or beside it before the countdown ends. The wheel deals no damage."))
+	_qh_row(vb, "res://assets/ui/river_gate.png", I18n.t("guide_gate"), I18n.t("guide_gate_text"))
 	_qh_row(vb, "res://assets/ui/intencion_telarana.png", I18n.pick("Telaraña", "Cobweb"), I18n.pick("La telaraña inmoviliza esta gema. Combínala con otras dos iguales para liberarla.", "The web holds the gem in place. Match it with two others to free it."))
-	_qh_row(vb, "res://assets/ui/intencion_bomba.png", I18n.pick("Bomba", "Bomb"), I18n.pick("La bomba explota tras tres asaltos. Combina su gema para desactivarla.", "The bomb explodes after three turns. Match its gem to defuse it."))
+	_qh_row(vb, "res://assets/ui/intencion_bomba.png", I18n.t("guide_bomb"), I18n.t("guide_bomb_text"))
 	_qh_row(vb, "res://assets/ui/intencion_podredumbre.png", I18n.pick("Gema maldita", "Cursed Gem"), I18n.pick("Combina esta gema en dos asaltos. Si sigue en el tablero, perderás 3 puntos de salud.", "Match this gem within two turns. If it stays on the board, you lose 3 health."))
 
 	_qh_section(vb, I18n.pick("Combate, salvaciones y ritmo", "Combat, Saves & Pace"), Color(1.0, 0.82, 0.42))
-	_qh_row(vb, "res://assets/ui/intencion_ataque.png", I18n.pick("Objetivo y Poderes", "Targets and powers"), I18n.pick("Toca al enemigo que quieras atacar. Ganarás nuevos poderes en los niveles 3 y 5.", "Tap the enemy you want to attack. You gain new powers at levels 3 and 5."))
+	_qh_row(vb, "res://assets/gemas/mana.png", I18n.t("guide_power"), I18n.t("guide_power_text"))
 	if hero_id == "elowen":
 		_qh_row(vb, "res://assets/gemas/mana.png", I18n.pick("Elowen: Preparar Espinas", "Elowen: Set up Thorns"), I18n.pick("Marca a un rival. Activa Espinas para renovar Presa a tres jugadas. Si tu primera combinación llega en la última, ganas una jugada para completarla. Una línea morada puede ser la primera combinación y darte el maná que te falta para Doble o Lluvia. Activa esos poderes antes de hacer otra combinación de un tipo distinto para disparar.", "Mark a foe. Activate Thorns to renew Mark for three moves. If your first match comes on the last move, you get one more to finish. A purple match can start the sequence and give you mana for Double or Rain. Activate those powers before matching a different gem type to fire."))
-	_qh_row(vb, "res://assets/ui/dado_carga.png", I18n.pick("0 PG (Salvaciones)", "0 HP (Death Saves)"), I18n.pick("Con tres éxitos vuelves al combate. Con tres fallos caes derrotado. Combina pociones para levantarte antes.", "Three successes get you back on your feet. Three failures end the fight. Match potions to recover sooner."))
-	_qh_row(vb, "res://assets/ui/menu_combate.png", I18n.pick("Ritmo en Pausa (II)", "Pace in Pause (II)"), I18n.pick("Elige Turnos, Reloj o modo Automático", "Pick Turn-based, Clock, or Auto-play"))
+	_qh_row(vb, "res://assets/ui/dado_carga.png", I18n.t("guide_save"), I18n.t("guide_save_text"))
+	_qh_row(vb, "res://assets/gemas/oro.png", I18n.t("guide_story"), I18n.t("guide_story_text"))
+	_qh_row(vb,"res://assets/ui/river_gate.png",I18n.t("guide_pulley"),I18n.t("guide_pulley_text"))
+	_qh_row(vb,"res://assets/gemas/oro.png",I18n.t("guide_shops"),I18n.t("guide_shops_text"))
+	_qh_row(vb, "res://assets/gemas/estrella.png", I18n.t("guide_level"), I18n.t("guide_level_text"))
+	_qh_row(vb,"res://assets/gemas/estrella.png",I18n.t("guide_stage"),I18n.t("guide_stage_text"))
 
 	var ok_btn := _panel(quick_help_panel, Vector2(80, 1044 - 76), Vector2(W - 220, 54), Color(0.24, 0.18, 0.1, 0.98), Color(0.95, 0.78, 0.34), 14, 3)
 	var ok_lbl := _label(ok_btn, I18n.pick("Entendido", "Got it"), Vector2(0, 12), 22, Color(1, 0.95, 0.82), 4)
@@ -7613,12 +7912,10 @@ func _tick_auto_modals(delta: float) -> void:
 		key = "level_result"
 	elif levels_shop_panel != null and levels_shop_panel.visible:
 		key = "levels_shop"
-	elif event_panel != null and event_panel.visible:
-		key = "event"
-		delay = 2.8
-	elif camp_panel != null and camp_panel.visible:
-		key = "camp"
-		delay = 2.8
+	elif event_panel.visible or camp_panel.visible:
+		# A combat setting must never commit a story choice.
+		_auto_modal_key = ""
+		return
 	elif shop_panel != null and shop_panel.visible:
 		key = "shop"
 	elif dialogue_panel != null and dialogue_panel.visible:
@@ -7654,10 +7951,6 @@ func _tick_auto_modals(delta: float) -> void:
 					_on_levels_shop_buy(str(it["id"]))
 					break
 			_close_levels_shop()
-		"event":
-			_on_event_action()
-		"camp":
-			_on_camp_action()
 		"shop":
 			for it in Expedition.shop_catalog():
 				if int(exp_state.get("gold", 0)) >= int(it.get("cost", 9999)):
@@ -8075,13 +8368,13 @@ func _branch_summary(branch: Dictionary) -> String:
 	return str(branch.rune.desc) + I18n.pick(" En el nivel 5 aprenderás %s.", " At level 5 you learn %s.") % later.name
 
 
-func _mastery_text(lvl: int) -> String:
+func _mastery_text(lvl: int, hid := hero_id, branch := hero_subclass) -> String:
 	if lvl == 6:
 		return I18n.pick("Ganas dos puntos de salud máxima y recuperas esa misma cantidad.", "Gain two maximum health and recover the same amount.")
 	if lvl == 7:
 		var action := {"ulf": I18n.pick("Tus espadas", "Your swords"), "hildur": "Castigo" if not I18n.is_en() else "Smite", "theobald": I18n.pick("Tu primer dardo", "Your first bolt"), "elowen": I18n.pick("Tu flecha de Espinas", "Your Thorns arrow")}
-		return I18n.pick("Tu especialidad causa un punto más de daño. La mejora se aplica a %s.", "Your specialty deals one extra damage. It applies to %s.") % str(action[hero_id]).to_lower()
-	if hero_subclass == "protectora":
+		return I18n.pick("Tu especialidad causa un punto más de daño. La mejora se aplica a %s.", "Your specialty deals one extra damage. It applies to %s.") % str(action[hid]).to_lower()
+	if branch == "protectora":
 		return I18n.pick("Santuario recupera ahora hasta cuatro puntos de salud.", "Sanctuary now restores up to four health.")
 	return I18n.pick("La primera vez que uses el poder definitivo en cada oleada gastarás un punto menos de maná.", "The first use of your ultimate power each wave costs one less mana.")
 
@@ -8097,6 +8390,80 @@ func _power_button(parent: Control, caption: String, action: Callable) -> Button
 	return button
 
 
+func _replay_levels(hid: String, stages: bool, target: int, draft: Dictionary) -> void:
+	_close_power_dialog()
+	var build := CombatLevels.get_hero_progress(draft, hid)
+	var step := int(build.level) + 1
+	var sheet := Rules.get_hero(hid)
+	var body := _new_power_dialog("%s · %d / %d" % [sheet.name, mini(step,target), target], 980)
+	var portrait := TextureRect.new()
+	portrait.texture = load("res://assets/ui/retrato_%s.png" % hid)
+	portrait.custom_minimum_size.y = 126
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	body.add_child(portrait)
+	var scope := I18n.pick("Solo cambia este héroe en Combate.", "Only this hero changes in Stage Battles.") if stages else I18n.pick("En Historia el grupo comparte los atributos. Solo cambia la subclase de este héroe.", "Story stats are shared. Only this hero changes subclass.")
+	body.add_child(RuneUi.label_text(scope + " " + I18n.pick("Volver descarta los cambios.", "Back discards changes."),19,Color.WHEAT))
+	if step > target:
+		var result := I18n.pick("Armadura +%d · Ataque +%d · Daño +%d", "Armor +%d · Attack +%d · Damage +%d") % [build.bonus_ac,build.bonus_atk,build.bonus_dmg]
+		for sub in Rules.get_subclasses(hid):
+			if sub.id == build.subclass:
+				result += "
+" + str(sub.name)
+				if target >= 5:
+					result += " · " + str(Rules.get_ultimate_rune(hid,sub.id).name)
+		body.add_child(RuneUi.label_text(result,22,Color.GOLD))
+		_power_button(body,I18n.pick("Confirmar evolución", "Confirm build"),func():
+			var saved := false
+			if stages:
+				var next := level_progress.duplicate(true)
+				build.xp = CombatLevels.get_hero_progress(next,hid).xp
+				next.heroes[hid] = build.duplicate(true)
+				saved = CombatLevels.save_progress(next)
+				if saved:
+					level_progress = next
+					if levels_overlay.visible:
+						_refresh_levels_overlay()
+			else:
+				var next := Expedition.retrain(exp_state,hid,build)
+				next.max_hp = int(Rules.get_hero(next.hero_id).hp) + int(next.bonus_max_hp)
+				next.hp = next.max_hp
+				saved = Expedition.save_state(next)
+				if saved:
+					exp_state = next
+					if map_overlay.visible:
+						_refresh_map()
+			if saved:
+				_close_power_dialog()
+			else:
+				power_title.text = I18n.pick("No se pudo guardar.", "Could not save."))
+		return
+	body.add_child(RuneUi.label_text(I18n.pick("Has alcanzado el nivel %d.", "You reached level %d.") % step,24,Color.GOLD))
+	for choice in (1 if step >= 6 else 2):
+		var title := I18n.pick("Continuar","Continue")
+		var detail := ""
+		if step == 3:
+			var sub: Dictionary = Rules.get_subclasses(hid)[choice]
+			title = sub.name
+			detail = str(sub.rune.desc) + I18n.pick(" En el nivel 5 aprenderás %s.", " At level 5 you learn %s.") % Rules.get_ultimate_rune(hid,sub.id).name
+		elif step >= 6:
+			detail = _mastery_text(step,hid,build.subclass)
+		elif choice == 0:
+			title = I18n.pick("Temple","Fortitude")
+			detail = I18n.pick("Ganas 1 de armadura y %d PG máximos.", "Gain 1 armor and %d max HP.") % (4 if stages else 5)
+		else:
+			title = I18n.pick("Fuerza","Might")
+			detail = I18n.pick("Ganas 1 de ataque y 1 de daño.", "Gain 1 attack and 1 damage.")
+			if not stages:
+				detail += I18n.pick(" Ganas 2 PG máximos.", " Gain 2 max HP.")
+			if step == 5:
+				detail += " " + I18n.t("upgrade_extra")
+		body.add_child(RuneUi.label_text(detail,20,Color.WHITE))
+		_power_button(body,title,func():
+			CombatLevels.apply_hero_levelup(draft,hid,step,choice,"")
+			_replay_levels(hid,stages,target,draft))
+
+
 func _show_power_library(hid: String, allow_specialization := false) -> void:
 	var sheet := Rules.get_hero(hid)
 	var body := _new_power_dialog(I18n.pick("Los poderes de %s", "%s’s powers") % sheet.name, 1080 if allow_specialization else 900)
@@ -8106,6 +8473,12 @@ func _show_power_library(hid: String, allow_specialization := false) -> void:
 		_power_button(heroes, Rules.get_hero(id).name, func():
 			_close_power_dialog()
 			_show_power_library(id, allow_specialization))
+	if allow_specialization:
+		var stages := selector_return_mode == "levels" or levels_overlay.visible
+		var target := int(CombatLevels.get_hero_progress(level_progress,hid).level) if stages else int(exp_state.get("level",1))
+		if target >= 2:
+			_power_button(body,I18n.pick("Rehacer evolución · Nivel %d", "Rebuild · Level %d") % target,
+				func(): _replay_levels(hid,stages,target,CombatLevels.default_progress()))
 	for power in sheet.runes:
 		_power_button(body, power.name, func():
 			_close_power_dialog()
@@ -8154,6 +8527,12 @@ func _practice_power(hid: String, power: Dictionary) -> void:
 	var cost_text := I18n.t("power_help_cost", [cost]) if cost > 0 else I18n.t("power_help_free")
 	if power.type == "reaction":
 		cost_text = I18n.t("power_help_shield_cost", [cost])
+	elif power.type == "passive":
+		cost_text = I18n.t("guide_passive")
+	elif power.type == "toggle":
+		cost_text = I18n.t("guide_toggle")
+	elif cost > 0:
+		cost_text += " " + I18n.t("guide_cost")
 	body.add_child(RuneUi.label_text(cost_text, 19, Color.WHEAT))
 	if hid == hero_id and power.type in ["reaction", "toggle"]:
 		var enabled := _is_power_enabled(power)
@@ -8183,6 +8562,7 @@ func _practice_power(hid: String, power: Dictionary) -> void:
 	progress.name = "ExampleProgress"
 	progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(progress)
+	content.add_child(RuneUi.label_text(I18n.t("guide_demo"),16,RuneUi.CREAM))
 	content.add_child(diagram)
 	var caption := RuneUi.label_text("", 22, Color.WHITE)
 	caption.custom_minimum_size.y = 110
@@ -8427,7 +8807,7 @@ func _open_options() -> void:
 
 
 func _option_selected(action: String) -> void:
-	if action == "story_3" and not _prepare_story():
+	if action in ["story_3","story_4"] and not _prepare_story(int(action.get_slice("_",1))):
 		options.warning.show()
 		return
 	if action in ["combat_55", "combat_70"] and not _prepare_stage(int(action.get_slice("_", 1))):
@@ -8446,9 +8826,13 @@ func _option_selected(action: String) -> void:
 			get_tree().reload_current_scene()
 		"reset":
 			_open_reset_confirm(true)
-		"story_3":
+		"story_3", "story_4":
 			title_overlay.hide()
 			_show_cheat_chapter(exp_state)
+			if action == "story_4" and not Expedition.has_seen_dialogue(exp_state,"intro_cap4"):
+				Expedition.mark_dialogue_seen(exp_state,"intro_cap4")
+				Expedition.save_state(exp_state)
+				_start_dialogue("intro_cap4")
 		"combat_55", "combat_70":
 			title_overlay.hide()
 			_clear_death_saves()
@@ -8458,8 +8842,8 @@ func _option_selected(action: String) -> void:
 			get_tree().change_scene_to_file("res://scenes/casual.tscn")
 
 
-func _prepare_story() -> bool:
-	var next := Expedition.open_chapter_with_cheats(exp_state, 3)
+func _prepare_story(chapter := 3) -> bool:
+	var next := Expedition.open_chapter_with_cheats(exp_state, chapter)
 	var id := str(next.hero_id)
 	# Apply only missing upgrades, with Fortitude at 2 and Might at 4 and 5.
 	for level in range(int(next.level) + 1, 6):

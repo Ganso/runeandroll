@@ -23,6 +23,13 @@ func _init() -> void:
 	# Verify all rune names (base, subclass, ultimate) <= 10 chars in both ES and EN.
 	for code in ["es", "en"]:
 		I18n.set_lang(code, false)
+		var table := I18n._load_table(code)
+		for enemy in Rules.ENEMIES:
+			_check(table.has("foe_" + enemy) and table.has("foe_name_" + enemy), "Enemy help " + enemy)
+		for chapter in range(1,5):
+			for node in Expedition.chapter_nodes(chapter):
+				if node.type == "suceso":
+					_check(table.has("road_" + node.id), "Road scene " + node.id)
 		for hid in ["ulf", "hildur", "theobald", "elowen"]:
 			var hd := Rules.get_hero(hid)
 			for r in hd["runes"]:

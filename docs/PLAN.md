@@ -1,6 +1,22 @@
 # Rune & Roll · Estado del proyecto
 
-La versión actual es **0.9.40** (código abierto bajo licencia [MIT](../LICENSE), disponible en GitHub, Itch.io y Google Play). Incluye los modos Casual, Historia y Combate (70 niveles y modo infinito), créditos y licencias sin conexión en español e inglés, y el manejo de pausa en segundo plano en Casual.
+La versión **0.9.43** se distribuye en cinco plataformas (código abierto bajo licencia [MIT](../LICENSE), disponible en GitHub, Itch.io y Google Play). Incluye los modos Casual, Historia y Combate (70 niveles y modo infinito), créditos y licencias sin conexión en español e inglés, y el manejo de pausa en segundo plano en Casual.
+
+## 0.9.43 · Las doce mareas
+
+La [guía de aprendizaje](AYUDAS_Y_PRUEBAS.md) explica qué controla el jugador y qué resuelve el juego. En Historia puedes comparar las rutas, girar poleas y pedir pistas sin perder monedas. La edición local de viaje tiene un identificador distinto del de Google Play. El formato de partida se conserva.
+
+La campaña continúa tras el molino. Las [reglas de Historia](GDD.md#82-expediciones) cubren la magia rival, el Repique, las pesas y la reconstrucción de niveles. El acceso desde Opciones → Trucos → Historia · Capítulo 4 mantiene el recorrido anterior y prepara al héroe al menos a nivel 5.
+
+El preset Android Viaje instala un paquete independiente. Para copiar una partida, exporta el código desde Opciones → Partidas en el juego de origen e impórtalo en el de destino. Revisa los tres modos antes de confirmar. Los dos paquetes funcionan sin conexión y mantienen guardados separados.
+
+Para medir el recorrido largo con el piloto automático, usa un perfil desechable y una frecuencia fija. Cuenta las esperas, las animaciones y los reintentos. Omite el tiempo que dedicaría una persona a leer o a pensar.
+
+```sh
+XDG_DATA_HOME=$(mktemp -d /tmp/rr-nav-XXXXXXXX) godot --headless --script tests/test_mareas.gd
+XDG_DATA_HOME=$(mktemp -d /tmp/rr-nav-XXXXXXXX) godot --headless --fixed-fps 12 --script tools/medir_mareas.gd
+bash tools/export_android.sh build/dist/runeandroll-0.9.43-viaje-android.apk "Android Viaje"
+```
 
 ## Qué queda pendiente antes de la 1.0
 
@@ -18,3 +34,5 @@ La versión actual es **0.9.40** (código abierto bajo licencia [MIT](../LICENSE
 | Producción local y contenedores | [PRODUCCION.md](PRODUCCION.md) |
 
 Para ejecutar el juego y las pruebas, sigue el [README](../README.md). El proyecto incluye los recursos que necesita Godot.
+
+En la prueba del 28 de diciembre, Ulf salió con nivel 5 y alcanzó el 8 en la segunda marea. La semilla 9231 completó las doce mareas por el dique, la bóveda y el mercado sin comprar mejoras. Fueron 72 combates y 48 reintentos de oleada en 18 323 segundos simulados. La duración varía al usar los atajos, las animaciones rápidas, la tienda o el modo por turnos.

@@ -91,7 +91,6 @@ const ENEMIES := {
 		"gold": 6,
 		"scale": 0.90,
 		"tint": Color(1.0, 1.0, 1.0),
-		"desc": "Saqueador de Musgoviejo. Ataca con cimitarra (d20+4, 1d4+1).",
 	},
 	"chaman": {
 		"name": "Chamán",
@@ -105,7 +104,6 @@ const ENEMIES := {
 		"gold": 8,
 		"scale": 0.88,
 		"tint": Color(0.82, 0.9, 1.18),
-		"desc": "Chamán goblin. Congela gemas del tablero con Escarcha.",
 	},
 	"trampero": {
 		"name": "Trampero",
@@ -119,7 +117,6 @@ const ENEMIES := {
 		"gold": 8,
 		"scale": 0.88,
 		"tint": Color(1.06, 1.0, 0.8),
-		"desc": "Cazador goblin. Atrapa gemas en telarañas que impiden moverlas.",
 	},
 	"artificiero": {
 		"name": "Artificiero",
@@ -133,7 +130,6 @@ const ENEMIES := {
 		"gold": 10,
 		"scale": 0.92,
 		"tint": Color(1.16, 0.88, 0.78),
-		"desc": "Kobold artificiero. Coloca bombas con mecha de 3 asaltos (1d6+2).",
 	},
 	"rasca": {
 		"name": "Rasca (Jefe)",
@@ -147,7 +143,6 @@ const ENEMIES := {
 		"gold": 40,
 		"scale": 1.32,
 		"tint": Color(1.22, 0.84, 0.7),
-		"desc": "Jefe orco de la mazmorra. Lanza bombas y entra en furia bajo el 50 % de PG.",
 	},
 	"esqueleto": {
 		"name": "Esqueleto",
@@ -162,7 +157,6 @@ const ENEMIES := {
 		"scale": 1.24,
 		"tint": Color(1.0, 1.0, 1.0),
 		"revives": true,
-		"desc": "Guerrero óseo (d20+4, 1d6+1). Se reanima una vez con 6 PG si no cae con crítico.",
 	},
 	"arana": {
 		"name": "Araña gigante",
@@ -176,11 +170,9 @@ const ENEMIES := {
 		"gold": 8,
 		"scale": 0.96,
 		"tint": Color(1.0, 1.0, 1.0),
-		"desc": "Acechadora del bosque (d20+4, 1d4+2). Lanza telarañas sobre el tablero.",
 	},
 	"porter": {
 		"name": "Porteador del río",
-		"desc": "Combina gemas junto a su cesta para que la corriente le cause 6 puntos de daño.",
 		"hp": 32,
 		"ac": 12,
 		"atk": 4,
@@ -194,7 +186,6 @@ const ENEMIES := {
 	},
 	"keeper": {
 		"name": "Guardián del canal",
-		"desc": "Detén la rueda antes de que lo proteja. En el capítulo 3 puede volver a ponerla en marcha una vez.",
 		"hp": 40,
 		"ac": 13,
 		"atk": 5,
@@ -206,9 +197,23 @@ const ENEMIES := {
 		"intent": "gate",
 		"tint": Color.WHITE,
 	},
+	"weaver": {
+		"name": "Tejedora de sal", "art": "cultista",
+		"hp": 39, "ac": 12, "atk": 5, "dmg_sides": 6, "dmg_bonus": 1,
+		"xp": 80, "gold": 14, "scale": 1.05, "intent": "spell", "tint": Color(0.52,0.94,1.35),
+	},
+	"scribe": {
+		"name": "Escriba de brea", "art": "keeper",
+		"hp": 44, "ac": 12, "atk": 5, "dmg_sides": 6, "dmg_bonus": 1,
+		"xp": 80, "gold": 14, "scale": 1.05, "intent": "spell", "tint": Color(1.25,0.62,1.16),
+	},
+	"bell": {
+		"name": "Campanero", "art": "caballero_cripta",
+		"hp": 139, "ac": 14, "atk": 5, "dmg_sides": 6, "dmg_bonus": 1,
+		"xp": 80, "gold": 14, "scale": 1.26, "intent": "spell", "tint": Color(1.38,0.85,0.45),
+	},
 	"wheel": {
 		"name": "Autómata del molino",
-		"desc": "Cambia de fase cuando le queda la mitad de sus puntos de vida.",
 		"hp": 136,
 		"ac": 14,
 		"atk": 6,
@@ -232,7 +237,6 @@ const ENEMIES := {
 		"gold": 12,
 		"scale": 1.12,
 		"tint": Color(1.0, 1.0, 1.0),
-		"desc": "Coloso de granito rúnico (CA 14, d20+4, 1d6+2).",
 	},
 	"cultista": {
 		"name": "Cultista",
@@ -246,7 +250,6 @@ const ENEMIES := {
 		"gold": 11,
 		"scale": 1.32,
 		"tint": Color(1.0, 1.0, 1.0),
-		"desc": "Acólito de la cripta (d20+5, 1d4+2). Maldice gemas del tablero.",
 	},
 	"caballero_cripta": {
 		"name": "Caballero Óseo",
@@ -260,7 +263,6 @@ const ENEMIES := {
 		"gold": 55,
 		"scale": 1.26,
 		"tint": Color(1.0, 1.0, 1.0),
-		"desc": "Lugarteniente de la Cripta (CA 15, 1d8+2). Entra en furia bajo el 50 % de PG.",
 	},
 	"morduk": {
 		"name": "Morduk (Jefe)",
@@ -274,7 +276,6 @@ const ENEMIES := {
 		"gold": 75,
 		"scale": 1.34,
 		"tint": Color(1.0, 1.0, 1.0),
-		"desc": "Señor del Bastión (CA 15, 1d8+3). Maldice gemas y arroja bombas en Fase 2.",
 	},
 }
 
@@ -342,19 +343,6 @@ const HEROES_EN := {
 	},
 }
 
-const ENEMIES_EN := {
-	"porter": {"name": "River Porter", "desc": "Match beside its basket to hit it with the current for 6 damage."},
-	"keeper": {"name": "Canal Keeper", "desc": "Stop the wheel before it protects the keeper. In chapter 3 the keeper can restart it once."},
-	"wheel": {"name": "Mill Automaton", "desc": "It changes phase when half its health remains."},
-	"goblin": {"name": "Goblin", "desc": "Oldmoss raider. Attacks with a scimitar (d20+4, 1d4+1)."},
-	"chaman": {"name": "Shaman", "desc": "Goblin shaman. Freezes board gems with Frost."},
-	"trampero": {"name": "Trapper", "desc": "Goblin hunter. Traps gems in cobwebs that block movement."},
-	"artificiero": {"name": "Artificer", "desc": "Kobold artificer. Places bombs with a 3-turn fuse (1d6+2)."},
-	"rasca": {"name": "Scratch (Boss)", "desc": "Orc dungeon boss. Throws bombs and rages below 50% HP."},
-	"esqueleto": {"name": "Skeleton", "desc": "Bone warrior (d20+4, 1d6+1). Revives once with 6 HP unless slain by a crit."},
-	"arana": {"name": "Giant Spider", "desc": "Forest stalker (d20+4, 1d4+2). Spins cobwebs over the board."},
-}
-
 const SUBCLASSES_EN := {
 	"ulf": [
 		{"name": "Berserker", "rune": {"name": "Cleave", "desc": "Prepare your sword. Your next hit strikes another enemy for half its damage."}},
@@ -398,10 +386,8 @@ static func get_hero(hero_id: String) -> Dictionary:
 static func get_enemy(enemy_id: String) -> Dictionary:
 	var key := enemy_id if ENEMIES.has(enemy_id) else "goblin"
 	var base: Dictionary = ENEMIES[key].duplicate(true)
-	if I18n.is_en() and ENEMIES_EN.has(key):
-		var tr: Dictionary = ENEMIES_EN[key]
-		base["name"] = tr["name"]
-		base["desc"] = tr["desc"]
+	base["name"] = I18n.t("foe_name_" + key)
+	base["desc"] = I18n.t("foe_" + key)
 	return base
 
 

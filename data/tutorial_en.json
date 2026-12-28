@@ -3,10 +3,10 @@
   "intro": {
     "titulo": "Welcome to Rune & Roll",
     "parrafos": [
-      "This game blends a gem board with classic tabletop RPG rules.",
-      "The dice you see on screen show every step of combat: Whether a blow hits, how much damage you deal, or if you dodge an attack.",
-      "If you are unsure what terms like 1d6, AC, or advantage mean, or prefer to ignore the numbers, no worries: You can play and enjoy combat naturally just by matching gems.",
-      "Choose Normal or Hard in the pause menu. Changes apply on the next wave."
+      "Slide a gem onto the one above, below or beside it. Make a row or column of three identical gems.",
+      "You choose which gems to match. The game rolls the dice, adds the points and shows the result.",
+      "Wait for falling gems to settle. If another line forms, it activates on its own.",
+      "Choose Normal or Hard in Pause. Changes apply to the next group of enemies."
     ]
   },
   "lista": [
@@ -38,9 +38,9 @@
           "tarjeta": true,
           "titulo": "Dice and Turn Flow",
           "parrafos": [
-            "The 20-sided die (d20) decides if you hit: A 20 is a critical hit (always hits and doubles damage), a 1 is a fumble (auto miss), and for values in between your attack bonus is added to the roll; if it meets or beats the enemy's Armor Class (AC), the blow lands.",
-            "Tapping the bottom log bar shows every detail of each roll.",
-            "While a move resolves, the board dims: Wait until all attacks finish and gems finish falling with no 3-matches left."
+            "Match swords and the game rolls from 1 to 20 and adds your attack. Reach the enemy’s armor (AC) to hit.",
+            "For example, an 8 plus 4 hits armor 12. A 1 always misses. A 20 always hits and doubles the damage dice.",
+            "Wait while the board is dim. Tap the log at the bottom to see the numbers."
           ]
         }
       ],
@@ -74,9 +74,9 @@
           "tarjeta": true,
           "titulo": "Cascade Momentum!",
           "parrafos": [
-            "When falling gems automatically form new groups of 3, a cascade happens and you gain Momentum!",
-            "With Momentum you attack with advantage: You roll two 20-sided dice and keep the higher result. Potion heals also restore extra HP.",
-            "That is why the board stays dimmed until no more 3-matches remain."
+            "When falling gems form another line, it activates on its own. This is a cascade.",
+            "A cascade gives you Momentum. For an attack with advantage, the game rolls twice and takes the higher number. Potions also heal more.",
+            "Wait until the board lights up to move again."
           ]
         }
       ],
@@ -300,10 +300,10 @@
           "tarjeta": true,
           "titulo": "0 HP & Death Saves!",
           "parrafos": [
-            "When you drop to 0 HP, you do not fall right away: 3 green dots and 3 red dots appear above your hero.",
-            "Each death save adds green or red dots. With 3 green dots you get back up with 1 HP. With 3 red dots you lose the fight and Cosmo lets you retry.",
-            "You can also revive immediately by matching 3 Potions (green).",
-            "If a fight feels too tough, don't worry about falling. Sometimes it helps: If you lose, the enemies will have less health when you retry."
+            "At zero health (HP), keep playing. Match three green potions to get up right away.",
+            "While you are down, the game rolls a die for you. This is called a death save.",
+            "Three green marks get you up with 1 health. Three red marks end the fight and you can retry.",
+            "A 20 gets you up instantly. A 1 adds two red marks."
           ]
         },
         {
@@ -328,9 +328,9 @@
           "tarjeta": true,
           "titulo": "Boss Scratch!",
           "parrafos": [
-            "Final tutorial challenge: Boss Scratch awaits on a board with cut corners.",
-            "Put everything you learned into practice: Swords to strike, Momentum cascades, boosters, and {heroe}'s powers.",
-            "In Pause (II) you can switch between Turn-based or Clock pace (for extra challenge), or enable Auto-play if you just want to watch. The (?) button at the top also opens the quick guide anytime."
+            "Defeat Scratch. Match swords to attack and match each bomb gem before it explodes.",
+            "For time to think open Pause and choose Manual and Turns. In Timed mode enemies act even if you stay still.",
+            "Auto chooses moves and upgrades for you. Tap the question mark to read the guide."
           ]
         }
       ],

@@ -35,3 +35,7 @@ Production uses **Blender** and local AI tools running on a workstation with an 
 Some material comes from Notrunner by the same author. The [audio scripts](../tools/audio) document part of the process. Model weights and original takes remain outside the repository.
 
 [MIT](../LICENSE) covers the author's rights in original code and assets. Keep the copyright and license notices when redistributing. DejaVu Sans and DejaVu Serif Bold retain their [own terms](../assets/legal/DejaVu.txt). See also [Godot's notices](https://godotengine.org/license/). The title screen options include offline credits and licenses.
+
+## Las doce mareas
+
+El mapa de las salinas, el interior del campanario y las escenas del carro y la barca se generaron localmente con FLUX.2 klein en ComfyUI. El archivo `tools/arte/encargos/mareas.json` conserva los prompts, las semillas y las dimensiones. Los tres rivales reutilizan las animaciones del cultista, el guardián y el caballero de la cripta con colores propios. Las pesas, las marcas de magia y el indicador del Repique se componen en Godot.

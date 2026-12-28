@@ -27,6 +27,12 @@ func run_test() -> void:
 	if game.board == null:
 		quit(1)
 		return
+	for kind in ["recoger","romper","gatitos","encender","puntos"]:
+		var goal := {"tipo":kind,"color":0,"n":500,"hecho":0}
+		check(game.tr_key("how_"+kind) in game.goal_help(goal),"Goal shows next step")
+		goal.hecho = 500
+		if kind != "puntos":
+			check(game.tr_key("done") in game.goal_help(goal),"Finished goal says so")
 	var opening_hash: int = game.board.state_hash()
 	game.act(Vector2i(4, 4), Vector2i(4, 3))
 	check(game.board.state_hash() == opening_hash, "A different swap does not spend the guided move")

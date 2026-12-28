@@ -21,6 +21,12 @@ func _run() -> void:
 	game.title_overlay.hide()
 	game.sfx.set_muted(true)
 	game._start_procedural_level(55)
+	var goals := CombatLevels.star_targets(game.moves_max,game.hp_max)
+	for i in 2:
+		var goal := goals[i]
+		var tip = game._describe_at(game.moves_badge.get_global_rect().get_center())
+		_check(tip[0] == I18n.t("guide_stage") and str(goal.x) in tip[1],"Move help shows star thresholds")
+		_check(CombatLevels.calc_stars(goal.x,game.moves_max,goal.y,game.hp_max)==i+2,"Star minimum")
 	var cell: Vector2i = game.gems.keys()[0]
 	var gem: Sprite2D = game.gems[cell]
 	game.traps[cell] = game._make_trap_entry(cell, "escarcha")

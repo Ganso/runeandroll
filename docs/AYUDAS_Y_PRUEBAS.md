@@ -1,5 +1,21 @@
 # Aprender Rune & Roll jugando
 
+## Leer una mecánica por primera vez
+
+Primero se indica qué tocar o cuándo esperar. Después se explica el efecto y, si hay una decisión, qué se gana y qué se arriesga. La guía rápida distingue las tiradas automáticas del Dado del Destino, que se desliza sobre una gema. Mantener pulsado un enemigo muestra cuándo actúa, cómo responder y el daño de un golpe normal antes de aplicar protecciones.
+
+En Casual, toca el objetivo para ver cómo cumplirlo. En Combate por niveles, mantén pulsado el contador para saber cuántas jugadas y cuánta salud necesitas para cada estrella. Los ejemplos de poderes se pueden consultar sin gastar maná.
+
+En Historia, la prueba de poleas se puede resolver sin reloj. La pista señala un giro del camino más corto desde la posición actual. El contador central recuerda el mínimo del reto inicial. La prueba independiente recorre hacia atrás todas las posiciones alcanzables de cada ciclo y comprueba la solución, su longitud y la vuelta a la posición inicial. En el capítulo 4, un 11 en el dado congela dos gemas del próximo combate y un 12 gana el premio.
+
+Para comprobar ambos límites, las correcciones y el maná, usa un perfil temporal por prueba. La prueba de lectura recorre ambos idiomas con los dos tamaños de letra.
+
+```sh
+for test in poleas mareas lectura_dialogos lectura_combate casual_e2e i18n; do
+    XDG_DATA_HOME=$(mktemp -d /tmp/rr-nav-XXXXXXXX) godot --headless --script "tests/test_$test.gd"
+done
+```
+
 ## Desde la primera partida
 
 En Casual, la primera jugada enseña a intercambiar dos piezas, muestra qué objetivo ha avanzado y deja seguir jugando. En Historia y Niveles, Cosme enseña esa misma acción y señala al enemigo que recibe el golpe. La primera intervención termina ahí. Cuando aparecen por primera vez la Guardia, el maná o una bomba, se ofrece una explicación que se puede cerrar, repetir o consultar después desde la pausa. El tutorial completo sigue disponible para quien disfrute aprendiendo por anticipado.

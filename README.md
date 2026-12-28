@@ -12,6 +12,8 @@ Une tres espadas y mira rodar el dado de veinte caras que decide si aciertas. Ju
 
 Puedes resolver puzles en Casual, elegir tu ruta en Historia o superar los 70 niveles de Combate y probar el modo infinito. Juega por turnos o contrarreloj. Gratis, sin anuncios ni compras integradas. Disponible en español e inglés.
 
+En el cuarto capítulo, **Las doce mareas**, los rivales congelan y enredan las gemas que ibas a usar. Puedes elegir un desvío y equilibrar seis pesas con poleas. En el selector de héroe, abre Poderes y evolución para probar otra subclase sin perder experiencia.
+
 **Abrir el proyecto.** Descarga una copia, abre Godot 4.7.2, importa `project.godot` y pulsa F5. Espera a que termine la primera importación. Los recursos del juego ya están incluidos. Para probar una regla sin abrir el tablero, sigue la [guía del dado](docs/DADO.md).
 
 ## English
@@ -19,6 +21,8 @@ Puedes resolver puzles en Casual, elegir tu ruta en Historia o superar los 70 ni
 Match three swords and watch a twenty-sided die decide whether you hit. Purple gems give you mana. As Theobald, you can spend it on spells or save it to absorb the next blow.
 
 Solve a Casual puzzle, choose your path through Story mode, or take on 70 combat levels and try endless mode. Play at your own pace or against the clock. Free, with no ads or in-app purchases. Available in English and Spanish.
+
+In chapter four, **The Twelve Tides**, enemies freeze and trap gems you could use. Take a detour to balance six weights with pulleys. Open Powers and progression in hero selection to try a different subclass without losing experience.
 
 **Run the project.** Download a copy, import `project.godot` in Godot 4.7.2, wait for the initial import and press F5. Game assets are included. Try the [dice walkthrough](docs/DADO.md) to explore the rules without opening the board.
 

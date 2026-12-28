@@ -290,14 +290,19 @@ static func _river_stage(lvl: int) -> Dictionary:
 	}
 
 
+static func star_targets(moves_max: int, hp_max: int) -> Array[Vector2i]:
+	return [Vector2i(ceili(moves_max*0.15),ceili(hp_max*0.40)),
+			Vector2i(ceili(moves_max*0.30),ceili(hp_max*0.65))]
+
+
 static func calc_stars(moves_left: int, moves_max: int, hp: int, hp_max: int) -> int:
 	if moves_max <= 0 or hp_max <= 0:
 		return 1
-	if moves_left >= int(ceil(float(moves_max) * 0.30)) and hp >= int(ceil(float(hp_max) * 0.65)):
-		return 3
-	if moves_left >= int(ceil(float(moves_max) * 0.15)) and hp >= int(ceil(float(hp_max) * 0.40)):
-		return 2
-	return 1
+	var stars := 1
+	for target in star_targets(moves_max,hp_max):
+		if moves_left >= target.x and hp >= target.y:
+			stars += 1
+	return stars
 
 
 static func default_shop() -> Dictionary:
@@ -531,7 +536,7 @@ static func shop_catalog(state: Dictionary) -> Array[Dictionary]:
 		{
 			"id": "hp",
 			"name": I18n.pick("Coraza rúnica (+2 PG máx.)", "Runic Breastplate (+2 max HP)"),
-			"desc": I18n.pick("Aumenta la vida máxima de tus héroes (%d/10).", "Raises your heroes' maximum health (%d/10).") % cur_hp,
+			"desc": I18n.t("guide_buy_hp",[cur_hp]),
 			"cost": 40 + t_hp * 35,
 			"maxed": cur_hp >= 10,
 			"icon": "res://assets/ui/tienda_coraza.png",
@@ -539,7 +544,7 @@ static func shop_catalog(state: Dictionary) -> Array[Dictionary]:
 		{
 			"id": "dmg",
 			"name": I18n.pick("Filo afilado (+1 daño)", "Honed Edge (+1 dmg)"),
-			"desc": I18n.pick("Tus ataques con Espadas suman daño permanente (%d/3).", "Your Sword matches deal permanent extra damage (%d/3).") % cur_dmg,
+			"desc": I18n.t("guide_buy_dmg",[cur_dmg]),
 			"cost": 60 + cur_dmg * 55,
 			"maxed": cur_dmg >= 3,
 			"icon": "res://assets/ui/tienda_filo.png",
@@ -547,7 +552,7 @@ static func shop_catalog(state: Dictionary) -> Array[Dictionary]:
 		{
 			"id": "moves",
 			"name": I18n.pick("Botas de agilidad (+1 mov.)", "Boots of Agility (+1 move)"),
-			"desc": I18n.pick("Cada nivel empieza con movimientos extra (%d/4).", "Each stage starts with extra moves (%d/4).") % cur_mov,
+			"desc": I18n.t("guide_buy_mov",[cur_mov]),
 			"cost": 50 + cur_mov * 45,
 			"maxed": cur_mov >= 4,
 			"icon": "res://assets/ui/tienda_botas.png",
@@ -555,7 +560,7 @@ static func shop_catalog(state: Dictionary) -> Array[Dictionary]:
 		{
 			"id": "mana",
 			"name": I18n.pick("Amuleto arcano (+1 maná inicial)", "Arcane Charm (+1 start mana)"),
-			"desc": I18n.pick("Empiezas cada nivel con más maná disponible (%d/4).", "Start each stage with more mana ready (%d/4).") % cur_mana,
+			"desc": I18n.t("guide_buy_mana",[cur_mana]),
 			"cost": 45 + cur_mana * 40,
 			"maxed": cur_mana >= 4,
 			"icon": "res://assets/ui/tienda_amuleto.png",

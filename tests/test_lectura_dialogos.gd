@@ -22,7 +22,7 @@ func _run():
 			var body: Label = g.dialogue_body_lbl
 			assert(body.get_theme_font_size("font_size") == (21 if large else 17))
 			var count := 0
-			for scene in ["intro_cap3","c3_lock_intro","c3_fire_intro","jefe_wheel","victoria_cap3","intro_historia","jefe_rasca","victoria_cap1","intro_cap2","jefe_cripta","jefe_morduk","victoria_cap2"]:
+			for scene in ["intro_cap4","jefe_bell","victoria_cap4","victoria_mareas","boat_2","boat_3","boat_4","boat_5","boat_6","boat_7","boat_8","boat_9","boat_10","boat_11","intro_cap3","c3_lock_intro","c3_fire_intro","jefe_wheel","victoria_cap3","intro_historia","jefe_rasca","victoria_cap1","intro_cap2","jefe_cripta","jefe_morduk","victoria_cap2"]:
 				for hero in Rules.HEROES:
 					var lines := Dialogues.scene(scene,hero)
 					assert(not lines.is_empty())
@@ -50,22 +50,36 @@ func _run():
 				g._show_tut_card(card.get("titulo",""),card.parrafos)
 				check(g.tut_card_body,g.tut_card_btn_ok.position.y-84)
 				assert(g.tut_card_panel.position.y >= 0)
-			for chapter in [1,2,3]:
+			for chapter in [1,2,3,4]:
 				g.exp_state.chapter = chapter
 				var nodes := Expedition.chapter_nodes(chapter)
 				for idx in nodes.size():
 					g.exp_state.last_node = idx
 					for dest in Expedition.available_node_indices(g.exp_state):
 						g._open_node_preview(dest)
+						assert(g.node_preview_icon.texture != null)
+						if chapter == 4 and nodes[dest].type == "suceso":
+							assert(g.node_preview_icon.texture.resource_path.ends_with("retrato_zarza.png"))
 						check(g.node_preview_body,g.preview_actions[0].position.y-126)
 						assert(g.node_preview_panel.get_global_rect().end.y < g.H)
 					var node: Dictionary = nodes[idx]
 					if node.type in ["suceso","hoguera"]:
 						var label: Label = g.event_body if node.type == "suceso" else g.camp_body
-						label.text = "%s — %s." % [node.title,node.subtitle]
-						if node.type == "suceso":
-							label.text += I18n.pick(" Tira 1d20 + FUE contra dificultad 11.", " Roll 1d20 + STR against difficulty 11.")
-						check(label,155 if node.type == "suceso" else 108)
+						label.text = g._road_terms(node)
+						var panel: Panel = label.get_parent()
+						g.road_choices[panel][1].show()
+						g._layout_road(panel)
+						assert(panel.position.y >= 0)
+						check(label,g.road_choices[panel][0].position.y-label.position.y-10)
+						assert(panel.get_global_rect().end.y < g.H)
+			g._start_balance()
+			var wheels = g.pulleys
+			check(g.event_body,wheels.position.y+wheels.heading.position.y-g.event_body.position.y)
+			for key in ["pulley_perfect","pulley_preview","pulley_hint","pulley_win","pulley_leave","pulley_tap"]:
+				wheels.details.text = I18n.t(key)
+				check(wheels.details,wheels.actions[0].position.y-wheels.details.position.y)
+			assert(g.event_panel.position.y > 0 and g.event_panel.get_global_rect().end.y < g.H)
+			wheels.hide()
 			print(lang," large=",large," lines=",count," cards=",cards.size())
 	g.queue_free()
 	await process_frame

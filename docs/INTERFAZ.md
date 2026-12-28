@@ -211,7 +211,7 @@ El perfil de contacto se interpola entre las suelas y se suaviza antes de dibuja
 
 ### Menú de Trucos
 
-Pulsa cinco veces el título de Pausa para abrir Trucos. La confirmación de cada acción queda a la vista en la parte superior. Desplaza la lista para encontrar recursos de combate, saltos de nivel y accesos a los tres capítulos. Puedes encadenar varias acciones y cerrar cuando termines. Al abrir otro capítulo se conserva la posición de la ruta anterior y se comparte el progreso del héroe. Los saltos en Combate por niveles amplían el desbloqueo existente.
+Pulsa cinco veces el título de Pausa para abrir Trucos. La confirmación de cada acción queda a la vista en la parte superior. Desplaza la lista para encontrar recursos de combate, saltos de nivel y accesos a los cuatro capítulos. Puedes encadenar varias acciones y cerrar cuando termines. Al abrir otro capítulo se conserva la posición de la ruta anterior y se comparte el progreso del héroe. Los saltos en Combate por niveles amplían el desbloqueo existente.
 
 ### Lectura de Espinas y los elementos del río
 
@@ -245,7 +245,7 @@ Desde la portada, Opciones abre dos controles de volumen con porcentaje. Música
 
 La portada permite además cambiar el idioma, abrir Trucos y reiniciar el progreso de los tres modos con confirmación. El reinicio conserva los ajustes. En Trucos, Volver cancela el salto y Guardar y jugar aplica el avance. Se mantienen los trucos propios de cada partida al tocar cinco veces el título de Pausa.
 
-- Historia abre el capítulo 3 con salud completa y nivel mínimo 5. Recupera la ruta si ya se había empezado. Se completan las mejoras pendientes con Temple en el nivel 2, la primera especialidad en el 3 y Fuerza en el 4 y el 5.
+- Historia abre el capítulo 3 o el 4 con salud completa y nivel mínimo 5. Recupera la ruta si ya se había empezado. Se completan las mejoras pendientes con Temple en el nivel 2, la primera especialidad en el 3 y Fuerza en el 4 y el 5.
 - Combate permite entrar al 55 o al 70 con nivel mínimo 7 u 8 respectivamente. El héroe actual recibe las mejoras pendientes y todos comparten los PX. Se conservan las estrellas y los desbloqueos superiores.
 - Casual abre el 57 tras la introducción del virus en el 56. Se marcan las guías iniciales como vistas. Si hay otro intento abierto, se pide confirmación para sustituirlo.
 
@@ -282,3 +282,13 @@ Normal añade respuesta al tacto, intercambio, dados, recompensas, obstáculos, 
 ## Créditos de la portada · 0.9.40
 
 En Opciones, Código y créditos muestra versión, autor, herramientas y dirección del proyecto. Licencias abre un texto desplazable sin conexión. Volver retrocede una pantalla cada vez. La prueba `tests/test_creditos.gd` comprueba ambos idiomas con vibración disponible.
+
+## Las doce mareas · 0.9.41
+
+El pie del combate muestra las dos gemas del Repique. Al resolver la primera, queda visible la segunda. El registro identifica al rival, el hechizo y la posición afectada. El icono de maná distingue a los hechiceros.
+
+Los sucesos sin retrato propio muestran a Zarza tanto en la vista previa como al entrar. La vista previa de un suceso permite comparar recompensas y riesgos antes de entrar. La tirada se resuelve al tocar el botón del dado. En el mecanismo de las poleas, cada pesa muestra su valor y una flecha indica el siguiente. Toca una rueda para cambiar las dos pesas que une. Una pista marca la rueda con un doble aro y destaca las dos pesas. Deshacer revierte el último giro y Reiniciar conserva el mismo reto. Puedes dejar el mecanismo y confirmar que renuncias a las monedas. El juego automático espera en sucesos y hogueras. En la hoguera elige entre preparar tinta y entrenar. El mapa muestra el maná extra o la escarcha que espera al comienzo de la siguiente batalla.
+
+En Historia o Combate, toca el retrato del héroe y abre **Poderes y evolución**. A partir del nivel 2 puedes rehacer tus elecciones. El diálogo final permite comprobar los atributos antes de guardarlos. Volver cancela toda la reconstrucción.
+
+Con protección temporal, el contador de PG reduce el tamaño de letra para dejar libre el de experiencia. Al salir por el menú o terminar una captura, se detienen los reproductores y se deja al hilo de audio completar la parada antes de cerrar Godot.

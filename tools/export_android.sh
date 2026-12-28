@@ -4,11 +4,12 @@ cd "$(dirname "$0")/.."
 GODOT="${GODOT_BIN:-$HOME/bin/godot-4-fp}"
 SDK="${ANDROID_HOME:-$HOME/Android/Sdk}"
 APK="${1:-build/dist/runeandroll-android.apk}"
+PRESET="${2:-Android}"
 mkdir -p "$(dirname "$APK")"
 
 timeout 180 "$GODOT" --headless --path . --import >/dev/null 2>&1 || true
 "$GODOT" --headless --path . --script tests/test_reglas.gd
-"$GODOT" --headless --path . --export-debug "Android" "$APK" 2>&1 | grep -v "^$" | grep -E "ERROR|error|savepack|Export" || true
+"$GODOT" --headless --path . --export-debug "$PRESET" "$APK" 2>&1 | grep -v "^$" | grep -E "ERROR|error|savepack|Export" || true
 [ -f "$APK" ] || { echo "ERROR: no se ha generado $APK" >&2; exit 1; }
 
 AAPT=$(ls -d "$SDK"/build-tools/*/aapt2 | sort -V | tail -1)

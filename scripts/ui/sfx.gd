@@ -147,6 +147,13 @@ func play_river_fx(effect: String) -> void:
 	_play_stream(_load_wav("river_%s.wav" % effect), -8.0)
 
 
+# Let the audio thread retire pending playback before the engine shuts down.
+func stop_playback() -> void:
+	set_muted(true)
+	for player in _players:
+		player.stop()
+
+
 func set_muted(flag: bool) -> void:
 	muted = flag
 	if muted:

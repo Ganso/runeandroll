@@ -51,17 +51,13 @@ func _test_campfire_and_shop() -> void:
 	var st := Expedition.new_run("hildur")
 	st["hp"] = 8
 	st["max_hp"] = 18
-	var camp := Expedition.apply_campfire(st, 18, 0.45)
-	_assert(int(camp["healed"]) == 8, "Campfire heals 45% of 18 = 8")
-	_assert(int(st["hp"]) == 16, "HP updated to 16")
-
 	st["gold"] = 150
 	Expedition.reset_shop_stock(st)
 	var buy_hp := Expedition.buy_shop_item(st, "amuleto_roble", 18)
 	_assert(bool(buy_hp["ok"]), "Can buy amuleto_roble (cost 45)")
 	_assert(int(st["gold"]) == 105, "Gold deducted (150 - 45 = 105)")
 	_assert(int(st["bonus_max_hp"]) == 3, "Bonus max HP +3")
-	_assert(int(st["hp"]) == 19, "HP healed +3 up to 21")
+	_assert(int(st["hp"]) == 8 and st.max_hp == 21, "Charm increases capacity without healing")
 	var buy_hp_2 := Expedition.buy_shop_item(st, "amuleto_roble", 18)
 	_assert(not bool(buy_hp_2["ok"]), "Cannot buy second amuleto_roble (stock limit 1)")
 
@@ -129,4 +125,12 @@ func _test_chapter_3_route() -> void:
 			Expedition.complete_node(state, index)
 		_assert(state.victory and state.node_index == 8, "Chapter 3 has a terminal victory")
 		Expedition.advance_chapter(state)
-		_assert(state.victory and state.chapter == 3, "Finished chapter cannot be restarted by advancing")
+		_assert(not state.victory and state.chapter == 4, "Old victories unlock chapter four")
+		for tide in range(1,13):
+			for idx in [0,1,3,4,6,8,9] if route[1] == 1 else [0,2,3,5,6,7,9]:
+				_assert(idx in Expedition.available_node_indices(state), "Connected tide")
+				Expedition.complete_node(state,idx)
+			_assert(state.victory, "Belfry victory")
+			_assert(not Dialogues.scene(Expedition.victory_scene(state),"ulf").is_empty(), "Each boat has an ending")
+			state = Expedition.next_tide(state)
+		_assert(state.victory and state.tide == 12, "Last tide stays complete")
