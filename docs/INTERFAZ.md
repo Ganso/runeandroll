@@ -292,3 +292,9 @@ Los sucesos sin retrato propio muestran a Zarza tanto en la vista previa como al
 En Historia o Combate, toca el retrato del héroe y abre **Poderes y evolución**. A partir del nivel 2 puedes rehacer tus elecciones. El diálogo final permite comprobar los atributos antes de guardarlos. Volver cancela toda la reconstrucción.
 
 Con protección temporal, el contador de PG reduce el tamaño de letra para dejar libre el de experiencia. Al salir por el menú o terminar una captura, se detienen los reproductores y se deja al hilo de audio completar la parada antes de cerrar Godot.
+
+## Órbita y Liga · 0.9.44
+
+El mapa del cielo sumergido dibuja las estrellas con una semilla separada del combate. Antes de entrar se explica cómo elegir un efecto de Órbita. Al activar la barrera, el pie muestra su estado hasta que absorbe un hechizo o termina la oleada.
+
+En Combate, el botón **Liga** se encuentra entre las flechas de episodio. Muestra la ventaja activa y abre la lista de mejoras, umbrales de estrellas y rivales. Cada tarjeta indica el primer rival del nivel. El selector cambia únicamente el héroe del modo desde el que se abrió.

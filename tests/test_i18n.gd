@@ -46,7 +46,7 @@ func _init() -> void:
 	I18n.set_lang("en", false)
 	var dlg := Dialogues.scene("intro_historia", "theobald")
 	_check(dlg.size() == 4 and str(dlg[0]["speaker"]) == "Cosmo" and str(dlg[3]["speaker"]) == "Theobald", "Dialogues EN speakers")
-	_check(CombatLevels.episode_name(0) == "Oldmoss Trails" and CombatLevels.tag_label("jefe") == "Boss" and CombatLevels.tag_label("normal") == "Standard", "CombatLevels EN")
+	_check(CombatLevels.episode_name(0) == "First Gambit" and CombatLevels.tag_label("jefe") == "Boss" and CombatLevels.tag_label("normal") == "Standard", "CombatLevels EN")
 	_check(BoardShapes.shape_label("cuadro8") == "Classic" and BoardShapes.shape_label("esquinas") == "Corners", "BoardShapes EN")
 	var nodes := Expedition.chapter_nodes()
 	_check(str(nodes[0]["title"]) == "Forest Clearing", "Expedition EN node title")

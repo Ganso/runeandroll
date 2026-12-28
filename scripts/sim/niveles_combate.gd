@@ -35,25 +35,39 @@ const RIVER_STAGES := {
 	70: [["wheel"], "cuadro8", 42, 0, 0],
 }
 
+const COURT := {
+	71: [["rook"], "esquinas", 24, 0, 0],
+	72: [["bishop"], "puente", 24, 0, 0],
+	73: [["rook","arana"], "escudo", 32, 0, 1],
+	74: [["bishop","goblin"], "cruz", 32, 2, 0],
+	75: [["rook","bishop"], "reloj", 34, 0, 0],
+	76: [["bishop","trampero"], "pilares", 36, 1, 0],
+	77: [["rook","artificiero"], "hueco", 36, 0, 1],
+	78: [["bishop","rook","goblin"], "puente", 40, 0, 0],
+	79: [["rook","chaman"], "esquinas", 38, 0, 2],
+	80: [["queen"], "cuadro8", 42, 0, 0],
+}
 const EPISODE_NAMES := [
-	"Sendas de Musgoviejo",
-	"Bosques de Telaraña",
-	"Fragua Kobold",
-	"Cripta Ósea",
-	"Bastión de Morduk",
-	"Las orillas",
-	"El gran molino",
+	"Primer gambito", "La apertura", "Asedio", "La diagonal",
+	"Pinza doble", "Contracorriente", "Engranajes", "La corte roja"
+]
+const EPISODE_NAMES_EN := [
+	"First Gambit", "Opening", "Siege", "The Diagonal",
+	"Double Pin", "Upstream", "Clockwork", "Red Court"
 ]
 
-const EPISODE_NAMES_EN := [
-	"Oldmoss Trails",
-	"Cobweb Woods",
-	"Kobold Forge",
-	"Bone Crypt",
-	"Morduk's Bastion",
-	"The Riverbanks",
-	"The Great Mill",
-]
+
+static func contract(n: int) -> Array:
+	if n < 3:
+		return []
+	var kinds := ["escudo","espada","oro","mana","pocion"]
+	var first := (n + episode_index(n)) % kinds.size()
+	return [kinds[first], kinds[(first + 1 + episode_index(n) % 4) % kinds.size()]]
+
+
+static func league_rank(progress: Dictionary) -> int:
+	var stars := total_stars(progress)
+	return int(stars >= 3) + int(stars >= 12) + int(stars >= 30)
 
 
 static func level_seed(n: int) -> int:
@@ -101,6 +115,8 @@ static func difficulty(n: int, t: String) -> float:
 
 
 static func shape_for_level(n: int) -> String:
+	if COURT.has(n):
+		return COURT[n][1]
 	if RIVER_STAGES.has(n):
 		return str(RIVER_STAGES[n][1])
 	return _legacy_shape_for_level(n)
@@ -110,6 +126,8 @@ static func _legacy_shape_for_level(n: int) -> String:
 	var shapes: Array[String] = BoardShapes.campaign_shapes()
 	if shapes.is_empty():
 		return "cuadro8"
+	if n == 80:
+		return COURT[80][1]
 	if n == FIRST_PROCEDURAL:
 		return "esquinas" if shapes.has("esquinas") else shapes[0]
 	var rng := RandomNumberGenerator.new()
@@ -121,15 +139,11 @@ static func _legacy_shape_for_level(n: int) -> String:
 
 
 static func _enemy_pool(n: int) -> Array[String]:
-	var pool: Array[String] = ["goblin", "arana", "trampero", "chaman"]
-	if n >= 5:
-		pool.append("esqueleto")
-	if n >= 7:
-		pool.append("artificiero")
-	if n >= 11:
-		pool.append("golem")
-	if n >= 13:
-		pool.append("cultista")
+	var pool: Array[String] = ["goblin"]
+	for pair in [[2,"arana"],[3,"trampero"],[5,"esqueleto"],[7,"artificiero"],[9,"chaman"],
+			[11,"rook"],[15,"golem"],[21,"cultista"],[31,"bishop"]]:
+		if n >= pair[0]:
+			pool.append(pair[1])
 	return pool
 
 
@@ -182,8 +196,8 @@ static func victory_xp_bonus(n: int) -> int:
 
 static func generate(n: int) -> Dictionary:
 	var lvl := maxi(FIRST_PROCEDURAL, n)
-	if RIVER_STAGES.has(lvl):
-		return _river_stage(lvl)
+	if RIVER_STAGES.has(lvl) or COURT.has(lvl):
+		return _fixed_stage(lvl)
 	var ep := episode_index(lvl)
 	var t := tag(lvl)
 	var d := difficulty(lvl, t)
@@ -217,8 +231,13 @@ static func generate(n: int) -> Dictionary:
 			var eid: String = pool[rng.randi_range(0, pool.size() - 1)]
 			enemies_out.append(_scaled_enemy(eid, hp_mult, ac_bonus, atk_bonus, dmg_bonus))
 	else:
+		var debut := {2:"arana",3:"trampero",5:"esqueleto",7:"artificiero",9:"chaman",11:"rook",15:"golem",21:"cultista",31:"bishop",41:"rook"}
 		for i in count:
 			var eid: String = pool[rng.randi_range(0, pool.size() - 1)]
+			if i == 0 and debut.has(lvl):
+				eid = debut[lvl]
+			elif i == 1 and lvl == 41:
+				eid = "bishop"
 			enemies_out.append(_scaled_enemy(eid, hp_mult, ac_bonus, atk_bonus, dmg_bonus))
 
 	# Total enemy HP and expected hero DPS determine the tight move budget.
@@ -260,8 +279,8 @@ static func generate(n: int) -> Dictionary:
 	}
 
 
-static func _river_stage(lvl: int) -> Dictionary:
-	var row: Array = RIVER_STAGES[lvl]
+static func _fixed_stage(lvl: int) -> Dictionary:
+	var row: Array = COURT[lvl] if COURT.has(lvl) else RIVER_STAGES[lvl]
 	var ep := episode_index(lvl)
 	var stage_tag := tag(lvl)
 	var roster: Array[Dictionary] = []
@@ -269,7 +288,7 @@ static func _river_stage(lvl: int) -> Dictionary:
 		var scale: float = {"respiro": 2.6, "normal": 3.0, "dificil": 3.1, "jefe": 2.3}[stage_tag]
 		if stage_tag == "jefe" and not roster.is_empty():
 			scale = 2.6
-		roster.append(_scaled_enemy(str(enemy_id), scale, 0 if lvl == 70 else 2, 2, 2))
+		roster.append(_scaled_enemy(str(enemy_id), scale, 0 if lvl in [70,80] else 2, 2, 2))
 	return {
 		"n": lvl,
 		"episode": ep,
@@ -286,7 +305,7 @@ static func _river_stage(lvl: int) -> Dictionary:
 		"init_webs": row[4],
 		"init_bombs": 0,
 		"bomb_fuse": 3,
-		"bg": "river" if lvl <= 54 else ("lock" if lvl <= 60 else "mill"),
+		"bg": "bastion" if COURT.has(lvl) else "river" if lvl <= 54 else ("lock" if lvl <= 60 else "mill"),
 	}
 
 

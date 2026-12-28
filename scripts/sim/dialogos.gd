@@ -94,6 +94,18 @@ static func scene(scene_id: String, hero_id: String) -> Array[Dictionary]:
 		if boat >= 2 and boat <= 11:
 			return [{"speaker":"Zarza","role":"","portrait":"retrato_zarza.png","text": I18n.pick(logbook[boat-2][0],logbook[boat-2][1])}]
 	match scene_id:
+		"intro_cap5":
+			return [
+				{"speaker":"Zarza","role":"","portrait":"retrato_zarza.png","text":I18n.pick("Doce barcas en el puerto. Y doce lunas en el agua. Mira arriba. ¿Dónde están las estrellas?", "Twelve boats in port. Twelve moons in the water. Look up. Where are the stars?")},
+				{"speaker":hname,"role":"","portrait":hport,"text":I18n.pick("En las redes. Trae un cuchillo y una barca. Vamos a devolverlas.", "Caught in the nets. Bring a knife and a boat. Let's set them free.")}]
+		"jefe_eclipse":
+			return [
+				{"speaker":"Zarza","role":"","portrait":"retrato_zarza.png","text":I18n.pick("El astrónomo ató el cielo al fondo para que nadie volviera a perderse en el mar.", "The astronomer tied the sky to the seabed so no one would ever get lost at sea again.")},
+				{"speaker":hname,"role":"","portrait":hport,"text":I18n.pick("¿Y cómo van a volver los que aún no ven la costa?", "How will those beyond sight of land ever find their way home?")}]
+		"victoria_cap5":
+			return [
+				{"speaker":hname,"role":"","portrait":hport,"text":I18n.pick("Al cortar la última red se encendió el norte. Luego una luz diminuta contestó desde el horizonte.", "When the last net broke, the north lit up. Then a tiny light answered from the horizon.")},
+				{"speaker":"Zarza","role":"","portrait":"retrato_zarza.png","text":I18n.pick("Cosme, baja del tejado. Pon otro plato. Acaba de llegar la barca trece.", "Cosmo, get off the roof. Set one more place. Boat thirteen just came in.")}]
 		"intro_cap4":
 			return [
 				{"speaker": "Zarza", "role": "", "portrait": "retrato_zarza.png", "text": I18n.pick("Ha vuelto el agua. Pero cada campanada se lleva una barca. Ya van doce.", "The water is back. But every toll takes a boat. Twelve gone so far.")},

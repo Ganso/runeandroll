@@ -10,9 +10,11 @@
 
 Une tres espadas y mira rodar el dado de veinte caras que decide si aciertas. Junta gemas moradas y podrás gastar maná en tus poderes. Con Theobald, quizá prefieras reservarlo para absorber el siguiente golpe.
 
-Puedes resolver puzles en Casual, elegir tu ruta en Historia o superar los 70 niveles de Combate y probar el modo infinito. Juega por turnos o contrarreloj. Gratis, sin anuncios ni compras integradas. Disponible en español e inglés.
+Puedes resolver puzles en Casual, elegir tu ruta en Historia o superar los 80 niveles de Combate y probar el modo infinito. Juega por turnos o contrarreloj. Gratis, sin anuncios ni compras integradas. Disponible en español e inglés.
 
 En el cuarto capítulo, **Las doce mareas**, los rivales congelan y enredan las gemas que ibas a usar. Puedes elegir un desvío y equilibrar seis pesas con poleas. En el selector de héroe, abre Poderes y evolución para probar otra subclase sin perder experiencia.
+
+En el quinto capítulo, **El cielo sumergido**, elige qué gema combinar primero para limpiar maldiciones o bloquear un hechizo. En Combate, toca **Liga** para equipar a cada héroe con una ventaja. Tus estrellas cuentan aunque nunca hayas jugado a Historia.
 
 **Abrir el proyecto.** Descarga una copia, abre Godot 4.7.2, importa `project.godot` y pulsa F5. Espera a que termine la primera importación. Los recursos del juego ya están incluidos. Para probar una regla sin abrir el tablero, sigue la [guía del dado](docs/DADO.md).
 
@@ -20,7 +22,9 @@ En el cuarto capítulo, **Las doce mareas**, los rivales congelan y enredan las 
 
 Match three swords and watch a twenty-sided die decide whether you hit. Purple gems give you mana. As Theobald, you can spend it on spells or save it to absorb the next blow.
 
-Solve a Casual puzzle, choose your path through Story mode, or take on 70 combat levels and try endless mode. Play at your own pace or against the clock. Free, with no ads or in-app purchases. Available in English and Spanish.
+Solve a Casual puzzle, choose your path through Story mode, or take on 80 combat levels and try endless mode. Play at your own pace or against the clock. Free, with no ads or in-app purchases. Available in English and Spanish.
+
+In chapter five, **The Sunken Sky**, your first match of either marked gem type clears curses or blocks a spell. In Combat, tap **League** to choose a perk per hero. Your stars count even if you have never played Story.
 
 In chapter four, **The Twelve Tides**, enemies freeze and trap gems you could use. Take a detour to balance six weights with pulleys. Open Powers and progression in hero selection to try a different subclass without losing experience.
 

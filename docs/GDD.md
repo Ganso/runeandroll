@@ -516,6 +516,18 @@ Los rivales prueban intercambios adyacentes y valoran las líneas largas, las es
 
 El Repique se completa una vez por oleada al resolver en orden los dos símbolos del pie de pantalla. Se pueden intercalar otras combinaciones. Borra hielo y redes, reinicia la iniciativa enemiga y recupera tres puntos de maná.
 
+#### Capítulo 5 · El cielo sumergido
+
+Después de rescatar la última barca, la expedición sigue hasta el eclipse. Cada ruta pasa por siete de diez lugares. Las agujas y El pecio son combates de tres oleadas que dan 90 monedas adicionales. Los desvíos permiten soltar el ancla, entrenar en la boya o enderezar el sextante. La última elección enfrenta la tienda con las poleas.
+
+Órbita ofrece dos símbolos por oleada. La primera combinación de uno de ellos decide el efecto, incluso en cascada. El izquierdo limpia hielo, redes y podredumbre. El derecho da hasta tres puntos de maná y una barrera contra el siguiente hechizo. Se pierde al cambiar de oleada. El Oráculo maldice un apoyo de una línea posible. El Buzo lunar cambia una poción útil por oro o intenta congelar una gema. El Astrónomo alterna ambas tácticas y al llegar a media vida lanza magia con cada ataque.
+
+#### Liga de Combate
+
+Los niveles se generan sin leer la expedición. La Torre debuta en el 11 y el Alfil en el 31. Los dos coinciden en el 41. Las pruebas del río permanecen en el 51–70. La corte roja ocupa el 71–80 y termina con la Dama roja. El generador continúa en el 81. Los cambios de gema se deshacen si dejan una combinación automática o impiden jugar.
+
+Desde el nivel 3, resolver dos símbolos en orden da dos movimientos una sola vez por intento. Las prácticas quedan fuera. Las mejores estrellas de cada nivel desbloquean tres ventajas intercambiables a las 3, 12 y 30 estrellas. Solo se equipa una por héroe. La primera es personal. Ulf suma un punto de daño, Hildur uno de defensa, Theobald empieza con dos puntos más de maná y Elowen con dos movimientos más. Reserva suma seis puntos de vida y Anticipo tres movimientos. Los cuatro héroes comparten la experiencia de Combate y eligen sus propias mejoras.
+
 #### Evolución
 
 En el selector de héroe, abre **Poderes y evolución** y elige **Rehacer evolución**. Desde el nivel 2 se repiten las decisiones y las mejoras automáticas. Volver cancela el borrador. La confirmación conserva experiencia, compras, reliquias y ruta. En Historia los atributos son del grupo y cada héroe conserva su subclase. Combate guarda una evolución por héroe. Para convertir una partida anterior, cada punto de diferencia en Temple sustituye una elección de Fuerza y aporta tres PG máximos de diferencia. Este cálculo presupone que solo Temple proporciona armadura permanente.

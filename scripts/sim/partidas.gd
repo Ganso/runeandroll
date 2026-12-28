@@ -69,6 +69,9 @@ static func valid(data: Dictionary) -> bool:
 		return false
 	if not Rules.HEROES.has(stages.get("hero_id","ulf")) or not _matches(stages.shop, CombatLevels.default_shop()):
 		return false
+	for id in Rules.HEROES:
+		if not _integer(stages.get("league_" + id,0),0,2):
+			return false
 	for id in stages.heroes:
 		if not Rules.HEROES.has(id) or not stages.heroes[id] is Dictionary or not _matches(stages.heroes[id],CombatLevels.default_hero_progress()):
 			return false

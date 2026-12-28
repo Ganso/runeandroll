@@ -2,6 +2,17 @@
 
 La versión **0.9.43** se distribuye en cinco plataformas (código abierto bajo licencia [MIT](../LICENSE), disponible en GitHub, Itch.io y Google Play). Incluye los modos Casual, Historia y Combate (70 niveles y modo infinito), créditos y licencias sin conexión en español e inglés, y el manejo de pausa en segundo plano en Casual.
 
+## 0.9.44 · El cielo sumergido y la Liga
+
+Versión local de Viaje. Tras la duodécima marea se abre un mapa de diez lugares. El nuevo capítulo introduce Órbita. La Liga usa el progreso previo de Combate y tiene ocho episodios antes del recorrido infinito. Las decisiones de héroe se guardan por separado en Historia y Combate. Las partidas anteriores conservan sus estrellas, niveles y especialidades.
+
+Se puede empezar directamente desde Opciones → Trucos → Historia · Capítulo 5 o Combate · Nivel 80. Los atajos avanzan la partida guardada. Para probar con otra instalación usa el paquete Android Viaje y exporta primero tu partida desde Opciones → Partidas.
+
+```sh
+XDG_DATA_HOME=$(mktemp -d /tmp/rr-nav-XXXXXXXX) godot --headless --script tests/test_cielo.gd
+bash tools/export_android.sh build/dist/runeandroll-0.9.44-viaje-android.apk "Android Viaje"
+```
+
 ## 0.9.43 · Las doce mareas
 
 La [guía de aprendizaje](AYUDAS_Y_PRUEBAS.md) explica qué controla el jugador y qué resuelve el juego. En Historia puedes comparar las rutas, girar poleas y pedir pistas sin perder monedas. La edición local de viaje tiene un identificador distinto del de Google Play. El formato de partida se conserva.

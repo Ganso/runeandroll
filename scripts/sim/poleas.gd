@@ -8,11 +8,11 @@ var optimum := 0
 
 
 func setup(rng: RandomNumberGenerator, chapter: int, tide: int) -> void:
-	goal = 3 if chapter < 3 else (5 if chapter == 4 and tide >= 3 else 4)
+	goal = 3 if chapter < 3 else (5 if chapter >= 5 or (chapter == 4 and tide >= 3) else 4)
 	history.clear()
 	values.resize(6)
 	# Scramble backwards from the solution. Reject shortcuts and solved starts.
-	var minimum: int = [2,4,5,6][chapter-1]
+	var minimum: int = [2,4,5,6,6][chapter-1]
 	var maximum := minimum + (2 if chapter >= 3 else 1)
 	for attempt in 32:
 		values.fill(goal)

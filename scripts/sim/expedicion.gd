@@ -441,7 +441,40 @@ static func _bell_route() -> Array:
 	return result
 
 
+static func _sky_route() -> Array:
+	var route := [
+		["El reflejo","Reflection","combate",0.50,0.82,[1,2],[["oracle"],["oracle","arana"]],"esquinas"],
+		["El ancla","Anchor","suceso",0.26,0.71,[3],[],""],
+		["Las agujas","Spires","elite",0.74,0.71,[3],[["oracle","porter"],["scribe","oracle"],["oracle","golem"]],"pilares"],
+		["La lente","Lens","combate",0.50,0.60,[4,5],[["diver"],["diver","weaver"],["diver","oracle"]],"hueco"],
+		["Luz de boya","Beacon","hoguera",0.26,0.49,[6],[],""],
+		["El pecio","Wreck","elite",0.74,0.49,[6],[["diver","scribe"],["diver","porter"],["oracle","weaver","diver"]],"puente"],
+		["El meridiano","Meridian","combate",0.50,0.38,[7,8],[["oracle","diver"],["diver","golem"],["oracle","scribe","arana"]],"escudo"],
+		["El muelle","Dock","tienda",0.26,0.27,[9],[],""],
+		["El sextante","Sextant","suceso",0.74,0.27,[9],[],""],
+		["El eclipse","Eclipse","jefe",0.50,0.16,[],[["diver","weaver"],["scribe","oracle"],["eclipse"]],"reloj"],
+	]
+	var result := []
+	for i in route.size():
+		var r: Array = route[i]
+		var tip := I18n.t("foe_oracle" if i < 3 else "foe_diver")
+		if r[2] == "elite":
+			tip += I18n.pick(" Gana tres oleadas para llevarte 90 monedas extra.", " Win three waves for 90 extra coins.")
+		elif i == 9:
+			tip = I18n.t("foe_eclipse")
+		elif i == 7:
+			tip = I18n.pick("Compra mejoras a Brom antes del eclipse.", "Buy upgrades from Brom before the eclipse.")
+		result.append({"id":"c5_%d" % i,"title":I18n.pick(r[0],r[1]),"type":r[2],
+			"pos":Vector2(r[3],r[4]),"next":r[5],"waves":r[6],"boss":i == 9,
+			"forma":r[7],"enemies":3,"wave_base":10,"bg":["river","lock","cripta","belfry"][i % 4],
+			"subtitle":tip,"bonus_gold":90 if r[2] == "elite" else 0,
+			"dc":15,"success_xp":110,"success_gold":80})
+	return result
+
+
 static func _raw_chapter(ch: int) -> Array:
+	if ch == 5:
+		return _sky_route()
 	if ch == 4:
 		return _bell_route()
 	if ch == 3:
@@ -458,10 +491,12 @@ static func chapter_nodes(ch: int = 1) -> Array:
 
 
 static func chapter_map(ch: int = 1) -> String:
-	return "res://assets/fondos/mapa_cap%d.png" % clampi(ch, 1, 4)
+	return "res://assets/fondos/mapa_cap%d.png" % (3 if ch == 5 else clampi(ch, 1, 4))
 
 
 static func chapter_title(ch: int = 1) -> String:
+	if ch == 5:
+		return I18n.pick("Cap. 5 · El cielo sumergido", "Ch. 5 · The Sunken Sky")
 	if ch == 4:
 		return I18n.pick("Cap. 4 · Las doce mareas", "Ch. 4 · The Twelve Tides")
 	if ch == 3:
@@ -496,7 +531,9 @@ static func open_chapter_with_cheats(state: Dictionary, chapter: int) -> Diction
 
 static func advance_chapter(state: Dictionary) -> Dictionary:
 	var ch := int(state.get("chapter", 1))
-	if not bool(state.get("victory", false)) or ch not in [1, 2, 3]:
+	if not bool(state.get("victory", false)) or ch not in [1, 2, 3, 4]:
+		return state
+	if ch == 4 and int(state.get("tide",1)) < 12:
 		return state
 	var next := open_chapter_with_cheats(state, ch + 1)
 	state.merge(next, true)
@@ -733,7 +770,7 @@ static func advance_node(state: Dictionary) -> void:
 
 
 static func _valid_save(value: Dictionary) -> bool:
-	return int(value.get("tide",1)) in range(1,13) and value.get("hero_id") is String and value.get("completed") is Array and int(value.get("chapter", 1)) in [1, 2, 3, 4]
+	return int(value.get("tide",1)) in range(1,13) and value.get("hero_id") is String and value.get("completed") is Array and int(value.get("chapter", 1)) in [1, 2, 3, 4, 5]
 
 
 static func save_state(state: Dictionary, path: String = SAVE_PATH) -> bool:

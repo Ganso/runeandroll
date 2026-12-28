@@ -153,7 +153,7 @@ func show_page(target: String) -> void:
 		_button("install_save",_install,Color.SALMON)
 	elif page == "shortcuts":
 		column.add_child(RuneUi.label_text(I18n.t("shortcut_intro"), 20, RuneUi.CREAM))
-		for key in ["story_3", "story_4", "combat_55", "combat_70", "casual_57"]:
+		for key in ["story_3", "story_4", "story_5", "combat_55", "combat_70", "combat_80", "casual_57"]:
 			_button(key, show_page.bind(key))
 	else:
 		column.add_child(RuneUi.label_text(I18n.t(page + "_detail"), 22, RuneUi.CREAM))

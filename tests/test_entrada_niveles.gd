@@ -10,7 +10,7 @@ func _run() -> void:
 	game.title_overlay.hide()
 	game.intro_active = false
 	game.sfx.set_muted(true)
-	for n in [1, 55, 70]:
+	for n in [1, 55, 70, 71, 80]:
 		game.level_progress.unlocked_until = n
 		game._open_levels(true)
 		var index: int = (n - 1) % CombatLevels.EPISODE

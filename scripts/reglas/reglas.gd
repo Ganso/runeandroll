@@ -197,6 +197,36 @@ const ENEMIES := {
 		"intent": "gate",
 		"tint": Color.WHITE,
 	},
+	"oracle": {
+		"name":"Oráculo", "art":"cultista", "hp":44, "ac":12, "atk":5,
+		"dmg_sides":6, "dmg_bonus":1, "xp":80, "gold":14, "scale":1.04,
+		"intent":"spell", "tint":Color(0.62,1.35,0.7),
+	},
+	"diver": {
+		"name":"Buzo lunar", "art":"keeper", "hp":49, "ac":12, "atk":5,
+		"dmg_sides":6, "dmg_bonus":1, "xp":80, "gold":14, "scale":1.04,
+		"intent":"spell", "tint":Color(0.78,0.68,1.48),
+	},
+	"eclipse": {
+		"name":"Astrónomo", "art":"caballero_cripta", "hp":158, "ac":14, "atk":5,
+		"dmg_sides":6, "dmg_bonus":1, "xp":80, "gold":14, "scale":1.24,
+		"intent":"spell", "tint":Color(0.82,0.58,1.52),
+	},
+	"rook": {
+		"name":"Torre", "art":"golem", "hp":25, "ac":12, "atk":5,
+		"dmg_sides":6, "dmg_bonus":1, "xp":80, "gold":14, "scale":1.04,
+		"intent":"spell", "tint":Color(1.36,0.72,0.52),
+	},
+	"bishop": {
+		"name":"Alfil", "art":"esqueleto", "hp":27, "ac":12, "atk":5,
+		"dmg_sides":6, "dmg_bonus":1, "xp":80, "gold":14, "scale":1.04,
+		"intent":"spell", "tint":Color(0.58,1.26,1.35),
+	},
+	"queen": {
+		"name":"Dama roja", "art":"morduk", "hp":86, "ac":14, "atk":5,
+		"dmg_sides":6, "dmg_bonus":1, "xp":80, "gold":14, "scale":1.24,
+		"intent":"spell", "tint":Color(1.55,0.54,0.7),
+	},
 	"weaver": {
 		"name": "Tejedora de sal", "art": "cultista",
 		"hp": 39, "ac": 12, "atk": 5, "dmg_sides": 6, "dmg_bonus": 1,
