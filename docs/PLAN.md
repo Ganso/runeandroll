@@ -2,6 +2,21 @@
 
 La versión **0.9.43** se distribuye en cinco plataformas (código abierto bajo licencia [MIT](../LICENSE), disponible en GitHub, Itch.io y Google Play). Incluye los modos Casual, Historia y Combate (70 niveles y modo infinito), créditos y licencias sin conexión en español e inglés, y el manejo de pausa en segundo plano en Casual.
 
+## 0.9.45 · Guía de enemigos
+
+Versión local de Viaje. Los nueve hechiceros de Las doce mareas, El cielo sumergido y Combate por niveles tienen modelos, animaciones y símbolos propios. Abre la guía desde la ayuda del combate o mantén pulsado al rival. El botón de [Ventajas y retos](LIGA.md) sigue dentro del selector de niveles.
+
+El generador tridimensional se ejecuta desde la raíz con Python, NumPy, Numba y Pillow. La primera orden produce los fotogramas. La segunda crea los símbolos. Los originales se guardan en `tools/arte/generado/bestiario`. Las pruebas de lectura usan una carpeta temporal para evitar cambios en una partida personal.
+
+```sh
+~/.local/bin/carga_segura python3 tools/arte/bestiario.py --render
+~/.local/bin/carga_segura python3 tools/arte/bestiario.py --sigils
+bash tools/arte/respaldar.sh
+~/.local/bin/carga_segura ~/bin/godot-4-fp --headless --import
+XDG_DATA_HOME=$(mktemp -d /tmp/rr-nav-XXXXXXXX) ~/bin/godot-4-fp --headless --script tests/test_bestiario.gd
+bash tools/export_android.sh build/dist/runeandroll-0.9.45-viaje-android.apk "Android Viaje"
+```
+
 ## 0.9.44 · El cielo sumergido y la Liga
 
 Versión local de Viaje. Tras la duodécima marea se abre un mapa de diez lugares. El nuevo capítulo introduce Órbita. La Liga usa el progreso previo de Combate y tiene ocho episodios antes del recorrido infinito. Las decisiones de héroe se guardan por separado en Historia y Combate. Las partidas anteriores conservan sus estrellas, niveles y especialidades.

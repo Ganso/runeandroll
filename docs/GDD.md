@@ -522,7 +522,13 @@ Después de rescatar la última barca, la expedición sigue hasta el eclipse. Ca
 
 Órbita ofrece dos símbolos por oleada. La primera combinación de uno de ellos decide el efecto, incluso en cascada. El izquierdo limpia hielo, redes y podredumbre. El derecho da hasta tres puntos de maná y una barrera contra el siguiente hechizo. Se pierde al cambiar de oleada. El Oráculo maldice un apoyo de una línea posible. El Buzo lunar cambia una poción útil por oro o intenta congelar una gema. El Astrónomo alterna ambas tácticas y al llegar a media vida lanza magia con cada ataque.
 
-#### Liga de Combate
+#### Aspecto de los hechiceros
+
+Cada hechicero usa su propia carpeta de fotogramas y su propio símbolo de intención. Las cinco animaciones son reposo, parpadeo, ataque, reacción al golpe y caída. El impacto se mantiene en el fotograma de índice nueve del ataque. El generador construye la geometría y las poses en tres dimensiones antes de renderizar cada imagen. La iluminación y el contorno mantienen la coherencia con la arena.
+
+En el campanario se distinguen la Tejedora de alas de cristal, el Escriba de tentáculos y el Campanero de bronce. Bajo el cielo aparecen el Oráculo de pétalos, el Buzo lunar con pinza y el Astrónomo con alas y planetas. Combate incorpora la fortaleza andante, el chacal con báculo y la dragona coronada.
+
+#### Ventajas y retos de Combate
 
 Los niveles se generan sin leer la expedición. La Torre debuta en el 11 y el Alfil en el 31. Los dos coinciden en el 41. Las pruebas del río permanecen en el 51–70. La corte roja ocupa el 71–80 y termina con la Dama roja. El generador continúa en el 81. Los cambios de gema se deshacen si dejan una combinación automática o impiden jugar.
 

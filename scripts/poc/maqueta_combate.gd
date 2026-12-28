@@ -962,8 +962,9 @@ func _configure_enemy(idx: int, eid: String) -> void:
 	elif eid == "morduk" and ResourceLoader.exists("res://assets/personajes/morduk/reposo/01.png"):
 		art = "res://assets/personajes/morduk"
 		use_tint = false
-	if ed.has("art"):
-		art = "res://assets/personajes/" + str(ed.art)
+	if ed.intent == "spell":
+		art = "res://assets/personajes/" + eid
+		use_tint = false
 	if ResourceLoader.exists(art + "/reposo/01.png"):
 		e.setup(art, {"reposo": true, "reposo_parpadeo": false, "ataque": false, "golpe": false, "muerte": false}, h, true)
 		e.impact_frame = {"ataque": 9}
@@ -2398,6 +2399,13 @@ func _show_help_at(pos: Vector2) -> void:
 				_practice_power(hero_id, powers[slot])
 				return
 	var info := _describe_at(pos)
+	if info.size() == 3 and not busy and not celebrating:
+		_enemy_page(info[2], info[1])
+		return
+	if chime_strip.visible and chime_strip.get_global_rect().has_point(pos) and not busy and not celebrating:
+		var body := _new_power_dialog(info[0],850)
+		body.add_child(RuneUi.label_text(info[1],21,RuneUi.CREAM))
+		return
 	help_title.text = info[0]
 	help_body.text = info[1]
 	help_body.size.y = help_body.get_minimum_size().y
@@ -2523,6 +2531,13 @@ func _describe_at(pos: Vector2) -> Array[String]:
 					(int(e.get_meta("dmg_sides",ed.dmg_sides))+bonus)*multiplier])
 				if e == marked_enemy:
 					stats += I18n.pick(" · Presa %d"," · Mark %d") % mark_left
+				if e.intent == "spell":
+					var fast: bool = eid in ["bell","queen","eclipse"] and e.hp*2 <= e.hp_max
+					var casting := fast or int(e.get_meta("beats",0)) % 2 == 0
+					var upcoming := I18n.t("book_ready" if casting else "book_wait")
+					if orbit_ward:
+						upcoming += " " + I18n.pick("Ya tienes una barrera contra el siguiente hechizo.","Your ward is ready for the next spell.")
+					return [ed.name,timing + "\n" + upcoming + "\n" + ed.desc + "\n" + stats,eid]
 				return [ed.name, timing + "\n" + ed.desc + "\n" + stats]
 		if absf(pos.x - hero.position.x) < 90.0:
 			var hd := Rules.get_hero(hero_id)
@@ -6559,9 +6574,9 @@ func _open_node_preview(idx: int) -> void:
 	if t in ["suceso","hoguera"]:
 		preview_txt = _road_terms(nd,true)
 	if int(exp_state.chapter) == 5 and t in ["combate","elite","jefe"]:
-		preview_txt += "\n" + I18n.t("guide_orbit")
+		preview_txt += "\n\n" + I18n.t("guide_orbit")
 	if int(exp_state.chapter) == 4 and t in ["combate","elite","jefe"]:
-		preview_txt += "\n" + I18n.pick("Repique · Combina las dos gemas indicadas de izquierda a derecha durante la oleada. Puedes intercalar otras. Eliminas hielo y redes, reinicias la iniciativa rival y ganas 3 de maná.", "Chimes · Match the two shown gems in order this wave. Other matches can come between. Clear ice and webs, reset enemy initiative and gain 3 mana.")
+		preview_txt += "\n\n" + I18n.t("guide_chime")
 	if nd.get("id", "") == "c3_sawmill":
 		preview_txt += "\n\n" + I18n.pick("Si vences, ganarás 35 monedas adicionales y el Pan de viaje. La primera cesta de cada oleada posterior te curará hasta 2 puntos de vida.", "If you win, you earn 35 extra gold and Trail Bread. The first basket in each later wave restores up to 2 health.")
 	var avail := Expedition.available_node_indices(exp_state)
@@ -7521,8 +7536,9 @@ func _pick_trait(index: int) -> void:
 
 
 func _show_league() -> void:
-	var body := _new_power_dialog(I18n.pick("Liga · %d estrellas","League · %d stars") % CombatLevels.total_stars(level_progress))
-	body.add_child(RuneUi.label_text(I18n.pick("Gana niveles de Combate con vida y movimientos de sobra. Cuenta tu mejor resultado en cada nivel. Las estrellas no se gastan. Elige una ventaja por héroe y cámbiala gratis antes de jugar. Solo se aplica en Combate.", "Win stages with health and moves to spare. Only your best result per stage counts. Stars are never spent. Pick one perk per hero and change it freely before playing. Perks only apply in Combat."),19,Color.WHITE))
+	var body := _new_power_dialog(I18n.pick("Ventajas de Combate · %d estrellas","Combat perks · %d stars") % CombatLevels.total_stars(level_progress))
+	body.add_child(RuneUi.label_text(I18n.t("league_about"),19,RuneUi.CREAM))
+	body.add_child(RuneUi.label_text(I18n.t("league_choice"),19,Color("afead9")))
 	var traits := _league_traits()
 	for i in traits.size():
 		var choice: int = i
@@ -7533,6 +7549,9 @@ func _show_league() -> void:
 			_power_button(body,prefix + traits[i],func(): _pick_trait(choice))
 	body.add_child(RuneUi.label_text(I18n.pick("Desde el nivel 3","From stage 3"),22,Color.GOLD))
 	body.add_child(RuneUi.label_text(I18n.t("guide_contract"),19,Color.WHITE))
+	body.add_child(RuneUi.label_text(I18n.t("guide_stage"),22,RuneUi.GOLD,true))
+	body.add_child(RuneUi.label_text(I18n.t("league_star_example"),19,RuneUi.CREAM))
+	body.add_child(RuneUi.label_text(I18n.t("league_progress"),19,RuneUi.CREAM))
 	for pair in [[11,"rook"],[31,"bishop"],[80,"queen"]]:
 		var rival := Rules.get_enemy(pair[1])
 		body.add_child(RuneUi.label_text("%d · %s — %s" % [pair[0],rival.name,rival.desc],18,Color("a7ede2")))
@@ -7556,7 +7575,7 @@ func _apply_league_trait() -> void:
 
 func _refresh_levels_overlay() -> void:
 	var choice := _league_choice()
-	league_label.text = I18n.pick("Liga · Ventajas y retos ▸","League · Perks and goals ▸") if choice < 0 else I18n.pick("Liga · %s ▸","League · %s ▸") % _league_traits()[choice]
+	league_label.text = I18n.t("league_label") + " ▸" if choice < 0 else I18n.pick("Ventaja · %s ▸","Perk · %s ▸") % _league_traits()[choice]
 	levels_title_lbl.text = "Ep. %d: %s" % [levels_ep + 1, CombatLevels.episode_name(levels_ep)]
 	levels_stars_lbl.text = "★ %d" % CombatLevels.total_stars(level_progress)
 	var hd := Rules.get_hero(hero_id)
@@ -8002,6 +8021,60 @@ func _qh_row(parent: VBoxContainer, icon_path: String, title_txt: String, desc_t
 	RuneUi.help_row(parent, icon, title_txt, desc_txt)
 
 
+const ENEMY_BOOK := [
+	["weaver","scribe","bell"],
+	["oracle","diver","eclipse"],
+	["rook","bishop","queen"],
+]
+
+
+func _enemy_index() -> void:
+	_close_power_dialog()
+	var body := _new_power_dialog(I18n.t("book_title"),1160)
+	body.add_child(RuneUi.label_text(I18n.t("book_intro"),19,RuneUi.CREAM))
+	for i in ENEMY_BOOK.size():
+		body.add_child(RuneUi.label_text(I18n.t("book_where%d" % (4+i)),22,RuneUi.GOLD,true))
+		for id in ENEMY_BOOK[i]:
+			var button := _power_button(body,Rules.get_enemy(id).name,_enemy_page.bind(id))
+			button.icon = load("res://assets/ui/intencion_%s.png" % id)
+			button.add_theme_constant_override("icon_max_width",42)
+
+
+func _enemy_page(id: String, live := "") -> void:
+	_close_power_dialog()
+	var body := _new_power_dialog(Rules.get_enemy(id).name,1160)
+	var chapter := 4 if id in ENEMY_BOOK[0] else 5 if id in ENEMY_BOOK[1] else 6
+	var title := RuneUi.label_text(I18n.t("book_where%d" % chapter),20,RuneUi.BLUE)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body.add_child(title)
+	var row := HBoxContainer.new()
+	body.add_child(row)
+	for frame in ["reposo/01","ataque/10"]:
+		var art := TextureRect.new()
+		var image: Texture2D = load("res://assets/personajes/%s/%s.png" % [id,frame])
+		var region := AtlasTexture.new()
+		region.atlas = image
+		region.region = image.get_image().get_used_rect()
+		art.texture = region
+		art.custom_minimum_size.y = 185
+		art.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(art)
+	if not live.is_empty():
+		body.add_child(RuneUi.label_text(live,19,Color("afead9")))
+	for part in ["sign","action","example"]:
+		body.add_child(RuneUi.label_text(I18n.t("book_"+part),22,RuneUi.GOLD,true))
+		body.add_child(RuneUi.label_text(I18n.t("book_%s_%s" % [id,part]),20,RuneUi.CREAM))
+	body.add_child(RuneUi.label_text(I18n.t("book_help"),22,RuneUi.GOLD,true))
+	body.add_child(RuneUi.label_text(I18n.t(["guide_chime","guide_orbit","guide_contract"][chapter-4]),19,RuneUi.CREAM))
+	body.add_child(RuneUi.label_text(I18n.t("book_clock"),19,RuneUi.BLUE))
+	if not live.is_empty():
+		body.add_child(RuneUi.label_text(I18n.t("book_numbers"),19,RuneUi.CREAM))
+	_power_button(body,I18n.t("book_more"),_enemy_index)
+
+
 func _build_quick_help_overlay() -> void:
 	quick_help_dim = ColorRect.new()
 	quick_help_dim.size = Vector2(W, H)
@@ -8032,6 +8105,7 @@ func _build_quick_help_overlay() -> void:
 	quick_help_panel.add_child(sc)
 
 	var vb := VBoxContainer.new()
+	_power_button(vb,I18n.t("book_title"),_enemy_index)
 	_power_button(vb, I18n.pick("Ver ejemplos de los poderes", "See examples of hero powers"), func(): _show_power_library(hero_id))
 	vb.custom_minimum_size = Vector2(W - 124, 0)
 	vb.add_theme_constant_override("separation", 8)
@@ -8058,7 +8132,7 @@ func _build_quick_help_overlay() -> void:
 	_qh_row(vb,"res://assets/gemas/escudo.png",I18n.t("guide_shell"),I18n.t("guide_shell_text"))
 	_qh_row(vb,"res://assets/gemas/estrella.png",I18n.pick("Repique del campanario","Belfry chimes"),I18n.t("guide_chime"))
 	_qh_row(vb,"res://assets/gemas/mana.png",I18n.pick("Órbita","Orbit"),I18n.t("guide_orbit"))
-	_qh_row(vb,"res://assets/gemas/espada.png",I18n.pick("Reto de liga","League goal"),I18n.t("guide_contract"))
+	_qh_row(vb,"res://assets/gemas/espada.png",I18n.pick("Reto de Combate","Stage goal"),I18n.t("guide_contract"))
 	_qh_section(vb, I18n.pick("Peligros del tablero", "Board Hazards"), Color(1.0, 0.56, 0.45))
 	_qh_row(vb, "res://assets/ui/intencion_escarcha.png", I18n.pick("Escarcha", "Frost"), I18n.pick("La primera combinación rompe el hielo. Combina la gema en otra jugada para activarla.", "The first match breaks the ice. Match the gem on another move to activate it."))
 	_qh_row(vb, "res://assets/ui/river_basket.png", I18n.pick("Cesta", "Basket"), I18n.pick("La cesta te ayuda. Une gemas sobre ella o justo al lado para que la corriente golpee al enemigo que la dejó.", "The basket helps you. Match gems on it or beside it to hit the enemy who dropped it."))

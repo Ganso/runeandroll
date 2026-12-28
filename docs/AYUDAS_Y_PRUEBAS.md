@@ -11,12 +11,16 @@ En Historia, la prueba de poleas se puede resolver sin reloj. La pista señala u
 Para comprobar ambos límites, las correcciones y el maná, usa un perfil temporal por prueba. La prueba de lectura recorre ambos idiomas con los dos tamaños de letra.
 
 ```sh
-for test in cielo entrada_niveles niveles poleas mareas lectura_dialogos lectura_combate casual_e2e i18n; do
+for test in bestiario cielo entrada_niveles niveles poleas mareas lectura_dialogos lectura_combate casual_e2e i18n; do
     XDG_DATA_HOME=$(mktemp -d /tmp/rr-nav-XXXXXXXX) godot --headless --script "tests/test_$test.gd"
 done
 ```
 
-## Órbita y Liga
+## Guía de enemigos
+
+`test_bestiario.gd` comprueba las cinco animaciones y el símbolo de cada rival, abre las fichas en ambos idiomas y prueba la pulsación larga. Con pantalla guarda las capturas en `build/evidencias/bestiario/`. Hay que comprobar que la última parte se alcanza al deslizar el dedo y que Volver recupera la partida. La guía de [Ventajas y retos](LIGA.md) explica el progreso de Combate con ejemplos.
+
+## Órbita y retos de Combate
 
 Mantén pulsada la franja de dos gemas. En Historia basta con combinar uno de los dos tipos. Si ves «Barrera activa», puedes seguir jugando y la protección se usará sola. En Combate hay que combinar ambos tipos en orden. Cuando queda un solo icono, la ayuda explica el último paso. Mantén pulsado al jefe para ver qué hechizo prepara.
 

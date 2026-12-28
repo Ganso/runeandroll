@@ -297,4 +297,11 @@ Con protección temporal, el contador de PG reduce el tamaño de letra para deja
 
 El mapa del cielo sumergido dibuja las estrellas con una semilla separada del combate. Antes de entrar se explica cómo elegir un efecto de Órbita. Al activar la barrera, el pie muestra su estado hasta que absorbe un hechizo o termina la oleada.
 
-En Combate, el botón **Liga** se encuentra entre las flechas de episodio. Muestra la ventaja activa y abre la lista de mejoras, umbrales de estrellas y rivales. Cada tarjeta indica el primer rival del nivel. El selector cambia únicamente el héroe del modo desde el que se abrió.
+En Combate, el botón **Ventajas y retos** se encuentra entre las flechas de episodio. Muestra la ventaja activa y abre la lista de mejoras, umbrales de estrellas y rivales. Cada tarjeta indica el primer rival del nivel. El selector cambia únicamente el héroe del modo desde el que se abrió.
+
+
+## Guía de enemigos · 0.9.45
+
+Desde la ayuda de combate, abre Guía de enemigos y toca un nombre. La ficha muestra el aspecto en reposo y al atacar, qué ha pasado, cómo defenderse y una jugada de ejemplo. Desliza hacia arriba para seguir leyendo. El botón Volver permanece visible fuera del texto. Durante la partida, mantener pulsado al hechicero abre la misma ficha con la información del encuentro. Al cerrarla vuelves al tablero.
+
+El símbolo junto a la barra de salud permite reconocer al enemigo en el índice. La franja inferior conserva las ayudas de Repique, Órbita y Reto. Las páginas largas se pueden desplazar incluso con texto grande.

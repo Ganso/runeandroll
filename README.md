@@ -14,7 +14,9 @@ Puedes resolver puzles en Casual, elegir tu ruta en Historia o superar los 80 ni
 
 En el cuarto capítulo, **Las doce mareas**, los rivales congelan y enredan las gemas que ibas a usar. Puedes elegir un desvío y equilibrar seis pesas con poleas. En el selector de héroe, abre Poderes y evolución para probar otra subclase sin perder experiencia.
 
-En el quinto capítulo, **El cielo sumergido**, elige qué gema combinar primero para limpiar maldiciones o bloquear un hechizo. En Combate, toca **Liga** para equipar a cada héroe con una ventaja. Tus estrellas cuentan aunque nunca hayas jugado a Historia.
+En el quinto capítulo, **El cielo sumergido**, elige qué gema combinar primero para limpiar maldiciones o bloquear un hechizo. En Combate, toca **[Ventajas y retos](docs/LIGA.md)** para equipar a cada héroe con una ventaja. Tus estrellas cuentan aunque nunca hayas jugado a Historia.
+
+Abre la **Guía de enemigos** con el botón de ayuda del combate. Mantén pulsado a un rival para leer qué puede hacer en su próxima acción y cómo responder.
 
 **Abrir el proyecto.** Descarga una copia, abre Godot 4.7.2, importa `project.godot` y pulsa F5. Espera a que termine la primera importación. Los recursos del juego ya están incluidos. Para probar una regla sin abrir el tablero, sigue la [guía del dado](docs/DADO.md).
 
@@ -24,7 +26,7 @@ Match three swords and watch a twenty-sided die decide whether you hit. Purple g
 
 Solve a Casual puzzle, choose your path through Story mode, or take on 80 combat levels and try endless mode. Play at your own pace or against the clock. Free, with no ads or in-app purchases. Available in English and Spanish.
 
-In chapter five, **The Sunken Sky**, your first match of either marked gem type clears curses or blocks a spell. In Combat, tap **League** to choose a perk per hero. Your stars count even if you have never played Story.
+In chapter five, **The Sunken Sky**, your first match of either marked gem type clears curses or blocks a spell. In Combat, tap **Perks and goals** to choose a perk per hero. Your stars count even if you have never played Story.
 
 In chapter four, **The Twelve Tides**, enemies freeze and trap gems you could use. Take a detour to balance six weights with pulleys. Open Powers and progression in hero selection to try a different subclass without losing experience.
 
