@@ -1,10 +1,10 @@
 # Rune & Roll · Estado del proyecto
 
-La versión **0.9.43** se distribuye en cinco plataformas (código abierto bajo licencia [MIT](../LICENSE), disponible en GitHub, Itch.io y Google Play). Incluye los modos Casual, Historia y Combate (70 niveles y modo infinito), créditos y licencias sin conexión en español e inglés, y el manejo de pausa en segundo plano en Casual.
+La versión **0.9.45** está preparada para cinco plataformas (código abierto bajo licencia [MIT](../LICENSE), disponible en GitHub, Itch.io y Google Play). Incluye los modos Casual, Historia y Combate (80 niveles y modo infinito), créditos y licencias sin conexión en español e inglés, y el manejo de pausa en segundo plano en Casual.
 
 ## 0.9.45 · Guía de enemigos
 
-Versión local de Viaje. Los nueve hechiceros de Las doce mareas, El cielo sumergido y Combate por niveles tienen modelos, animaciones y símbolos propios. Abre la guía desde la ayuda del combate o mantén pulsado al rival. El botón de [Ventajas y retos](LIGA.md) sigue dentro del selector de niveles.
+Los nueve hechiceros de Las doce mareas, El cielo sumergido y Combate por niveles tienen modelos, animaciones y símbolos propios. Abre la guía desde la ayuda del combate o mantén pulsado al rival. El botón de [Ventajas y retos](LIGA.md) sigue dentro del selector de niveles.
 
 El generador tridimensional se ejecuta desde la raíz con Python, NumPy, Numba y Pillow. La primera orden produce los fotogramas. La segunda crea los símbolos. Los originales se guardan en `tools/arte/generado/bestiario`. Las pruebas de lectura usan una carpeta temporal para evitar cambios en una partida personal.
 
