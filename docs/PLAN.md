@@ -4,6 +4,8 @@ La versión **0.9.45** está preparada para cinco plataformas (código abierto b
 
 ## 0.9.45 · Guía de enemigos
 
+En Casual, si ya no puedes intercambiar dos piezas, la pista te muestra qué pieza especial puedes tocar aunque tenga poco alcance.
+
 Los nueve hechiceros de Las doce mareas, El cielo sumergido y Combate por niveles tienen modelos, animaciones y símbolos propios. Abre la guía desde la ayuda del combate o mantén pulsado al rival. El botón de [Ventajas y retos](LIGA.md) sigue dentro del selector de niveles.
 
 El generador tridimensional se ejecuta desde la raíz con Python, NumPy, Numba y Pillow. La primera orden produce los fotogramas. La segunda crea los símbolos. Los originales se guardan en `tools/arte/generado/bestiario`. Las pruebas de lectura usan una carpeta temporal para evitar cambios en una partida personal.

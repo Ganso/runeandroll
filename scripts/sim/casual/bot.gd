@@ -10,7 +10,7 @@ const SPECIAL_VALUE := {CasualBoard.PRISM: 600, CasualBoard.BUBBLE: 400, CasualB
 # {"swap": [a, b]} or {"tap": c} (Vector2i), or {} if there is nothing to do.
 static func choose(b: CasualBoard, rng: RandomNumberGenerator) -> Dictionary:
 	var best := {}
-	var best_v := -1.0
+	var best_v := -INF  # A legal tap can have a negative score.
 	for m in b.valid_swaps():
 		var v := _value_swap(b, m) + rng.randf() * 5.0
 		if v > best_v:

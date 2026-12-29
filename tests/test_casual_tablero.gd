@@ -82,6 +82,11 @@ func _initialize() -> void:
 	# The filler itself has no lines.
 	var b0 := board(full({}))
 	ok(b0.find_groups().is_empty(), "el relleno de prueba no trae líneas")
+	var lone := board(full({}), [[4, 4, CasualBoard.DRONE]])
+	ok(lone.valid_swaps().is_empty(), "solo se puede tocar el dron")
+	var hint := CasualBot.choose(lone, RandomNumberGenerator.new())
+	ok(hint.get("tap") == Vector2i(4, 4), "la pista muestra el dron aunque su valor sea negativo")
+	ok(CasualBot.choose(b0, RandomNumberGenerator.new()).is_empty(), "sin jugadas no hay pista")
 	_patterns()
 	_activations()
 	_gravity()
